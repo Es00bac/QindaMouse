@@ -1,9 +1,10 @@
 """CompX driver: ATK/VXE, Delux and Pulsar mice on CompX, Nordic and WCH controllers.
 
-The protocol is docs/protocols/compx.md, decoded from three vendor tools that
-agree on it: ATK HUB 3.2.28 (Electron JavaScript, the CompX mouse controller),
-the Delux Gaming Driver 1.0.1.2 and Pulsar Hub 1.32r2 (both on the Jiangmeng
-HIDUsb.dll; Delux ships its object files and PDB, so names are known).
+The protocol is docs/protocols/compx.md. ATK and the Qt-based Delux/Pulsar
+tools share framing but differ in name encoding, packet tails, reset and
+some receiver commands. Their complete controller transactions are pending
+independent proof. Registered specs refuse readback/backup/status and all
+hardware writes; pure planning and explicitly synthetic tests remain usable.
 
 Every request is a 17-byte output report 08: ``08 cmd 00 addr_hi addr_lo len
 data[10] check`` with ``check = 0x55 - sum(bytes 0..15)``. The mouse (or the
@@ -14,10 +15,9 @@ flat EEPROM image per onboard profile: polling and DPI records from 0x0000,
 button records at 0x0060, sensor settings from 0x00a9, keyboard/media
 "shortcut" blocks at 0x0100, macros at 0x0300. Most fields carry their own
 check byte (``0x55 - value``), so a field whose check fails is read as unknown
-and never rewritten. Reads and writes act on the active onboard profile:
-``read`` visits every profile with command 0f (as ATK HUB's profile preview
-does) and returns to the active one; ``plan`` switches to a profile before
-writing it and ends on the profile the config makes active.
+and never rewritten. The offline model visits onboard profiles and restores
+the original selector in finally, but controller behavior and macro scope
+remain unverified. No full-memory restore is available on registered specs.
 
 Models differ only in data (spec ``driver``): the record index of each button,
 the sensor whose DPI encoding the firmware expects, the CID/MID pairs that
@@ -1128,6 +1128,8 @@ class CompxDriver(Driver):
             raise DriverError(f"{self.spec.name} has no macro slot {slot + 1}")
         base = MACROS + MACRO_SIZE * slot
         if macro is None or not macro.events:          # ATK HUB's _resetMacro image
+            if self.qt_tool:
+                raise NotSupported("Qt-tool macro clear has no independent reference sequence")
             return [(w, f"macro {slot + 1}: clear")
                     for w in _writes(base, MACRO_HEADER + b"\0", MACRO_SIZE)]
         image = macro_image(macro, qt_tool=self.qt_tool)
