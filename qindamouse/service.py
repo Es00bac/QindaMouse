@@ -293,6 +293,9 @@ class Service:
         if not config.bound():
             if any(app.profile is not None for app in config.apps):
                 self._close_sources(mouse)
+                if mouse.mode == "host":
+                    self._stop_host(mouse)
+                mouse.mode = "evdev"
                 mouse.codes = {}
                 mouse.state, mouse.detail = "active", "following application onboard profiles"
                 self._apply_focus(mouse, force=True)
@@ -585,11 +588,10 @@ class Service:
             return
         try:
             session.run_software_steps(True)
-        except WriteBlocked:
+        except WriteBlocked as exc:
             session.disconnect()
             mouse.state = "blocked"
-            mouse.detail = ("its host mode is a write: allow experimental writes for it on "
-                            "the Device page")
+            mouse.detail = str(exc)
             return
         except (DriverError, SessionError, TransportError, OSError) as exc:
             session.disconnect()

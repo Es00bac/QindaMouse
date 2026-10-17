@@ -15,6 +15,8 @@ class UdevRuleTests(unittest.TestCase):
         spec.loader.exec_module(gen)
         self.assertEqual(gen.RULES.read_text(encoding="utf-8"), gen.render(),
                          "run tools/gen_udev_rules.py")
+        self.assertEqual(gen.INPUT_RULES.read_text(encoding="utf-8"), gen.render_input(),
+                         "run tools/gen_udev_rules.py")
 
 
 if __name__ == "__main__":

@@ -513,9 +513,9 @@ def can_switch_profile(driver, config: MouseConfig | None) -> bool:
 # --- the input service (Device page) -----------------------------------------------
 
 SERVICE_START = "systemctl --user enable --now qindamouse-service.service"
-UDEV_FIX = ("Install packaging/linux/70-qindamouse.rules in /etc/udev/rules.d, run "
-            "\"sudo udevadm control --reload-rules && sudo udevadm trigger\", then reconnect "
-            "the mouse; /dev/uinput follows at the next login.")
+UDEV_FIX = ("Install app-misc/qindamouse through Portage with USE=input-service, then "
+            "reconnect the mouse and sign in again so its packaged input permissions "
+            "and uinput module configuration take effect.")
 
 
 def service_map(data: dict | None, running: bool, entry, uinput_state: str,
