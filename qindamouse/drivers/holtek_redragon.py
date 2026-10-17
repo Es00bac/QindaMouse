@@ -410,7 +410,9 @@ def decode_macro(raw: bytes) -> Macro | None:
         kind, lo, hi = raw[i:i + 3]
         if kind == 0:
             break
-        if kind in (STEP_KEY_DOWN, STEP_KEY_UP) and not hi:
+        if kind in (STEP_KEY_DOWN, STEP_KEY_UP) and not hi and lo in KEY_USAGES:
+            # Key steps outside the 104-entry conversion table stay raw: the
+            # encoder could not reproduce them, so the slot is not editable.
             events.append(MacroEvent("key", lo, kind == STEP_KEY_DOWN))
         elif kind in (STEP_MOUSE_DOWN, STEP_MOUSE_UP) and not hi and lo in MOUSE_BITS:
             events.append(MacroEvent("mouse", lo, kind == STEP_MOUSE_DOWN))

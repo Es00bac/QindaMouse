@@ -834,6 +834,19 @@ class R3ReviewFixes(unittest.TestCase):
             with self.assertRaises(NotSupported):
                 hr.encode_button(action)
 
+    def test_macro_decode_keeps_unknown_key_steps_raw(self):
+        """A slot with a key usage outside the table is not offered as an
+        editable macro the encoder would refuse (r3 note)."""
+        raw = bytes.fromhex("84ff0006000100") + bytes(193)
+        self.assertIsNone(hr.decode_macro(raw))
+        driver, _, mouse, _ = driver_for()
+        base = BASES[0] + 0x42 + 4 * 6                    # profile 1, side-1 (record 6)
+        mouse.mem[base:base + 4] = bytes.fromhex("91020100")   # macro slot 3, once
+        mouse.mem[0x478 + 200 * 2:0x478 + 200 * 3] = raw
+        config = driver.read()
+        self.assertNotIn(2, config.macros)                # stays raw, never rewritten
+        self.assertIn(2, driver.macro_raw)
+
 
 class HostTests(unittest.TestCase):
     def test_browser_functions_run_on_the_host(self):
