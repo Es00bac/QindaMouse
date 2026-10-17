@@ -89,6 +89,11 @@ class WindowTests(unittest.TestCase):
     def spin(self, times: int = 6):
         for _ in range(times):
             self.app.processEvents()
+            # A manual processEvents loop does not deliver DeferredDelete
+            # like the application's normal event loop. Drain it explicitly
+            # so delegates replaced across the model sweep and old engines
+            # from tearDown do not accumulate between assertions/tests.
+            self.app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
 
     def connect(self, device_id: str):
         self.assertTrue(self.backend.connectDevice(f"demo:{device_id}"))
