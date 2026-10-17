@@ -89,6 +89,11 @@ class WindowTests(unittest.TestCase):
     def spin(self, times: int = 6):
         for _ in range(times):
             self.app.processEvents()
+            # A manual processEvents loop does not deliver DeferredDelete
+            # like the application's normal event loop. Drain it explicitly
+            # so delegates replaced across the model sweep and old engines
+            # from tearDown do not accumulate between assertions/tests.
+            self.app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
 
     def connect(self, device_id: str):
         self.assertTrue(self.backend.connectDevice(f"demo:{device_id}"))
@@ -265,8 +270,9 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(pages, ["buttons", "performance", "lighting", "macros", "device"])
         self.item("page_macros")
         self.connect("utechsmart-venus-mmo")       # no onboard macros
-        self.assertNotIn("macros", [p["id"] for p in self.backend.deviceSpec["pages"]])
-        self.assertFalse([i for i in self.items() if i.objectName() == "page_macros"])
+        self.assertIn("macros", [p["id"] for p in self.backend.deviceSpec["pages"]])
+        self.click(self.item("page_macros"))
+        self.item("hostLibrarySelection")
         self.item("profileSwitcher")               # five profiles
 
     def test_decoded_spec_explains_the_gate_before_writing(self):

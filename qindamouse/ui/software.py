@@ -9,12 +9,15 @@ the file, and writes to the mouse only when a firmware binding had to change.
 from __future__ import annotations
 
 import shlex
+import dataclasses
 
 from PyQt6 import QtCore
 
 from .. import actions as act
 from .. import software as sw
 from ..input import status
+from ..model import MacroEvent
+from venus_qml_models import DictListModel
 from . import present
 
 SERVICE_MS = 3000
@@ -28,6 +31,9 @@ class SoftwareEditor(QtCore.QObject):
         super().__init__(backend)
         self._b = backend
         self._scope = ""
+        self._macro_id = -1
+        self.events_model = DictListModel(
+            ["row", "kind", "code", "down", "delay", "label", "icon"], self)
         self._service: dict = {}
         self._timer = QtCore.QTimer(self, interval=SERVICE_MS)
         self._timer.timeout.connect(self.refreshService)
@@ -43,11 +49,13 @@ class SoftwareEditor(QtCore.QObject):
 
     def reset_for_device(self) -> None:
         self._scope = ""
+        self._macro_id = -1
         self.refreshService()
 
     def refresh(self) -> None:
         if self._scope and (self._software is None or self._software.app(self._scope) is None):
             self._scope = ""
+        self._refresh_macro()
         self.changed.emit()
 
     def _stage(self, call) -> bool:
@@ -84,7 +92,7 @@ class SoftwareEditor(QtCore.QObject):
     @QtCore.pyqtProperty("QVariantMap", notify=changed)
     def selection(self):
         software, spec, button = self._software, self._b.spec, self._b.buttons.selected
-        if software is None or spec is None or not button:
+        if software is None or spec is None or not button or self._b.buttons.layer:
             return {"bound": False, "action": {"kind": ""}}
         action = self._current()
         inherited = software.bindings.get(button) if self._scope else None
@@ -102,24 +110,172 @@ class SoftwareEditor(QtCore.QObject):
     @QtCore.pyqtProperty("QVariantList", notify=changed)
     def groups(self):
         spec = self._b.spec
-        return present.host_groups(spec, bool(self._scope)) if spec is not None else []
+        return present.host_groups(spec, True) if spec is not None else []
 
     @QtCore.pyqtProperty("QVariantList", notify=changed)
     def library(self):
         software = self._software
         if software is None:
             return []
+        saved = self._session.software_saved
         return [{"id": mid, "text": f"{mid + 1} · {m.name}" if m.name else f"Macro {mid + 1}",
-                 "count": len(m.events)} for mid, m in sorted(software.macros.items())]
+                 "name": m.name, "count": len(m.events),
+                 "changed": saved is None or saved.macros.get(mid) != m}
+                for mid, m in sorted(software.macros.items())]
+
+    # -- QML: host macro library ------------------------------------------------------
+    def _macro(self):
+        return self._software.macros.get(self._macro_id) if self._software else None
+
+    def _refresh_macro(self) -> None:
+        library = self._software.macros if self._software else {}
+        if self._macro_id not in library:
+            self._macro_id = min(library, default=-1)
+        macro = self._macro()
+        rows = []
+        for i, event in enumerate(macro.events if macro else ()):
+            called = library.get(event.code) if event.kind == "macro" else None
+            label = (f"Macro {event.code + 1}" + (f" · {called.name}" if called and called.name else "")) \
+                if event.kind == "macro" else present.macro_event_label(event.kind, event.code)
+            rows.append({"row": i, "kind": event.kind, "code": event.code, "down": event.down,
+                         "delay": event.delay_ms, "label": label,
+                         "icon": "layers" if event.kind == "macro" else
+                                 present.macro_event_icon(event.kind, event.code)})
+        if self.events_model.count == len(rows):
+            for i, row in enumerate(rows):
+                if self.events_model.rows[i] != row:
+                    self.events_model.update_row(i, **{k: v for k, v in row.items() if k != "row"})
+        else:
+            self.events_model.set_rows(rows)
+
+    @QtCore.pyqtProperty(QtCore.QObject, constant=True)
+    def eventsModel(self):  # noqa: N802
+        return self.events_model
+
+    @QtCore.pyqtProperty("QVariantMap", notify=changed)
+    def macroState(self):  # noqa: N802
+        macro, software = self._macro(), self._software
+        users = []
+        if software:
+            for button, action in self._session._all_software_actions():
+                if action["kind"] == "host-macro" and action["macro"] == self._macro_id:
+                    users.append(button)
+            users += [f"Macro {mid + 1}" for mid, m in software.macros.items()
+                      if any(e.kind == "macro" and e.code == self._macro_id for e in m.events)]
+        saved = self._session.software_saved
+        return {"id": self._macro_id, "exists": macro is not None,
+                "name": macro.name if macro else "", "count": len(macro.events) if macro else 0,
+                "totalMs": sum(e.delay_ms for e in macro.events) if macro else 0,
+                "maxDelay": sw.MAX_DELAY_MS, "usedBy": users,
+                "changed": macro is not None and (saved is None or
+                             saved.macros.get(self._macro_id) != macro)}
+
+    @QtCore.pyqtSlot(int)
+    def selectMacro(self, macro_id: int) -> None:  # noqa: N802
+        if self._software and macro_id in self._software.macros and macro_id != self._macro_id:
+            self._macro_id = macro_id
+            self.refresh()
+
+    @QtCore.pyqtSlot()
+    def newMacro(self) -> None:  # noqa: N802
+        macro_id = self._session.new_host_macro_id()
+        if self._stage(lambda: self._session.set_host_macro(macro_id, sw.HostMacro(f"Macro {macro_id + 1}"))):
+            self._macro_id = macro_id
+            self.refresh()
+
+    @QtCore.pyqtSlot()
+    def deleteMacro(self) -> None:  # noqa: N802
+        if self._macro() is not None:
+            self._stage(lambda: self._session.set_host_macro(self._macro_id, None))
+
+    def _stage_macro(self, events, name=None) -> bool:
+        macro = self._macro()
+        if macro is None:
+            return False
+        candidate = sw.HostMacro(macro.name if name is None else name, events)
+        return candidate != macro and self._stage(
+            lambda: self._session.set_host_macro(self._macro_id, candidate))
+
+    @QtCore.pyqtSlot(str)
+    def setMacroName(self, name: str) -> None:  # noqa: N802
+        macro = self._macro()
+        if macro:
+            self._stage_macro(list(macro.events), name)
+
+    @QtCore.pyqtSlot(str, int, str, int, int, int)
+    def addEvent(self, kind: str, code: int, action: str, hold: int, delay: int, at: int) -> None:  # noqa: N802
+        macro = self._macro()
+        if macro is None:
+            return
+        events = list(macro.events)
+        at = len(events) if at < 0 else min(max(0, at), len(events))
+        if kind == "delay":
+            added = [MacroEvent("delay", 0, True, delay)]
+        elif kind == "macro":
+            added = [MacroEvent("macro", code, True, delay)]
+        elif action == "tap":
+            added = [MacroEvent(kind, code, True, hold), MacroEvent(kind, code, False, delay)]
+        else:
+            added = [MacroEvent(kind, code, action == "press", delay)]
+        self._stage_macro(events[:at] + added + events[at:])
+
+    @QtCore.pyqtSlot(int, result="QVariantMap")
+    def eventAt(self, row: int):  # noqa: N802
+        macro = self._macro()
+        if macro is None or not 0 <= row < len(macro.events):
+            return {}
+        event = macro.events[row]
+        return {"kind": event.kind, "code": event.code, "down": event.down, "delay": event.delay_ms}
+
+    @QtCore.pyqtSlot(int, str, int, bool, int)
+    def replaceEvent(self, row: int, kind: str, code: int, down: bool, delay: int) -> None:  # noqa: N802
+        macro = self._macro()
+        if macro and 0 <= row < len(macro.events):
+            events = list(macro.events)
+            events[row] = MacroEvent(kind, code, down, delay)
+            self._stage_macro(events)
+
+    @QtCore.pyqtSlot(int)
+    def deleteEvent(self, row: int) -> None:  # noqa: N802
+        macro = self._macro()
+        if macro and 0 <= row < len(macro.events):
+            events = list(macro.events)
+            del events[row]
+            self._stage_macro(events)
+
+    @QtCore.pyqtSlot(int, int)
+    def moveEvent(self, row: int, delta: int) -> None:  # noqa: N802
+        macro = self._macro()
+        if macro and 0 <= row < len(macro.events) and 0 <= row + delta < len(macro.events):
+            events = list(macro.events)
+            events.insert(row + delta, events.pop(row))
+            self._stage_macro(events)
+
+    @QtCore.pyqtSlot(int, int)
+    def setDelay(self, row: int, delay: int) -> None:  # noqa: N802
+        macro = self._macro()
+        if macro and 0 <= row < len(macro.events):
+            events = list(macro.events)
+            events[row] = dataclasses.replace(events[row], delay_ms=delay)
+            self._stage_macro(events)
+
+    @QtCore.pyqtSlot()
+    def clearMacro(self) -> None:  # noqa: N802
+        if self._macro():
+            self._stage_macro([])
 
     # -- QML: editing ---------------------------------------------------------------------
     def _set(self, action: dict | None) -> bool:
         button = self._b.buttons.selected
+        if self._b.buttons.layer:
+            return False
         return bool(button) and self._stage(lambda: self._session.set_software_binding(
             button, action, self._scope or None))
 
     @QtCore.pyqtSlot(str)
     def setKind(self, kind: str) -> None:  # noqa: N802
+        if self._b.buttons.layer:
+            return
         current = self._current()
         if current is not None and current["kind"] == kind:
             return
@@ -230,11 +386,15 @@ class SoftwareEditor(QtCore.QObject):
 
     @QtCore.pyqtSlot(str, str)
     def renameApp(self, app: str, new_app: str) -> None:  # noqa: N802
-        if new_app.strip() and new_app.strip() != app and self._stage(
-                lambda: self._session.update_app_profile(app, new_app=new_app)):
-            if self._scope == app:
-                self._scope = new_app.strip()
-                self.changed.emit()
+        new_app = new_app.strip()
+        if not new_app or new_app == app:
+            return
+        previous_scope = self._scope
+        if self._scope == app:
+            self._scope = new_app
+        if not self._stage(lambda: self._session.update_app_profile(app, new_app=new_app)):
+            self._scope = previous_scope
+            self.changed.emit()
 
     @QtCore.pyqtSlot(str, str)
     def setAppName(self, app: str, name: str) -> None:  # noqa: N802

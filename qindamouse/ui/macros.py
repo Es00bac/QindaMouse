@@ -105,7 +105,7 @@ class MacroEditor(QtCore.QObject):
         if model.count == len(rows):
             for i, row in enumerate(rows):     # in place keeps a focused delay field
                 if model.rows[i] != row:
-                    model.update_row(i, **row)
+                    model.update_row(i, **{k: v for k, v in row.items() if k != "row"})
         else:
             model.set_rows(rows)
 
