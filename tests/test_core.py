@@ -468,6 +468,7 @@ class ProtocolVerificationTests(unittest.TestCase):
         hardware = present.device_map(DeviceEntry(spec, node), None, True, False)
         self.assertTrue(hardware["verificationPending"])
         self.assertIn("reference trace", hardware["verificationReason"])
+        self.assertIn("unavailable", hardware["supportInfo"]["detail"])
         demo = present.device_map(DeviceEntry(spec, None), None, True, True)
         self.assertFalse(demo["verificationPending"])
         self.assertTrue(demo["writable"])
