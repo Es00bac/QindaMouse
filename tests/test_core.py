@@ -356,7 +356,8 @@ class ParityContractTests(unittest.TestCase):
         spec = _mmo_with(windows=["buttons", "software-macros", "app-profiles",
                                   "action:text", "action:command", "action:host-macro",
                                   "action:macro"])
-        spec = replace(spec, actions=tuple(kind for kind in spec.actions if kind != "macro"))
+        spec = replace(spec, family="test-host-features",
+                       actions=tuple(kind for kind in spec.actions if kind != "macro"))
         # The input service performs these on the computer, like the vendors'
         # Windows software; only the firmware macro binding is still missing.
         self.assertEqual(parity.gaps(spec), ["action:macro"])

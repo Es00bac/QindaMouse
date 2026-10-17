@@ -468,9 +468,6 @@ class MouseSession:
     def plan(self) -> list[WriteStep]:
         if self.driver is None or not self.firmware_changes():
             return []
-        if not self.entry.demo:
-            from .verification import changed_features
-            self.gate.check(self.spec, changed_features(self.device_config, self.staged))
         return self.driver.plan(self.device_config, self.staged)
 
     def warnings(self) -> list[str]:

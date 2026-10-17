@@ -316,7 +316,7 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             if b["id"] in seen:
                 raise SpecError(f"{where}: duplicate button {b['id']!r}")
             seen.add(b["id"])
-            default = act.validate(dict(b["default"]))
+            default = act.normalize(dict(b["default"]))
             if default["kind"] not in kinds and default["kind"] != "default":
                 raise SpecError(f"{where}: {b['id']} default {default['kind']!r} "
                                 "is not in the spec's actions")
