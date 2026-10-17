@@ -297,7 +297,7 @@ class SoftwareEditor(QtCore.QObject):
                     return
             action = act.make("host-macro", macro=min(self._software.macros))
         else:
-            action = act.make(kind)
+            action = lambda: act.make(kind)
         self._set(action)
 
     @QtCore.pyqtSlot(str, "QVariant")
@@ -310,10 +310,15 @@ class SoftwareEditor(QtCore.QObject):
         if param is None:
             return
         action = dict(current)
-        if param.type == "choice" or param.type == "text":
-            action[name] = str(value)
-        else:
-            action[name] = int(round(float(value)))
+        try:
+            if param.type == "choice" or param.type == "text":
+                action[name] = str(value)
+            else:
+                action[name] = int(round(float(value)))
+        except (ValueError, TypeError, OverflowError) as exc:
+            self._b.report("Software binding", exc)
+            self.changed.emit()
+            return
         if action != current:
             self._set(action)
 

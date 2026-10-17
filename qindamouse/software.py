@@ -229,6 +229,8 @@ def from_dict(data: dict, warnings: list[str] | None = None) -> SoftwareConfig:
             continue
         profile = raw.get("profile")
         if not (isinstance(profile, int) and not isinstance(profile, bool) and profile >= 0):
+            if profile is not None:
+                warnings.append(f"{app}: onboard profile must be a nonnegative integer")
             profile = None
         cfg.apps.append(AppProfile(app, str(raw.get("name", "")),
                                    _actions(raw.get("bindings"), f"{app}: ", warnings), profile))
@@ -246,6 +248,9 @@ def from_dict(data: dict, warnings: list[str] | None = None) -> SoftwareConfig:
             warnings.append(f"host macro {key}: {problem or 'bad id'}")
             continue
         cfg.macros[mid] = macro
+    problem = check_library(cfg.macros)
+    if problem:
+        warnings.append(problem)
     for button, found in _mapping(data.get("triggers"), "triggers", warnings).items():
         try:
             if not isinstance(found, list) or any(type(code) is not int or not 0 <= code <=

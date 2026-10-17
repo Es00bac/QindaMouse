@@ -269,13 +269,17 @@ class EvdevError(OSError):
 
 
 class EventNode:
-    """An open /dev/input/event* node (read-only, non-blocking)."""
+    """An open /dev/input/event* node (read/write, non-blocking).
+
+    Write access is used only to finish original-device releases when an
+    acquisition overlaps input; normal event forwarding uses the clone.
+    """
 
     def __init__(self, path: str, fd: int | None = None, opener=os.open):
         self.path = path
         if fd is None:
             try:
-                fd = opener(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+                fd = opener(path, os.O_RDWR | os.O_NONBLOCK | os.O_CLOEXEC)
             except OSError as exc:
                 raise EvdevError(exc.errno, f"cannot open {path}: {exc.strerror}") from None
         self.fd = fd
@@ -352,6 +356,43 @@ class EventNode:
             except OSError:
                 pass              # the device is gone; closing releases the grab anyway
         self.grabbed = False
+
+    def handoff_releases(self, codes) -> None:
+        """Abort acquisition without stranding a desktop's pre-grab press.
+
+        Linux input_get_disposition ignores a release if its key bitmap is
+        already up. Prime those keys while exclusively grabbed, then release
+        them after ungrabbing. Other clients normally receive only the release
+        on the original device; input racing the ungrab can pass through as a
+        native tap instead. Boundary presses are cancelled, including still-held
+        keys: their release can race ungrab too, so leaving them to the mouse
+        would reproduce the same stranded press.
+        """
+        if not self.grabbed:
+            raise EvdevError(errno.EINVAL, f"{self.path}: handoff requires an exclusive grab")
+        codes = sorted(set(codes))
+        if not codes:
+            self.ungrab()
+            return
+        def emit(value):
+            data = b"".join(pack_event(c.EV_KEY, code, value) for code in codes)
+            data += pack_event(c.EV_SYN, c.SYN_REPORT, 0)
+            written = os.write(self.fd, data)
+            if written != len(data):
+                raise EvdevError(errno.EIO, f"{self.path}: incomplete acquisition handoff")
+        try:
+            emit(1)
+        finally:
+            self.ungrab()
+            # A real release may have raced the ungrab and cleared the input
+            # core bitmap after the exclusive prime. Re-prime before the final
+            # release so that the kernel cannot discard it as a duplicate.
+            # A boundary click can consequently pass through natively when
+            # acquisition is cancelled; it never runs its host action too.
+            try:
+                emit(1)
+            finally:
+                emit(0)
 
     def read(self) -> list[tuple[int, int, int]]:
         """A bounded event batch as (type, code, value); [] when there is none.

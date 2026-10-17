@@ -383,7 +383,7 @@ class Service:
             node = self.open_event(info.devnode)
         except OSError as exc:
             if exc.errno in (errno.EACCES, errno.EPERM):
-                return f"no permission to read {info.devnode} (install the udev rule)"
+                return f"no permission to read/write {info.devnode} (install the udev rule)"
             return f"cannot open {info.devnode}: {exc.strerror or exc}"
         try:
             caps = node.capabilities()
@@ -404,19 +404,30 @@ class Service:
             node.close()
             return f"cannot clone {info.devnode}: {exc.strerror or exc}"
         try:
+            # Clone creation may take long enough for native input. Check
+            # again before grabbing, while releases still reach the desktop.
+            node.read_timed()
+            if node.keys_down() & caps.keys():
+                node.close()
+                clone.close()
+                return f"waiting for {info.devnode}'s buttons to be released"
             node.grab()
         except OSError as exc:
             clone.close()
             node.close()
             return str(exc)
-        # Reconciled grab boundary: a press that arrived while the clone was
-        # being created was already delivered to the desktop by this node, and
-        # a grab now would strand it there. Events queued before the grab are
-        # the desktop's (drop them); if anything is still held, back out and
-        # let the next rescan acquire the node when it is quiet.
+        # Any key activity at the grab boundary belongs to an uncertain
+        # original/clone owner. Abort this acquisition. A key released during
+        # the grab may already be up in the kernel while the desktop still
+        # holds its pre-grab press: finish that release on the original node.
         try:
-            node.read_timed()
-            if node.keys_down() & caps.keys():
+            boundary = node.read_timed()
+            held = node.keys_down() & caps.keys()
+            changed = {event[3] for event in boundary if event[2] == c.EV_KEY}
+            if any(event[2:4] == (c.EV_SYN, c.SYN_DROPPED) for event in boundary):
+                changed = caps.keys()     # lost history: reconcile every possible owner
+            if changed or held:
+                node.handoff_releases(changed | held)
                 node.close()          # releases the grab; the desktop sees the release
                 clone.close()
                 return f"waiting for {info.devnode}'s buttons to be released"
@@ -425,6 +436,7 @@ class Service:
             clone.close()
             return f"cannot clone {info.devnode}: {exc.strerror or exc}"
         source = Source(info, node, clone)
+        source.pending.extend(boundary)   # retain motion and partial frames after the grab
         mouse.sources[info.devnode] = source
         self._watch(node.fileno(), lambda: self._on_source(mouse, source))
         log.info("%s: grabbed %s (%s)", mouse.spec.name, info.devnode, info.name)

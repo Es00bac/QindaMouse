@@ -108,6 +108,22 @@ class SoftwareWindowTests(unittest.TestCase):
         self.assertEqual([title for title, _ in reports], ["Software binding"] * 2)
         self.assertIn("command.argv", reports[0][1])                  # a real message
 
+    def test_invalid_kinds_and_numeric_values_stay_inside_the_slot(self):
+        editor = self.backend.software
+        self.backend.buttons.select("side-1")
+        initial = act.make("key", usage=4, mods=0)
+        editor._set(initial)
+        reports = []
+        with mock.patch.object(self.backend, "report", lambda title, exc: reports.append(title)), \
+                mock.patch("sys.excepthook", lambda *args: reports.append("excepthook")):
+            ui.QtCore.QMetaObject.invokeMethod(editor, "setKind", ui.QtCore.Q_ARG(str, "unknown"))
+            for value in ("bad", None, float("inf"), float("nan")):
+                ui.QtCore.QMetaObject.invokeMethod(editor, "setParam", ui.QtCore.Q_ARG(str, "usage"),
+                                                   ui.QtCore.Q_ARG("QVariant", value))
+                self.spin()
+        self.assertEqual(self.backend.session.software.bindings["side-1"], initial)
+        self.assertEqual(reports, ["Software binding"] * 5)
+
     def test_host_macro_library_edits_events_and_assigns_modes(self):
         self.window.setProperty("currentPage", "macros")
         self.spin()

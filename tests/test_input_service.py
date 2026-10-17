@@ -287,6 +287,32 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn((r, evdev.EVIOCGRAB, 0), kernel.calls)
         os.close(w)
 
+    def test_handoff_releases_even_when_a_physical_release_races_ungrab(self):
+        key = c.KEY["1"]
+        desktop, kernel_down = {key}, {key}
+        with tempfile.TemporaryFile() as file:
+            node = evdev.EventNode("synthetic event node", fd=os.dup(file.fileno()))
+            node.grabbed = True
+
+            def ioctl(fd, request, arg):
+                if request == evdev.EVIOCGRAB and not arg:
+                    kernel_down.clear()   # physical release while the grab still hides it
+
+            def write(fd, data):
+                for kind, code, value in evdev.unpack_events(data):
+                    if kind == c.EV_KEY and bool(value) != (code in kernel_down):
+                        (kernel_down.add if value else kernel_down.discard)(code)
+                        if not node.grabbed:
+                            (desktop.add if value else desktop.discard)(code)
+                return len(data)
+
+            with mock.patch.object(evdev, "_ioctl", ioctl), mock.patch.object(os, "write", write):
+                node.handoff_releases({key})
+                self.assertFalse(desktop)
+                self.assertFalse(kernel_down)
+                self.assertFalse(node.grabbed)
+                node.close()
+
     def test_virtual_device_declares_writes_and_releases(self):
         kernel = FakeKernel()
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(uinput, "_ioctl", kernel):
@@ -540,6 +566,17 @@ class StoreAndTriggerTests(unittest.TestCase):
         self.assertIn("does not exist", sw.check_library({0: a}))
         self.assertIsNone(sw.check_library({0: a, 1: sw.HostMacro("b")}))
 
+    def test_loaded_library_and_profile_errors_are_reported(self):
+        for events in ([{"kind": "macro", "code": 0}],
+                       [{"kind": "macro", "code": 1}]):
+            warnings = []
+            sw.from_dict({"macros": {"0": {"events": events}}}, warnings)
+            self.assertTrue(warnings)
+        for profile in (-1, True, "2", []):
+            warnings = []
+            sw.from_dict({"apps": [{"app": "game", "profile": profile}]}, warnings)
+            self.assertTrue(warnings)
+
     def test_malformed_containers_and_discriminators_are_warnings(self):
         for field in ("bindings", "macros", "triggers", "assigned"):
             with self.subTest(field=field):
@@ -735,13 +772,17 @@ class SessionSoftwareTests(unittest.TestCase):
         self.assertEqual(s.driver.transport.sent, [])
 
     def test_a_firmware_trigger_goes_through_the_plan_and_the_gate(self):
-        s = self.connect(self.spec)
+        proof = {"pending": ["buttons"], "reason": "Synthetic trigger checksum unresolved."}
+        spec = dataclasses.replace(self.spec, windows=("buttons",), driver={
+            **self.spec.driver, "write_verification": proof})
+        s = self.connect(spec)
         s.set_software_binding("fire", act.make("command", argv=["obs"]))
         self.assertEqual(s.staged.profile().buttons["fire"], act.make("key", usage=0x68, mods=0))
         self.assertTrue(s.plan())
         with self.assertRaises(WriteBlocked):
             s.commit()
         self.assertFalse(sw.path(self.config, self.spec.id).exists())
+        proof["pending"] = []         # resolve the specific protocol defect
         s.set_experimental(self.spec.id, True)
         self.assertTrue(s.commit())
         loaded, _ = sw.load(self.config, self.spec.id)
@@ -955,9 +996,9 @@ class ServiceTests(unittest.TestCase):
         self.assertIn("buttons to be released", mouse.detail)
         self.assertFalse(mouse.sources)                  # nothing stays grabbed
         grabbed = [(f, a) for f, r, a in self.kernel.calls if r == evdev.EVIOCGRAB]
-        attempts = len(grabbed) // 2
+        attempts = len(self.files.files) - 1
         self.assertGreaterEqual(attempts, 1)
-        self.assertEqual([flag for _, flag in grabbed], [1, 0] * attempts)
+        self.assertEqual(grabbed, [])    # recheck before grabbing; native release stays native
         self.assertEqual(self.kernel.requests().count(uinput.UI_DEV_DESTROY), attempts)
         self.assertEqual(len(self.files.files), 1 + attempts)   # each clone destroyed
         self.assertFalse([e for e in self.files.events(0) if e[0] == c.EV_KEY])
@@ -974,6 +1015,57 @@ class ServiceTests(unittest.TestCase):
         keys = [e for e in self.files.events(0) if e[0] == c.EV_KEY and e[2] == 1]
         self.assertEqual(keys, [(1, c.KEY["C"], 1)])
         svc.shutdown()
+
+    def test_release_during_grab_finishes_on_the_original_device(self):
+        self.save(bindings={"side-1": act.make("key", usage=0x06, mods=0)})
+        svc = self.make()
+        real_ioctl, real_write = self.kernel, os.write
+        key = c.KEY["1"]
+        desktop, grabbed, native_writes = set(), set(), []
+
+        def ioctl(fd, request, arg=0, mutate=True):
+            if request == evdev.EVIOCGRAB:
+                if arg:
+                    # Press immediately before the kernel acquires the grab;
+                    # release before ioctl returns. EVIOCGKEY is empty now.
+                    desktop.add(key)
+                    path = next(p for p, pair in self.pipes.items() if pair[0] == fd)
+                    real_write(self.pipes[path][1], frame((c.EV_KEY, key, 1),
+                                                         (c.EV_KEY, key, 0)))
+                    grabbed.add(fd)
+                else:
+                    grabbed.discard(fd)
+            return real_ioctl(fd, request, arg, mutate)
+
+        def write(fd, data):
+            if fd not in self.kernel.devices:
+                return real_write(fd, data)
+            native_writes.append((fd in grabbed, evdev.unpack_events(data)))
+            down = self.kernel.devices[fd]["down"]
+            for kind, code, value in evdev.unpack_events(data):
+                if kind == c.EV_KEY and bool(value) != (code in down):
+                    (down.add if value else down.discard)(code)
+                    if fd not in grabbed:
+                        (desktop.add if value else desktop.discard)(code)
+            return len(data)
+
+        with mock.patch.object(evdev, "_ioctl", ioctl), mock.patch.object(os, "write", write):
+            svc.start()
+            mouse = next(iter(svc.mice.values()))
+            self.assertFalse(mouse.sources)
+            self.assertEqual(mouse.state, "waiting")
+            self.assertFalse(desktop)   # the original desktop press receives its release
+            self.assertFalse(grabbed)
+            self.assertTrue(native_writes)
+            for index in range(0, len(native_writes), 3):
+                self.assertEqual(native_writes[index],
+                                 (True, [(c.EV_KEY, key, 1), (c.EV_SYN, c.SYN_REPORT, 0)]))
+                self.assertEqual(native_writes[index + 1],
+                                 (False, [(c.EV_KEY, key, 1), (c.EV_SYN, c.SYN_REPORT, 0)]))
+                self.assertEqual(native_writes[index + 2],
+                                 (False, [(c.EV_KEY, key, 0), (c.EV_SYN, c.SYN_REPORT, 0)]))
+            self.assertFalse([e for e in self.files.events(0) if e[0] == c.EV_KEY])
+            svc.shutdown()
 
     def test_app_profiles_switch_bindings_and_the_onboard_profile(self):
         spec = dataclasses.replace(self.spec, profiles=3, support="verified")
@@ -998,13 +1090,17 @@ class ServiceTests(unittest.TestCase):
         svc.shutdown()
 
     def test_host_mode_runs_behind_the_gate_and_is_left_on_exit(self):
-        spec = dataclasses.replace(self.spec, family=HostModeDriver.family, support="decoded")
+        proof = {"pending": ["software-macros"], "reason": "Synthetic host-mode record unresolved."}
+        spec = dataclasses.replace(self.spec, family=HostModeDriver.family, support="decoded",
+                                   windows=("software-macros",), driver={
+                                       **self.spec.driver, "write_verification": proof})
         self.save(spec, bindings={"side-2": act.make("text", text="gg")})
         FakeSession.transports.clear()
         svc = self.make(spec)
         svc.start()
         self.assertEqual(svc.mice[next(iter(svc.mice))].state, "blocked")
         self.assertEqual(FakeSession.transports[0].sent, [])          # nothing was written
+        proof["pending"] = []         # protocol fix, not hardware confirmation
         MouseSession(self.config).set_experimental(spec.id, True)
         svc.check_reload()
         transport = FakeSession.transports[-1]
@@ -1226,7 +1322,10 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(FakeSession.transports[-1].sent, [b"\x05\x02", b"\x05\x00"])
 
     def test_profile_gate_refresh_and_failed_restore_are_retried(self):
-        spec = dataclasses.replace(self.spec, profiles=3, support="decoded")
+        proof = {"pending": ["profiles"], "reason": "Synthetic profile selector unresolved."}
+        spec = dataclasses.replace(self.spec, profiles=3, support="decoded",
+                                   windows=("profiles",), driver={
+                                       **self.spec.driver, "write_verification": proof})
         self.save(spec, apps=[sw.AppProfile("wow.exe", profile=2)])
         self.tracker.ids = ("wow.exe",)
         FakeSession.transports.clear()
@@ -1236,15 +1335,18 @@ class ServiceTests(unittest.TestCase):
         mouse = next(iter(svc.mice.values()))
         transport = FakeSession.transports[-1]
         self.assertEqual(transport.sent, [])
+        proof["pending"] = []
         MouseSession(self.config).set_experimental(spec.id, True)
         svc.check_reload()
         self.assertEqual(transport.sent, [b"\x05\x02"])
+        proof["pending"] = ["profiles"]   # a newly known protocol defect blocks restoration
         MouseSession(self.config).set_experimental(spec.id, False)
         self.tracker.ids = ("firefox",)
         svc._on_focus()
         self.assertEqual(transport.sent, [b"\x05\x02"])
         self.assertEqual(mouse.saved_profile, 0)
         self.assertTrue(mouse.note)
+        proof["pending"] = []
         MouseSession(self.config).set_experimental(spec.id, True)
         svc.check_reload()
         self.assertEqual(transport.sent, [b"\x05\x02", b"\x05\x00"])
