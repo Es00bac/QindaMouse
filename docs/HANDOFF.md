@@ -14,7 +14,7 @@ pushed to qinda; main remains `724f7d1`. This documentation checkpoint is on
 | `parity-asus-rog` | `3f09d00` | 91 targeted checks passed; third review interrupted; full Qt rerun pending. |
 | `parity-logitech` | `576fb45` | Transport freeze and receiver-discovery guard pushed; 49 family/registry checks passed. All 13 critical/major r2 findings remain open; partial codec corrections saved externally on qinda. |
 | `parity-compx` | `f5b289d` | 33 family checks passed; independent re-review interrupted. |
-| `parity-holtek-redragon` | `c26de49` plus review checkpoint | 51 family/provenance checks passed; r3 completed with two critical findings: Combo modifier usages and Fire key-usage validation. Fixes/re-review pending; real hardware remains gated. |
+| `parity-holtek-redragon` | `618f7fb` | 51 family/provenance checks passed; r3 completed with two critical findings: Combo modifier usages and Fire key-usage validation. Fixes/re-review pending; real hardware remains gated. |
 | `parity-small-holtek` | `158dd58` | 73 full Qt tests passed; third review interrupted. |
 | `parity-small-families` | `8228acb` | Areson fixes: 79 core/family checks passed. Sinowealth through `4970c9a`: 21 family checks passed. Both need renewed independent review. |
 | `input-service` | `2d32946` | 103 full tests passed before packaging-only corrections. Completed r3 review has two major and one minor open findings, archived in `docs/verification/input-service-astra-r3.json`. |
