@@ -379,6 +379,28 @@ class EngineTests(unittest.TestCase):
             (110, [(1, B, 0)])])
         self.assertFalse(self.engine.busy())
 
+    def test_nested_macro_call_runs_before_its_own_trailing_delay(self):
+        A, B = c.KEY["A"], c.KEY["B"]
+        library = {
+            0: eng.macro_steps([MacroEvent("macro", 1, True, 100),   # call, then pause
+                                MacroEvent("key", 0x05, True, 0),
+                                MacroEvent("key", 0x05, False, 0)]),
+            1: eng.macro_steps([MacroEvent("key", 0x04, True, 10),   # a 10 ms A tap
+                                MacroEvent("key", 0x04, False, 0)])}
+        self.engine.press(("m", "n"), act.make("host-macro", macro=0), library)
+        self.advance(200)
+        self.assertEqual(self.out.frames, [(0, [(1, A, 1)]), (10, [(1, A, 0)]),
+                                           (110, [(1, B, 1), (1, B, 0)])])  # child first, then the call's delay
+        self.out.frames.clear()
+        self.clock.t = 100.0
+        library[1] = eng.macro_steps([MacroEvent("key", 0x04, True, 10),
+                                      MacroEvent("key", 0x04, False, 20)])
+        self.engine.press(("m", "n"), act.make("host-macro", macro=0), library)
+        self.advance(200)
+        self.assertEqual(self.out.frames, [(0, [(1, A, 1)]), (10, [(1, A, 0)]),
+                                           (130, [(1, B, 1), (1, B, 0)])])  # the child's own pauses, then the call's delay
+        self.assertFalse(self.engine.busy())
+
     def test_hold_and_toggle_stop_and_release(self):
         B = c.KEY["B"]
         lib = self.library()

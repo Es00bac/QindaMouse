@@ -132,7 +132,7 @@ class _Player:
         self.count = max(1, int(count)) if mode == "count" else 1
         self.library = library or {}
         self.owner = owner
-        self.stack: list[list] = [[steps, 0]]
+        self.stack: list[list] = [[steps, 0, 0]]   # frame: [steps, index, return delay]
         self.iteration = 0
         self.emitted = 0
         self.held: dict[int, int] = {}           # code -> presses not yet released
@@ -157,7 +157,7 @@ class _Player:
                     self.engine._out(frame, self)
                     self.stop()
                     return
-                self.stack = [[self.root, 0]]
+                self.stack = [[self.root, 0, 0]]
                 elapsed = (now - self.loop_start) * 1000
                 self.loop_start = max(now, self.loop_start + MIN_LOOP_MS / 1000)
                 if elapsed < MIN_LOOP_MS:
@@ -165,17 +165,26 @@ class _Player:
                     self._schedule(self.loop_start)
                     return
             top = self.stack[-1]
-            steps, index = top
+            steps, index = top[0], top[1]
             if index >= len(steps):
                 self.stack.pop()
+                if top[2] > 0:      # the macro call's trailing delay follows the child
+                    self.engine._out(frame, self)
+                    base = self.due if now - self.due < 0.002 else now
+                    self._schedule(base + top[2] / 1000)
+                    return
                 continue
             top[1] = index + 1
             step = steps[index]
             budget -= 1
+            delay_ms = step.delay_ms
             if step.kind == "macro":
                 macro = self.library.get(step.code)
                 if macro is not None and len(self.stack) < MAX_DEPTH:
-                    self.stack.append([macro, 0])
+                    # Event-then-delay: the call's delay is applied when the
+                    # child's frame pops, not before the child starts.
+                    self.stack.append([macro, 0, delay_ms])
+                    delay_ms = 0
             elif step.kind != "delay":
                 event = step_event(step)
                 if event is not None:
@@ -191,10 +200,10 @@ class _Player:
                         else:
                             self.held.pop(event[1], None)
                         self.emitted += 1
-            if step.delay_ms > 0:
+            if delay_ms > 0:
                 self.engine._out(frame, self)
                 base = self.due if now - self.due < 0.002 else now
-                self._schedule(base + step.delay_ms / 1000)
+                self._schedule(base + delay_ms / 1000)
                 return
         self.engine._out(frame, self)
         if self.running:
