@@ -77,6 +77,7 @@ class ButtonEditor(QtCore.QObject):
         self._selected = ""
         self._view = ""
         self._capturing = False
+        self._capture_host = False         # the capture edits the software binding
         self._pending_mod: int | None = None
 
     def reset_for_device(self) -> None:
@@ -89,7 +90,9 @@ class ButtonEditor(QtCore.QObject):
 
     def refresh(self, pulse: str = "") -> None:
         s, spec = self._b.session, self._b.spec
-        self._bindings = (present.binding_map(spec, s.staged, s.device_config, self._b.edit_profile)
+        self._bindings = (present.binding_map(spec, s.staged, s.device_config, self._b.edit_profile,
+                                              s.software, s.software_saved,
+                                              self._b.software.scope)
                           if spec is not None and s.staged is not None else {})
         self.changed.emit()
         if pulse:
@@ -197,14 +200,26 @@ class ButtonEditor(QtCore.QObject):
     @QtCore.pyqtSlot()
     def beginCapture(self) -> None:  # noqa: N802
         if self._selected and not self._capturing:
-            self._capturing, self._pending_mod = True, None
+            self._capturing, self._pending_mod, self._capture_host = True, None, False
             self.captureChanged.emit()
+
+    @QtCore.pyqtSlot()
+    def beginHostCapture(self) -> None:  # noqa: N802
+        """Capture a key combination for the software binding (any key, any modifier)."""
+        self.beginCapture()
+        self._capture_host = self._capturing
 
     @QtCore.pyqtSlot()
     def endCapture(self) -> None:  # noqa: N802
         if self._capturing:
-            self._capturing, self._pending_mod = False, None
+            self._capturing, self._pending_mod, self._capture_host = False, None, False
             self.captureChanged.emit()
+
+    def _stage_key(self, usage: int, mods: int) -> None:
+        if self._capture_host:
+            self._b.software.stage_key(usage, mods)
+        else:
+            self._stage(act.make("key", usage=usage, mods=mods))
 
     def capture_key(self, event: QtGui.QKeyEvent, down: bool) -> bool:
         """One key combination; a modifier pressed and released alone binds itself."""
@@ -214,7 +229,7 @@ class ButtonEditor(QtCore.QObject):
             if down:
                 self._pending_mod = usage
             elif usage is not None and self._pending_mod == usage:
-                self._stage(act.make("key", usage=usage, mods=0))
+                self._stage_key(usage, 0)
                 self.endCapture()
             return True
         if not down:
@@ -224,7 +239,7 @@ class ButtonEditor(QtCore.QObject):
             self._b.notified.emit("warning", "Key not available",
                                   "That key has no USB keyboard code a mouse can send.")
             return True
-        self._stage(act.make("key", usage=usage, mods=qt_mods(event.modifiers())))
+        self._stage_key(usage, qt_mods(event.modifiers()))
         self.endCapture()
         return True
 

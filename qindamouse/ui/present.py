@@ -29,7 +29,8 @@ KIND_ICONS = {
     "double-click": "mouse-pointer", "scroll": "move-vertical", "fire": "crosshair",
     "key": "keyboard", "consumer": "music", "macro": "list-ordered", "dpi": "gauge",
     "profile": "layers", "polling-cycle": "activity", "lighting-toggle": "sun",
-    "lighting-cycle": "palette",
+    "lighting-cycle": "palette", "host-macro": "wand-sparkles", "text": "type",
+    "command": "terminal",
 }
 KIND_HINTS = {
     "default": "Whatever the firmware does with this button out of the box.",
@@ -38,7 +39,12 @@ KIND_HINTS = {
     "polling-cycle": "Each press steps to the next polling rate.",
     "lighting-toggle": "Each press turns the lighting on or off.",
     "lighting-cycle": "Each press steps to the next lighting effect.",
+    "host-macro": "Plays a macro from QindaMouse's own library: no length limit.",
+    "text": "Types the text (US keyboard layout).",
+    "command": "Starts a program with its arguments, without a shell.",
 }
+HOST_NOTE = ("Run by QindaMouse: these work while the QindaMouse input service runs "
+             "(Device page).")
 CHOICE_LABELS = {
     "left": "Left", "right": "Right", "middle": "Middle", "back": "Back",
     "forward": "Forward", "up": "Up", "down": "Down", "cycle": "Cycle",
@@ -61,7 +67,8 @@ VIEW_LABELS = {"top": "Top", "left": "Left side", "right": "Right side",
                "front": "Front", "bottom": "Bottom"}
 CHANGE_ICONS = {"button": "mouse-pointer-2", "dpi": "gauge", "polling": "activity",
                 "zone": "palette", "setting": "sliders-horizontal", "macro": "list-ordered",
-                "active-profile": "layers"}
+                "active-profile": "layers", "host-binding": "monitor", "app-binding": "focus",
+                "app-profile": "focus", "host-macro": "wand-sparkles"}
 DIRECTION_LABELS = {"left": "Left", "right": "Right", "up": "Up", "down": "Down",
                     "in": "Inward", "out": "Outward", "clockwise": "Clockwise",
                     "counterclockwise": "Anticlockwise"}
@@ -132,6 +139,16 @@ def action_groups(spec: DeviceSpec) -> list[dict]:
     return groups
 
 
+def host_groups(spec: DeviceSpec, app_scope: bool = False) -> list[dict]:
+    """The picker's "Run by QindaMouse" group: the host-only kinds, plus the host
+    versions of kinds this firmware lacks (every host kind for one application)."""
+    kinds = [k for k in act.HOST_KINDS if act.host_only(k)] + \
+        [k for k in act.HOST_KINDS if not act.host_only(k)
+         and (app_scope or k not in spec.actions)]
+    return [{"category": act.HOST_CATEGORY, "host": True, "hint": HOST_NOTE,
+             "kinds": [kind_info(k) for k in kinds]}]
+
+
 def choices(param: str, values) -> list[dict]:
     return [{"value": v, "text": CHOICE_LABELS.get(v, str(v).title()),
              "tooltip": f"{param}: {v}"} for v in values]
@@ -145,8 +162,7 @@ def pages(spec: DeviceSpec | None) -> list[dict]:
                 continue
             if page == "lighting" and not spec.zones:
                 continue
-            if page == "macros" and spec.macros is None:
-                continue
+            # the Macros page also holds the host macro library, for every mouse
         elif page not in ("buttons", "device"):
             continue
         shown.append({"id": page, "label": label, "icon": icon})
@@ -243,10 +259,14 @@ def art_views(spec: DeviceSpec, bounds) -> list[dict]:
 
 
 def binding_map(spec: DeviceSpec, staged: MouseConfig, device: MouseConfig,
-                profile: int) -> dict:
-    """Button id -> what the callouts, the art and the inspector show."""
+                profile: int, software=None, saved=None, scope: str = "") -> dict:
+    """Button id -> what the callouts, the art and the inspector show. A software
+    binding (``software``, for the application ``scope`` or all applications)
+    is shown instead of the firmware binding it rides on."""
     now = staged.profile(profile).buttons
     before = device.profile(profile).buttons if profile < len(device.profiles) else {}
+    host_now = _host_bindings(software, scope)
+    host_before = _host_bindings(saved, scope)
     out = {}
     for b in spec.buttons:
         action = now.get(b.id) or {"kind": "default"}
@@ -261,8 +281,29 @@ def binding_map(spec: DeviceSpec, staged: MouseConfig, device: MouseConfig,
             "isDefault": act.normalize(action) == act.normalize(b.default)
                          or action["kind"] == "default",
             "defaultText": action_text(b.default),
+            "host": False,
         }
+        host = host_now.get(b.id)
+        if host is not None:
+            info = kind_info(host["kind"])
+            out[b.id].update({
+                "host": True, "firmwareText": out[b.id]["text"], "text": action_text(host),
+                "kind": host["kind"], "kindLabel": info["label"], "icon": info["icon"],
+                "category": info["category"], "keys": action_keys(host), "isDefault": False,
+                "changed": out[b.id]["changed"] or host != host_before.get(b.id)})
+        elif b.id in host_before:
+            out[b.id]["changed"] = True
     return out
+
+
+def _host_bindings(software, scope: str) -> dict:
+    if software is None:
+        return {}
+    merged = dict(software.bindings)
+    app = software.app(scope) if scope else None
+    if app is not None:
+        merged.update(app.bindings)
+    return merged
 
 
 def change_row(change: Change, spec: DeviceSpec) -> dict:
@@ -285,6 +326,19 @@ def change_row(change: Change, spec: DeviceSpec) -> dict:
         name = f" '{macro.name}'" if macro is not None and macro.name else ""
         text = (f"Macro {int(change.key) + 1} cleared" if macro is None else
                 f"Macro {int(change.key) + 1}{name}: {len(macro.events)} events")
+    elif change.kind in ("host-binding", "app-binding"):
+        app, _, button = change.key.rpartition("/")
+        try:
+            label = spec.button(button).label
+        except KeyError:
+            label = button
+        what = action_text(change.new) if change.new else "no longer run by QindaMouse"
+        text = f"{app + ': ' if app else ''}{label} → {what}"
+    elif change.kind == "host-macro":
+        macro = change.new
+        name = f" '{macro.name}'" if macro is not None and macro.name else ""
+        text = (f"Host macro {int(change.key) + 1} deleted" if macro is None else
+                f"Host macro {int(change.key) + 1}{name}: {len(macro.events)} events")
     else:
         text = change.describe(spec).replace("->", "→")
         text = text[:1].upper() + text[1:]
@@ -364,6 +418,12 @@ def options(spec: DeviceSpec | None = None) -> dict:
         "mouseCodes": [{"code": c, "text": t} for c, t in MOUSE_CODES],
         "experimentalText": EXPERIMENTAL_TEXT,
         "support": {level: support_info(level) for level in SUPPORT},
+        # software bindings: whatever the computer can send, firmware limits aside
+        "host": {"modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES],
+                 "keys": key_choices(), "media": media_choices(),
+                 "mouseButtons": choices("button", act.MOUSE_BUTTONS),
+                 "scrollDirs": choices("dir", act.SCROLL_DIRS),
+                 "macroModes": choices("mode", act.MACRO_MODES), "note": HOST_NOTE},
     }
 
 
@@ -437,3 +497,73 @@ def can_switch_profile(driver, config: MouseConfig | None) -> bool:
     except Exception:  # NotSupported: the profile follows the mouse's own button
         return False
     return True
+
+
+# --- the input service (Device page) -----------------------------------------------
+
+SERVICE_START = "systemctl --user enable --now qindamouse-service.service"
+UDEV_FIX = ("Install packaging/linux/70-qindamouse.rules in /etc/udev/rules.d, run "
+            "\"sudo udevadm control --reload-rules && sudo udevadm trigger\", then reconnect "
+            "the mouse; /dev/uinput follows at the next login.")
+
+
+def service_map(data: dict | None, running: bool, entry, uinput_state: str,
+                events: list[dict], bound: bool, gaps: dict, warnings: list[str],
+                spec: DeviceSpec | None = None) -> dict:
+    """The input service as the Device page explains it: running or not, what it
+    does with this mouse, focus tracking, and what to fix."""
+    device = None
+    if running and entry is not None and not entry.demo:
+        path = entry.node.path.decode(errors="replace")
+        device = next((d for d in data.get("devices", ()) if d.get("id") == entry.spec.id
+                       and d.get("node") == path), None)
+    problems = []
+    if uinput_state in ("denied", "missing"):
+        problems.append({"text": "QindaMouse may not create virtual input devices "
+                                 f"(/dev/uinput {uinput_state}).", "fix": UDEV_FIX})
+    denied = [e["path"] for e in events if not e["ok"]]
+    if denied:
+        problems.append({"text": "No permission to read " + ", ".join(denied) + ".",
+                         "fix": UDEV_FIX})
+    if device is not None and device.get("state") in ("denied", "blocked", "error"):
+        problems.append({"text": device.get("detail", ""), "fix": ""})
+    if device is not None and device.get("note"):
+        problems.append({"text": device["note"], "fix": ""})
+    for button, profiles in sorted(gaps.items()):
+        label = button
+        if spec is not None:
+            try:
+                label = spec.button(button).label
+            except KeyError:
+                pass
+        where = "" if spec is None or spec.profiles <= 1 else \
+            " in onboard profile " + ", ".join(str(p + 1) for p in profiles)
+        problems.append({"text": f"{label} sends nothing QindaMouse can recognise{where}.",
+                         "fix": "Choose its action again so QindaMouse can give it a free key."})
+    problems += [{"text": w, "fix": ""} for w in warnings]
+    if running:
+        title, variant, icon = "Input service running", "success", "circle-check"
+        if entry is not None and entry.demo:
+            text = "A demo mouse is not handled; software bindings stay in this window."
+        elif device is not None:
+            text = device.get("detail", "")
+        else:
+            text = "This mouse has no software bindings yet." if not bound else \
+                "It has not picked up this mouse yet."
+    else:
+        title = "Input service not running"
+        variant, icon = ("warning", "triangle-alert") if bound else ("info", "info")
+        text = ("Software bindings (Run by QindaMouse) work while the input service "
+                "runs. Start it once and it starts with every login:")
+    focus = (data or {}).get("focus", {}) if running else {}
+    if not running:
+        focus_text = ""
+    elif focus.get("available"):
+        app = ", ".join(focus.get("app") or ()) or "nothing"
+        focus_text = f"Follows the focused application through {focus.get('label')}: {app}."
+    else:
+        focus_text = (focus.get("detail") or "focus tracking unavailable").capitalize() + \
+            "; per-application profiles do not switch."
+    return {"running": running, "title": title, "variant": variant, "icon": icon,
+            "text": text, "start": "" if running else SERVICE_START, "focus": focus_text,
+            "problems": problems, "recent": list(focus.get("recent", ()))}

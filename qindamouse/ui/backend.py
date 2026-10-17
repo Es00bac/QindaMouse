@@ -3,7 +3,8 @@
 ``MouseBackend`` owns the device list (connected mice first, then demos), the
 connection, the staging summary with the write plan, Apply with progress, the
 write gate, profiles, backups, export/import and the live status poll. Its
-editors ``buttons``, ``tuning`` and ``macros`` stage every edit through the
+editors ``buttons``, ``tuning``, ``macros`` and ``software`` (host bindings,
+application profiles, the input service) stage every edit through the
 session, so undo, redo and the plan cover all of them.
 
 AGENT-GUARD: only ``session.commit`` and ``session.restore_backup`` write to a
@@ -25,6 +26,7 @@ from ..session import DeviceEntry, MouseSession
 from . import present
 from .editors import ButtonEditor, TuningEditor, svg_bounds
 from .macros import MacroEditor
+from .software import SoftwareEditor
 
 LOG_LIMIT = 1500
 STATUS_MS = 2000
@@ -71,6 +73,7 @@ class MouseBackend(QtCore.QObject):
         self.buttons = ButtonEditor(self)
         self.tuning = TuningEditor(self)
         self.macros = MacroEditor(self)
+        self.software = SoftwareEditor(self)
         self._options = present.options()
 
         self._status_timer = QtCore.QTimer(self, interval=STATUS_MS)
@@ -108,6 +111,7 @@ class MouseBackend(QtCore.QObject):
     def after_edit(self, pulse: str = "") -> None:
         """Every staged change ends here: summary, editors, pulse."""
         self._rebuild_staging()
+        self.software.refresh()
         self.buttons.refresh(pulse)
         self.tuning.refresh()
         self.macros.refresh()
@@ -128,6 +132,10 @@ class MouseBackend(QtCore.QObject):
     @QtCore.pyqtProperty(QtCore.QObject, constant=True)
     def macroEditor(self):  # noqa: N802
         return self.macros
+
+    @QtCore.pyqtProperty(QtCore.QObject, constant=True)
+    def softwareEditor(self):  # noqa: N802
+        return self.software
 
     @QtCore.pyqtProperty("QVariantMap", notify=deviceChanged)
     def options(self):
@@ -245,6 +253,7 @@ class MouseBackend(QtCore.QObject):
         self._status = {}
         self.buttons.reset_for_device()
         self.macros.reset_for_device()
+        self.software.reset_for_device()
         self._rebuild_backups()
         self._rebuild_rows()
         self.deviceChanged.emit()
@@ -334,8 +343,9 @@ class MouseBackend(QtCore.QObject):
         s = self.session
         spec = self.spec
         changes = [present.change_row(c, spec) for c in s.changes()] if spec else []
+        firmware = len(s.firmware_changes()) if spec else 0
         plan, plan_error = [], ""
-        if changes:
+        if firmware:
             try:
                 plan = [step.describe() for step in s.plan()]
             except Exception as exc:  # a driver that cannot encode a change
@@ -343,13 +353,13 @@ class MouseBackend(QtCore.QObject):
         entry = s.entry
         first_write = bool(entry and not entry.demo and spec.support != "verified"
                            and spec.id not in self._backed_up)
-        warnings = s.warnings() if changes else []
+        warnings = s.warnings() if firmware else []
         self._staging = {
-            "warnings": warnings,
+            "warnings": warnings, "firmware": firmware, "software": len(changes) - firmware,
             "count": len(changes), "hasChanges": bool(changes), "changes": changes,
             "plan": plan, "planError": plan_error, "canUndo": s.can_undo(),
-            "canRedo": s.can_redo(), "backupFirst": first_write,
-            "writable": self._gate_allows(), "demo": bool(entry and entry.demo),
+            "canRedo": s.can_redo(), "backupFirst": first_write and bool(firmware),
+            "writable": self._gate_allows() or not firmware, "demo": bool(entry and entry.demo),
             "blocked": bool(plan_error),
         }
         self.stagingChanged.emit()
@@ -383,7 +393,8 @@ class MouseBackend(QtCore.QObject):
             self.message.emit("warning", f"{self.spec.name} cannot write this",
                               self._staging["planError"])
             return
-        if not self._gate_allows():
+        firmware = bool(self.session.firmware_changes())
+        if firmware and not self._gate_allows():      # software-only changes never write
             self.gateRequested.emit()
             return
         warnings = self._staging.get("warnings") or []
@@ -402,13 +413,16 @@ class MouseBackend(QtCore.QObject):
             self._backed_up.add(entry.spec.id)
         for step in steps:
             self.log(f"  {step.describe()}", "plan")
-        text = f"{count} change{'s' if count != 1 else ''} written to {entry.spec.name}."
+        text = f"{count} change{'s' if count != 1 else ''} written to {entry.spec.name}." \
+            if firmware else f"{count} software binding change{'s' if count != 1 else ''} " \
+            "saved; the QindaMouse input service picks them up."
         if saved:
             text += f" Backup saved first: {saved[0].name}."
             self._rebuild_backups()
         self.log(text)
         self.notified.emit("success", "Applied", text)
         self.after_edit()
+        self.software.refreshService()
 
     def _write(self, busy_text: str, failure: str, call):
         """Run a write behind the busy state: (True, result), or (False, None) once
@@ -611,6 +625,7 @@ class MouseBackend(QtCore.QObject):
     def shutdown(self) -> None:
         self._status_timer.stop()
         self._hotplug_timer.stop()
+        self.software._timer.stop()
         app = QtCore.QCoreApplication.instance()
         if app is not None:
             app.removeEventFilter(self)
