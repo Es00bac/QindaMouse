@@ -270,8 +270,9 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(pages, ["buttons", "performance", "lighting", "macros", "device"])
         self.item("page_macros")
         self.connect("utechsmart-venus-mmo")       # no onboard macros
-        self.assertNotIn("macros", [p["id"] for p in self.backend.deviceSpec["pages"]])
-        self.assertFalse([i for i in self.items() if i.objectName() == "page_macros"])
+        self.assertIn("macros", [p["id"] for p in self.backend.deviceSpec["pages"]])
+        self.click(self.item("page_macros"))
+        self.item("hostLibrarySelection")
         self.item("profileSwitcher")               # five profiles
 
     def test_decoded_spec_explains_the_gate_before_writing(self):
