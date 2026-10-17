@@ -468,6 +468,9 @@ class MouseSession:
     def plan(self) -> list[WriteStep]:
         if self.driver is None or not self.firmware_changes():
             return []
+        if not self.entry.demo:
+            from .verification import changed_features
+            self.gate.check(self.spec, changed_features(self.device_config, self.staged))
         return self.driver.plan(self.device_config, self.staged)
 
     def warnings(self) -> list[str]:
@@ -504,10 +507,14 @@ class MouseSession:
         steps: list[WriteStep] = []
         if firmware:
             if not self.entry.demo:
-                self.gate.check(self.spec)
-                if self.spec.support != "verified" and self.spec.id not in self._backed_up:
-                    self.save_backup()
-            steps = self.driver.write(self.device_config, self.staged, progress)
+                from .verification import changed_features
+                with self.gate.for_features(self.spec, changed_features(self.device_config,
+                                                                      self.staged)):
+                    if self.spec.support != "verified" and self.spec.id not in self._backed_up:
+                        self.save_backup()
+                    steps = self.driver.write(self.device_config, self.staged, progress)
+            else:
+                steps = self.driver.write(self.device_config, self.staged, progress)
             self.device_config = self.staged.copy()
         if save_software:
             self._save_software()

@@ -10,10 +10,13 @@ send the requests their protocol needs to read state back. Operations
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import wraps
 from typing import Callable, Iterable
 
 from .model import DeviceSpec, MouseConfig, default_config
-from .verification import write_block_reason
+from .verification import changed_features, write_block_reason
 
 
 class DriverError(RuntimeError):
@@ -25,7 +28,7 @@ class NotSupported(DriverError):
 
 
 class WriteBlocked(DriverError):
-    """A write to a device whose support level needs the user's opt-in."""
+    """A write that depends on a documented unresolved protocol problem."""
 
 
 @dataclass(frozen=True)
@@ -90,14 +93,38 @@ class Operation:
 class WriteGate:
     """Refuse documented protocol defects; support labels never require hardware."""
     experimental: set[str] = field(default_factory=set)   # legacy saved-setting compatibility
+    _scope: ContextVar = field(default_factory=lambda: ContextVar("write_features", default={}),
+                               init=False, repr=False, compare=False)
 
-    def allowed(self, spec: DeviceSpec) -> bool:
-        return not write_block_reason(spec)
+    def allowed(self, spec: DeviceSpec, features=None) -> bool:
+        selected = self._scope.get().get(spec.id) if features is None else features
+        return not write_block_reason(spec, selected)
 
-    def check(self, spec: DeviceSpec) -> None:
-        reason = write_block_reason(spec)
+    def check(self, spec: DeviceSpec, features=None) -> None:
+        selected = self._scope.get().get(spec.id) if features is None else features
+        reason = write_block_reason(spec, selected)
         if reason:
             raise WriteBlocked(f"{spec.name}: {reason}")
+
+    @contextmanager
+    def for_features(self, spec: DeviceSpec, features):
+        """Authorize only this edit's features; raw execution stays conservative."""
+        selected = frozenset(features)
+        self.check(spec, selected)
+        token = self._scope.set({**self._scope.get(), spec.id: selected})
+        try:
+            yield
+        finally:
+            self._scope.reset(token)
+
+
+def configuration_write(method):
+    """Keep all family write overrides behind the same per-edit protocol check."""
+    @wraps(method)
+    def checked(self, old, new, progress=None):
+        with self.gate.for_features(self.spec, changed_features(old, new)):
+            return method(self, old, new, progress)
+    return checked
 
 
 class Driver:
@@ -158,6 +185,7 @@ class Driver:
                 progress(index, len(steps), step.label)
             self._send(step)
 
+    @configuration_write
     def write(self, old: MouseConfig, new: MouseConfig, progress=None) -> list[WriteStep]:
         steps = self.plan(old, new)
         self.execute(steps, progress)
@@ -232,6 +260,8 @@ _DRIVERS: dict[str, type[Driver]] = {}
 def register(cls: type[Driver]) -> type[Driver]:
     if not cls.family:
         raise TypeError(f"{cls.__name__} has no family")
+    if cls.family != "demo" and "write" in cls.__dict__:
+        cls.write = configuration_write(cls.write)
     _DRIVERS[cls.family] = cls
     return cls
 

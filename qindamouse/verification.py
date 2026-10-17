@@ -29,18 +29,50 @@ def metadata_error(spec) -> str:
 
 
 def pending_features(spec) -> tuple[str, ...]:
-    """Audited Windows features still missing independent write proof."""
+    """Windows features with documented unresolved protocol problems."""
     if metadata_error(spec):
         return tuple(spec.windows)  # malformed synthetic specs fail closed too
     return tuple((spec.driver.get("write_verification") or {}).get("pending", ()))
 
 
-def write_block_reason(spec) -> str:
+def changed_features(old, new) -> frozenset[str]:
+    """The protocol features an edit actually uses, for a scoped write check."""
+    from .diff import diff
+    features = set()
+    for change in diff(old, new):
+        if change.kind == "button":
+            features.update(("buttons", "action:" + change.new.get("kind", "default")))
+            if "@" in change.key:
+                features.add("layers")
+        elif change.kind == "zone":
+            features.update(("lighting", "zone:" + change.key,
+                             "lighting:" + change.new.mode))
+        elif change.kind == "setting":
+            features.add("setting:" + change.key)
+        elif change.kind == "macro":
+            features.add("macros")
+        elif change.kind == "active-profile":
+            features.add("profiles")
+        elif change.kind == "dpi":
+            features.add("dpi")
+            if any(stage.y is not None and stage.y != stage.x for stage in change.new.stages):
+                features.add("dpi-xy")
+            before = change.old.stages if change.old is not None else []
+            if [s.color for s in before] != [s.color for s in change.new.stages]:
+                features.add("dpi-colors")
+        else:
+            features.add(change.kind)
+    return frozenset(features)
+
+
+def write_block_reason(spec, features=None) -> str:
     """A user-facing explanation, or empty when proof does not block writes."""
     problem = metadata_error(spec)
     if problem:
         return "Writes are unavailable: invalid protocol verification metadata. " + problem
-    if pending_features(spec):
+    pending = pending_features(spec)
+    affected = pending if features is None else tuple(f for f in pending if f in features)
+    if affected:
         return "Writes are unavailable pending protocol verification. " + \
             spec.driver["write_verification"]["reason"].strip()
     return ""

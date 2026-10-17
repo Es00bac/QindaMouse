@@ -23,7 +23,7 @@ from venus_qml_models import DictListModel  # the single-mouse UI's list model
 from .. import registry
 from ..driver import NotSupported, WriteBlocked
 from ..session import DeviceEntry, MouseSession
-from ..verification import write_block_reason
+from ..verification import changed_features, write_block_reason
 from . import present
 from .editors import ButtonEditor, TuningEditor, svg_bounds
 from .macros import MacroEditor
@@ -301,13 +301,15 @@ class MouseBackend(QtCore.QObject):
             return False
         if entry.demo:
             return not spec.writes_need_opt_in or self._opted_in()
-        return self.session.gate.allowed(spec)
+        features = changed_features(self.session.device_config, self.session.staged)
+        return self.session.gate.allowed(spec, features)
 
     def _proof_blocks(self) -> bool:
         entry = self.session.entry
         if entry is None or entry.demo:
             return False
-        reason = write_block_reason(entry.spec)
+        reason = write_block_reason(entry.spec, changed_features(self.session.device_config,
+                                                                self.session.staged))
         if reason:
             self.message.emit("warning", "Protocol verification pending", reason)
         return bool(reason)

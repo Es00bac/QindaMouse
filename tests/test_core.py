@@ -351,10 +351,12 @@ class ParityContractTests(unittest.TestCase):
                 _mmo_with(windows=bad)
 
     def test_host_side_features_count_as_provided(self):
+        from dataclasses import replace
         from qindamouse import parity
         spec = _mmo_with(windows=["buttons", "software-macros", "app-profiles",
                                   "action:text", "action:command", "action:host-macro",
                                   "action:macro"])
+        spec = replace(spec, actions=tuple(kind for kind in spec.actions if kind != "macro"))
         # The input service performs these on the computer, like the vendors'
         # Windows software; only the firmware macro binding is still missing.
         self.assertEqual(parity.gaps(spec), ["action:macro"])
@@ -476,6 +478,52 @@ class ProtocolVerificationTests(unittest.TestCase):
         self.assertTrue(gate.allowed(cleared))
         Driver(cleared, transport, gate).execute([WriteStep("feature", b"\x01\x02")])
         self.assertEqual(transport.sent, [("feature", b"\x01\x02")])
+
+    def test_unresolved_buttons_do_not_block_polling_and_scope_does_not_leak(self):
+        from qindamouse.driver import Driver, WriteStep
+        from qindamouse.model import default_config
+        from qindamouse.transport import RecordingTransport
+
+        class PartialDriver(Driver):
+            def plan(self, old, new):
+                return [WriteStep("feature", b"\x08\x04")]
+
+        spec = self.pending_spec()
+        transport = RecordingTransport()
+        driver = PartialDriver(spec, transport)
+        before = default_config(spec)
+        after = before.copy()
+        after.profile().polling = next(rate for rate in spec.polling
+                                       if rate != before.profile().polling)
+        driver.write(before, after)
+        self.assertEqual(transport.sent, [("feature", b"\x08\x04")])
+        after.profile().buttons["side-1"] = act.make("key", usage=4)
+        with self.assertRaises(WriteBlocked):
+            driver.write(before, after)
+        with self.assertRaises(WriteBlocked):
+            driver.execute([WriteStep("feature", b"\x08\x07")])
+        self.assertEqual(transport.sent, [("feature", b"\x08\x04")])
+
+    def test_failed_write_restores_unscoped_restrictions(self):
+        from qindamouse.driver import Driver, WriteStep
+        from qindamouse.model import default_config
+        from qindamouse.transport import RecordingTransport
+
+        class FailingDriver(Driver):
+            def plan(self, old, new):
+                raise ValueError("cannot encode this setting")
+
+        spec = self.pending_spec()
+        driver = FailingDriver(spec, RecordingTransport())
+        before = default_config(spec)
+        after = before.copy()
+        after.profile().polling = next(rate for rate in spec.polling
+                                       if rate != before.profile().polling)
+        with self.assertRaisesRegex(ValueError, "cannot encode"):
+            driver.write(before, after)
+        with self.assertRaises(WriteBlocked):
+            driver.execute([WriteStep("feature", b"\x08\x07")])
+        self.assertEqual(driver.transport.sent, [])
 
     def test_pending_features_are_gaps_and_hardware_ui_explains_the_block(self):
         from qindamouse import parity
