@@ -295,7 +295,12 @@
     "dpi",
     "profile",
     "fire",
-    "scroll"
+    "scroll",
+    "macro",
+    "recoil",
+    "polling-up",
+    "polling-down",
+    "lighting-cycle"
   ],
   "dpi": {
     "min": 100,
@@ -322,6 +327,7 @@
           "steady",
           "breathing",
           "cycle",
+          "spectrum-breathing",
           "flash"
         ],
         "color": true,
@@ -330,6 +336,29 @@
       }
     ]
   },
+  "macros": {
+    "slots": 20,
+    "max_events": 31,
+    "delays": true,
+    "name_length": 0,
+    "moves": true
+  },
+  "settings": [
+    {
+      "id": "scroll-speed",
+      "label": "Scroll speed",
+      "type": "range",
+      "default": 1,
+      "scope": "profile",
+      "group": "Wheel",
+      "min": 1,
+      "max": 20,
+      "hint": "RDCfg's SCROLL SPEED, 1-20, stored per profile",
+      "driver": {
+        "address": "0x0020"
+      }
+    }
+  ],
   "params": {
     "key.mods": {
       "mask": 15
@@ -344,14 +373,36 @@
         "00ea",
         "00e2",
         "0183",
-        "018a"
+        "018a",
+        "0223",
+        "0224",
+        "0225",
+        "0226",
+        "0227",
+        "0221",
+        "022a"
       ]
     },
     "dpi.op": {
       "choices": [
         "up",
         "down",
-        "cycle"
+        "cycle",
+        "shift"
+      ]
+    },
+    "dpi.dpi": {
+      "choices": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000
       ]
     },
     "profile.op": {
@@ -394,13 +445,105 @@
       "min": 1,
       "max": 255
     },
+    "fire.button": {
+      "choices": [
+        "left",
+        "right",
+        "middle",
+        "key"
+      ]
+    },
+    "fire.usage": {
+      "min": 4,
+      "max": 231
+    },
     "scroll.dir": {
       "choices": [
         "up",
         "down"
       ]
+    },
+    "macro.slot": {
+      "max": 19
+    },
+    "recoil.slot": {
+      "max": 19
     }
   },
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 1000,
+          "enabled": true
+        },
+        {
+          "x": 2000,
+          "enabled": true
+        },
+        {
+          "x": 4000,
+          "enabled": true
+        },
+        {
+          "x": 8000,
+          "enabled": true
+        },
+        {
+          "x": 12000,
+          "enabled": true
+        }
+      ],
+      "active": 0
+    },
+    "polling": 500,
+    "lighting": {
+      "logo": {
+        "mode": "breathing",
+        "color": [
+          255,
+          0,
+          0
+        ],
+        "brightness": 67,
+        "speed": 62
+      }
+    },
+    "active_profile": 0
+  },
+  "windows": [
+    "buttons",
+    "macros",
+    "dpi",
+    "dpi-xy",
+    "polling",
+    "lighting",
+    "profiles",
+    "reset",
+    "software-macros",
+    "action:disabled",
+    "action:mouse",
+    "action:key",
+    "action:consumer",
+    "action:dpi",
+    "action:profile",
+    "action:fire",
+    "action:scroll",
+    "action:macro",
+    "action:recoil",
+    "action:polling-up",
+    "action:polling-down",
+    "action:lighting-cycle",
+    "zone:logo",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:spectrum-breathing",
+    "lighting:flash",
+    "setting:scroll-speed",
+    "setting:pointer-speed"
+  ],
   "driver": {
     "rdcfg": "PERDITION",
     "sensor": 3360,
@@ -418,7 +561,14 @@
     "config REDRAGON Gaming Mouse/PERDITION/Profile/DefaultProfile.prof: factory button functions, encoded by RDCfg 0x45d280",
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x431fd0: sensor 3360; 0x437960: DPI index 1-180; 0x432cb0: index to DPI",
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x432550: lighting type 0 (writer table A, effect menu: breathing, rainbow, 7-colour breathing, full lighted, flash, off)",
-    "vendor images app/skin/mouse/PERDITION.png and _Side.png: button positions"
+    "vendor images app/skin/mouse/PERDITION.png and _Side.png: button positions",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x4703b0, 0x4756d0, 0x4bb320: button menu and function table (every binding type)",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45d280: records for macro/gun (91/9d), sniper (9a), fire (99), LED switch (9b), Rate +/- (97/98) (run in an emulator)",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45a9f0, 0x443700, 0x445e80, 0x446750: macro slots (report 04) and steps; 0x4756d0: 20 assignable macros",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x457a20, 0x43b6f0: lighting type 0 records and effect menu",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x458580, 0x460020: scroll speed 1-20 per profile (report 03)",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45bd70, 0x485b00: pointer speed (SystemParametersInfo) and browser functions run on the host",
+    "config REDRAGON Gaming Mouse/PERDITION/Profile/DefaultProfile.prof: factory DPI, polling, lighting, scroll speed"
   ],
-  "notes": "RDCfg model PERDITION. Side keys in 3 rows of 4, numbered like the M908's. Writes are not yet confirmed on hardware. Macros, sniper, LED-switch and browser-key records read as factory default and are preserved."
+  "notes": "RDCfg model PERDITION. Side keys in 3 rows of 4, numbered like the M908's. Writes are not yet confirmed on hardware."
 }

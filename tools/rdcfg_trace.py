@@ -11,12 +11,18 @@ stops the run. Needs binutils' objdump with pei-i386 support.
 
     rdcfg_trace.py models  RDCfg.exe "REDRAGON Gaming Mouse" userappdata-Config.ini
     rdcfg_trace.py sensors RDCfg.exe
+    rdcfg_trace.py vectors RDCfg.exe
 
 ``models`` prints, per model in the INI list: USB ids and bcdDevice range,
 RDCfg's sensor id and lighting table, each button slot the per-model writer
 (0x45e2f0) sends with its record index and the record 0x45d280 builds from
 the model's DefaultProfile.prof. ``sensors`` prints slider index -> DPI
 (0x432cb0) and the X/Y record bytes the DPI writer (0x4587c0) builds.
+``vectors`` prints the reference traces the driver tests compare against:
+button records (0x45d280) for macros, gun files, fire keys, sniper, LED
+switch, Rate +/- and the Windows/browser/media functions; lighting (0x457a20)
+per type and effect; macro slots (0x45a9f0); scroll speed (0x458580) and
+lift-off (0x458e20).
 """
 from __future__ import annotations
 
@@ -61,33 +67,44 @@ class Stop(Exception):
 class Emu:
     """Enough of x86-32 for RDCfg's builders (integer code, cdecl/thiscall/stdcall)."""
 
+    _cache: dict = {}
+
     def __init__(self, exe: str):
+        if exe not in Emu._cache:
+            Emu._cache[exe] = Emu._load(exe)
+        pages, self.ins, self.nxt, self.fake = Emu._cache[exe]
+        self.pages = {k: bytearray(v) for k, v in pages.items()}
+        self.stubs: dict = {}
+        self.r = dict.fromkeys(REGS, 0)
+        self.zf = self.sf = self.cf = self.of = False
+
+    @staticmethod
+    def _load(exe: str):
+        """Sections, objdump's instructions and fake import slots (parsed once per exe)."""
         data = Path(exe).read_bytes()
         pe = struct.unpack_from("<I", data, 0x3C)[0]
         count, optional = struct.unpack_from("<H", data, pe + 6)[0], \
             struct.unpack_from("<H", data, pe + 20)[0]
-        self.pages: dict[int, bytearray] = {}
+        e = Emu.__new__(Emu)
+        e.pages = {}
         for i in range(count):
             vsz, va, rawsz, raw = struct.unpack_from("<IIII", data, pe + 24 + optional + 40 * i + 8)
-            self.write(IMAGE_BASE + va, data[raw:raw + min(rawsz, vsz)])
+            e.write(IMAGE_BASE + va, data[raw:raw + min(rawsz, vsz)])
         text = subprocess.run(["objdump", "-d", "-M", "intel", "--no-show-raw-insn", exe],
                               capture_output=True, text=True, check=True).stdout
-        self.ins, order = {}, []
+        ins, order = {}, []
         for line in text.splitlines():
             m = re.match(r"\s+([0-9a-f]+):\t(.*)$", line)
             if m and m.group(2).strip() and not m.group(2).startswith("(bad)"):
-                self.ins[int(m.group(1), 16)] = re.sub(r"\s+#.*$", "", m.group(2).strip())
+                ins[int(m.group(1), 16)] = re.sub(r"\s+#.*$", "", m.group(2).strip())
                 order.append(int(m.group(1), 16))
-        self.nxt = dict(zip(order, order[1:]))
-        self.fake = {}
+        fake = {}
         imports = subprocess.run(["objdump", "-p", exe], capture_output=True, text=True).stdout
         for m in re.finditer(r"^\s+([0-9a-f]{8})\s+<none>\s+[0-9a-f]{4}\s+(\S+)", imports, re.M):
             slot = IMAGE_BASE + int(m.group(1), 16)
-            self.w32(slot, FAKE_IAT + (slot & 0xFFFFF))
-            self.fake[FAKE_IAT + (slot & 0xFFFFF)] = m.group(2)
-        self.stubs: dict = {}
-        self.r = dict.fromkeys(REGS, 0)
-        self.zf = self.sf = self.cf = self.of = False
+            e.w32(slot, FAKE_IAT + (slot & 0xFFFFF))
+            fake[FAKE_IAT + (slot & 0xFFFFF)] = m.group(2)
+        return e.pages, ins, dict(zip(order, order[1:])), fake
 
     # memory and registers
     def page(self, a):
@@ -367,6 +384,10 @@ class RDCfg:
             return lambda em: int.from_bytes(em.read(em.r["ecx"] + 4 + 2 * index, 2),
                                              "little") >> 8
 
+        def memcpy(em):
+            em.write(em.arg(0), em.read(em.arg(1), em.arg(2)))
+            return em.arg(0)
+
         def send(em):
             self.sent.append(em.read(em.arg(1), em.arg(2)))
             return em.arg(2)
@@ -379,6 +400,8 @@ class RDCfg:
                 e.stubs[target] = send
             elif imported in COLOURS:
                 e.stubs[target] = colour(COLOURS[imported])
+            elif imported == "memcpy":
+                e.stubs[target] = memcpy
         e.w32(0x4F9B78, 1)                         # config-collection handle: opened
 
     def reports(self, entry, *args):
@@ -488,10 +511,100 @@ def sensors(exe):
     return out
 
 
+WRITE_SCROLL, WRITE_LIFT, WRITE_MACRO, MACRO_LOOKUP = 0x458580, 0x458E20, 0x45A9F0, 0x45C1C0
+EFFECTS = ("breathing", "rainbow", "full lighted", "wave", "go without trace", "reactive",
+           "flash", "off", "7 colour breathing")
+
+
+def button_record(exe, model, fun, res1=0, loop=0, keynum=0, slot=None):
+    """0x45d280 for profile 0, .prof slot 6 (record 6 on most models) set to ``fun``.
+    ``slot`` stands in for the macro-name lookup 0x45c1c0 (the assigned macro slot)."""
+    rd = RDCfg(exe, model)
+    at = PROFILE + 0x60 + 0xD8 * 6
+    rd.e.write(at, struct.pack("<III", fun, loop, keynum))
+    rd.e.write(at + 0xC9, bytes((res1,)))
+    if slot is not None:
+        rd.e.stubs[MACRO_LOOKUP] = lambda em: slot
+    return rd.reports(WRITE_BUTTON, 0, 6, 6)[0].hex()
+
+
+def lighting(exe, model, effect, rgb=(0x12, 0x34, 0x56), bright=3, breath=6):
+    """0x457a20 with every profile set to ``effect`` (others get distinct values)."""
+    rd = RDCfg(exe, model)
+    for p in range(5):
+        rd.e.write(PROFILE + PSTRIDE * p + 2, bytes((effect,)))
+        for m in range(9):
+            at = LED_MODES + PSTRIDE * p + 0x24 * m
+            r, g, b = rgb if m == effect else (0x11 * m, 0x22, 0x33)
+            rd.e.write(at, struct.pack("<iHHHHH", 1, 0xFFFF, r * 0x101, g * 0x101, b * 0x101, 0))
+            rd.e.write(at + 0x1C, struct.pack("<II", bright if m == effect else 1,
+                                               breath if m == effect else 2))
+    return [r.hex() for r in rd.reports(WRITE_LED)]
+
+
+def macro(exe, steps, slot):
+    """0x45a9f0 on a macro of ``steps`` ([type, lo, hi] each) assigned to ``slot``."""
+    rd = RDCfg(exe, "IMPACT")
+    at = 0x00D00000
+    rd.e.write(at + 0xC, struct.pack("<I", len(steps)))
+    rd.e.write(at + 0x10, b"".join(bytes(s) for s in steps))
+    rd.e.write(at + 0xD0, bytes((slot,)))
+    return [(len(r), r.hex()) for r in rd.reports(WRITE_MACRO, at, 0)]
+
+
+def vectors(exe):
+    """Reference traces behind tests/test_driver_holtek_redragon.py."""
+    out = {"buttons": {}, "sniper": {}, "lighting": {}, "macros": {}}
+    b = out["buttons"]
+    for name, kw in {"macro count 3, slot 2": dict(fun=200, loop=3, slot=2),
+                     "macro hold, slot 2": dict(fun=200, res1=1, loop=3, slot=2),
+                     "macro toggle, slot 2": dict(fun=200, res1=2, loop=3, slot=2),
+                     "macro count 300, slot 5": dict(fun=200, loop=300, slot=5),
+                     "gun count 1, slot 1": dict(fun=0x1FE, loop=1, slot=1),
+                     "gun hold, slot 4": dict(fun=0x1FE, res1=1, loop=1, slot=4),
+                     "fire factory": dict(fun=0xC),
+                     "fire right x5, 40 ms": dict(fun=0xC, res1=0x82, loop=5, keynum=40),
+                     "fire middle x2, 250 ms": dict(fun=0xC, res1=0x84, loop=2, keynum=250),
+                     "fire key a x7, 15 ms": dict(fun=0xC, res1=0x04, loop=7, keynum=15),
+                     "led switch": dict(fun=0x36), "rate +": dict(fun=0x32),
+                     "rate -": dict(fun=0x33), "function 0x0d": dict(fun=0xD)}.items():
+        b[name] = button_record(exe, "IMPACT", **kw)
+    for fun in range(0x11, 0x2F):
+        b["function 0x%02x" % fun] = button_record(exe, "IMPACT", fun)
+    b["led switch, 2928"] = button_record(exe, "2928", 0x36)
+    sniper_range = {3325: (1, 10), 3327: (1, 10), 3360: (1, 10), 3389: (2, 20), 3399: (0, 19),
+                    3395: (0, 19)}                      # 0x4860b0
+    for sensor, (low, high) in sniper_range.items():
+        model = SENSOR_MODEL[sensor]
+        rd = RDCfg(exe, model)
+        out["sniper"][sensor] = [[v, rd.e.run(INDEX_TO_DPI, v, SENSOR_IDS[sensor]),
+                                  button_record(exe, model, 0x37, res1=v)] for v in (low, high)]
+    for model in ("IMPACT", "INVADER", "PERDITION", "2928"):
+        out["lighting"][model] = {EFFECTS[m]: lighting(exe, model, m) for m in range(9)}
+    steps = {"keys with pauses": [(0x84, 4, 0), (6, 3, 0), (0x04, 4, 0), (6, 5, 0)],
+             "keys": [(0x84, 4, 0), (0x04, 4, 0)],
+             "five steps": [(0x84, 4, 0), (0x04, 4, 0), (0x81, 1, 0), (0x01, 1, 0), (2, 0xFB, 3)],
+             "four steps": [(0x84, 5, 0), (0x04, 5, 0), (0x84, 6, 0), (0x04, 6, 0)],
+             "nine steps": [(0x84 if i % 2 == 0 else 0x04, 5 + i // 2, 0) for i in range(9)],
+             "long pause": [(0x84, 0x2C, 0), (6, 0x2C, 1), (0x04, 0x2C, 0)]}
+    for (name, s), slot in zip(steps.items(), (0, 1, 2, 3, 19, 4)):
+        out["macros"][name] = {"slot": slot, "steps": [bytes(x).hex() for x in s],
+                               "reports": macro(exe, s, slot)}
+    rd = RDCfg(exe, "IMPACT")
+    for p, v in enumerate((1, 5, 10, 15, 20)):
+        rd.e.write(PROFILE + PSTRIDE * p + 0x57, bytes((v,)))
+    out["scroll 1/5/10/15/20"] = [(len(r), r.hex()) for r in rd.reports(WRITE_SCROLL)]
+    out["lift"] = {m: {v: [r.hex() for r in RDCfg(exe, m).reports(WRITE_LIFT, v)]
+                       for v in (0, 1, 2)} for m in ("2903 3399", "2903 3395", "IMPACT")}
+    return out
+
+
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "models" and len(sys.argv) == 5:
         json.dump(models(*sys.argv[2:]), sys.stdout, indent=1)
     elif len(sys.argv) == 3 and sys.argv[1] == "sensors":
         json.dump(sensors(sys.argv[2]), sys.stdout)
+    elif len(sys.argv) == 3 and sys.argv[1] == "vectors":
+        json.dump(vectors(sys.argv[2]), sys.stdout, indent=1)
     else:
         sys.exit(__doc__)

@@ -16,7 +16,7 @@
       ]
     }
   ],
-  "art": "sym-6",
+  "art": "ergo-7",
   "buttons": [
     {
       "id": "left",
@@ -79,7 +79,7 @@
       }
     },
     {
-      "id": "dpi",
+      "id": "dpi-up",
       "label": "DPI",
       "view": "top",
       "default": {
@@ -115,6 +115,29 @@
       "driver": {
         "record": 4
       }
+    },
+    {
+      "id": "dpi-down",
+      "label": "LED key",
+      "view": "top",
+      "default": {
+        "kind": "lighting-cycle"
+      },
+      "driver": {
+        "record": 7
+      }
+    },
+    {
+      "id": "sniper",
+      "label": "Fire key",
+      "view": "left",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "record": 5,
+        "factory": "99810300"
+      }
     }
   ],
   "actions": [
@@ -125,7 +148,12 @@
     "dpi",
     "profile",
     "fire",
-    "scroll"
+    "scroll",
+    "macro",
+    "recoil",
+    "polling-up",
+    "polling-down",
+    "lighting-cycle"
   ],
   "dpi": {
     "min": 100,
@@ -161,6 +189,29 @@
       }
     ]
   },
+  "macros": {
+    "slots": 7,
+    "max_events": 31,
+    "delays": true,
+    "name_length": 0,
+    "moves": true
+  },
+  "settings": [
+    {
+      "id": "scroll-speed",
+      "label": "Scroll speed",
+      "type": "range",
+      "default": 1,
+      "scope": "profile",
+      "group": "Wheel",
+      "min": 1,
+      "max": 20,
+      "hint": "RDCfg's SCROLL SPEED, 1-20, stored per profile",
+      "driver": {
+        "address": "0x0020"
+      }
+    }
+  ],
   "params": {
     "key.mods": {
       "mask": 15
@@ -175,14 +226,36 @@
         "00ea",
         "00e2",
         "0183",
-        "018a"
+        "018a",
+        "0223",
+        "0224",
+        "0225",
+        "0226",
+        "0227",
+        "0221",
+        "022a"
       ]
     },
     "dpi.op": {
       "choices": [
         "up",
         "down",
-        "cycle"
+        "cycle",
+        "shift"
+      ]
+    },
+    "dpi.dpi": {
+      "choices": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000
       ]
     },
     "profile.op": {
@@ -225,13 +298,105 @@
       "min": 1,
       "max": 255
     },
+    "fire.button": {
+      "choices": [
+        "left",
+        "right",
+        "middle",
+        "key"
+      ]
+    },
+    "fire.usage": {
+      "min": 4,
+      "max": 231
+    },
     "scroll.dir": {
       "choices": [
         "up",
         "down"
       ]
+    },
+    "macro.slot": {
+      "max": 6
+    },
+    "recoil.slot": {
+      "max": 6
     }
   },
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 500,
+          "enabled": true
+        },
+        {
+          "x": 1000,
+          "enabled": true
+        },
+        {
+          "x": 2000,
+          "enabled": true
+        },
+        {
+          "x": 3000,
+          "enabled": true
+        },
+        {
+          "x": 5000,
+          "enabled": true
+        }
+      ],
+      "active": 0
+    },
+    "polling": 500,
+    "lighting": {
+      "logo": {
+        "mode": "wave",
+        "color": [
+          255,
+          0,
+          0
+        ],
+        "brightness": 67,
+        "speed": 62
+      }
+    },
+    "active_profile": 0
+  },
+  "windows": [
+    "buttons",
+    "macros",
+    "dpi",
+    "dpi-xy",
+    "polling",
+    "lighting",
+    "profiles",
+    "reset",
+    "software-macros",
+    "action:disabled",
+    "action:mouse",
+    "action:key",
+    "action:consumer",
+    "action:dpi",
+    "action:profile",
+    "action:fire",
+    "action:scroll",
+    "action:macro",
+    "action:recoil",
+    "action:polling-up",
+    "action:polling-down",
+    "action:lighting-cycle",
+    "zone:logo",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:wave",
+    "lighting:flash",
+    "setting:scroll-speed",
+    "setting:pointer-speed"
+  ],
   "driver": {
     "rdcfg": "INVADER",
     "sensor": 3325,
@@ -249,7 +414,14 @@
     "config REDRAGON Gaming Mouse/INVADER/Profile/DefaultProfile.prof: factory button functions, encoded by RDCfg 0x45d280",
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x431fd0: sensor 3325; 0x437960: DPI index 1-75; 0x432cb0: index to DPI",
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x432550: lighting type 2 (writer table A, effect menu: breathing, rainbow, full lighted, wave, flash, off)",
-    "vendor images app/skin/mouse/INVADER.png and _Side.png: button positions"
+    "vendor images app/skin/mouse/INVADER.png and _Side.png: button positions",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x4703b0, 0x4756d0, 0x4bb320: button menu and function table (every binding type)",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45d280: records for macro/gun (91/9d), sniper (9a), fire (99), LED switch (9b), Rate +/- (97/98) (run in an emulator)",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45a9f0, 0x443700, 0x445e80, 0x446750: macro slots (report 04) and steps; 0x4756d0: 7 assignable macros",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x457a20, 0x43b6f0: lighting type 2 records and effect menu",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x458580, 0x460020: scroll speed 1-20 per profile (report 03)",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45bd70, 0x485b00: pointer speed (SystemParametersInfo) and browser functions run on the host",
+    "config REDRAGON Gaming Mouse/INVADER/Profile/DefaultProfile.prof: factory DPI, polling, lighting, scroll speed"
   ],
-  "notes": "RDCfg model INVADER. Symmetric shell with a DPI key and an LED key behind the wheel and thumb buttons on the left; the fire key (record 5) and LED key (record 7) are kept but not offered. Records 5, 7 are written by RDCfg but not offered here and are left unchanged. Writes are not yet confirmed on hardware. Macros, sniper, LED-switch and browser-key records read as factory default and are preserved."
+  "notes": "RDCfg model INVADER. Symmetric shell with a DPI key and an LED key behind the wheel and thumb buttons on the left; the fire key (record 5) and LED key (record 7) are kept but not offered. Records 5, 7 are written by RDCfg but not offered here and are left unchanged. Writes are not yet confirmed on hardware. Drawn with the ergo-7 shell until its own shell exists: the DPI key is the first key behind the wheel, the LED key the second, the fire key the front thumb key."
 }

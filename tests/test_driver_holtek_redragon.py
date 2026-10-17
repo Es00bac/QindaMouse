@@ -2,11 +2,13 @@
 
 Expected bytes are RDCfg.exe 1.0.58's own reports: its builders (button
 record 0x45d280, DPI 0x4587c0, lighting 0x457a20, polling 0x458350, current
-stage 0x458670, active profile 0x459160, commits 0x459c90, session 0x4578d0)
-were run in an x86 interpreter over the disassembly with the M908 Impact's
-DefaultProfile.prof loaded, and the reports they passed to
-hid_send_feature_report were recorded (docs/protocols/holtek-redragon.md).
-The emulated mouse starts from the M908 factory records those builders write.
+stage 0x458670, active profile 0x459160, commits 0x459c90, session 0x4578d0,
+macro slot 0x45a9f0, scroll speed 0x458580, lift-off 0x458e20) were run in an
+x86 interpreter over the disassembly (tools/rdcfg_trace.py ``models`` and
+``vectors``) with a model's DefaultProfile.prof or the stated inputs loaded,
+and the reports they passed to hid_send_feature_report were recorded
+(docs/protocols/holtek-redragon.md, "Lab cases"). The emulated mouse starts
+from the factory records those builders write.
 """
 from __future__ import annotations
 
@@ -15,14 +17,15 @@ import unittest
 
 from qindamouse import actions as act
 from qindamouse import registry
-from qindamouse.driver import HidNode, NotSupported, WriteBlocked, WriteGate
+from qindamouse.driver import HidNode, NotSupported, DriverError, WriteBlocked, WriteGate
+from qindamouse.drivers import holtek_redragon as hr
 from qindamouse.drivers.holtek_redragon import HoltekRedragonDriver
-from qindamouse.model import DpiConfig, DpiStage, ZoneState
+from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState
 from qindamouse.transport import RecordingTransport
 
 SPEC = registry.spec("redragon-m908-impact")
-OPTED_IN = WriteGate({SPEC.id})
 BASES = (0x40, 0x100, 0x1B0, 0x260, 0x310)
+MEMORY = 0x1500                        # configuration area and 20 macro slots
 
 # RDCfg's M908 factory records, profile 0 (button address -> record).
 FACTORY_BUTTONS = {
@@ -37,10 +40,19 @@ FACTORY_DPI = ["02f3440005000000010b000b00000000", "02f34a0005000000011600160000
 FACTORY_LED = ["02f34604020000000000000000000000"] + [
     f"02f3{0x49 + 8 * p:02x}0407000000ff00000204000200" for p in range(5)]
 FACTORY_POLLING = ["02f33200060000000200020002000000", "02f33800040000000200020000000000"]
+# 0x458580 with scrollspeed=1 in every profile (DefaultProfile.prof)
+FACTORY_SCROLL = "03f320000a0000000100010001000100010000"
 SESSION = ["02f50000000000000000000000000000", "02f50100000000000000000000000000"]
 COMMIT_ALL = ["02f10204000000000000000000000000", "02f10201000000000000000000000000",
               "02f10202000000000000000000000000", "02f10208000000000000000000000000",
               "02f10210000000000000000000000000"]
+
+# The 2928's (lighting type 4) factory records, 0x457a20 with its DefaultProfile.prof.
+FACTORY_2928_LED = ["02f34604020000000100000000000000", "02f348040800000081ff000002080103",
+                    "02f350040800000081ff000003050003", "02f358040800000081ff000001050103",
+                    "02f360040800000081ff000004080103", "02f36804080000008000000000000000"]
+FACTORY_2928_BUTTONS = {0: "81000000", 1: "82000000", 2: "83000000", 3: "85000000",
+                        4: "84000000", 5: "88000000", 10: "8b000000", 11: "8c000000"}
 
 
 def b(hexes):
@@ -48,22 +60,28 @@ def b(hexes):
 
 
 class RedragonMouse:
-    """Interface 2 of an RDCfg mouse: F2 reads answered by get-feature 02, F3 writes."""
+    """Interface 2 of an RDCfg mouse: F2 reads answered by get-feature 02, F3 writes
+    in reports 02 (16 bytes), 03 (64) and 04 (1024)."""
+
+    LENGTHS = {0x02: 16, 0x03: 64, 0x04: 1024}
 
     def __init__(self, memory: bytes):
         self.mem = bytearray(memory)
         self.reply = b""
         self.commits: list[int] = []
         self.sessions: list[int] = []
+        self.reports: list[bytes] = []
 
     def __call__(self, op, arg, length):
         if op == "get-feature":
             return self.reply.ljust(length, b"\x00")
         if op != "feature":
             return b""
-        assert arg[0] == 0x02 and len(arg) == 16, arg.hex()
+        assert len(arg) == self.LENGTHS.get(arg[0]), arg[:8].hex()
+        self.reports.append(bytes(arg))
         address, count = arg[2] | arg[3] << 8, arg[4]
         if arg[1] == 0xF2:
+            assert arg[0] == 0x02 and 1 <= count <= 8
             self.reply = bytes(arg[:8]) + bytes(self.mem[address:address + count])
         elif arg[1] == 0xF3:
             self.mem[address:address + count] = arg[8:8 + count]
@@ -82,13 +100,24 @@ def apply(memory: bytearray, reports) -> None:
 
 
 def factory() -> bytearray:
-    memory = bytearray(0x1000)
+    memory = bytearray(MEMORY)
     for base in BASES:
         for at, record in FACTORY_BUTTONS.items():
             memory[base - 0x40 + at:base - 0x40 + at + 4] = bytes.fromhex(record)
         apply(memory, [bytes((*r[:2], (r[2] + base - 0x40) & 0xFF, (r[2] + base - 0x40) >> 8,
                               *r[4:])) for r in b(FACTORY_DPI)])
-    apply(memory, b(FACTORY_LED) + b(FACTORY_POLLING))
+    apply(memory, b(FACTORY_LED) + b(FACTORY_POLLING) + b([FACTORY_SCROLL]))
+    return memory
+
+
+def factory_2928() -> bytearray:
+    memory = bytearray(MEMORY)
+    for base in BASES:
+        for r, record in FACTORY_2928_BUTTONS.items():
+            memory[base + 0x42 + 4 * r:base + 0x46 + 4 * r] = bytes.fromhex(record)
+        apply(memory, [bytes((*r[:2], (r[2] + base - 0x40) & 0xFF, (r[2] + base - 0x40) >> 8,
+                              *r[4:])) for r in b(FACTORY_DPI)])
+    apply(memory, b(FACTORY_2928_LED) + b(FACTORY_POLLING) + b([FACTORY_SCROLL]))
     return memory
 
 
@@ -108,6 +137,11 @@ def factory_buttons(spec=SPEC):
     return {x.id: act.normalize(x.default) for x in spec.buttons}
 
 
+def record_of(report_hex: str) -> bytes:
+    """Bytes 8-11 of a button report traced from 0x45d280 (the record)."""
+    return bytes.fromhex(report_hex)[8:12]
+
+
 class ReadTests(unittest.TestCase):
     def test_reads_the_factory_profiles(self):
         driver, config, mouse, transport = driver_for()
@@ -123,9 +157,19 @@ class ReadTests(unittest.TestCase):
                  DpiStage(6200)], 0))
             self.assertEqual(profile.polling, 500)
             self.assertEqual(profile.lighting["logo"], ZoneState("wave", (255, 0, 0), 67, 62))
-        # the fire key's factory record is kept: it has no exact vocabulary action
+            self.assertEqual(profile.settings, {"scroll-speed": 1})
+        self.assertEqual(config.macros, {})
+        # the fire key's factory record is kept: 99 81 03 00 has a 0 ms delay
         self.assertEqual(driver.unknown[(2, "fire")], bytes.fromhex("99810300"))
         self.assertEqual(driver.status(), {"active_profile": 0, "dpi_stage": 0})
+
+    def test_factory_values_match_rdcfg(self):
+        """The spec's factory values are what RDCfg's Reset writes (DefaultProfile.prof)."""
+        for spec, memory in ((SPEC, factory()),
+                             (registry.spec("redragon-2928"), factory_2928())):
+            with self.subTest(spec=spec.id):
+                driver, config, _, _ = driver_for(spec, memory)
+                self.assertEqual(config, driver.factory_config())
 
     def test_sensor_tables_match_rdcfg(self):
         """DPI records RDCfg writes for other sensors decode to RDCfg's DPI labels."""
@@ -151,16 +195,32 @@ class ReadTests(unittest.TestCase):
         for spec_id, (reports, values) in cases.items():
             with self.subTest(spec=spec_id):
                 spec = registry.spec(spec_id)
-                memory = bytearray(0x1000)
+                memory = bytearray(MEMORY)
                 apply(memory, b(reports))
                 driver, config, _, _ = driver_for(spec, memory)
                 self.assertEqual([s.x for s in config.profiles[0].dpi.stages], values)
                 # and the plan for those values reproduces RDCfg's records
-                fresh, old, _, _ = driver_for(spec, bytearray(0x1000))
+                fresh, old, _, _ = driver_for(spec, bytearray(MEMORY))
                 new = old.copy()
                 new.profiles[0].dpi = DpiConfig([DpiStage(v) for v in values], 0)
                 sent = features(fresh.plan(old, new))
                 self.assertEqual([r for r in sent if r[1] == 0xF3 and r[4] == 5], b(reports))
+
+    def test_reads_the_macros_buttons_play(self):
+        memory = factory()
+        rec = 0x40 + 0x42 + 4 * 6                       # profile 0, side-1
+        memory[rec:rec + 4] = bytes.fromhex("91020300")  # macro slot 3, three times
+        slot = 0x478 + 200 * 2
+        memory[slot:slot + 12] = bytes.fromhex("840400060300040400060500")
+        memory[0x478 + 200 * 5:0x478 + 200 * 5 + 3] = bytes.fromhex("770000")   # not played
+        driver, config, mouse, transport = driver_for(memory=memory)
+        self.assertEqual(config.profiles[0].buttons["side-1"],
+                         act.make("macro", slot=2, mode="count", count=3))
+        self.assertEqual(config.macros, {2: Macro("", [MacroEvent("key", 4, True, 30),
+                                                       MacroEvent("key", 4, False, 50)])})
+        reads = [d for op, d in transport.sent if op == "feature" and d[1] == 0xF2]
+        self.assertIn(bytes.fromhex("02f20806080000000000000000000000"), reads)
+        self.assertFalse([r for r in reads if 0x478 + 1000 <= (r[2] | r[3] << 8) < 0x478 + 1200])
 
 
 class PlanTests(unittest.TestCase):
@@ -192,6 +252,115 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(mouse.commits, [0x04, 0x01, 0x02, 0x08, 0x10])
         self.assertEqual(driver.read().profiles[1].buttons,
                          {**factory_buttons(), **{k: a for k, (a, _) in edits.items()}})
+
+    def test_every_rdcfg_binding_type(self):
+        """Records against tools/rdcfg_trace.py ``vectors`` (0x45d280, profile 0 slot 6)."""
+        cases = [
+            (act.make("macro", slot=2, mode="count", count=3), "02f39a00040000009102030000000000"),
+            (act.make("macro", slot=2, mode="hold"), "02f39a00040000009182ffff00000000"),
+            (act.make("macro", slot=2, mode="toggle"), "02f39a00040000009142ffff00000000"),
+            (act.make("recoil", slot=1), "02f39a00040000009d01010000000000"),
+            (act.make("recoil", slot=4, mode="hold"), "02f39a00040000009d84ffff00000000"),
+            (act.make("fire", button="right", count=5, interval_ms=40),
+             "02f39a00040000009982050400000000"),
+            (act.make("fire", button="middle", count=2, interval_ms=250),
+             "02f39a00040000009984021900000000"),
+            (act.make("fire", button="key", usage=0x04, count=7, interval_ms=10),
+             "02f39a00040000009904070100000000"),              # RDCfg: 15 ms -> 1
+            (act.make("lighting-cycle"), "02f39a00040000009b04000000000000"),
+            (act.make("polling-up"), "02f39a00040000009700000000000000"),
+            (act.make("polling-down"), "02f39a00040000009800000000000000"),
+            (act.make("dpi", op="shift", dpi=200), "02f39a00040000009a01040400000000"),
+            (act.make("dpi", op="shift", dpi=1100), "02f39a00040000009a01181800000000"),
+            (act.make("key", usage=0x1B, mods=act.MOD_CTRL), "02f39a00040000008f011b0000000000"),
+            (act.make("key", usage=0x2B, mods=act.MOD_ALT), "02f39a00040000008f042b0000000000"),
+            (act.make("key", usage=0x0F, mods=act.MOD_GUI), "02f39a00040000008f080f0000000000"),
+            (act.make("consumer", usage=0x18A), "02f39a00040000008e018a0100000000"),
+            (act.make("consumer", usage=0x183), "02f39a00040000008e01830100000000"),
+            (act.make("consumer", usage=0xCD), "02f39a00040000008e01cd0000000000")]
+        cases += [(act.make("consumer", usage=usage), f"02f39a00040000008e01ff{code:02x}00000000")
+                  for usage, code in ((0x223, 0x1F), (0x224, 0x20), (0x225, 0x21), (0x226, 0x22),
+                                      (0x227, 0x23), (0x221, 0x24), (0x22A, 0x25))]
+        driver, old, mouse, _ = driver_for()
+        for action, rdcfg in cases:
+            with self.subTest(action=action):
+                record = record_of(rdcfg)
+                self.assertEqual(driver._encode(action), record)
+                self.assertEqual(driver._decode(record), action)
+                new = old.copy()
+                new.profiles[0].buttons["side-1"] = action
+                self.assertIn(bytes.fromhex("02f39a0004000000") + record + bytes(4),
+                              features(driver.plan(old, new)))
+        # the factory fire record (0 ms) and function 0x0d's record have no action
+        for raw in ("99810300", "30000000"):
+            self.assertIsNone(driver._decode(bytes.fromhex(raw)))
+        self.assertEqual(hr.encode_button(act.make("lighting-cycle"), led=0x08),
+                         record_of("02f39a00040000009b08000000000000"))       # type 4 (2928)
+
+    def test_sniper_per_sensor(self):
+        """0x45d280 with the sniper slider's ends (0x4860b0) for every sensor."""
+        traces = {3325: [(100, "9a010202"), (1000, "9a011616")],
+                  3327: [(200, "9a010404"), (1100, "9a011818")],
+                  3360: [(100, "9a010000"), (1000, "9a010909")],
+                  3389: [(100, "9a010202"), (1000, "9a011414")],
+                  3399: [(50, "9a010000"), (1000, "9a011313")],
+                  3395: [(50, "9a010000"), (1000, "9a011313")]}
+        for sensor, cases in traces.items():
+            table = hr.sniper_table(sensor)
+            for dpi, record in cases:
+                with self.subTest(sensor=sensor, dpi=dpi):
+                    action = act.make("dpi", op="shift", dpi=dpi)
+                    self.assertEqual(hr.encode_button(action, table), bytes.fromhex(record))
+                    self.assertEqual(hr.decode_button(bytes.fromhex(record), table), action)
+        for spec in registry.load_specs().values():
+            if spec.family == "holtek-redragon":
+                self.assertEqual(spec.limit("dpi", "dpi")["choices"],
+                                 sorted(hr.sniper_table(spec.driver["sensor"])))
+
+    def test_macro_slots(self):
+        """Report 04 against 0x45a9f0 traces (tools/rdcfg_trace.py ``vectors``)."""
+        def key(usage, down=True, ms=0):
+            return MacroEvent("key", usage, down, ms)
+        cases = [   # slot, events, RDCfg report bytes 0-7, data (zero padded to 200)
+            (0, [key(4, True, 30), key(4, False, 50)], "04f37804c8000000",
+             "840400060300040400060500"),
+            (1, [key(4), key(4, False)], "04f34005c8000000", "840400040400060100"),
+            (2, [key(4), key(4, False), MacroEvent("mouse", 1, True), MacroEvent("mouse", 1, False),
+                 MacroEvent("move", 0, True, 0, -5, 3)], "04f30806c8000000",
+             "84040004040081010001010006010002fb03060100"),
+            (3, [key(5), key(5, False), key(6), key(6, False)], "04f3d006c8000000",
+             "840500040500840600040600060100060100"),
+            (19, [key(5 + i // 2, i % 2 == 0) for i in range(9)], "04f35013c8000000",
+             "840500040500840600040600060100840700040700840800040800060100840900060100"),
+            (4, [key(0x2C, True, 3000), key(0x2C, False)], "04f39807c8000000",
+             "842c00062c01042c00")]
+        for slot, events, head, data in cases:
+            with self.subTest(slot=slot):
+                driver, old, mouse, _ = driver_for()
+                new = old.copy()
+                new.macros[slot] = Macro("", events)
+                steps = driver.plan(old, new)
+                sent = features(steps)
+                report = (bytes.fromhex(head) + bytes.fromhex(data).ljust(200, b"\0")) \
+                    .ljust(1024, b"\0")
+                self.assertEqual(sent, b(SESSION[:1]) + [report] + b(SESSION[1:]))
+                driver.execute(steps)
+                raw = bytes(mouse.mem[0x478 + 200 * slot:0x478 + 200 * (slot + 1)])
+                self.assertEqual(hr.encode_macro(hr.decode_macro(raw)), raw)
+
+    def test_macro_limits(self):
+        driver, old, _, _ = driver_for()
+        long = Macro("", [MacroEvent("key", 4, i % 2 == 0, 10) for i in range(32)])
+        for macro, error in ((long, DriverError), (None, NotSupported),
+                             (Macro("", [MacroEvent("consumer", 0xE9)]), NotSupported)):
+            with self.subTest(macro=macro):
+                new = old.copy()
+                new.macros[0] = macro
+                with self.assertRaises(error):
+                    driver.plan(old.copy() if macro else _with_macro(old), new)
+        seven = registry.spec("redragon-m719-invader")
+        self.assertEqual(seven.macros.slots, 7)
+        self.assertEqual(SPEC.macros.slots, 20)
 
     def test_dpi_and_current_stage(self):
         driver, old, mouse, _ = driver_for()
@@ -227,11 +396,45 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(sent[1:3], b(["02f33200060000000200010002000000",
                                        "02f33800040000000200020000000000"]))
 
+    def test_scroll_speed(self):
+        """0x458580 with scrollspeed 1/5/10/15/20 in profiles 1-5: one report 03."""
+        driver, old, mouse, _ = driver_for()
+        new = old.copy()
+        for p, v in enumerate((1, 5, 10, 15, 20)):
+            new.profiles[p].settings["scroll-speed"] = v
+        sent = features(driver.plan(old, new))
+        rdcfg = bytes.fromhex("03f320000a000000010005000a000f001400").ljust(64, b"\0")
+        self.assertEqual(sent, b(SESSION[:1]) + [rdcfg] + b(COMMIT_ALL) + b(SESSION[1:]))
+        driver.write(old, new)
+        self.assertEqual([p.settings["scroll-speed"] for p in driver.read().profiles],
+                         [1, 5, 10, 15, 20])
+
+    def test_lift_off_distance(self):
+        """0x458e20 on the 2903 3399: [v, 00] at 0x2a, then its own commit 08."""
+        spec = registry.spec("redragon-2903-3399")
+        memory = bytearray(MEMORY)
+        memory[0x2A] = 2                                   # Config.ini LiftHigh=2: 1 mm
+        driver, old, mouse, _ = driver_for(spec, memory)
+        self.assertEqual(old.settings, {"lod": 2})
+        new = old.copy()
+        new.settings["lod"] = 1
+        sent = features(driver.plan(old, new))
+        self.assertEqual(sent[1:3], b(["02f32a00020000000100000000000000",
+                                       "02f10208000000000000000000000000"]))
+        self.assertEqual([s.id for s in registry.spec("redragon-2903-3395").settings],
+                         ["scroll-speed", "lod"])
+        self.assertNotIn("lod", [s.id for s in SPEC.settings])
+
     def test_lighting(self):
         cases = ((ZoneState("breathing", (0x12, 0x34, 0x56), 100, 100),
                   "02f36104070000001234560101040300"),
                  (ZoneState("steady", (0xFF, 0x80, 0x00), 33, 50),
-                  "02f3610407000000ff80000100020100"))
+                  "02f3610407000000ff80000100020100"),
+                 # 0x457a20 traces, effect 4 (go without trace) and 5 (reactive), breath 6
+                 (ZoneState("trail", (0x12, 0x34, 0x56), 100, 75),
+                  "02f36104070000001234560603000300"),
+                 (ZoneState("reactive", (0x12, 0x34, 0x56), 100, 75),
+                  "02f36104070000001234560703000300"))
         for state, rdcfg in cases:
             with self.subTest(mode=state.mode):
                 driver, old, mouse, _ = driver_for()
@@ -243,13 +446,56 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(driver.read().profiles[3].lighting["logo"], state)
 
     def test_lighting_table_a(self):
-        """Type-2 models (M719 Invader) use RDCfg's other mode table."""
-        spec = registry.spec("redragon-m719-invader")
-        driver, old, _, _ = driver_for(spec)
+        """Types 0 and 2 (Perdition, M719 Invader) use RDCfg's other mode table."""
+        cases = (("redragon-m719-invader", ZoneState("cycle", (0, 0xFF, 0x40), 67, 38),
+                  "02f349040700000000ff400306010200"),
+                 ("redragon-m719-invader", ZoneState("wave", (0x12, 0x34, 0x56), 100, 75),
+                  "02f34904070000001234560503010300"),
+                 ("redragon-perdition", ZoneState("spectrum-breathing", (0x12, 0x34, 0x56),
+                                                  100, 75), "02f34904070000001234560203030300"))
+        for spec_id, state, rdcfg in cases:
+            with self.subTest(spec=spec_id, mode=state.mode):
+                spec = registry.spec(spec_id)
+                driver, old, _, _ = driver_for(spec)
+                self.assertIn(state.mode, spec.zones[0].modes)
+                new = old.copy()
+                new.profiles[0].lighting["logo"] = state
+                self.assertEqual(features(driver.plan(old, new))[2], bytes.fromhex(rdcfg))
+
+    def test_lighting_type_4(self):
+        """The 2928 keeps one effect mask and five effect records (0x457a20 traces)."""
+        spec = registry.spec("redragon-2928")
+        # RDCfg's records with breathing selected: the other effects keep their values
+        memory = factory_2928()
+        apply(memory, b(["02f34804080000008100223302070101", "02f35004080000008111223303070001",
+                         "02f35804080000008122223301070101", "02f36004080000008166223304070101"]))
+        driver, old, mouse, _ = driver_for(spec, memory)
+        self.assertEqual(old.profiles[3].lighting["logo"], ZoneState("breathing", (0, 0x22, 0x33),
+                                                                     33, 25))
         new = old.copy()
-        new.profiles[0].lighting["logo"] = ZoneState("cycle", (0, 0xFF, 0x40), 67, 38)
+        new.profiles[2].lighting["logo"] = ZoneState("cycle", (0x12, 0x34, 0x56), 100, 75)
         sent = features(driver.plan(old, new))
-        self.assertEqual(sent[2], bytes.fromhex("02f349040700000000ff400306010200"))
+        rdcfg = b(["02f34604020000000200000000000000", "02f34804080000008100223302070101",
+                   "02f35004080000008112345603030003", "02f35804080000008122223301070101",
+                   "02f36004080000008166223304070101", "02f36804080000008000000000000000"])
+        self.assertEqual(sent[1:7], rdcfg)
+        self.assertEqual(driver.warnings(old, new),
+                         [f"{spec.name} keeps one lighting setting for all profiles."])
+        driver.write(old, new)
+        self.assertEqual([p.lighting["logo"] for p in driver.read().profiles],
+                         [new.profiles[2].lighting["logo"]] * 5)
+        # flash and off: the mask follows RDCfg's (08, 10)
+        for state, mask in ((ZoneState("flash", (1, 2, 3), 100, 50), "08"),
+                            (ZoneState("off", (0, 0, 0), 100, 50), "10")):
+            changed = new.copy()
+            changed.profiles[0].lighting["logo"] = state
+            self.assertEqual(features(driver.plan(new, changed))[1],
+                             bytes.fromhex(f"02f3460402000000{mask}00000000000000"))
+        clash = new.copy()
+        clash.profiles[0].lighting["logo"] = ZoneState("steady", (1, 2, 3), 100, 50)
+        clash.profiles[1].lighting["logo"] = ZoneState("flash", (1, 2, 3), 100, 50)
+        with self.assertRaises(DriverError):
+            driver.plan(new, clash)
 
     def test_active_profile(self):
         driver, old, mouse, _ = driver_for()
@@ -262,23 +508,45 @@ class PlanTests(unittest.TestCase):
 
     def test_unsupported_actions_are_refused(self):
         driver, old, _, _ = driver_for()
-        for action in (act.make("macro", slot=0), act.make("key", usage=4, mods=act.MOD_RCTRL),
-                       act.make("consumer", usage=0x223), act.make("fire", interval_ms=35)):
+        for action in (act.make("macro", slot=20), act.make("key", usage=4, mods=act.MOD_RCTRL),
+                       act.make("consumer", usage=0x192), act.make("fire", interval_ms=35),
+                       act.make("dpi", op="shift", dpi=250), act.make("dpi", op="stage"),
+                       act.make("fire", button="key", usage=0x84)):
             with self.subTest(action=action):
                 new = old.copy()
                 new.profiles[0].buttons["side-1"] = action
                 with self.assertRaises(NotSupported):
                     driver.plan(old, new)
+        new = old.copy()
+        new.profiles[0].buttons["left"] = act.make("recoil", slot=0)   # 0x4756d0
+        with self.assertRaises(NotSupported):
+            driver.plan(old, new)
+
+    def test_one_left_click_stays(self):
+        """RDCfg refuses to take the left click off its last button (0x4756d0)."""
+        driver, old, _, _ = driver_for()
+        new = old.copy()
+        new.profiles[4].buttons["left"] = act.make("key", usage=4)
+        with self.assertRaises(DriverError):
+            driver.plan(old, new)
+        new.profiles[4].buttons["side-1"] = act.make("mouse", button="left")
+        self.assertTrue(driver.plan(old, new))
+
+
+def _with_macro(config):
+    with_macro = config.copy()
+    with_macro.macros[0] = Macro("", [MacroEvent("key", 4)])
+    return with_macro
 
 
 class RecordTests(unittest.TestCase):
     def test_unknown_records_round_trip_unchanged(self):
         memory = factory()
-        macro = bytes.fromhex("91000100")                    # RDCfg macro record, not decoded
-        go_without_trace = bytes.fromhex("10203006040002")   # type 3 mode 6
+        unknown = bytes.fromhex("30000000")                 # RDCfg function 0x0d, no menu entry
+        trace = bytes.fromhex("10203006040402")              # type 3 mode 6 with flag 4
         at = 0x40 + 0x42 + 4 * 10                           # profile 0, side-5
-        memory[at:at + 4] = macro
-        memory[0x448 + 1:0x448 + 8] = go_without_trace
+        memory[at:at + 4] = unknown
+        memory[0x448 + 1:0x448 + 8] = trace
         driver, config, mouse, _ = driver_for(memory=memory)
         self.assertEqual(config.profiles[0].buttons["side-5"], {"kind": "default"})
         self.assertEqual(config.profiles[0].lighting["logo"].mode, "custom")
@@ -286,17 +554,27 @@ class RecordTests(unittest.TestCase):
         new.profiles[0].buttons["side-6"] = act.make("key", usage=0x2C)
         new.profiles[1].lighting["logo"] = ZoneState("off", (0, 0, 0), 100, 50)
         driver.write(config, new)
-        self.assertEqual(mouse.mem[at:at + 4], macro)
-        self.assertEqual(mouse.mem[0x449:0x450], go_without_trace)
+        self.assertEqual(mouse.mem[at:at + 4], unknown)
+        self.assertEqual(mouse.mem[0x449:0x450], trace)
 
         claimed = new.copy()                  # a default over the unknown record: put it back
         claimed.profiles[0].buttons["side-5"] = act.make("disabled")
-        self.assertIn(bytes((2, 0xF3, at & 0xFF, at >> 8, 4, 0, 0, 0, *macro)).ljust(16, b"\0"),
+        self.assertIn(bytes((2, 0xF3, at & 0xFF, at >> 8, 4, 0, 0, 0, *unknown)).ljust(16, b"\0"),
                       features(driver.plan(claimed, new)))
         fire = new.copy()                     # the fire key's default is its factory record
         fire.profiles[0].buttons["fire"] = act.make("disabled")
         self.assertIn(bytes.fromhex("02f38e00040000009981030000000000"),
                       features(driver.plan(fire, new)))
+
+    def test_undecodable_macro_slots_are_left_alone(self):
+        memory = factory()
+        rec = 0x40 + 0x42 + 4 * 7
+        memory[rec:rec + 4] = bytes.fromhex("9d80ffff")       # gun file, slot 1, hold
+        memory[0x478:0x478 + 3] = bytes.fromhex("770101")
+        driver, config, _, _ = driver_for(memory=memory)
+        self.assertEqual(config.profiles[0].buttons["side-2"], act.make("recoil", mode="hold"))
+        self.assertEqual(config.macros, {})
+        self.assertEqual(driver.macro_raw[0][:3], bytes.fromhex("770101"))
 
 
 class GateTests(unittest.TestCase):
@@ -305,6 +583,8 @@ class GateTests(unittest.TestCase):
         before = bytes(mouse.mem)
         new = config.copy()
         new.profiles[0].buttons["side-1"] = act.make("disabled")
+        new.macros[3] = Macro("", [MacroEvent("key", 4), MacroEvent("key", 4, False)])
+        new.profiles[2].settings["scroll-speed"] = 9
         transport.sent.clear()
         with self.assertRaises(WriteBlocked):
             driver.write(config, new)
@@ -319,15 +599,22 @@ class GateTests(unittest.TestCase):
 
 class BackupTests(unittest.TestCase):
     def test_backup_restore_round_trip(self):
-        driver, config, mouse, _ = driver_for()
+        memory = factory()
+        rec = 0x100 + 0x42 + 4 * 8                          # profile 1, side-3 plays slot 6
+        memory[rec:rec + 4] = bytes.fromhex("91060100")
+        memory[0x478 + 1200:0x478 + 1209] = bytes.fromhex("842c00062c01042c00")
+        driver, config, mouse, _ = driver_for(memory=memory)
         original = bytes(mouse.mem)
         backup = json.loads(json.dumps(driver.backup()))
         self.assertEqual(bytes.fromhex(backup["data"]), original[:0x478])
+        self.assertEqual(backup["macros"], {"6": original[0x478 + 1200:0x478 + 1400].hex()})
         new = config.copy()
         new.profiles[2].buttons["side-7"] = act.make("mouse", button="back")
         new.profiles[0].dpi = DpiConfig([DpiStage(1600), DpiStage(3200)], 1)
         new.profiles[4].lighting["logo"] = ZoneState("steady", (1, 2, 3), 100, 50)
         new.profiles[3].polling = 125
+        new.profiles[1].settings["scroll-speed"] = 7
+        new.macros[6] = Macro("", [MacroEvent("key", 5), MacroEvent("key", 5, False)])
         new.active_profile = 4
         driver.write(config, new)
         self.assertNotEqual(bytes(mouse.mem), original)
@@ -336,6 +623,16 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(bytes(mouse.mem), original)
         self.assertEqual(mouse.commits, [0x04, 0x01, 0x02, 0x08, 0x10])
         self.assertEqual(driver.read(), config)
+
+
+class HostTests(unittest.TestCase):
+    def test_browser_functions_run_on_the_host(self):
+        """RDCfg 0x485b00: consumer input [id, ff, 1f..25] -> the host performs it."""
+        for code, usage in ((0x1F, 0x223), (0x20, 0x224), (0x24, 0x221), (0x25, 0x22A)):
+            self.assertEqual(HoltekRedragonDriver.host_action(bytes((0x03, 0xFF, code))),
+                             act.make("consumer", usage=usage))
+        self.assertIsNone(HoltekRedragonDriver.host_action(bytes((0x03, 0xE9, 0x00))))
+        self.assertIsNone(HoltekRedragonDriver.host_action(bytes((0x03, 0x00, 0x00))))
 
 
 class MatchTests(unittest.TestCase):
@@ -354,6 +651,15 @@ class MatchTests(unittest.TestCase):
         isp = HidNode(b"/dev/hidraw8", 0x04D9, 0x8022, interface=0)
         self.assertEqual(registry.match([isp]), [])
         self.assertIn((0x04D9, 0x8022), registry.BOOTLOADERS)
+
+    def test_every_model_reaches_full_parity(self):
+        """Only the host-side items are left (docs/protocols/holtek-redragon.md, Gaps)."""
+        from qindamouse import parity
+        for spec in registry.load_specs().values():
+            if spec.family == "holtek-redragon":
+                with self.subTest(spec=spec.id):
+                    self.assertEqual(parity.gaps(spec), ["software-macros",
+                                                         "setting:pointer-speed"])
 
 
 if __name__ == "__main__":
