@@ -24,8 +24,8 @@ restoring factory settings. Features the Windows software performs itself
 spec's `windows` list records what the vendor's software offers for that
 model; `parity.gaps()` and the *Windows parity* column of `docs/DEVICES.md`
 show what is still missing. A mouse counts as supported only when nothing
-is. Firmware updates are tracked like any other feature but are not
-implemented yet.
+is. Firmware updates are the exception: they are listed where the vendor
+offers them, but QindaMouse does not implement them (`docs/VERIFICATION.md`).
 
 ```
 qindamouse/
