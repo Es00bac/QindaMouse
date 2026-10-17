@@ -1,200 +1,188 @@
-# Razer HyperSpeed mice (USB 1532)
+# Razer Synapse3 configuration host (USB1532)
 
-Decoded from Razer's own firmware updaters, without the hardware. Driver:
-`qindamouse/drivers/razer.py` (read only). Specs: `razer-naga-pro`,
-`razer-naga-v2-pro`, `razer-naga-v2-hyperspeed`, `razer-basilisk-v3-pro`,
-`razer-deathadder-v3-pro`.
+Five models are audited against their actual Synapse3 device packages:
+NagaPro, NagaV2Pro, NagaV2HyperSpeed, DeathAdderV3Pro and BasiliskV3Pro.
+All specs stay `decoded`. Every live read and status request is paused;
+all writes remain blocked, including after experimental opt-in. The driver
+returns unknown state and sends no traffic. Battery is a visible gap.
 
-## Sources
+The only implemented plan is a NagaPro wired polling **sender preview**.
+Four complete 91-byte buffers agree with isolated native vendor execution.
+Reply validation, receiver routing and other model/feature paths remain
+unproved. `execute` refuses even if a synthetic caller clears proof metadata;
+a sender buffer is insufficient to implement a complete transaction.
 
-| Updater (catalogue entry) | Files used |
-|---|---|
-| Naga Pro v2.03.02_r1 (`razer-naga-pro-fwupdater`) | `WirelessSetFWU.exe`, `FWUpdaterDLL.dll`, `DeviceUpdater.resources` |
-| Naga V2 Pro v1.03.00_r1 (`razer-naga-v2-pro-fwupdater`) | same family |
-| Basilisk V3 Pro v2.01.01_r1 (`razer-basilisk-v3-pro-fwupdater`) | same family |
-| DeathAdder V3 Pro v2.02.00_r2 (`razer-deathadder-v3-pro-fwupdater`) | same family |
-| Naga V2 HyperSpeed v1.01.00_r2 (`razer-naga-v2-hyperspeed-fwupdater`) | `NagaV2HyperSpeedCustomerFWU.exe`, its own `FWUpdaterDLL.dll` build, `DeviceUpdater.resources` |
+Historical updater/image claims were removed from the driver, tests and
+spec sources. Update images, bootloaders, modes and updater checks are
+outside this audit. Known registry exclusions remain unchanged; no update,
+mode-switch, erase or production command is sent.
 
-- `FWUpdaterDLL.dll` (native MFC, FWUpdate.dll 1.0.0.17, sha256 `c22de7a9…`, the
-  same file in the first four updaters; image base 0x10000000) builds every report.
-  Addresses below without a file name are in this DLL. The HyperSpeed build
-  (sha256 `5389180c…`) has the same functions and command bytes (transfer
-  0x1000ad30, checksum 0x1000acd0).
-- The .NET front ends were read as CIL (P/Invoke table and call sites):
-  `WirelessSetFWU.DeviceInterface` wraps the DLL exports, and `FormFWUStep1` calls
-  them.
-- `DeviceUpdater.resources` holds the device table (VIDn/PIDn, DevTypeN 4 =
-  receiver, 1 = mouse, FeatureReportLenN 91, BLVID/BLPID 1532:110e) and both
-  firmware images as Intel HEX lines (Dev1FWLine* receiver, Dev2FWLine* mouse;
-  DockFWLine* and the Nordic package FWPKTData for the Naga V2 HyperSpeed). They
-  carry the device side of every command (Keil-built, raw, no symbols). To
-  reproduce the addresses: join a group's lines in key order, load them as Intel
-  HEX (the receivers start at 0x10000, the mice at 0x27000, the DeathAdder V3 Pro
-  mouse at 0x20010000; FWPKTData is a raw image for 0x27000), and import the
-  binary into Ghidra with the raw-binary loader, language ARM:LE:32:Cortex and
-  that base address. Firmware addresses are labelled with the image they belong
-  to.
+## Primary sources and reproduction
 
-## Transport
+`docs/verification/razer-windows-audit.json` records the exact package URL,
+SHA256, model-specific configuration paths and file hashes, native DLL
+hashes, UI controls, default facts, assignment menu and Windows inventory.
+These are host configuration facts, never reference execution fixtures.
 
-- The reports live on **USB interface 0**, the boot-mouse interface. Its report
-  descriptor (a mouse collection, usage 0x0001/0x0002, no report IDs) ends with
-  a 90-byte vendor feature report (usage page 0xff00, `95 5a b1 01`). Every
-  firmware image lists it first in its descriptor table, bound to the interface
-  object for interface 0 / endpoint 0x81 (Naga Pro mouse: object 0x54b10, record
-  0x548a8 -> descriptor 0x54848; receiver: 0x1be0c, 0x1b9ac -> 0x1b94c; the
-  other images are cited in their specs). The receiver's interface 2 also has a
-  mouse collection (report ID 10) without the feature report, so specs match
-  interface 0 and usage 0x0001/0x0002.
-- On hidraw a request is a 91-byte buffer: byte 0 is the report ID (0), then
-  the 90-byte report (the DLL's 0x5b-byte buffers; FeatureReportLen 91). The
-  updater finds the interface by its feature report length (HidP_GetCaps check
-  at 0x10002760, OpenDevice 0x10002e00), not by interface number.
-- Exchange (transfer 0x10002550): fill the checksum, SET_REPORT (HidD_SetFeature,
-  up to three tries), then repeatedly wait `delay` ms and GET_REPORT until the
-  answer carries the same transaction id, class and id with status 02. Status
-  00 or 01 means keep polling; anything else ends the round, and the whole
-  request is sent again, up to three rounds (return 6). Each export picks its
-  own poll count and delay (below). The firmware works on the report in place:
-  the answer is the request with the status, arguments and checksum replaced.
-
-## Report (90 bytes, as the firmware sees it)
-
-| Offset | Field | Notes |
+| Model | Exact default ID / primary native module | Package version |
 |---|---|---|
-| 0 | status | host sends 00 |
-| 1 | transaction id | 00 in every updater request; receivers route by bit 7 |
-| 2-3 | caller field | SendCmd 0x10003c20 copies two caller bytes here; 00 00 everywhere except the HyperSpeed updater's Nordic programming packets (ff ff) |
-| 4 | protocol type | always 00 |
-| 5 | data size | argument bytes in use; most firmware handlers leave it as sent |
-| 6 | command class | |
-| 7 | command id | in the firmware handlers, ids with bit 7 set read and the others write |
-| 8-87 | arguments | 80 bytes |
-| 88 | checksum | XOR of bytes 2-87 (0x100024f0) |
-| 89 | reserved | 00 |
+| NagaPro |143 / `RzCtl_008F.dll` (receiver0090) |3.9.0331.030402 |
+| NagaV2Pro |167 / `RzCtl_00A7.dll` (receiver00a8) |3.9.0331.030402 |
+| NagaV2HyperSpeed |180 / `RzCtl_00B4.dll` |3.9.0331.030402 |
+| DeathAdderV3Pro |182 / `RzCtl_00B6.dll` (receiver00b7) |3.9.1130.101413 |
+| BasiliskV3Pro |170 / `RzCtl_00AA.dll` (receiver00ab) |3.9.1130.101506 |
 
-Status (mouse dispatcher, Naga Pro firmware 0x49534; receiver 0x190b4):
+On qinda, selected sources and function exports live under
+`/mnt/storage/qindamouse-re/evidence/razer/host/`:
 
-| Status | Meaning |
-|---|---|
-| 00 | new request |
-| 01 | busy: set before the handler runs, and while the receiver waits for the mouse |
-| 02 | done |
-| 03 | failed: checksum wrong (XOR of 2-88 is not 0), or an argument a handler refuses |
-| 04 | receiver only: no mouse linked in the addressed slot |
-| 05 | class or id not supported |
+- `vendor/<model>/$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/<ID>/`
+  contains the exact model's XML defaults. Generic template directories do
+  not establish model capability.
+- `vendor/<model>/WPFUI/Razer.<ID>_0.UI/ButtonAssignmentList.txt` gives each
+  control's assignment menu; `Defaults/<ID>/DeviceInstance.json` supplies
+  UI flags. All files were extracted statically; no installer or DLL ran.
+- `vendor/<model>/middleware/RzCtl_*.dll` are configuration middleware,
+  statically extracted from the package's nested PID middleware archive.
+- `<address>.json` are REA/Ghidra native host listings. Current traced
+  NagaPro source SHA256 is
+  `216060f0602ed21e7487685df3de1bc5eaef1728e8d2aafb87850f835ef0920a`.
+- `manuals/` retains vendor masterguides, text where extractable, URLs and
+  SHA256. Guides document user-visible configuration, not report bytes.
 
-The firmware recomputes the checksum of every answer (0x49534) before it sets
-02. A receiver only takes reports whose status is 00 or 01.
+Official guides: [NagaPro](https://dl.razerzone.com/master-guides/RazerSynapse3/NAGAPRO-00000143-en.pdf),
+[NagaV2Pro](https://dl.razerzone.com/master-guides/RazerSynapse3/NAGAV2PRO-00000167-en.pdf),
+[NagaV2HyperSpeed](https://dl.razerzone.com/master-guides/NagaV2%20HyperSpeed/NAGAV2HYPERSPEED-00000180-en.pdf),
+[DeathAdderV3Pro](https://dl.razerzone.com/master-guides/RazerSynapse3/DEATHADDERV3PRO-00000182-en.pdf),
+[BasiliskV3Pro](https://dl.razerzone.com/master-guides/RazerSynapse3/BASILISKV3PRO-00000170-en.pdf).
+The [NagaPro support page](https://mysupport.razer.com/app/answers/detail/a_id/3260)
+also advertises host pairing utilities; a scoped offline excerpt is retained
+as `support-naga-pro-pairing.json` in the host evidence directory. Update
+procedures are excluded.
 
-## Receiver routing
+## Windows feature audit and gaps
 
-A HyperSpeed receiver runs the same dispatcher shape (Naga Pro receiver 0x190b4;
-Naga V2 Pro 0x197d4, Basilisk V3 Pro 0x19cb0, DeathAdder V3 Pro 0x19924, Naga V2
-HyperSpeed 0x197e8). Requests of class 00, 0f and fe first go to its own
-handlers (Naga Pro receiver 0x18cfc, 0x18b64, 0x19198); a request they leave at
-status 01, and every other class, is copied (88 bytes) to the radio link
-`transaction id >> 7` (slot 0 or 1).
-If that slot's bit is clear in the link mask (RAM 0x200000a8 + 0x0c) the status
-becomes 04; otherwise the mouse's answer comes back through the same report.
-The updater itself never relays: it asks the receiver for its own version (00 93)
-and updates the mouse on the cable.
+Each exact assignment menu offers keyboard functions and turbo, mouse
+functions, sensitivity actions, macros, inter-device actions, profile
+switching, Hypershift, launch program/URL, multimedia, Windows shortcuts,
+text and disable. Lit models additionally offer lighting switching;
+NagaV2Pro adds scrolling actions. Native NagaPro profile parser
+`0x1005cfd0` independently contains Disabled/Button/ButtonEx, KeyTurbo,
+KeyDelay, Hypershift, multimedia and macro playback options RunMultiple,
+RepeatWhileDown, RepeatUntilPressedAgain and Sequence. This generic parser
+is not evidence that every model exposes every parsed type.
 
-## Commands QindaMouse sends
+All models offer up to 5 X/Y DPI stages, polling, host/app-linked profiles,
+Hypershift, host macros, battery/power controls and calibration. Exact
+`DPIStages.xml` / `DPI.xml` defaults are 400/800/1600/3200/6400, active index 2,
+current 1600×1600; `PollingRate.xml` defaults 1000 Hz, power idle 300 seconds,
+low-power-mode threshold 5% except DeathAdder/Basilisk 30%. The separate
+`BlinkLedPercentage` warning threshold defaults to 5% for every model. These are vendor
+initial profile facts; they are never reported as current hardware state.
+No incomplete factory reset is offered as a complete restore.
 
-Request bytes are the 91-byte hidraw buffer (report ID first); `…` is zeros up
-to the checksum at buffer byte 89. Poll timing: 20 ms before each GET_REPORT, as
-GetFWVersion, up to 10 polls per round, three rounds.
+| Model | Model-specific Windows controls and conditions | Current QindaMouse gap |
+|---|---|---|
+| NagaPro |3 swappable 2/6/12-button plates; 5 onboard profiles; logo/side RGB, static/breathing/spectrum/reactive/audiometer, brightness and idle/display-off lighting; smart/surface calibration; charging/power | All features pending; wired polling sender preview only |
+| NagaV2Pro |Same plate/profile family; haptic scroll presets/reordering, tension/steps/custom curves, browser detection and high-resolution scrolling; smart/asymmetric calibration; RGB | All live transactions pending |
+| NagaV2HyperSpeed |19 programmable controls, manual dual-mode wheel; unlit, AA battery; smart/asymmetric calibration; host profiles | All live transactions pending; generic scroll/haptic XML defaults do not establish software wheel controls |
+| DeathAdderV3Pro |Unlit; one onboard memory configuration; smart/asymmetric calibration; optional HyperPolling accessory/high-rate path | All live transactions pending; no multi-profile switch inferred from single storage |
+| BasiliskV3Pro |5 onboard profiles; stored-macro capability explicitly enabled; notched/free-spin/smart-reel wheel, scroll acceleration; logo/wheel/underglow RGB with extra starlight/fire/wave and circular wave direction; smart/asymmetric calibration; optional high-rate path | All live transactions pending |
 
-| Request | Bytes | Answer | Source |
+`SupportedEffects` is generic in unlit models' UI JSON and is ignored when
+model LED configuration/UI does not expose lighting. NagaV2HyperSpeed's
+`IsChromaEnabled=false` excludes RGB; DeathAdder has no lighting subtab or
+LED-brightness default. `IsOBMSupported=false` hides the multi-slot profile
+UI and does not establish that all persistent single-setting storage is
+absent. Basilisk explicitly enables stored macros. NagaPro printed page17 and
+NagaV2Pro page16 show a STORED MACROS panel, while their JSON omits that
+capability flag; usability remains unresolved. Their onboard macros are
+therefore retained as explicit gaps, without assuming storage support.
+The other macro menus establish host macros.
+
+All listed Windows features remain in `parity.gaps()` via absent codecs or
+`driver.write_verification.pending`. Firmware-update stays a gap by design.
+Accessory/high-speed polling, pairing, calibration, lighting, macros and
+profile serialization have no guessed wire implementation.
+
+## Native NagaPro host framing
+
+`RzCtl_008F.dll` `CMouseSensitivity::SetFeature 0x10021ec0` reads the Hz value
+at input+0x18. With capability flag 0x1000 clear, it divides 1000 by that value
+and dispatches protocol vtable+0xe4. The selected function `0x1002e080`
+constructs descriptor command 0005, size 1, interval byte. `CProtocol25::SetFeature
+0x1002bc10` constructs and checksums the 91-byte buffer and reaches the
+HID-device virtual call at `0x1002be4a`. The lab captures that call, before
+any operating-system/device API.
+
+| Buffer offset | Meaning | Source/status |
+|---|---|---|
+|0 |report ID 0 |SetFeature native trace |
+|1 |initial status 0 |SetFeature native trace |
+|2 |transaction=`route-base \| 0x1f`; wired base 0 gives 1f |SetFeature trace for base 0 only; receiver base/routing unproved |
+|3–5 |zero header bytes |SetFeature trace |
+|6 |argument length 1 |SetFeature trace |
+|7–8 |command class 00/id 05 |descriptor builder+SetFeature trace |
+|9 |poll interval 08/04/02/01 for 125/250/500/1000 |sensitivity arithmetic+descriptor+SetFeature traces |
+|10–88 |zero padding |native trace |
+|89 |XOR of buffer bytes 3..88 |native XOR/SSE instructions executed |
+|90 |zero reserved |native trace |
+
+The table's transaction expression is code notation; the vertical bar is
+bitwise OR. The protocol uses no updater transaction 00/80 assumption.
+The native high-rate capability branch instead calls vtable+0x104 with
+8000/Hz (`0x1002c6d0`), but it is not emulated and not offered. The ordinary
+UI exposes125/500/1000 Hz;250 Hz is an additional isolated native encoder case
+and is absent from the spec's picker.
+
+`lab/cases/razer.json` supplies source SHA, x86 thiscall stack/object state,
+execution ranges, one HID boundary hook and explicitly described CRT,
+lock and Sleep stubs. No report field or checksum is stubbed. Each case
+executes 256 native instructions before stopping just after the HID call;
+all four fixtures under `tests/fixtures/razer/` are complete sender buffers.
+`HostPollingTests` compares both `polling_report` and applicable plan bytes
+to those fixtures. No timing or reply-completion claim follows from them.
+
+## Further host commands: static, not enabled
+
+These NagaPro configuration-host listings replace historical image-derived
+claims. They are not generalized to another model or used for traffic.
+
+| Host function | Descriptor / decoded fields | Status |
+|---|---|---|
+|`0x10029900` |polling read through protocol vtable+0x5c4 |static; get/reply trace pending |
+|`0x100266b0`, wrapper`0x100244c0` |battery read 0780, size 2, storage/route argument, returned argument 1; percent conversion truncates raw×100/255 |static; disabled |
+|`0x10026900`, wrapper`0x10024540` |charging-status read 0784, size 2, returned argument 1 |static raw value; disabled |
+|`0x1002aaf0` / `0x1002ec30` |sleep read 0783 / set 0703, two-byte big-endian value |static; disabled |
+|`0x100271d0` / `0x1002b990` |current X/Y sensitivity read 0485 / set 0405, size 7: storage byte, BE16 X, BE16 Y, zero16 |static; disabled |
+|`0x10027510` |generic GetFeature builds host transaction route\|1f and validates returned routing, command, status, size and checksum before decode |static; complete request/reply fixtures pending |
+
+Native Get/Set methods contain locks, retries and device access; no timing
+or success-policy implementation is inferred from the four sender cases.
+Interface 0 and boot-mouse usage filtering are retained conservative registry
+filters from the historical spec, not current host-proved collection facts.
+Exact PID identity is independently present in each configuration middleware
+module/export name; the lab does not prove Linux collection selection.
+Bluetooth, alternative receiver slots and optional accessories remain gaps.
+
+## Fact table
+
+| Fact | Host evidence | Independent check | Status |
 |---|---|---|---|
-| mouse firmware version | `00 00 00 00 00 00 08 00 87 … 8f 00` | args 0-3 = major, minor, patch, 0; shown as `{0}.{1:02}.{2:02}` | GetFWVersion 0x10002a20 (5 polls, 20 ms; reads args 0-7, the .NET GetDevFWVer formats 0-2); Naga Pro firmware 0x4700c, constant 0x54738 = `02 03 02 00` |
-| receiver firmware version | `00 00 00 00 00 00 08 00 93 … 9b 00` | args 0-3 as above | GetFWVersion with DevType 4; receiver 0x18cfc (00 91 is the same), constant 0x1d023 = `02 03 02 00` |
-| linked slots (receiver) | `00 00 00 00 00 00 03 00 ba … b9 00` | args = 02, slot 0 linked, slot 1 linked | receiver 0x18cfc |
-| serial number | `00 00 00 00 00 00 16 00 82 … 94 00` | args 0-21: the 22-byte serial buffer (the driver reads ASCII up to the first NUL) | Naga Pro firmware 0x4700c (22 bytes from RAM 0x20003445; the factory handler at 0x30ce8 has its own read and write ids for that buffer); Naga V2 HyperSpeed mouse reads them from flash 0x8b000 (0x3912c) |
-| battery | `00 00 00 00 00 00 02 07 80 … 85 00` | args 1 = level, 0-255 | Naga Pro firmware 0x49674; 0x29610 stores percent x 255 / 100 (255 at 100 %), 0x2cce0 converts back with x 100 / 255 |
-| charging | `00 00 00 00 00 00 02 07 84 … 81 00` | args 1 = 1 on external power | 0x49674 (input 0x1a, the one the battery monitor at 0x2c9e8 checks before its low-battery shutdown); absent on the AA-powered Naga V2 HyperSpeed (0x3a1ac answers 05) |
-| active onboard profile | `00 00 00 00 00 00 01 05 84 … 80 00` | args 0 = profile number (1-based) | Naga Pro firmware 0x4998c (RAM 0x20003498 + 2); DeathAdder V3 Pro (0x2001f8a4) and Naga V2 HyperSpeed (0x3a3ec) answer 03 |
+|Exact model defaults and assignment menu |versioned primary package XML/JSON/TXT, hashes in Windows audit |spec/audit consistency tests; Astra review required |static |
+|NagaPro wired polling sender, padding/checksum |`0x10021ec0`→`0x1002e080`→`0x1002bc10`→HID boundary`0x1002be4a` |4 native fixtures and encoder/plan comparisons |traced sender only |
+|Other native command fields |functions in static table above |saved Ghidra exports; Astra review required |static, disabled |
+|Reply/timing/model transport/receiver routing |partial native host listings |complete traces missing |pending, all live traffic frozen |
+|Linux collection filtering |retained conservative registry constraints |matching regression only |pending host proof |
 
-On a receiver the driver first reads 00 93 and 00 ba, then addresses slot 0
-(transaction 00) or, if only slot 1 is linked, slot 1 (transaction 80; byte 1
-is outside the checksum). Over the cable the transaction id is 00.
+## Art and remaining implementation
 
-Example answer, Naga Pro firmware 2.03.02 on the cable:
-`00 02 00 00 00 00 08 00 87 02 03 02 00 … 8c 00`.
+The current generic shells cover the 12-button grid/basic thumb controls,
+wheel rotation and common DPI/profile controls, but are schematic. Naga
+models need a tilting-wheel MMO shell; V2Pro additionally needs the haptic
+scroll-stage button and alternative 2/6-button plates. DeathAdder's underside
+DPI/power button needs an underside view. Basilisk's underside profile
+button is currently explicitly labelled at a schematic top location;
+its shape and 13 lighting zones need a dedicated shell. These are recorded
+layout gaps, not evidence of extra controls in the current drawing.
 
-## Other commands in the updaters
-
-| Command | Export / caller | Bytes | Status |
-|---|---|---|---|
-| 00 04 set device mode | EnterDeviceMode 0x100029a0 (5 polls, 2 ms), sent with mode 01 by `buttonUpdate_Click` before an update | args `mode, 00` | **Do not send.** Mode 01 restarts into the bootloader (receiver 0x18cfc writes 0xaaaaaaaa to 0x20007ffc and requests a reset through AIRCR 0x05fa0004); the device re-enumerates as 1532:110e. |
-| 00 0b restore defaults | BackToDefult 0x10003ba0 (2 polls, 200 ms), sent after a mouse update when `BacktoDefault2` is 1 (Naga Pro, Naga V2 Pro) | args `01` | **Do not send** (resets the mouse's settings). The receiver relays it. |
-| 00 86 edition | GetEditionID 0x10004f20 (2 polls, 20 ms), never called by the .NET app | answer args 1 | Not used. |
-| 05 04 set active profile | SetActiveProfile 0x100043b0 (3 polls, 200 ms), never called by the .NET app | args `profile` | Firmware 0x4998c: 1-based, 0 answers 03, a profile missing from the profile mask (RAM 0x20003498 + 4) answers 03 (switch routine 0x50bf8). Not implemented. |
-| 10 01 erase, 10 02 program, 10 83 verify, 10 05 exit, 10 80 product id | DFUErase 0x100037b0, DFUProgram 0x10003910, DFUVerify 0x10003a20, DFUExit 0x10003b40, GetDevPIDInBootloader 0x10002820 | addresses and lengths big-endian | **Do not send.** Bootloader only (1532:110e, listed in `registry.BOOTLOADERS`). |
-| 0a 00 enter Nordic DFU, 0a 02 program, 0a 80 region information, 0c 00 finish | `backgroundWorkerNordicENTERBL/NordicProgram/GetRegionInfor/VerifyNordicFW` through SendCmd 0x10003c20 | | **Do not send** (radio chip firmware update). |
-| WinUSB control and pipe transfers | ControlIn 0x10003ee0, ControlOut 0x10003f70, OutData, ReadData, CheckPipeID; GetBLFWVERInBootloader 0x10003690 reads a string descriptor | | **Do not send.** They talk to the bootloader's WinUSB interface during an update. |
-| PS4 controller paths | GetPS4FWVerion, EnterPS4Bootloader (DevType 7, PIDs 1000/1100) | | Not used by these mice. |
-
-The HyperSpeed updater updates the Naga V2 HyperSpeed mouse over Bluetooth LE
-DFU (`MouseDfuNam` DfuNagaV2HS), outside HID. `MouseVID/MousePID` 068e:00b5 in
-its resources picks pictures and texts (`ConectDFUMS_Load`, `FormSummary_Load`)
-and is never used to open a HID device.
-
-## Firmware command map (decoded, not implemented)
-
-Naga Pro mouse firmware 0x49534 dispatches by class: 00 (0x4700c), 02 (0x452e4),
-04 (0x476c4), 05 (0x4998c), 06 (0x48cdc), 07 (0x49674), 0b (0x49b10), 0f (0x466cc),
-fe (0x46f1c); anything else answers 05. The Naga V2 Pro adds class 15; the
-DeathAdder V3 Pro answers 03 to class 0f (no lighting); the Naga V2 HyperSpeed
-mouse has no class 06 or 0f.
-
-- Class 04 (0x476c4) holds X/Y stage values, DPI stages by their shape.
-  Argument 0 selects the storage: 00, or a profile
-  number (profile records of 0x2a1 bytes from RAM 0x200034b5). 84: args 1 =
-  active stage (1-based). 85: args 1-4 = X, Y (big-endian). 82: args 1 = stage
-  -> args 2-5 = X, Y. 86: args 1 = active stage, args 2 = stage count, then 7
-  bytes per stage: number, X, Y, one more 16-bit value. Writes 00-06 go through
-  the TBH table at 0x476e2 (targets 0x47710, 0x48c0a, 0x47fd4, 0x47996, 0x48918,
-  0x48b8a, 0x482dc), not decoded. How storage 00 relates to the active profile is
-  not established.
-- Class 00: 85 reads a byte of the active profile (+0xb4 or +0xb5 depending on
-  RAM 0x20002752), 8e/0e read and write it per storage; what it controls is not
-  decoded. 84 reads a byte at RAM 0x2000274e, 81 the first two bytes of the version
-  constant, 8d the four bytes before the serial buffer.
-- Class 05, profiles: 81 lists the profile numbers in the mask, 84/04 above,
-  02/03/08/88 manage profile data (not decoded).
-- Class 07, power: 80, 84 above; 81/01, 82/02, 83/03 read and write power
-  settings (a byte at +9, a byte at +10, a 16-bit value at +7 of RAM 0x20003474;
-  the meaning is not decoded); 8d/0d per-profile records.
-- Classes 02, 0b and 0f were not analysed (0f is refused by the DeathAdder V3
-  Pro and absent from the Naga V2 HyperSpeed mouse, the two models without
-  lighting).
-- Class 06 (0x48cdc) runs storage (flash) operations, class fe (0x46f1c)
-  writes sensor registers and runs factory functions. **Do not send.**
-- Receiver class 00 (0x18cfc) also has 92/12 and 95/15 (stored records),
-  9f (reads 0xf000), b8 (link mask), bf (link mask and the paired device ids at
-  RAM 0x20002350 + 6 and + 8), bc/3c, 8d/0d, c3, c5, c6, and pairing control:
-  41 and 46 set pairing flags, 42 forgets the paired id it is given
-  (**do not send**). Ids it does not handle, including 04 with a mode other than
-  01, 05 or 08 and 0b with an argument other than 05, are relayed to the mouse.
-
-## Quirks
-
-- The USB string table holds a 15-digit `000000000000000` serial placeholder
-  (Naga Pro firmware 0x5515b); the driver treats an empty, erased or all-zero
-  serial as absent.
-- Answers keep the request's data size byte except where a handler sets it
-  (05 81 does).
-- 1532:110e is the bootloader of every one of these devices (BLVID/BLPID);
-  discovery skips it.
-
-## Gaps
-
-- No writes: buttons, DPI, polling, lighting, macros and profile switching are
-  not implemented. Synapse 3/4, which configures these mice, is a web
-  installer only (catalogue entry 67), so the host side of those commands is
-  not available; the firmware side is listed above.
-- Bluetooth connections (bus 5) are not matched.
-- Button layouts in the specs come from the shells, not from firmware: button
-  records are not decoded, so every button reads as factory default.
+No hardware was opened and no native vendor executable was run.

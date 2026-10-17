@@ -1,0 +1,41 @@
+{
+ "summary": "No critical or major findings. One minor documentation error and two evidence notes remain. The polling preview matches the saved host traces, and live traffic remains blocked. Five offline configuration tests and four fixture-provenance checks passed. No files were changed; no vendor code, device APIs, hardware or network were used.",
+ "confirmed": [
+  "Model identity and provenance: default IDs 143/167/180/182/170 and the documented DLL PID exports agree with the permitted vendor files. Package versions agree with download-manifest.json. All 73 audited configuration files, 12 middleware DLLs and five manual PDFs match their recorded hashes.",
+  "Polling arithmetic: RzCtl_008F.dll at 0x10021ec0 reads input+0x18, tests capability mask 0x1000, and computes 1000/Hz through vtable+0xe4. The high-rate branch computes 8000/Hz through +0x104. The actual DLL vtable at 0x10077610 points to 0x1002e080 and 0x1002c6d0 respectively.",
+  "Polling descriptor and framing: 0x1002e080 supplies command 0005, length 1 and the interval. 0x1002bc10 constructs the 91-byte buffer and reaches the HID boundary at 0x1002be4a. For the supplied case state, offsets 0\u20131 are zero, 2 is 1f, 3\u20135 are zero, 6 is 01, 7\u20138 are 00 05, 9 is the interval, 10\u201388 are zero, and 90 is zero. Checked the exported listings and targeted DLL disassembly.",
+  "Checksum and value table: native instructions at 0x1002bd9c\u20130x1002be24 XOR offsets 3 through 88 into offset 89. The 125/250/500/1000 Hz cases contain intervals 08/04/02/01 and checksums 0c/00/06/05. The driver agrees byte-for-byte.",
+  "Trace provenance: all four fixtures identify SHA256 216060f0602ed21e7487685df3de1bc5eaef1728e8d2aafb87850f835ef0920a, entry 0x10021ec0, inputs, capture boundary and complete output. Their case hashes validate against [lab/cases/razer.json](/mnt/storage/qindamouse-re/verification-lab/razer-review/lab/cases/razer.json). Each records 256 instructions and 263 dispatches. The runner captures emulated memory; its documented lock, Sleep, memcpy and memset stubs do not substitute report construction or checksum calculation. These saved executions were inspected, not rerun.",
+  "Test independence: [HostPollingTests](/mnt/storage/qindamouse-re/verification-lab/razer-review/tests/test_driver_razer.py:20) loads expected bytes from the saved fixtures and compares both the encoder and applicable plans. It does not construct its expected reports using the driver. The Naga Pro guide's Polling Rate section confirms 125/500/1000 Hz; 250 Hz remains an isolated encoder case outside the picker.",
+  "Static command table: battery 0780/size 2/argument 1 and truncated raw\u00d7100/255 agree with 0x100266b0, 0x100244c0 and GetFeature; charging 0784/size 2/argument 1 agrees with 0x10026900 and 0x10024540. Sleep 0783/0703 and BE16 agree with 0x1002aaf0/0x1002ec30. Sensitivity 0485/0405, length 7, selector, BE16 X/Y and trailing zero16 agree with 0x100271d0/0x1002b990.",
+  "GetFeature at 0x10027510 applies the read-command bit, builds route|1f, checks returned routing, command, status, bounded payload size and checksum before successful decoding by its callers. Polling read at 0x10029900 dispatches through +0x5c4. These are correctly described as static; reply handling, timing, receiver routing and complete transactions remain untraced.",
+  "Driver restrictions: [razer.py](/mnt/storage/qindamouse-re/verification-lab/razer-review/qindamouse/drivers/razer.py:19) implements only the documented polling encoder. Read/status issue no traffic, unsupported changes and connections are rejected, and execute refuses even after synthetic removal of pending metadata. There is no active reply decoder or additional transmitted command.",
+  "Default profiles: each exact model's DPI.xml, DPIStages.xml and PollingRate.xml confirms 400/800/1600/3200/6400, active index 2, current 1600\u00d71600 and 1000 Hz. PowerManagement.xml confirms 300 seconds idle. These defaults are not presented as current hardware state.",
+  "Assignment evidence: all five exact ButtonAssignmentList.txt inventories agree with the audit. NagaV2Pro uniquely includes SCROLLING; the lit-model menus include SWITCH LIGHTING. The guides confirm turbo and the documented assignment categories. Static parser 0x1005cfd0 contains the listed Disabled/Button/ButtonEx, KeyTurbo, KeyDelay, Hypershift, MultiMedia and macro-playback types.",
+  "Model controls: the supplied guides and model XML/JSON support the documented plate/profile distinctions, five X/Y DPI stages, app-linked profiles, calibration, NagaV2Pro haptic controls, HyperSpeed's manual wheel and AA battery, DeathAdder's single onboard configuration, and Basilisk's wheel and lighting controls. Generic lighting/haptic defaults are correctly not treated as capability proof. Basilisk's stored-macro flag is explicitly true.",
+  "Gap accounting: every currently listed Windows feature remains a gap for all five specs, including polling and battery. No pending feature is counted as covered. Missing receiver, accessory, reply and timing proof remains explicit; collection filtering is acknowledged as unproved. The firmware-update entries correctly remain gaps by design and are not review defects."
+ ],
+ "findings": [
+  {
+   "severity": "minor",
+   "location": "[docs/protocols/razer.md:76](/mnt/storage/qindamouse-re/verification-lab/razer-review/docs/protocols/razer.md:76)",
+   "statement": "The default summary conflates the low-power-mode trigger with the low-battery warning threshold.",
+   "evidence_shows": "In vendor/DeathAdderV3Pro/$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/ and the corresponding BasiliskV3Pro Defaults/170 directory, LowPowerMode.xml has BatteryLevel=30, but PowerManagement.xml has BlinkLedPercentage=5. The DeathAdderV3Pro.txt guide's LOW BATTERY NOTIFICATION section also specifies less than 5%. These are separate settings.",
+   "suggested_fix": "Call the 5%/30% values the low-power-mode thresholds. State separately that BlinkLedPercentage defaults to 5% for all five models."
+  },
+  {
+   "severity": "note",
+   "location": "[docs/protocols/razer.md:93](/mnt/storage/qindamouse-re/verification-lab/razer-review/docs/protocols/razer.md:93); Naga Pro and Naga V2 Pro windows inventories",
+   "statement": "The exclusion of Naga onboard macros deserves explicit reconciliation with the model manuals.",
+   "evidence_shows": "NagaPro's printed page 17 and NagaV2Pro's printed page 16 show a STORED MACROS section inside the ON-BOARD MEMORY panel. Their DeviceInstance.json files omit the stored-macro capability flag; omission does not explain whether that displayed control is usable. The screenshots alone do not prove storage support. Sources: :codex-file-citation{path=\"/mnt/storage/qindamouse-re/evidence/razer/host/manuals/NagaPro.pdf\" purpose=\"source\"} and :codex-file-citation{path=\"/mnt/storage/qindamouse-re/evidence/razer/host/manuals/NagaV2Pro.pdf\" purpose=\"source\"}.",
+   "suggested_fix": "Record onboard-macro capability as unresolved for these models, or cite model-specific static evidence explaining why the displayed control is unavailable. Keep implementation and writes pending."
+  },
+  {
+   "severity": "note",
+   "location": "[docs/protocols/razer.md:57](/mnt/storage/qindamouse-re/verification-lab/razer-review/docs/protocols/razer.md:57)",
+   "statement": "The assertion that the Naga Pro support page advertises host pairing utilities lacks a supplied offline source capture.",
+   "evidence_shows": "The permitted host evidence contains the package manifests, configuration files, listings and masterguides, but no support-page excerpt substantiating this particular assertion. The linked page was not accessed under the offline restriction.",
+   "suggested_fix": "Retain a host-pairing-only excerpt with provenance, or mark this assertion unverified. Pairing should remain a gap."
+  }
+ ]
+}

@@ -155,26 +155,182 @@
       "default": {
         "kind": "default"
       }
+    },
+    {
+      "id": "wheel-up",
+      "label": "Wheel up",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "ScrollUp"
+      }
+    },
+    {
+      "id": "wheel-down",
+      "label": "Wheel down",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "ScrollDown"
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI stage up",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "SensitivityStageUp"
+      }
+    },
+    {
+      "id": "dpi-down",
+      "label": "DPI stage down",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "SensitivityStageDown"
+      }
+    },
+    {
+      "id": "profile",
+      "label": "Onboard profile button (underside; schematic location)",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "OBMButton"
+      }
     }
   ],
   "actions": [],
   "profiles": 1,
   "driver": {
-    "receiver_pids": [
-      "0090"
-    ],
-    "reads": [
-      "charging",
-      "profile"
-    ]
+    "host_device_id": 143,
+    "read_verification": {
+      "pending": true,
+      "reason": "Live state is unknown: the Synapse configuration host read/reply path and exact model transport are not independently proved. Historical updater-derived reads have been removed."
+    },
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "dpi",
+        "dpi-xy",
+        "polling",
+        "layers",
+        "software-macros",
+        "app-profiles",
+        "battery",
+        "pairing",
+        "calibration",
+        "setting:lod",
+        "setting:asymmetric-cutoff",
+        "setting:sleep",
+        "setting:low-power-threshold",
+        "reset",
+        "action:disabled",
+        "action:inter-device",
+        "action:key",
+        "action:fire",
+        "action:launch",
+        "action:macro",
+        "action:mouse",
+        "action:double-click",
+        "action:scroll",
+        "action:consumer",
+        "action:layer-shift",
+        "action:dpi",
+        "action:on-the-fly-sensitivity",
+        "action:lighting-cycle",
+        "action:profile",
+        "action:text",
+        "action:windows-shortcut",
+        "lighting",
+        "setting:lighting-brightness",
+        "setting:lighting-idle-timeout",
+        "setting:lighting-display-off",
+        "lighting:advanced",
+        "lighting:static",
+        "lighting:breathing",
+        "lighting:spectrum",
+        "lighting:reactive",
+        "lighting:audiometer",
+        "zone:logo",
+        "zone:side",
+        "profiles",
+        "macros"
+      ],
+      "reason": "Only the Naga Pro wired polling sender has complete native report-buffer traces. Host read/reply validation, model transport, other settings, bindings, profiles and operations remain unproved; no hardware writes are enabled."
+    }
   },
   "sources": [
-    "binary FWUpdaterDLL.dll (WirelessSetFWU updaters, FWUpdate.dll 1.0.0.17) 0x10002550: 91-byte feature reports, SET_REPORT then GET_REPORT polls until status 02; 0x100024f0: checksum = XOR of report bytes 2-87; 0x10002a20: firmware version 00 87 (mouse) / 00 93 (receiver)",
-    "config razer-naga-pro-fwupdater v2.03.02_r1 DeviceUpdater.resources: mouse 1532:008f, receiver 1532:0090, FeatureReportLen 91, firmware 2.03.02 (mouse) / 2.03.02 (receiver)",
-    "binary Naga Pro mouse firmware (Dev2FWLine, 0x27000) 0x550fb 1532:008f: device descriptor; 0x54b10: interface 0, endpoint 0x81; 0x548a8: its report descriptor (0x54848, 94 bytes, boot mouse) declares the 90-byte feature report",
-    "binary Naga Pro receiver firmware (Dev1FWLine, 0x10000) 0x1d19c 1532:0090: device descriptor; 0x1be0c: interface 0, endpoint 0x81; 0x1b9ac: its report descriptor (0x1b94c, 94 bytes, boot mouse) declares the 90-byte feature report",
-    "binary Naga Pro mouse firmware 0x49534: dispatcher (status 01 busy, 02 done, 03 bad checksum, 05 unknown class); 0x4700c: 00 82 serial (22 bytes), 00 87 version (0x54738 = 02 03 02); 0x49674: 07 80 battery, 07 84 charging; 0x29610: battery = percent x 255 / 100; 0x4998c: 05 84 active profile",
-    "binary Naga Pro receiver firmware 0x190b4: forwards other commands to the radio slot in transaction id bit 7, status 04 when that slot has no link; 0x18cfc: 00 93 receiver version (0x1d023 = 02 03 02), 00 ba linked slots"
+    "config Synapse3 device package 143: exact Defaults/143 XML and WPFUI ButtonAssignmentList.txt/DeviceInstance.json; source file hashes and Windows feature inventory in docs/verification/razer-windows-audit.json",
+    "vendor doc https://dl.razerzone.com/master-guides/RazerSynapse3/NAGAPRO-00000143-en.pdf (SHA256 6585e22cbdb80e16e4b9593400ed4ae21092cd0a85345fc1fb27acc9a8a35e2d): button assignments, host profiles, performance, calibration and power; update procedures excluded",
+    "binary NagaPro middleware/RzCtl_008F.dll: exact configuration-host module; USB PID is encoded in module/export name. Collection selection remains pending host proof.",
+    "binary RzCtl_008F.dll SHA256216060f0602ed21e7487685df3de1bc5eaef1728e8d2aafb87850f835ef0920a 0x10021ec0 ->0x1002e080 ->0x1002bc10: wired polling sender, four genuine native p-code fixtures in tests/fixtures/razer; response and receiver paths pending"
   ],
-  "notes": "Read only: QindaMouse reads the firmware version, serial number, battery level, charging state and active onboard profile, over the cable or the HyperSpeed receiver. Button, DPI, polling and lighting settings are not decoded yet, so the buttons show as factory default and nothing can be changed. The side plate swaps (2, 6 or 12 buttons); the picture shows the 12-button plate."
+  "notes": "Host configuration audit complete; live state is unknown and no device traffic is sent. All Windows features remain visible gaps until independently proved. Naga Pro wired polling has a sender-only plan preview; writes remain blocked even after experimental opt-in. The generic picture omits some real controls; see the protocol document for art requests.",
+  "windows": [
+    "buttons",
+    "dpi",
+    "dpi-xy",
+    "polling",
+    "layers",
+    "software-macros",
+    "app-profiles",
+    "battery",
+    "pairing",
+    "calibration",
+    "setting:lod",
+    "setting:asymmetric-cutoff",
+    "setting:sleep",
+    "setting:low-power-threshold",
+    "reset",
+    "action:disabled",
+    "action:inter-device",
+    "action:key",
+    "action:fire",
+    "action:launch",
+    "action:macro",
+    "action:mouse",
+    "action:double-click",
+    "action:scroll",
+    "action:consumer",
+    "action:layer-shift",
+    "action:dpi",
+    "action:on-the-fly-sensitivity",
+    "action:lighting-cycle",
+    "action:profile",
+    "action:text",
+    "action:windows-shortcut",
+    "lighting",
+    "setting:lighting-brightness",
+    "setting:lighting-idle-timeout",
+    "setting:lighting-display-off",
+    "lighting:advanced",
+    "lighting:static",
+    "lighting:breathing",
+    "lighting:spectrum",
+    "lighting:reactive",
+    "lighting:audiometer",
+    "zone:logo",
+    "zone:side",
+    "profiles",
+    "firmware-update",
+    "macros"
+  ],
+  "polling": [
+    125,
+    500,
+    1000
+  ]
 }

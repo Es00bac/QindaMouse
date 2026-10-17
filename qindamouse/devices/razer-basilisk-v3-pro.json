@@ -87,26 +87,192 @@
       "default": {
         "kind": "default"
       }
+    },
+    {
+      "id": "wheel-up",
+      "label": "Wheel up",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "ScrollUp"
+      }
+    },
+    {
+      "id": "wheel-down",
+      "label": "Wheel down",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "ScrollDown"
+      }
+    },
+    {
+      "id": "scroll-mode",
+      "label": "Scroll mode toggle",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "ScrollModeSwitch"
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI cycle",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "SensitivityStageUp"
+      }
+    },
+    {
+      "id": "profile",
+      "label": "Onboard profile button (underside; schematic location)",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "OBMButton"
+      }
     }
   ],
   "actions": [],
   "profiles": 1,
   "driver": {
-    "receiver_pids": [
-      "00ab"
-    ],
-    "reads": [
-      "charging",
-      "profile"
-    ]
+    "host_device_id": 170,
+    "read_verification": {
+      "pending": true,
+      "reason": "Live state is unknown: the Synapse configuration host read/reply path and exact model transport are not independently proved. Historical updater-derived reads have been removed."
+    },
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "dpi",
+        "dpi-xy",
+        "polling",
+        "layers",
+        "software-macros",
+        "app-profiles",
+        "battery",
+        "pairing",
+        "calibration",
+        "setting:lod",
+        "setting:asymmetric-cutoff",
+        "setting:sleep",
+        "setting:low-power-threshold",
+        "reset",
+        "action:disabled",
+        "action:inter-device",
+        "action:key",
+        "action:fire",
+        "action:launch",
+        "action:macro",
+        "action:mouse",
+        "action:double-click",
+        "action:scroll",
+        "action:consumer",
+        "action:layer-shift",
+        "action:dpi",
+        "action:on-the-fly-sensitivity",
+        "action:lighting-cycle",
+        "action:profile",
+        "action:text",
+        "action:windows-shortcut",
+        "lighting",
+        "setting:lighting-brightness",
+        "setting:lighting-idle-timeout",
+        "setting:lighting-display-off",
+        "lighting:advanced",
+        "lighting:static",
+        "lighting:breathing",
+        "lighting:spectrum",
+        "lighting:reactive",
+        "lighting:audiometer",
+        "lighting:starlight",
+        "lighting:fire",
+        "lighting:wave",
+        "zone:logo",
+        "zone:wheel",
+        "zone:underglow",
+        "profiles",
+        "macros",
+        "setting:wheel-mode",
+        "setting:scroll-acceleration",
+        "setting:smart-reel",
+        "setting:high-speed-polling"
+      ],
+      "reason": "Only the Naga Pro wired polling sender has complete native report-buffer traces. Host read/reply validation, model transport, other settings, bindings, profiles and operations remain unproved; no hardware writes are enabled."
+    }
   },
   "sources": [
-    "binary FWUpdaterDLL.dll (WirelessSetFWU updaters, FWUpdate.dll 1.0.0.17) 0x10002550: 91-byte feature reports, SET_REPORT then GET_REPORT polls until status 02; 0x100024f0: checksum = XOR of report bytes 2-87; 0x10002a20: firmware version 00 87 (mouse) / 00 93 (receiver)",
-    "config razer-basilisk-v3-pro-fwupdater v2.01.01_r1 DeviceUpdater.resources: mouse 1532:00aa, receiver 1532:00ab, FeatureReportLen 91, firmware 2.01.01 (mouse) / 1.04.00 (receiver)",
-    "binary Basilisk V3 Pro mouse firmware (Dev2FWLine, 0x27000) 0x356fc 1532:00aa: device descriptor; 0x35448: interface 0, endpoint 0x81; 0x351e0: its report descriptor (0x35180, 94 bytes, boot mouse) declares the 90-byte feature report",
-    "binary Basilisk V3 Pro receiver firmware (Dev1FWLine, 0x10000) 0x1e280 1532:00ab: device descriptor; 0x1ce9c: interface 0, endpoint 0x81; 0x1ca3c: its report descriptor (0x1c9dc, 94 bytes, boot mouse) declares the 90-byte feature report",
-    "binary Basilisk V3 Pro mouse firmware 0x45df4: dispatcher; 0x44a3c: 00 82 serial, 00 87 version (0x35170 = 02 01 01); 0x45f04: 07 80 battery, 07 84 charging; 0x46218: 05 84 active profile",
-    "binary Basilisk V3 Pro receiver firmware 0x19cb0: forwarding by transaction id bit 7, status 04 without a link; 0x1983c: 00 93 receiver version (0x1e0ff = 01 04 00), 00 ba linked slots"
+    "config Synapse3 device package 170: exact Defaults/170 XML and WPFUI ButtonAssignmentList.txt/DeviceInstance.json; source file hashes and Windows feature inventory in docs/verification/razer-windows-audit.json",
+    "vendor doc https://dl.razerzone.com/master-guides/RazerSynapse3/BASILISKV3PRO-00000170-en.pdf (SHA256 b175f9543f6e7a20f8e62754c40953d80dce761e8d6d99d0c583bcb67c014e57): button assignments, host profiles, performance, calibration and power; update procedures excluded",
+    "binary BasiliskV3Pro middleware/RzCtl_00AA.dll: exact configuration-host module; USB PID is encoded in module/export name. Collection selection remains pending host proof."
   ],
-  "notes": "Read only: QindaMouse reads the firmware version, serial number, battery level, charging state and active onboard profile, over the cable or the HyperSpeed receiver. Button, DPI, polling and lighting settings are not decoded yet, so the buttons show as factory default and nothing can be changed."
+  "notes": "Host configuration audit complete; live state is unknown and no device traffic is sent. All Windows features remain visible gaps until independently proved. Naga Pro wired polling has a sender-only plan preview; writes remain blocked even after experimental opt-in. The generic picture omits some real controls; see the protocol document for art requests.",
+  "windows": [
+    "buttons",
+    "dpi",
+    "dpi-xy",
+    "polling",
+    "layers",
+    "software-macros",
+    "app-profiles",
+    "battery",
+    "pairing",
+    "calibration",
+    "setting:lod",
+    "setting:asymmetric-cutoff",
+    "setting:sleep",
+    "setting:low-power-threshold",
+    "reset",
+    "action:disabled",
+    "action:inter-device",
+    "action:key",
+    "action:fire",
+    "action:launch",
+    "action:macro",
+    "action:mouse",
+    "action:double-click",
+    "action:scroll",
+    "action:consumer",
+    "action:layer-shift",
+    "action:dpi",
+    "action:on-the-fly-sensitivity",
+    "action:lighting-cycle",
+    "action:profile",
+    "action:text",
+    "action:windows-shortcut",
+    "lighting",
+    "setting:lighting-brightness",
+    "setting:lighting-idle-timeout",
+    "setting:lighting-display-off",
+    "lighting:advanced",
+    "lighting:static",
+    "lighting:breathing",
+    "lighting:spectrum",
+    "lighting:reactive",
+    "lighting:audiometer",
+    "lighting:starlight",
+    "lighting:fire",
+    "lighting:wave",
+    "zone:logo",
+    "zone:wheel",
+    "zone:underglow",
+    "profiles",
+    "macros",
+    "setting:wheel-mode",
+    "setting:scroll-acceleration",
+    "setting:smart-reel",
+    "setting:high-speed-polling",
+    "firmware-update"
+  ]
 }
