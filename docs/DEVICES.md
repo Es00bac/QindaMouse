@@ -23,29 +23,47 @@ experimental switch, and a backup is saved first.
 | ASUS | ROG Strix Impact II | 0b05:18e1 | 5 | 100–6200 | Logo | – | Decoded |
 | ASUS | TUF Gaming M3 | 0b05:1910 | 7 | 200–7000 | Logo | – | Decoded |
 | ASUS | TUF Gaming M5 | 0b05:1898 | 6 | 100–6200 | Logo | – | Decoded |
+| ATK | A9 | 373b:1157, 36 shared receivers | 6 | 200–18000 | – | 12 | Decoded |
+| ATK | A9 Pro Max | 373b:1117, 36 shared receivers | 6 | 100–30000 | – | 12 | Decoded |
+| ATK | A9 Ultra / A9 Ultimate | 373b:1119, 373b:11b6, 36 shared receivers | 6 | 50–42000 | – | 12 | Decoded |
+| ATK | Dragonfly F1 PRO / PRO MAX / MOBA / F1S | 39 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded |
+| ATK | F1 PRO / F1 PRO MAX | 373b:1014, 373b:1015, 36 shared receivers | 6 | 50–36000 | DPI indicator | 12 | Decoded |
+| ATK | F1 Ultra / F1 Ultimate / F1 EXTREME | 373b:102e, 373b:103c, 373b:1045, 36 shared receivers | 5 | 50–42000 | – | 12 | Decoded |
+| ATK | X1 PRO / X1 PRO MAX | 373b:1016, 373b:1017, 36 shared receivers | 6 | 50–36000 | DPI indicator | 12 | Decoded |
+| ATK | X1 Ultimate | 373b:103d, 36 shared receivers | 5 | 50–42000 | DPI indicator | 12 | Decoded |
+| ATK | X1 Ultra / X1 EXTREME | 373b:102f, 373b:10e9, 36 shared receivers | 6 | 50–42000 | DPI indicator | 12 | Decoded |
+| Delux | M800/M900 PRO series (PAW3395) | 4 shared receivers | 6 | 50–26000 | DPI indicator | 16 | Decoded |
+| Delux | M800/M900 PRO series (PAW3950) | 4 shared receivers | 6 | 50–30000 | DPI indicator | 16 | Decoded |
 | Fantech | Aria XD7 | 25a7:fa7b, 25a7:fa7c | 6 | 50–26000 | – | 16 | Decoded |
 | Glorious | Model O / O- (wired, v1) | 258a:0036 | 6 | 400–12000 | RGB | 10 | Decoded |
 | Logitech | G203 / G102 | 046d:c084, 046d:c092, 046d:c09d | 6 | 200–8000 | Lighting | – | Decoded |
-| Logitech | G305 / G304 LIGHTSPEED | 046d:c539 | 6 | 200–12000 | – | – | Decoded |
-| Logitech | G403 | 046d:c082, 046d:c083, 046d:c08f, 046d:c539 | 6 | 100–25600 | G logo | – | Decoded |
+| Logitech | G305 / G304 LIGHTSPEED | 1 shared receiver | 6 | 200–12000 | – | – | Decoded |
+| Logitech | G403 | 046d:c082, 046d:c083, 046d:c08f, 1 shared receiver | 6 | 100–25600 | G logo | – | Decoded |
 | Logitech | G502 HERO | 046d:c08b | 11 | 100–25600 | G logo, DPI indicator | – | Decoded |
-| Logitech | G502 LIGHTSPEED | 046d:c08d, 046d:c539 | 11 | 100–25600 | G logo, DPI indicator | – | Decoded |
+| Logitech | G502 LIGHTSPEED | 046d:c08d, 1 shared receiver | 11 | 100–25600 | G logo, DPI indicator | – | Decoded |
 | Logitech | G502 X | 046d:c099 | 11 | 100–25600 | – | – | Decoded |
-| Logitech | G502 X PLUS | 046d:c095, 046d:c547 | 11 | 100–25600 | G logo, light strip | – | Decoded |
+| Logitech | G502 X PLUS | 046d:c095, 1 shared receiver | 11 | 100–25600 | G logo, light strip | – | Decoded |
 | Logitech | G600 MMO | 046d:c24a | 20 | 200–8200 | Side panel | – | Decoded |
-| Logitech | G703 LIGHTSPEED | 046d:c087, 046d:c090, 046d:c539 | 6 | 100–25600 | G logo | – | Decoded |
-| Logitech | G903 LIGHTSPEED | 046d:c086, 046d:c091, 046d:c539 | 8 | 100–25600 | G logo | – | Decoded |
-| Logitech | PRO Wireless | 046d:c088, 046d:c539 | 8 | 100–25600 | G logo | – | Decoded |
-| Logitech | PRO X SUPERLIGHT | 046d:c094, 046d:c547 | 5 | 100–25600 | – | – | Decoded |
-| Logitech | PRO X SUPERLIGHT 2 | 046d:c09b, 046d:c54d | 5 | 100–32000 | – | – | Decoded |
+| Logitech | G703 LIGHTSPEED | 046d:c087, 046d:c090, 1 shared receiver | 6 | 100–25600 | G logo | – | Decoded |
+| Logitech | G903 LIGHTSPEED | 046d:c086, 046d:c091, 1 shared receiver | 8 | 100–25600 | G logo | – | Decoded |
+| Logitech | PRO Wireless | 046d:c088, 1 shared receiver | 8 | 100–25600 | G logo | – | Decoded |
+| Logitech | PRO X SUPERLIGHT | 046d:c094, 1 shared receiver | 5 | 100–25600 | – | – | Decoded |
+| Logitech | PRO X SUPERLIGHT 2 | 046d:c09b, 1 shared receiver | 5 | 100–32000 | – | – | Decoded |
+| Pulsar | X2 CrazyLight | 52 shared receivers | 6 | 50–32000 | – | 16 | Decoded |
+| Pulsar | Xlite CrazyLight | 52 shared receivers | 6 | 50–32000 | – | 16 | Decoded |
 | Razer | Basilisk V3 Pro | 1532:00aa, 1532:00ab | 8 | – | – | – | Decoded |
 | Razer | DeathAdder V3 Pro | 1532:00b6, 1532:00b7 | 5 | – | – | – | Decoded |
 | Razer | Naga Pro | 1532:008f, 1532:0090 | 15 | – | – | – | Decoded |
 | Razer | Naga V2 HyperSpeed | 1532:00b4 | 15 | – | – | – | Decoded |
 | Razer | Naga V2 Pro | 1532:00a7, 1532:00a8 | 15 | – | – | – | Decoded |
-| Redragon | M913 Impact Elite |  | 16 | 100–16000 | Logo | 16 | Decoded |
+| Redragon | M913 Impact Elite | – | 16 | 100–16000 | Logo | 16 | Decoded |
 | Trust | GXT 970 Morfix | 145f:02b9 | 14 | 200–10000 | Logo and underglow | 10 | Decoded |
 | UtechSmart | Venus MMO (wired) | 04d9:fc55 | 19 | 200–16400 | Lighting | – | Read verified |
 | UtechSmart | Venus Pro | 25a7:fa07, 25a7:fa08 | 16 | 100–16000 | Logo and wheel | 16 | Verified |
+| VXE | R1 | 37 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded |
+| VXE | R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra) | 373b:1271, 373b:1272, 373b:1273, 36 shared receivers | 6 | 50–42000 | DPI indicator | 12 | Decoded |
+| VXE | R1 PRO / R1 PRO MAX | 37 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded |
+| VXE | R1 SE / R1 SE+ | 373b:12bf, 37 shared receivers | 6 | 200–18000 | DPI indicator | 12 | Decoded |
+| VXE | R1 Ultra | 373b:11d2, 373b:11f9, 36 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded |
 
-38 models.
+56 models.

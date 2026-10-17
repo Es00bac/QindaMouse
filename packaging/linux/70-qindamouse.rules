@@ -108,3 +108,237 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="25a7", ATTRS{idProduct}=="fa08", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="25a7", ATTRS{idProduct}=="fa7b", TAG+="uaccess", MODE="0660"
 # Aria XD7
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="25a7", ATTRS{idProduct}=="fa7c", TAG+="uaccess", MODE="0660"
+# Dragonfly F1 PRO / PRO MAX / MOBA / F1S
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f502", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f503", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f505", TAG+="uaccess", MODE="0660"
+# Dragonfly F1 PRO / PRO MAX / MOBA / F1S
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f506", TAG+="uaccess", MODE="0660"
+# Dragonfly F1 PRO / PRO MAX / MOBA / F1S
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f50a", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f50b", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f58a", TAG+="uaccess", MODE="0660"
+# R1 PRO / R1 PRO MAX
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f58c", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f58d", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f58e", TAG+="uaccess", MODE="0660"
+# R1, R1 SE / R1 SE+
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f58f", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="fb12", TAG+="uaccess", MODE="0660"
+# M800/M900 PRO series (PAW3395), M800/M900 PRO series (PAW3950)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="fb21", TAG+="uaccess", MODE="0660"
+# M800/M900 PRO series (PAW3395), M800/M900 PRO series (PAW3950)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="fb23", TAG+="uaccess", MODE="0660"
+# M800/M900 PRO series (PAW3395), M800/M900 PRO series (PAW3950)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="fb25", TAG+="uaccess", MODE="0660"
+# M800/M900 PRO series (PAW3395), M800/M900 PRO series (PAW3950)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="fb26", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3414", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3415", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3501", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3502", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3503", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3504", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3505", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3506", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3507", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3508", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3509", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3510", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3511", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3512", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3513", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3514", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3515", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3516", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3517", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3518", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3519", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3524", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3525", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3526", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3527", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3528", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3529", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3601", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="3603", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="5406", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="5407", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="5501", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="5502", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="5504", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="5601", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7501", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7502", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7503", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7504", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7505", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7506", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7507", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7508", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7509", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7510", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7601", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7602", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7603", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="7604", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="9502", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="9503", TAG+="uaccess", MODE="0660"
+# X2 CrazyLight, Xlite CrazyLight
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", ATTRS{idProduct}=="9601", TAG+="uaccess", MODE="0660"
+# F1 PRO / F1 PRO MAX
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1014", TAG+="uaccess", MODE="0660"
+# F1 PRO / F1 PRO MAX
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1015", TAG+="uaccess", MODE="0660"
+# X1 PRO / X1 PRO MAX
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1016", TAG+="uaccess", MODE="0660"
+# X1 PRO / X1 PRO MAX
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1017", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="101a", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="101b", TAG+="uaccess", MODE="0660"
+# F1 Ultra / F1 Ultimate / F1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="102e", TAG+="uaccess", MODE="0660"
+# X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="102f", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1031", TAG+="uaccess", MODE="0660"
+# F1 Ultra / F1 Ultimate / F1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="103c", TAG+="uaccess", MODE="0660"
+# X1 Ultimate
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="103d", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1040", TAG+="uaccess", MODE="0660"
+# F1 Ultra / F1 Ultimate / F1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1045", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="104d", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1085", TAG+="uaccess", MODE="0660"
+# X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="10e9", TAG+="uaccess", MODE="0660"
+# A9 Pro Max
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1117", TAG+="uaccess", MODE="0660"
+# A9 Ultra / A9 Ultimate
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1119", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="111a", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="111b", TAG+="uaccess", MODE="0660"
+# A9
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1157", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1159", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="115e", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11a7", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11a9", TAG+="uaccess", MODE="0660"
+# A9 Ultra / A9 Ultimate
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11b6", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11c8", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11cd", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11ce", TAG+="uaccess", MODE="0660"
+# R1 Ultra
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11d2", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11d8", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11d9", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11f4", TAG+="uaccess", MODE="0660"
+# R1 Ultra
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11f9", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11fd", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="11fe", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1246", TAG+="uaccess", MODE="0660"
+# R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1271", TAG+="uaccess", MODE="0660"
+# R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1272", TAG+="uaccess", MODE="0660"
+# R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1273", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1278", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1279", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="127a", TAG+="uaccess", MODE="0660"
+# R1 SE / R1 SE+
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="12bf", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="12cc", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="12da", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="12e9", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1303", TAG+="uaccess", MODE="0660"
+# A9, A9 Pro Max, A9 Ultra / A9 Ultimate, Dragonfly F1 PRO / PRO MAX / MOBA / F1S, F1 PRO / F1 PRO MAX, F1 Ultra / F1 Ultimate / F1 EXTREME, R1, R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra), R1 PRO / R1 PRO MAX, R1 SE / R1 SE+, R1 Ultra, X1 PRO / X1 PRO MAX, X1 Ultimate, X1 Ultra / X1 EXTREME
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="1342", TAG+="uaccess", MODE="0660"

@@ -1,0 +1,482 @@
+{
+  "id": "vxe-r1-se",
+  "name": "R1 SE / R1 SE+",
+  "vendor": "VXE",
+  "family": "compx",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "3554",
+      "pid": "f58f",
+      "usage_page": "ff04",
+      "label": "VXE R1SE and models sharing the id (identified by CID/MID)",
+      "receiver": true
+    },
+    {
+      "vid": "373b",
+      "pid": "12bf",
+      "usage_page": "ff04",
+      "label": "VXE R1SE+ Silent"
+    },
+    {
+      "vid": "3554",
+      "pid": "f503",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Mouse 1K Dongle (receiver)"
+    },
+    {
+      "vid": "3554",
+      "pid": "f505",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Mouse 4K Dongle (receiver)"
+    },
+    {
+      "vid": "3554",
+      "pid": "f50b",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Mouse 1K Dongle (receiver)"
+    },
+    {
+      "vid": "3554",
+      "pid": "f58a",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Mouse 1K Dongle (receiver)"
+    },
+    {
+      "vid": "3554",
+      "pid": "f58d",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Mouse 4K Dongle (receiver)"
+    },
+    {
+      "vid": "3554",
+      "pid": "f58e",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Mouse 1K Dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "104d",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "MAD 1K Dongle (receiver)"
+    },
+    {
+      "vid": "3554",
+      "pid": "fb12",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "VXE Mouse 1K Dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "1085",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 1k dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "101a",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "ATK Mouse 1K Dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "101b",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "ATK Mouse 8K Dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "111a",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse -8K NANO dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "111b",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse -8K NANO dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "11a7",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "ATK Mouse 8K Dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "11a9",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 4k dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "1040",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "MAD 8K Dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "1031",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "ATK 8K Dongle Light Version (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "1159",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "ATK 8K Dongle Light Version (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "115e",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "11c8",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse -8K TypeC dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "11ce",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse-8K NANO dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "11cd",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse -8K TypeC dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "11d8",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k dongle-H (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "11d9",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k dongle-L (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "1278",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k dongle-L (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "11fe",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k NANO dongle-L (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "127a",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k NANO dongle-L (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "11fd",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k NANO dongle-L (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "1279",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k NANO dongle-L (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "11f4",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse -8K TOWER dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "1246",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse -1K TOWER dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "12cc",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k dongle-H (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "12e9",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k NANO dongle-M (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "1303",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "Wireless mouse 8k dongle-M (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "12da",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "ATK Wireless Charging dongle (receiver)"
+    },
+    {
+      "vid": "373b",
+      "pid": "1342",
+      "usage_page": "ff04",
+      "receiver": true,
+      "label": "ATK Wireless Charging-S dongle (receiver)"
+    }
+  ],
+  "art": "ultralight-honeycomb",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "index": 0,
+        "record": "0x0060"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "index": 1,
+        "record": "0x0064"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "index": 2,
+        "record": "0x0068"
+      }
+    },
+    {
+      "id": "back",
+      "label": "Rear side button",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "back"
+      },
+      "driver": {
+        "index": 3,
+        "record": "0x006c"
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Front side button",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "forward"
+      },
+      "driver": {
+        "index": 4,
+        "record": "0x0070"
+      }
+    },
+    {
+      "id": "dpi",
+      "label": "DPI button (underside)",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "cycle"
+      },
+      "driver": {
+        "index": 5,
+        "record": "0x0074"
+      }
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "key",
+    "consumer",
+    "fire",
+    "macro",
+    "dpi",
+    "scroll",
+    "profile"
+  ],
+  "dpi": {
+    "min": 200,
+    "max": 18000,
+    "step": 50,
+    "stages": 8,
+    "per_axis": true,
+    "stage_colors": true
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000,
+    2000,
+    4000,
+    8000
+  ],
+  "profiles": 1,
+  "macros": {
+    "slots": 12,
+    "max_events": 70,
+    "delays": true,
+    "name_length": 15
+  },
+  "params": {
+    "key.mods": {
+      "mask": 15
+    },
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    },
+    "macro.slot": {
+      "max": 11
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 252
+    },
+    "fire.interval_ms": {
+      "min": 3,
+      "max": 255
+    },
+    "profile.op": {
+      "choices": [
+        "select",
+        "cycle"
+      ]
+    },
+    "profile.profile": {
+      "max": 3
+    }
+  },
+  "driver": {
+    "sensor": "PAW3395SE",
+    "models": {
+      "2,29": {
+        "name": "R1SE",
+        "sensor": "PAW3395SE"
+      },
+      "2,30": {
+        "name": "R1SE",
+        "sensor": "PAW3395SE"
+      },
+      "2,31": {
+        "name": "R1SE+",
+        "sensor": "PAW3395SE"
+      },
+      "2,32": {
+        "name": "R1SE+",
+        "sensor": "PAW3395SE"
+      },
+      "2,116": {
+        "name": "R1SE+",
+        "sensor": "PAW3395SE"
+      },
+      "2,130": {
+        "name": "R1SE+ Silent",
+        "sensor": "PAW3395SE"
+      }
+    },
+    "disabled": [
+      1,
+      0,
+      0
+    ],
+    "profile_cycle": 255,
+    "dpi_led": "logo"
+  },
+  "sources": [
+    "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: CompX filters (VXE R1SE, VXE R1SE+, VXE R1SE+ Silent), CID/MID, sensor, flags; CompxDongleFilters (receivers)",
+    "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: controller Wt (getDeviceData/setCustomConfig), record classes Ke/Ae/rt/it/ot/Je/et/tt, Address enum",
+    "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: DPI encodings de/ue per sensor; mouse-skins-CT80ml3O.js sensor DPI ranges",
+    "config atk-hub-3.2.28 demoMode.store-CXKd1LXo.js: CompX key menus (FF), combination encoder, report-rate options per link",
+    "binary delux-gaming-driver HIDUsb.dll 0x18000f060 (check byte), 0x180012190 UsbReaderWriterServer (WriteFile of the 17-byte output report 08 at 0x18001264e)"
+  ],
+  "notes": "Decoded from ATK HUB; not yet confirmed on hardware. Reads and writes act on the active onboard profile (4 onboard profiles, switched by a button bound to Profile). Rates above 1000 Hz need an 8K/4K/2K receiver or an 8K cable link; the driver refuses rates the current link cannot carry.",
+  "lighting": {
+    "zones": [
+      {
+        "id": "logo",
+        "label": "DPI indicator",
+        "modes": [
+          "off",
+          "steady",
+          "breathing"
+        ],
+        "color": false,
+        "brightness": true,
+        "speed": true
+      }
+    ]
+  }
+}

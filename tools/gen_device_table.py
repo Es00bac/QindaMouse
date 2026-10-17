@@ -25,7 +25,12 @@ def render() -> str:
              "| Vendor | Mouse | USB ids | Buttons | DPI | Lighting | Macros | Support |",
              "|---|---|---|---|---|---|---|---|"]
     for s in specs:
-        ids = ", ".join(sorted({f"{u.vid:04x}:{u.pid:04x}" for u in s.usb}))
+        own = sorted({f"{u.vid:04x}:{u.pid:04x}" for u in s.usb if not u.receiver})
+        shared = {(u.vid, u.pid) for u in s.usb if u.receiver}
+        if len(own) > 6:
+            own = own[:6] + [f"+{len(own) - 6} more"]
+        ids = ", ".join(own + ([f"{len(shared)} shared receiver{'s' if len(shared) > 1 else ''}"]
+                               if shared else [])) or "–"
         dpi = f"{s.dpi.min}–{s.dpi.max}" if s.dpi else "–"
         light = ", ".join(z.label for z in s.zones) or "–"
         macros = f"{s.macros.slots}" if s.macros else "–"
