@@ -26,10 +26,14 @@ Decoded from Razer's own firmware updaters, without the hardware. Driver:
 - `DeviceUpdater.resources` holds the device table (VIDn/PIDn, DevTypeN 4 =
   receiver, 1 = mouse, FeatureReportLenN 91, BLVID/BLPID 1532:110e) and both
   firmware images as Intel HEX lines (Dev1FWLine* receiver, Dev2FWLine* mouse;
-  DockFWLine* and the Nordic package FWPKTData for the Naga V2 HyperSpeed). The
-  images were assembled and decompiled with Ghidra (ARM Cortex-M, Thumb); they
-  carry the device side of every command (Keil-built, raw, no symbols).
-  Firmware addresses are labelled with the image they belong to.
+  DockFWLine* and the Nordic package FWPKTData for the Naga V2 HyperSpeed). They
+  carry the device side of every command (Keil-built, raw, no symbols). To
+  reproduce the addresses: join a group's lines in key order, load them as Intel
+  HEX (the receivers start at 0x10000, the mice at 0x27000, the DeathAdder V3 Pro
+  mouse at 0x20010000; FWPKTData is a raw image for 0x27000), and import the
+  binary into Ghidra with the raw-binary loader, language ARM:LE:32:Cortex and
+  that base address. Firmware addresses are labelled with the image they belong
+  to.
 
 ## Transport
 
