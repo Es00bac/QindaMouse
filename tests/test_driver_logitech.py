@@ -10,6 +10,7 @@ the record encoders in Logitech's Onboard Memory Manager and LGS).
 """
 from __future__ import annotations
 
+import binascii
 import json
 import unittest
 from dataclasses import replace
@@ -37,6 +38,16 @@ def record(*b):
     return bytes(b)
 
 
+def reference_seal(data):
+    """Independent stdlib CCITT-FALSE oracle; never use the driver to build
+    the sectors the emulated device returns or to accept its writes."""
+    return bytes(data[:-2]) + binascii.crc_hqx(data[:-2], 0xFFFF).to_bytes(2, "big")
+
+
+def reference_sealed(data):
+    return len(data) >= 2 and reference_seal(data) == bytes(data)
+
+
 PROFILE_1 = [record(0x80, 1, 0, 0x01), record(0x80, 1, 0, 0x02), record(0x80, 1, 0, 0x04),
              record(0x80, 1, 0, 0x08), record(0x80, 1, 0, 0x10), record(0x90, 7, 0xFF, 0xFF),
              record(0x90, 4, 0xFF, 0xFF), record(0x90, 3, 0xFF, 0xFF), record(0x90, 0x0A, 0xFF, 0xFF),
@@ -61,14 +72,14 @@ def profile_sector(buttons, rate=1, dpis=(400, 800, 1600, 3200), default=1, name
     data[0xA0:0xD0] = name.encode("utf-16-le").ljust(0x30, b"\x00")
     data[0xD0:0xDB] = bytes((1, 0xFF, 0, 0, 2, 0, 0, 0, 0, 0, 0))              # logo: red
     data[0xDB:0xE6] = bytes((10, 0, 0xFF, 0, 0x13, 0x88, 0, 0x64, 0, 0, 0))    # breathing
-    return seal(bytes(data))
+    return reference_seal(bytes(data))
 
 
 def directory(sectors):
     data = bytearray(b"\xff" * SECTOR)
     for n, sector in enumerate(sectors):
         data[4 * n:4 * n + 4] = bytes((sector >> 8, sector & 0xFF, 1, 0))
-    return seal(bytes(data))
+    return reference_seal(bytes(data))
 
 
 def memory(factory=False):
@@ -183,7 +194,7 @@ class HidppMouse:
             sector, offset, count, data = self.writing
             self.writing = None
             data = bytes(data[:count])
-            if not sealed(data):
+            if not reference_sealed(data):
                 return error(4)
             target = self.sectors.setdefault(sector, bytearray(b"\xff" * SECTOR))
             target[offset:offset + count] = data
@@ -288,7 +299,7 @@ class FramingTests(unittest.TestCase):
         self.assertEqual(crc16(b"123456789"), 0x29B1)
         data = seal(b"\x01\x02\x03\x00\x00")
         self.assertEqual(data[-2:], crc16(b"\x01\x02\x03").to_bytes(2, "big"))
-        self.assertTrue(sealed(data))
+        self.assertTrue(reference_sealed(data))
         self.assertFalse(sealed(data[:-1] + b"\x00"))
 
     def test_dpi_list_and_battery_tables(self):
@@ -362,7 +373,7 @@ class PlanTests(unittest.TestCase):
         sector, data = written_sector(steps)
         self.assertEqual(sector, 1)
         self.assertEqual(data[0x2C:0x30], bytes.fromhex("8002021e"))
-        self.assertTrue(sealed(data))
+        self.assertTrue(reference_sealed(data))
         original = bytearray(driver.state.slots[0].data)
         original[0x2C:0x30] = data[0x2C:0x30]
         self.assertEqual(data[:-2], bytes(original[:-2]))               # nothing else changed
@@ -378,7 +389,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(data[1], 2)                                   # default stage 3
         self.assertEqual(data[3:13], bytes.fromhex("b004 6009 c012 0000 0000"))
         self.assertEqual(data[0xD0], 3)                                # colour cycle
-        self.assertEqual(data[0xD6] << 8 | data[0xD7], hidpp._period(50))
+        self.assertEqual(data[0xD6] << 8 | data[0xD7], 10596)  # 1000 + 50*19000/99, rounded
         self.assertEqual(data[0xD8], 80)
 
     def test_active_profile_and_mode(self):
@@ -470,7 +481,7 @@ class WriteTests(unittest.TestCase):
         new.profiles[0].polling = 125
         new.active_profile = 1
         driver.write(config, new)
-        self.assertTrue(sealed(bytes(mouse.sectors[1])))
+        self.assertTrue(reference_sealed(bytes(mouse.sectors[1])))
         self.assertEqual(mouse.active, 2)
         again = HidppDriver(G502, RecordingTransport(mouse), WriteGate({G502.id}))
         again.open()
@@ -515,7 +526,7 @@ class ExtendedProfileTests(unittest.TestCase):
         raw[0x25] = 20
         raw[0x30:0x34] = bytes.fromhex("80010001")
         raw[0x70:0x74] = bytes.fromhex("80020004")
-        sectors = {0: directory([1]), 1: seal(bytes(raw))}
+        sectors = {0: directory([1]), 1: reference_seal(bytes(raw))}
         mouse = HidppMouse(sectors, profile_format=7)
         spec = registry.spec("logitech-pro-x-superlight-2")
         driver, config, _, _ = connect(mouse, WriteGate({spec.id}), spec)
