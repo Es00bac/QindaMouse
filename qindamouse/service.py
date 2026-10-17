@@ -409,6 +409,21 @@ class Service:
             clone.close()
             node.close()
             return str(exc)
+        # Reconciled grab boundary: a press that arrived while the clone was
+        # being created was already delivered to the desktop by this node, and
+        # a grab now would strand it there. Events queued before the grab are
+        # the desktop's (drop them); if anything is still held, back out and
+        # let the next rescan acquire the node when it is quiet.
+        try:
+            node.read_timed()
+            if node.keys_down() & caps.keys():
+                node.close()          # releases the grab; the desktop sees the release
+                clone.close()
+                return f"waiting for {info.devnode}'s buttons to be released"
+        except OSError as exc:
+            node.close()
+            clone.close()
+            return f"cannot clone {info.devnode}: {exc.strerror or exc}"
         source = Source(info, node, clone)
         mouse.sources[info.devnode] = source
         self._watch(node.fileno(), lambda: self._on_source(mouse, source))

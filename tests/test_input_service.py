@@ -932,6 +932,49 @@ class ServiceTests(unittest.TestCase):
         self.assertTrue(self.tracker.closed)
         self.assertEqual(status.read(self.root / "run")["state"], "stopped")
 
+    def test_a_press_during_clone_creation_backs_out_and_retries(self):
+        self.save(bindings={"side-1": act.make("key", usage=0x06, mods=0)})
+        svc = self.make()
+        real_create = svc.create_device
+        pressing = {"held": True}
+
+        def create_while_pressed(name, caps, **kwargs):
+            dev = real_create(name, caps, **kwargs)
+            if name != "QindaMouse virtual input" and pressing["held"]:
+                # A press arrives while the clone is being created: this node
+                # is still delivering to the desktop, and the key stays held.
+                self.write("event6", (c.EV_KEY, c.KEY["1"], 1))
+                fd = self.pipes[next(p for p in self.pipes if p.endswith("event6"))][0]
+                self.kernel.devices[fd]["down"] = {c.KEY["1"]}
+            return dev
+
+        svc.create_device = create_while_pressed
+        svc.start()
+        mouse = next(iter(svc.mice.values()))
+        self.assertEqual(mouse.state, "waiting")
+        self.assertIn("buttons to be released", mouse.detail)
+        self.assertFalse(mouse.sources)                  # nothing stays grabbed
+        grabbed = [(f, a) for f, r, a in self.kernel.calls if r == evdev.EVIOCGRAB]
+        attempts = len(grabbed) // 2
+        self.assertGreaterEqual(attempts, 1)
+        self.assertEqual([flag for _, flag in grabbed], [1, 0] * attempts)
+        self.assertEqual(self.kernel.requests().count(uinput.UI_DEV_DESTROY), attempts)
+        self.assertEqual(len(self.files.files), 1 + attempts)   # each clone destroyed
+        self.assertFalse([e for e in self.files.events(0) if e[0] == c.EV_KEY])
+        for index in range(1, len(self.files.files)):     # no stale press forwarded
+            self.assertFalse([e for e in self.files.events(index) if e[0] == c.EV_KEY])
+        # the button is released: the next rescan acquires the quiet node and
+        # only the fresh press acts
+        pressing["held"] = False
+        svc.rescan()
+        self.assertEqual(len(mouse.sources), 1)
+        self.assertEqual(mouse.state, "active")
+        self.write("event6", (c.EV_KEY, c.KEY["1"], 1), (c.EV_KEY, c.KEY["1"], 0))
+        svc.step(max_wait=0)
+        keys = [e for e in self.files.events(0) if e[0] == c.EV_KEY and e[2] == 1]
+        self.assertEqual(keys, [(1, c.KEY["C"], 1)])
+        svc.shutdown()
+
     def test_app_profiles_switch_bindings_and_the_onboard_profile(self):
         spec = dataclasses.replace(self.spec, profiles=3, support="verified")
         self.save(spec, bindings={"side-1": act.make("key", usage=0x04, mods=0)},
