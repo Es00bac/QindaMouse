@@ -192,7 +192,7 @@
   },
   "macros": {
     "slots": 7,
-    "max_events": 31,
+    "max_events": 62,
     "delays": true,
     "name_length": 0,
     "moves": true
@@ -210,6 +210,20 @@
       "hint": "RDCfg's SCROLL SPEED, 1-20, stored per profile",
       "driver": {
         "address": "0x0020"
+      }
+    },
+    {
+      "id": "pointer-speed",
+      "label": "Pointer speed",
+      "type": "range",
+      "default": 10,
+      "scope": "device",
+      "group": "Pointer",
+      "min": 1,
+      "max": 20,
+      "hint": "RDCfg's POINTER SPEED (DefaultProfile.prof mousespeed): the host-side speed applied with Apply; the input service applies it on Linux",
+      "driver": {
+        "host": true
       }
     }
   ],
@@ -698,7 +712,8 @@
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x457a20, 0x43b6f0: lighting type 2 records and effect menu",
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x458580, 0x460020: scroll speed 1-20 per profile (report 03)",
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45bd70, 0x485b00: pointer speed (SystemParametersInfo) and browser functions run on the host",
-    "config REDRAGON Gaming Mouse/2776 3327/Profile/DefaultProfile.prof: factory DPI, polling, lighting, scroll speed"
+    "config REDRAGON Gaming Mouse/2776 3327/Profile/DefaultProfile.prof: factory DPI, polling, lighting, scroll speed",
+    "config REDRAGON Gaming Mouse/2776 3327/Profile/DefaultProfile.prof: mousespeed 10, the factory POINTER SPEED (RDCfg 0x460960 loads it, 0x45f260 applies it host-side via 0x45bd70)"
   ],
   "notes": "RDCfg model 2776 3327. Shares the M719 Invader's PID and picture (bcdDevice 03xx); fire key and LED key are kept but not offered. Records 5, 7 are written by RDCfg but not offered here and are left unchanged. Writes are not yet confirmed on hardware. Drawn with the ergo-7 shell until its own shell exists: the DPI key is the first key behind the wheel, the LED key the second, the fire key the front thumb key."
 }

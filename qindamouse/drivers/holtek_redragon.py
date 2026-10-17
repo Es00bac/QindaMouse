@@ -431,6 +431,10 @@ def decode_macro(raw: bytes) -> Macro | None:
 @register
 class HoltekRedragonDriver(Driver):
     family = "holtek-redragon"
+    # Parity beyond the spec data: the codec offers the vendor macro editor's
+    # full capacity (RDCfg 0x443700: up to 62 list entries with pauses, 40
+    # without), validated by encoded step count in encode_macro.
+    features = frozenset({"setting:macro-capacity"})
 
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)
@@ -527,6 +531,11 @@ class HoltekRedragonDriver(Driver):
         settings = {}
         if self._has_lift:
             settings["lod"] = self.lift_raw[0]
+        if "pointer-speed" in self._settings:
+            # RDCfg's POINTER SPEED never reaches the mouse: 0x45bd70 applies
+            # the profile's mousespeed to the OS at Apply time, so the device
+            # has nothing to read back and the default is what a profile ships.
+            settings["pointer-speed"] = self._settings["pointer-speed"].default
         return MouseConfig(profiles, active, macros, {}, settings)
 
     def _read_profile(self, p: int) -> ProfileConfig:
@@ -730,6 +739,11 @@ class HoltekRedragonDriver(Driver):
             elif c.kind == "setting" and c.key == "lod" and c.profile < 0 and self._has_lift:
                 self._check_setting(c.key, c.new)
                 lift = True
+            elif c.kind == "setting" and c.key == "pointer-speed" and c.profile < 0 \
+                    and "pointer-speed" in self._settings:
+                # Host-side, like RDCfg (0x45bd70): no bytes for the mouse; the
+                # input service applies the speed while the profile is active.
+                self._check_setting(c.key, c.new)
             elif c.kind == "setting":
                 raise NotSupported(f"{self.spec.name} has no setting {c.key!r}")
             elif c.kind == "macro":

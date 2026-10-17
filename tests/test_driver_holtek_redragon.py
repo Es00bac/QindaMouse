@@ -489,14 +489,14 @@ class PlanTests(unittest.TestCase):
         memory = bytearray(MEMORY)
         memory[0x2A] = 2                                   # Config.ini LiftHigh=2: 1 mm
         driver, old, mouse, _ = driver_for(spec, memory)
-        self.assertEqual(old.settings, {"lod": 2})
+        self.assertEqual(old.settings, {"lod": 2, "pointer-speed": 10})
         new = old.copy()
         new.settings["lod"] = 1
         sent = features(driver.plan(old, new))
         self.assertEqual(sent[1:3], b(["02f32a00020000000100000000000000",
                                        "02f10208000000000000000000000000"]))
         self.assertEqual([s.id for s in registry.spec("redragon-2903-3395").settings],
-                         ["scroll-speed", "lod"])
+                         ["scroll-speed", "pointer-speed", "lod"])
         self.assertNotIn("lod", [s.id for s in SPEC.settings])
 
     def test_lighting(self):
@@ -861,6 +861,35 @@ class ParityFeatureTests(unittest.TestCase):
         self.assertEqual(driver._decode(bytes.fromhex("8e01ff20")), action)
         self.assertIsNone(driver._decode(bytes.fromhex("8e01ff26")))   # mail: host code, not a binding
 
+    def test_pointer_speed_is_a_host_side_setting_without_device_bytes(self):
+        driver, old, mouse, transport = driver_for()
+        self.assertEqual(old.settings["pointer-speed"], 10)   # DefaultProfile.prof mousespeed
+        new = old.copy()
+        new.settings["pointer-speed"] = 14
+        transport.sent.clear()
+        self.assertEqual(driver.plan(old, new), [])           # nothing goes to the mouse
+        driver.write(old, new)
+        self.assertEqual(transport.sent, [])
+        new.settings["pointer-speed"] = 21
+        with self.assertRaises(DriverError):
+            driver.plan(old, new)
+
+    def test_macro_capacity_matches_the_vendor_editor(self):
+        """RDCfg 0x443700: 62 list entries with pauses, 40 without; the specs
+        offer the full list capacity and the encoder validates by step count."""
+        self.assertEqual(SPEC.macros.max_events, 62)
+        paused = hr.encode_macro(Macro("", [MacroEvent("key", 4, i % 2 == 0, 10)
+                                            for i in range(31)]))      # 62 steps
+        self.assertEqual(len(paused), 200)
+        self.assertEqual(paused[:6], bytes.fromhex("840400060100"))
+        self.assertEqual(paused[186], 0)
+        hr.encode_macro(Macro("", [MacroEvent("key", 4)] * 40))         # 40, unpadded limit
+        for macro in (Macro("", [MacroEvent("key", 4, i % 2 == 0, 10) for i in range(32)]),
+                      Macro("", [MacroEvent("key", 4)] * 41)):
+            with self.subTest(events=len(macro.events)):
+                with self.assertRaises(DriverError):
+                    hr.encode_macro(macro)
+
 
 class HostTests(unittest.TestCase):
     def test_browser_functions_run_on_the_host(self):
@@ -899,8 +928,7 @@ class MatchTests(unittest.TestCase):
                 with self.subTest(spec=spec.id):
                     gaps = parity.gaps(spec)
                     self.assertTrue(set(spec.driver["write_verification"]["pending"]).issubset(gaps))
-                    self.assertTrue({"software-macros", "setting:pointer-speed",
-                                     "setting:macro-capacity"}.issubset(gaps))
+                    self.assertIn("software-macros", gaps)
                     if "legend" in spec.id:
                         self.assertTrue({f"action:side-{i}" for i in range(13, 17)}.issubset(gaps))
 

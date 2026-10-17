@@ -171,7 +171,7 @@
   },
   "macros": {
     "slots": 20,
-    "max_events": 31,
+    "max_events": 62,
     "delays": true,
     "name_length": 0,
     "moves": true
@@ -189,6 +189,20 @@
       "hint": "RDCfg's SCROLL SPEED, 1-20, stored per profile",
       "driver": {
         "address": "0x0020"
+      }
+    },
+    {
+      "id": "pointer-speed",
+      "label": "Pointer speed",
+      "type": "range",
+      "default": 10,
+      "scope": "device",
+      "group": "Pointer",
+      "min": 1,
+      "max": 20,
+      "hint": "RDCfg's POINTER SPEED (DefaultProfile.prof mousespeed): the host-side speed applied with Apply; the input service applies it on Linux",
+      "driver": {
+        "host": true
       }
     },
     {
@@ -713,7 +727,8 @@
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x458580, 0x460020: scroll speed 1-20 per profile (report 03)",
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45bd70, 0x485b00: pointer speed (SystemParametersInfo) and browser functions run on the host",
     "config REDRAGON Gaming Mouse/2903 3395/Profile/DefaultProfile.prof: factory DPI, polling, lighting, scroll speed",
-    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x458e20, 0x491090: lift-off distance at 0x002a; config 2903 3395/Config.ini LiftHigh=2"
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x458e20, 0x491090: lift-off distance at 0x002a; config 2903 3395/Config.ini LiftHigh=2",
+    "config REDRAGON Gaming Mouse/2903 3395/Profile/DefaultProfile.prof: mousespeed 10, the factory POINTER SPEED (RDCfg 0x460960 loads it, 0x45f260 applies it host-side via 0x45bd70)"
   ],
   "notes": "RDCfg model 2903 3395. Honeycomb shell, one DPI key behind the wheel, two thumb buttons. Writes are not yet confirmed on hardware."
 }
