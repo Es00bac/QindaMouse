@@ -149,7 +149,8 @@ class MouseSession:
         return bool(self._redo)
 
     def set_binding(self, button_id: str, action: dict, profile: int | None = None) -> None:
-        self.spec.button(button_id)            # KeyError for unknown buttons
+        """``button_id`` is a button id, or "<button id>@<layer id>" for a layer."""
+        self.spec.binding(button_id)           # KeyError for unknown buttons and layers
         action = act.normalize(action)
         problem = check_action(self.spec, action)
         if problem:

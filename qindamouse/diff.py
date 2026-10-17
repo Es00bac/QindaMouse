@@ -19,12 +19,7 @@ class Change:
         where = f"profile {self.profile + 1}: " if self.profile >= 0 and spec \
             and spec.profiles > 1 else ""
         if self.kind == "button":
-            label = self.key
-            if spec is not None:
-                try:
-                    label = spec.button(self.key).label
-                except KeyError:
-                    pass
+            label = spec.binding_label(self.key) if spec is not None else self.key
             return f"{where}{label} -> {act.describe(self.new)}"
         if self.kind == "dpi":
             stages = "/".join(str(s.x) for s in self.new.stages if s.enabled)

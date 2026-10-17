@@ -29,7 +29,7 @@ KIND_ICONS = {
     "double-click": "mouse-pointer", "scroll": "move-vertical", "fire": "crosshair",
     "key": "keyboard", "consumer": "music", "macro": "list-ordered", "dpi": "gauge",
     "profile": "layers", "polling-cycle": "activity", "lighting-toggle": "sun",
-    "lighting-cycle": "palette",
+    "lighting-cycle": "palette", "layer-shift": "arrow-big-up",
 }
 KIND_HINTS = {
     "default": "Whatever the firmware does with this button out of the box.",
@@ -38,6 +38,7 @@ KIND_HINTS = {
     "polling-cycle": "Each press steps to the next polling rate.",
     "lighting-toggle": "Each press turns the lighting on or off.",
     "lighting-cycle": "Each press steps to the next lighting effect.",
+    "layer-shift": "While held, the other buttons use their shift-layer bindings.",
 }
 CHOICE_LABELS = {
     "left": "Left", "right": "Right", "middle": "Middle", "back": "Back",
@@ -199,6 +200,7 @@ def spec_map(spec: DeviceSpec) -> dict:
             "min": d.min, "max": d.max, "step": d.step, "stages": d.stages,
             "perAxis": d.per_axis, "stageColors": d.stage_colors},
         "polling": list(spec.polling), "profiles": spec.profiles,
+        "layers": [{"id": l.id, "label": l.label} for l in spec.layers],
         "zones": [{"id": z.id, "label": z.label} for z in spec.zones],
         "settings": [{"id": s.id, "label": s.label, "type": s.type, "group": s.group}
                      for s in spec.settings],
@@ -245,14 +247,17 @@ def art_views(spec: DeviceSpec, bounds) -> list[dict]:
 
 
 def binding_map(spec: DeviceSpec, staged: MouseConfig, device: MouseConfig,
-                profile: int) -> dict:
-    """Button id -> what the callouts, the art and the inspector show."""
+                profile: int, layer: str = "") -> dict:
+    """Button id -> what the callouts, the art and the inspector show, for the
+    base bindings or one layer's ("<id>@<layer>" keys)."""
     now = staged.profile(profile).buttons
     before = device.profile(profile).buttons if profile < len(device.profiles) else {}
     out = {}
     for b in spec.buttons:
-        action = now.get(b.id) or {"kind": "default"}
-        old = before.get(b.id) or {"kind": "default"}
+        key = f"{b.id}@{layer}" if layer else b.id
+        default = spec.binding_default(key)
+        action = now.get(key) or {"kind": "default"}
+        old = before.get(key) or {"kind": "default"}
         info = kind_info(action["kind"])
         out[b.id] = {
             "id": b.id, "label": b.label, "view": b.view, "group": b.group,
@@ -260,9 +265,9 @@ def binding_map(spec: DeviceSpec, staged: MouseConfig, device: MouseConfig,
             "icon": info["icon"], "category": info["category"],
             "keys": action_keys(action),
             "changed": act.normalize(action) != act.normalize(old),
-            "isDefault": act.normalize(action) == act.normalize(b.default)
+            "isDefault": act.normalize(action) == act.normalize(default)
                          or action["kind"] == "default",
-            "defaultText": action_text(b.default),
+            "defaultText": action_text(default),
         }
     return out
 
@@ -270,11 +275,7 @@ def binding_map(spec: DeviceSpec, staged: MouseConfig, device: MouseConfig,
 def change_row(change: Change, spec: DeviceSpec) -> dict:
     if change.kind == "button":
         where = f"Profile {change.profile + 1}: " if spec.profiles > 1 else ""
-        try:
-            label = spec.button(change.key).label
-        except KeyError:
-            label = change.key
-        text = f"{where}{label} → {action_text(change.new)}"
+        text = f"{where}{spec.binding_label(change.key)} → {action_text(change.new)}"
     elif change.kind == "zone":
         where = f"Profile {change.profile + 1}: " if spec.profiles > 1 else ""
         label = next((z.label for z in spec.zones if z.id == change.key), change.key)
