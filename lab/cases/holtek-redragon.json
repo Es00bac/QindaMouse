@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "scope": "host-report-builder",
+  "family": "holtek-redragon",
+  "source": {
+    "binary": "/mnt/storage/qindamouse-vendor/redragon-m908/unpacked/app/RDCfg.exe",
+    "sha256": "9e8c21b190a7a7e36016aabb5fa80126d13a085fb601cbb1441509cf78e11257",
+    "description": "Redragon RDCfg1.0.58 Windows host configuration report builders; isolated scroll and macro-slot-clear functions only"
+  },
+  "cases": [
+    {
+      "id": "scroll-1-5-10-15-20",
+      "bits": 32,
+      "entry": "0x458580",
+      "stop": "0x4585fe",
+      "inputs": {
+        "profile_scroll_speeds": [
+          1,
+          5,
+          10,
+          15,
+          20
+        ]
+      },
+      "registers": {
+        "ESP": "0x20008000"
+      },
+      "memory": [
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x4f9b78",
+          "data": "01000000"
+        },
+        {
+          "address": "0x4ee23b",
+          "data": "01"
+        },
+        {
+          "address": "0x4f0753",
+          "data": "05"
+        },
+        {
+          "address": "0x4f2c6b",
+          "data": "0a"
+        },
+        {
+          "address": "0x4f5183",
+          "data": "0f"
+        },
+        {
+          "address": "0x4f769b",
+          "data": "14"
+        }
+      ],
+      "execution": [
+        [
+          "0x458580",
+          "0x4585fe"
+        ]
+      ],
+      "hooks": [
+        {
+          "at": "0x497a18",
+          "kind": "feature",
+          "buffer": {
+            "stack": 8
+          },
+          "length": {
+            "stack": 12
+          },
+          "evidence": "RDCfg.exe 0x497a18 hid_send_feature_report thunk, called at0x4585f9"
+        }
+      ],
+      "expected_reports": 1,
+      "max_steps": 1000,
+      "evidence": [
+        "RDCfg.exe 0x458580-0x4585fe scroll report builder; five profile bytes at base0x4ee1e4+0x2518*p+0x57",
+        "Stop immediately after capture, before host Sleep call; no timing validation claimed"
+      ]
+    },
+    {
+      "id": "macro-clear-slot-2",
+      "bits": 32,
+      "entry": "0x45a9f0",
+      "stop": "0x30000000",
+      "inputs": {
+        "macro_slot": 2,
+        "clear": true
+      },
+      "registers": {
+        "ESP": "0x20008000"
+      },
+      "memory": [
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x20008000",
+          "data": "000000300000001001000000"
+        },
+        {
+          "address": "0x10000000",
+          "size": "0x1000"
+        },
+        {
+          "address": "0x100000d0",
+          "data": "02"
+        },
+        {
+          "address": "0x4f9b78",
+          "data": "01000000"
+        }
+      ],
+      "execution": [
+        [
+          "0x45a9f0",
+          "0x45aaf2"
+        ]
+      ],
+      "hooks": [
+        {
+          "at": "0x497a18",
+          "kind": "feature",
+          "buffer": {
+            "stack": 8
+          },
+          "length": {
+            "stack": 12
+          },
+          "evidence": "RDCfg.exe 0x497a18 hid_send_feature_report thunk, called at0x45aad3"
+        }
+      ],
+      "expected_reports": 1,
+      "max_steps": 4000,
+      "evidence": [
+        "RDCfg.exe0x45a9f0 macro slot builder clear branch: slot atmacro+0xd0; device address0x478+0xc8*slot;1024-byte report",
+        "Clear param atstack+8 is1; avoids all QString path-building branches"
+      ]
+    }
+  ]
+}
