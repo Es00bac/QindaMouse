@@ -1,0 +1,267 @@
+{
+  "id": "attackshark-r1",
+  "name": "R1",
+  "vendor": "Attack Shark",
+  "family": "beken",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "1d57",
+      "pid": "fa61",
+      "usage_page": "000b",
+      "label": "cable"
+    },
+    {
+      "vid": "1d57",
+      "pid": "fa60",
+      "usage_page": "000b",
+      "receiver": true,
+      "label": "2.4 GHz receiver"
+    }
+  ],
+  "art": "sym-6",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "slot": 0
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "slot": 1
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "slot": 2
+      }
+    },
+    {
+      "id": "dpi",
+      "label": "DPI button (behind the wheel)",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "cycle",
+        "stage": 0,
+        "dpi": 400
+      },
+      "driver": {
+        "slot": 3
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Front side button",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "forward"
+      },
+      "driver": {
+        "slot": 6
+      }
+    },
+    {
+      "id": "back",
+      "label": "Rear side button",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "back"
+      },
+      "driver": {
+        "slot": 7
+      }
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "double-click",
+    "fire",
+    "scroll",
+    "key",
+    "consumer",
+    "macro",
+    "dpi"
+  ],
+  "dpi": {
+    "min": 50,
+    "max": 18000,
+    "step": 50,
+    "stages": 6,
+    "per_axis": false,
+    "stage_colors": true
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 1,
+  "lighting": {
+    "zones": [
+      {
+        "id": "logo",
+        "label": "Lighting",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "neon",
+          "cycle",
+          "custom"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true
+      }
+    ]
+  },
+  "macros": {
+    "slots": 18,
+    "max_events": 46,
+    "delays": true,
+    "name_length": 0
+  },
+  "params": {
+    "key.mods": {
+      "mask": 15
+    },
+    "scroll.dir": {
+      "choices": [
+        "up",
+        "down"
+      ]
+    },
+    "consumer.usage": {
+      "choices": [
+        "0x183",
+        "0xcd",
+        "0xb7",
+        "0xb6",
+        "0xb5",
+        "0xe9",
+        "0xea",
+        "0xe2",
+        "0x223",
+        "0x225",
+        "0x224",
+        "0x226",
+        "0x227",
+        "0x221",
+        "0x18a",
+        "0x192",
+        "0x194"
+      ]
+    },
+    "dpi.op": {
+      "choices": [
+        "cycle",
+        "up",
+        "down",
+        "shift"
+      ]
+    },
+    "dpi.dpi": {
+      "min": 50,
+      "max": 12750
+    },
+    "fire.interval_ms": {
+      "choices": [
+        40
+      ]
+    },
+    "fire.count": {
+      "choices": [
+        3
+      ]
+    },
+    "macro.slot": {
+      "max": 17
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 255
+    }
+  },
+  "driver": {
+    "keys": {
+      "length": 59,
+      "read": 59,
+      "slots": 18,
+      "split": false,
+      "disabled": 1
+    },
+    "macros": "jxc",
+    "macro_per_button": true,
+    "combined_read": "model_id",
+    "combined_length": 128,
+    "receiver_pids": [
+      "fa60"
+    ],
+    "order": [
+      "profile",
+      "sensor",
+      "lighting",
+      "rate",
+      "keys",
+      "macro"
+    ],
+    "ack": {
+      "cable": false,
+      "receiver": true
+    },
+    "macro_full_last": {
+      "cable": true,
+      "receiver": false
+    },
+    "model_id": 16,
+    "dpi": "paw3311",
+    "light": "packed",
+    "pace": {
+      "cable": 200,
+      "receiver": 300
+    }
+  },
+  "sources": [
+    "config attackshark-r1 res/main.xml: option_device_1..18 names the 18 pages (2 X3, 3 R1)",
+    "binary AttackShark.exe 1.0.0.2 0x40da78/0x40dc68: X3 page 1d57:201b, R1 page 1d57:fa61, both with the 1d57:fa60 receiver; vftable RTTI CMS_2_Page/CMS_3_Page",
+    "binary AttackShark.exe 0x4130c0: receiver opened by usage page 000b (feature) and 000a (notifications), usage 0; binary hiddriver_1.dll 0x10001e0f/0x10001e72",
+    "binary AttackShark.exe 0x4137b0, 0x498b55: model id in byte 1 of input report 03 and in the firmware version's high byte (R1 0x10, X3 0x4d)",
+    "binary AttackShark.exe 0x4eba08 (X3.exe 0x41c4a8): picker id -> key record table; 0x492b50: btn_key_N is key slot N-1",
+    "binary AttackShark.exe 0x496da0 (R1) / 0x48e300 (X3): record order 0c, 04, 05, 06, 08, 09; 05 0f record packing (mode << 4, 9 - speed, brightness, sleep, debounce)",
+    "binary AttackShark.exe 0x4969f0 / 0x484f70: cable sends without waiting for an ack (R1 retries 5 x 200 ms), receiver resends up to 10 times until the 0x50 ack; macro chunks 09 40 / 09 0c",
+    "binary AttackShark.exe 0x4974b0 / 0x485d30, 0x499af0: macro record per button (id = key slot + 1): loop type, count, entries (delay/10 | 1 | release, code), F1-F5 mouse, extension units 50/100/200 ms, F6 pure delay, FE link",
+    "binary hiddriver_1.dll (= the Mad Catz MOJO7 hiddriver family, PDB '5 Profile-BK3633'): record framing, A0 read request; docs/protocols/beken.md",
+    "config attackshark-r1 res/MS/MS_3/ms_3_page.xml: six keys (btn_key_1-3, 7, 8, 4), DPI sliders 1-280, lighting modes, key response time, ripple, angle snap, sleep timers",
+    "binary AttackShark.exe 0x49393c: DPI = 50 v up to v 200, 100 (v - 100) above (18000)",
+    "binary AttackShark.exe 0x4970d0 / 0x4993c0: sensor record with PAW3311 codes (tables 0x4eb674, 0x4eb4e4), stage flags for v 201-220 and range bits for v 221+",
+    "binary AttackShark.exe 0x4989f0, 0x499220: reads (A0 request) per record when the firmware version is the model id, else one 0a record of 0x80 bytes",
+    "binary AttackShark.exe 0x49a380, table 0x4ebf40: factory keys and DPI 800/1600/2400/3200/5000/18000 (stage 2)"
+  ],
+  "notes": "The R1 page of Attack Shark Software 1.0.0.2. The older X3 tool used the same cable id (1d57:fa61) for the X3, so an X3 on its original firmware is offered as an R1; the driver refuses a mouse whose firmware reports another model id. Each button plays its own macro (macro N belongs to key slot N). Static DPI and breathing DPI lighting read as 'custom' and are kept; ripple, angle snap, key response time and the two sleep timers are kept as read until the core has settings for them. The fire key's rate is the firmware's own."
+}

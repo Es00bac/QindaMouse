@@ -37,6 +37,8 @@ supported only at full parity.
 | ATK | X1 PRO / X1 PRO MAX | 373b:1016, 373b:1017, 36 shared receivers | 6 | 50–36000 | DPI indicator | 12 | Decoded | not audited |
 | ATK | X1 Ultimate | 373b:103d, 36 shared receivers | 5 | 50–42000 | DPI indicator | 12 | Decoded | not audited |
 | ATK | X1 Ultra / X1 EXTREME | 373b:102f, 373b:10e9, 36 shared receivers | 6 | 50–42000 | DPI indicator | 12 | Decoded | not audited |
+| Attack Shark | R1 | 1d57:fa61, 1 shared receiver | 6 | 50–18000 | Lighting | 18 | Decoded | not audited |
+| Attack Shark | X3 | 1d57:201b, 1 shared receiver | 5 | 50–26000 | – | 18 | Decoded | not audited |
 | Corsair | Dark Core RGB Pro | 1b1c:1b80, 2 shared receivers | 8 | 100–18000 | – | – | Decoded | not audited |
 | Corsair | Dark Core RGB Pro SE | 1b1c:1b7e, 2 shared receivers | 8 | 100–18000 | – | – | Decoded | not audited |
 | Corsair | Glaive RGB | 1b1c:1b34 | 6 | – | – | – | Decoded | not audited |
@@ -87,6 +89,7 @@ supported only at full parity.
 | Logitech | PRO Wireless | 046d:c088, 1 shared receiver | 8 | 100–25600 | G logo | – | Decoded | not audited |
 | Logitech | PRO X SUPERLIGHT | 046d:c094, 1 shared receiver | 5 | 100–25600 | – | – | Decoded | not audited |
 | Logitech | PRO X SUPERLIGHT 2 | 046d:c09b, 1 shared receiver | 5 | 100–32000 | – | – | Decoded | not audited |
+| Mad Catz | M.M.O. 7+ | 0738:0c19, 0738:1c02 | 21 | 200–26000 | Button lights | 20 | Decoded | not audited |
 | Pulsar | X2 CrazyLight | 52 shared receivers | 6 | 50–32000 | – | 16 | Decoded | not audited |
 | Pulsar | Xlite CrazyLight | 52 shared receivers | 6 | 50–32000 | – | 16 | Decoded | not audited |
 | Razer | Basilisk V3 Pro | 1532:00aa, 1532:00ab | 8 | – | – | – | Decoded | not audited |
@@ -139,4 +142,4 @@ supported only at full parity.
 | VXE | R1 SE / R1 SE+ | 373b:12bf, 37 shared receivers | 6 | 200–18000 | DPI indicator | 12 | Decoded | not audited |
 | VXE | R1 Ultra | 373b:11d2, 373b:11f9, 36 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded | not audited |
 
-124 models: 0 at full Windows parity, 0 with gaps, 124 not audited yet.
+127 models: 0 at full Windows parity, 0 with gaps, 127 not audited yet.
