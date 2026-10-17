@@ -1,0 +1,238 @@
+{
+  "id": "glorious-model-o",
+  "name": "Model O / O- (wired, v1)",
+  "vendor": "Glorious",
+  "family": "sinowealth",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "258a",
+      "pid": "0036",
+      "usage_page": "ff00",
+      "usage": "0001",
+      "label": "wired, firmware 1.0.9+"
+    }
+  ],
+  "art": "ultralight-honeycomb",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "slot": 1
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "slot": 2
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "slot": 3
+      }
+    },
+    {
+      "id": "dpi",
+      "label": "DPI button",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "cycle"
+      },
+      "driver": {
+        "slot": 6
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Forward",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "forward"
+      },
+      "driver": {
+        "slot": 5
+      }
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "back"
+      },
+      "driver": {
+        "slot": 4
+      }
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "double-click",
+    "scroll",
+    "fire",
+    "key",
+    "consumer",
+    "macro",
+    "dpi",
+    "polling-cycle",
+    "lighting-toggle"
+  ],
+  "dpi": {
+    "min": 400,
+    "max": 12000,
+    "step": 100,
+    "stages": 6,
+    "per_axis": true,
+    "stage_colors": true
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 1,
+  "lighting": {
+    "zones": [
+      {
+        "id": "underglow",
+        "label": "RGB",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "neon",
+          "wave"
+        ],
+        "color": true,
+        "brightness": false,
+        "speed": false
+      }
+    ]
+  },
+  "macros": {
+    "slots": 10,
+    "max_events": 168,
+    "delays": true,
+    "name_length": 0
+  },
+  "params": {
+    "consumer.usage": {
+      "choices": [
+        "0xb5",
+        "0xb6",
+        "0xb7",
+        "0xcd",
+        "0xe2",
+        "0xe9",
+        "0xea",
+        "0x183",
+        "0x18a",
+        "0x192",
+        "0x194",
+        "0x221",
+        "0x223",
+        "0x224",
+        "0x225",
+        "0x226",
+        "0x227",
+        "0x22a"
+      ]
+    },
+    "scroll.dir": {
+      "choices": [
+        "up",
+        "down"
+      ]
+    },
+    "fire.interval_ms": {
+      "min": 5,
+      "max": 255
+    },
+    "fire.count": {
+      "min": 1,
+      "max": 255
+    },
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    },
+    "macro.slot": {
+      "max": 9
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 255
+    }
+  },
+  "driver": {
+    "psd": "56313033",
+    "read_wait_ms": 40,
+    "write_gap_ms": 22,
+    "rgb_order": [
+      0,
+      2,
+      1
+    ],
+    "led_off_value": 3,
+    "effects": {
+      "off": 0,
+      "steady": 2,
+      "breathing": 10,
+      "cycle": 1,
+      "neon": 5,
+      "wave": 9
+    },
+    "dpi_tables": {
+      "6": [
+        [
+          400,
+          12000,
+          100,
+          3
+        ]
+      ]
+    }
+  },
+  "sources": [
+    "config glorious-model-o-v1 software.d/app/Cfg.ini: [MS] VID 258A PID 0036, PSD V103, MsFw 0x002, RGBIndex 0,2,1, LedOpt1-9 effect codes, LEDParam; [SENSOR_1] PMW3360 DPISET 400-12000 = DPIHW 3-119, DM 6, DPI 400/800/1600/3200/5000/10000, DR 0x1000, MDNUM 3 (one key mode), KM 12 (6 keys), K1-K6 factory actions and slots",
+    "config glorious-model-o-v1 software.d/app/text.xml: tc_ms_led1-9 effect names (Glorious Mode, Seamless Breathing, Breathing, Single Color, Breathing (Single Color), Tail, Rave, Wave, LED OFF)",
+    "config glorious-model-o-v1 README.txt: firmware 1.0.9 changed the PID; the software works with PID 0036 only",
+    "binary glorious-model-o-v1 OemDrv.exe 0x413050: CDrv8948 FindDev, usage page ff00:0001 with feature reports of 6 and 0x208 bytes (0x412f60/0x412f80), PSD command 01, settings command 11 (byte 0 must be 0x64), mode command 02",
+    "binary glorious-model-o-v1 OemDrv.exe 0x413a40/0x413b10/0x413bf0/0x413cb0: report 05 commands and answers, report 04 data blocks (data at byte 8)",
+    "binary glorious-model-o-v1 OemDrv.exe 0x413f10/0x413fc0/0x414060: settings write (11, length 0x7b), button table (12, 0x50), macro buffer (30, 0x200)",
+    "binary glorious-model-o-v1 OemDrv.exe 0x4158f0: settings fill (polling nibble, XY flag, stage mask and count, DPI records, stage colours)",
+    "binary glorious-model-o-v1 OemDrv.exe 0x415e70: lighting fill (effect code 0x2d, per-effect blocks, LedOffVal default 3 at 0x7a)",
+    "binary glorious-model-o-v1 OemDrv.exe 0x4147c0/0x4145e0: button record and media bitmap converters; 0x414e80: macro buffer",
+    "binary glorious-model-o-v1 OemDrv.exe 0x4700a0: sensor code 6 = PMW3360 (settings byte 1)"
+  ],
+  "notes": "Writes need the experimental switch. The firmware's button table and macro buffers cannot be read back (the vendor tool keeps its own copy): they read as Factory default, and any button change writes the whole table with the shown bindings. Lighting brightness and speed are kept as read."
+}

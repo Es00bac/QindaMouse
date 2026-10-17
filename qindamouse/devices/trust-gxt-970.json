@@ -1,0 +1,377 @@
+{
+  "id": "trust-gxt-970",
+  "name": "GXT 970 Morfix",
+  "vendor": "Trust",
+  "family": "sinowealth",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "145f",
+      "pid": "02b9",
+      "usage_page": "ff00",
+      "usage": "0001"
+    }
+  ],
+  "art": "mmo-12-side",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "slot": 1
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "slot": 2
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "slot": 3
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI +",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "up"
+      },
+      "driver": {
+        "slot": 4
+      }
+    },
+    {
+      "id": "dpi-down",
+      "label": "DPI -",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "down"
+      },
+      "driver": {
+        "slot": 5
+      }
+    },
+    {
+      "id": "side-1",
+      "label": "S1",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 30,
+        "mods": 0
+      },
+      "driver": {
+        "slot": 14
+      }
+    },
+    {
+      "id": "side-2",
+      "label": "S2",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 31,
+        "mods": 0
+      },
+      "driver": {
+        "slot": 7
+      }
+    },
+    {
+      "id": "side-3",
+      "label": "S3",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 32,
+        "mods": 0
+      },
+      "driver": {
+        "slot": 8
+      }
+    },
+    {
+      "id": "side-4",
+      "label": "S4",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 33,
+        "mods": 0
+      },
+      "driver": {
+        "slot": 6
+      }
+    },
+    {
+      "id": "side-5",
+      "label": "S5",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 34,
+        "mods": 0
+      },
+      "driver": {
+        "slot": 13
+      }
+    },
+    {
+      "id": "side-6",
+      "label": "S6",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 35,
+        "mods": 0
+      },
+      "driver": {
+        "slot": 12
+      }
+    },
+    {
+      "id": "side-7",
+      "label": "S7",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 36,
+        "mods": 0
+      },
+      "driver": {
+        "slot": 9
+      }
+    },
+    {
+      "id": "side-8",
+      "label": "S8",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 37,
+        "mods": 0
+      },
+      "driver": {
+        "slot": 10
+      }
+    },
+    {
+      "id": "side-9",
+      "label": "S9",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 38,
+        "mods": 0
+      },
+      "driver": {
+        "slot": 11
+      }
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "double-click",
+    "scroll",
+    "fire",
+    "key",
+    "consumer",
+    "macro",
+    "dpi",
+    "polling-cycle",
+    "lighting-toggle"
+  ],
+  "dpi": {
+    "min": 200,
+    "max": 10000,
+    "step": 100,
+    "stages": 6,
+    "per_axis": true,
+    "stage_colors": true
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 1,
+  "lighting": {
+    "zones": [
+      {
+        "id": "logo",
+        "label": "Logo and underglow",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "neon",
+          "wave"
+        ],
+        "color": true,
+        "brightness": false,
+        "speed": false
+      }
+    ]
+  },
+  "macros": {
+    "slots": 10,
+    "max_events": 168,
+    "delays": true,
+    "name_length": 0
+  },
+  "params": {
+    "consumer.usage": {
+      "choices": [
+        "0xb5",
+        "0xb6",
+        "0xb7",
+        "0xcd",
+        "0xe2",
+        "0xe9",
+        "0xea",
+        "0x183",
+        "0x18a",
+        "0x192",
+        "0x194",
+        "0x221",
+        "0x223",
+        "0x224",
+        "0x225",
+        "0x226",
+        "0x227",
+        "0x22a"
+      ]
+    },
+    "scroll.dir": {
+      "choices": [
+        "up",
+        "down",
+        "left",
+        "right"
+      ]
+    },
+    "fire.interval_ms": {
+      "min": 5,
+      "max": 255
+    },
+    "fire.count": {
+      "min": 1,
+      "max": 255
+    },
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    },
+    "macro.slot": {
+      "max": 9
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 255
+    }
+  },
+  "driver": {
+    "read_wait_ms": 20,
+    "write_gap_ms": 38,
+    "rgb_order": [
+      0,
+      1,
+      2
+    ],
+    "led_off_value": 0,
+    "effects": {
+      "off": 0,
+      "steady": 2,
+      "breathing": 3,
+      "cycle": 1,
+      "neon": 5,
+      "wave": 9
+    },
+    "dpi_tables": {
+      "11": [
+        [
+          200,
+          5000,
+          100,
+          1
+        ],
+        [
+          5500,
+          10000,
+          500,
+          50
+        ]
+      ],
+      "14": [
+        [
+          200,
+          6200,
+          100,
+          1
+        ],
+        [
+          6500,
+          12000,
+          500,
+          62
+        ],
+        [
+          12400,
+          12400,
+          400,
+          74
+        ]
+      ]
+    }
+  },
+  "sources": [
+    "config trust-gxt970 app/Cfg.ini: [MS] VID 145F PID 02B9, MsFw 0x002, LedOffVal 0, LEDParam; [SENSOR_1] PMW3325 DPISET 200-5000/100 and 5500-10000/500 = DPIHW 1-59, [SENSOR_2] PMW3327, DM 6, DPI 800-5000, DR 0x500, MDNUM 3 (one key mode), KM 28 (14 keys), K1-K14 factory actions and slots",
+    "config trust-gxt970 app/text.xml: tc_ms_led1-10 effect names (Rainbow wave, Static, Breathing, Tail, Neon, Rainbow, Flicker, Random, Wave, LED OFF)",
+    "config trust-gxt970 app/skins/mouse/mouse_nr.png: buttons 1-5 on top, side plate keys S1-S9",
+    "binary trust-gxt970 Trust GXT 970.exe 0x412c20: CDrv8948 FindDev (usage page ff00:0001, PSD 01, mode 02, settings 11/21/31), sensor code at settings byte 1 (0x470290: 0x0b PMW3325, 0x0e PMW3327)",
+    "binary trust-gxt970 Trust GXT 970.exe 0x413310/0x4133e0/0x4134c0/0x4135b0: report 05 commands and answers, report 04 data blocks",
+    "binary trust-gxt970 Trust GXT 970.exe 0x413890/0x413940/0x4139f0: settings write (11, length 0x7b), button table (12, 0x50), macro buffer (30, 0x200)",
+    "binary trust-gxt970 Trust GXT 970.exe 0x417710: Apply_M_STD_8948_1 order (macros, button table, settings read-modify-write); 0x415410 settings fill; 0x415b50 lighting fill",
+    "binary trust-gxt970 Trust GXT 970.exe 0x414180/0x413f80: button record and media bitmap converters (scroll left/right 13 ff/13 01)",
+    "binary trust-gxt970 Trust GXT 970.exe 0x46dc50: built-in PMW3327 table 200-6200/100, 6500-12000/500, 12400 = raw 1-74"
+  ],
+  "notes": "Writes need the experimental switch. Interchangeable side plates: the nine-key plate uses S1-S9, the three-key plate S2-S4. The firmware's button table and macro buffers cannot be read back: they read as Factory default, and any button change writes the whole table with the shown bindings. PMW3327 units reach 12400 DPI; the spec offers the PMW3325 range. Lighting brightness and speed are kept as read."
+}

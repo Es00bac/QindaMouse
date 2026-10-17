@@ -36,6 +36,7 @@ BOOTLOADERS: dict[tuple[int, int], str] = {
     (0x046D, 0xAAE7): "Logitech PRO HERO c08c bootloader (LGS LCore.exe 0x14002b461)",
     (0x046D, 0xAAF0): "Logitech MX518 c08e bootloader (LGS LCore.exe 0x14002b513)",
     (0x046D, 0xAABE): "Logitech DFU id the G403 updater waits for (G403Update.exe 0x412880)",
+    (0x0603, 0x1021): "Sinowealth update mode (Glorious Model O FM 1-0-9 updater, 0x48cb3a)",
 }
 
 
