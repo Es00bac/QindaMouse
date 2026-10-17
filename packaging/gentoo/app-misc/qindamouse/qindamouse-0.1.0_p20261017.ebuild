@@ -25,7 +25,7 @@ RDEPEND="
 	${PYTHON_DEPS}
 	virtual/udev
 	gui? (
-		$(python_gen_cond_dep 'dev-python/pyqt6[gui,qml,quick,svg,widgets,${PYTHON_USEDEP}]')
+		$(python_gen_cond_dep 'dev-python/pyqt6[dbus,gui,qml,quick,svg,widgets,${PYTHON_USEDEP}]')
 		>=dev-libs/qindatk-0.1.0
 	)
 "
@@ -60,7 +60,7 @@ src_install() {
 	if use gui; then
 		sed "s|@PYTHON@|${EPYTHON}|g" packaging/linux/qindamouse > "${T}/qindamouse" || die
 		dobin "${T}/qindamouse"
-		domenu packaging/linux/org.qinda.QindaMouse.desktop
+		newmenu packaging/linux/org.qinda.QindaMouse.desktop io.github.qindamouse.desktop
 	fi
 	udev_dorules packaging/linux/70-qindamouse.rules
 	if use input-service; then
