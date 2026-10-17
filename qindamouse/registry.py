@@ -17,6 +17,25 @@ DEVICES_DIR = Path(__file__).resolve().parent / "devices"
 BOOTLOADERS: dict[tuple[int, int], str] = {
     (0x1532, 0x110E): "Razer USB bootloader (firmware updater BLVID/BLPID)",
     (0x0C45, 0x7900): "SONiX bootloader (ROG Armoury II device list)",
+    # Logitech mice: LGS 9.04.49 LCore.exe firmware table 0x1410ae510 (model, PID,
+    # firmware, bootloader PID, updater), looked up by bootloader PID at 0x1402ca710.
+    # The address is the entry's PID store. docs/protocols/logitech.md has the table.
+    (0x046D, 0xAAB3): "Logitech G502 c07d bootloader (LGS LCore.exe 0x14002a55a)",
+    (0x046D, 0xAAB4): "Logitech G402 c07e bootloader (LGS LCore.exe 0x14002a5b8)",
+    (0x046D, 0xAAB5): "Logitech G302 c07f bootloader (LGS LCore.exe 0x14002a616)",
+    (0x046D, 0xAAB6): "Logitech G303 c080 bootloader (LGS LCore.exe 0x14002a6cd)",
+    (0x046D, 0xAABA): "Logitech G900 c081 bootloader (LGS LCore.exe 0x14002a9a8)",
+    (0x046D, 0xAABF): "Logitech G502 RGB c332 bootloader (LGS LCore.exe 0x14002aa57)",
+    (0x046D, 0xAAC4): "Logitech G403 wireless c082 bootloader (LGS LCore.exe 0x14002ac6f)",
+    (0x046D, 0xAAC6): "Logitech G403 c083 bootloader (LGS LCore.exe 0x14002ad1e)",
+    (0x046D, 0xAAC7): "Logitech G203 c084 bootloader (LGS LCore.exe 0x14002ae82)",
+    (0x046D, 0xAAC9): "Logitech G Pro c085 bootloader (LGS LCore.exe 0x14002ac16)",
+    (0x046D, 0xAAD8): "Logitech G903 c086/4067 bootloader (LGS LCore.exe 0x14002b1fb)",
+    (0x046D, 0xAADF): "Logitech PRO Wireless c088/4079 bootloader (LGS LCore.exe 0x14002b3af)",
+    (0x046D, 0xAAE6): "Logitech G502 HERO c08b bootloader (LGS LCore.exe 0x14002b4ba)",
+    (0x046D, 0xAAE7): "Logitech PRO HERO c08c bootloader (LGS LCore.exe 0x14002b461)",
+    (0x046D, 0xAAF0): "Logitech MX518 c08e bootloader (LGS LCore.exe 0x14002b513)",
+    (0x046D, 0xAABE): "Logitech DFU id the G403 updater waits for (G403Update.exe 0x412880)",
 }
 
 

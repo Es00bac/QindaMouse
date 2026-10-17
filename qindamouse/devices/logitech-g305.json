@@ -1,0 +1,150 @@
+{
+  "id": "logitech-g305",
+  "name": "G305 / G304 LIGHTSPEED",
+  "vendor": "Logitech",
+  "family": "logitech-hidpp",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "046d",
+      "pid": "c539",
+      "usage_page": "ff00",
+      "label": "LIGHTSPEED receiver",
+      "receiver": true
+    }
+  ],
+  "art": "ambi-5",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "index": 0
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "index": 1
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "index": 2
+      }
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "back"
+      },
+      "driver": {
+        "index": 3
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Forward",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "forward"
+      },
+      "driver": {
+        "index": 4
+      }
+    },
+    {
+      "id": "dpi",
+      "label": "DPI cycle",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "cycle",
+        "stage": 0,
+        "dpi": 400
+      },
+      "driver": {
+        "index": 5
+      }
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "scroll",
+    "key",
+    "consumer",
+    "dpi",
+    "profile"
+  ],
+  "dpi": {
+    "min": 200,
+    "max": 12000,
+    "step": 50,
+    "stages": 5,
+    "per_axis": false,
+    "stage_colors": false
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 1,
+  "driver": {
+    "wpid": [
+      "4074"
+    ],
+    "names": [
+      "G305",
+      "G304"
+    ]
+  },
+  "params": {
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle",
+        "shift"
+      ]
+    },
+    "profile.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    }
+  },
+  "sources": [
+    "binary logi_nethidppio.dll (in OnboardMemoryManager_2.6.1749.exe, sha256 a7f30b8c...): 0x8100 functions, profile layouts 0x1800e7810, button records 0x18006bf90/0x18006d280, CRC 0x1800e76f0",
+    "Logitech HID++ 2.0 documents (cpg-docs, Logitech Google Drive): x0000, x0001, x0003, x0005, x8060, x8061, x8070",
+    "wireless PID 0x4074: binary LCore.exe 9.04.49 model table 0x14002a800-0x14002b500 (name, PID/WPID, resource) ('G204', resource x4074/Images/Svg/G305.svg); binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('G305')",
+    "button order: LGS 9.04.49 Resources/C085/Manifest/Device_Manifest.xml (six-button layout)"
+  ],
+  "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are."
+}

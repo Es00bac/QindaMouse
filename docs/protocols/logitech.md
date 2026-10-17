@@ -1,0 +1,403 @@
+# Logitech: HID++ 2.0 gaming mice and the G600
+
+Drivers: `qindamouse/drivers/hidpp.py` (family `logitech-hidpp`) and
+`qindamouse/drivers/logitech_g600.py` (family `logitech-g600`). Tests:
+`tests/test_driver_logitech.py`.
+
+Everything below comes from Logitech's own documents and software. Nothing
+was taken from other Linux projects. Source tags used in this document:
+
+| Tag | What it is |
+|---|---|
+| **[spec2012]** | `logitech_hidpp_2.0_specification_draft_2012-06-04.pdf`, from Logitech's public HID++ Google Drive folder (linked from github.com/Logitech/cpg-docs) |
+| **[x0000]**, **[x0001]**, **[x0003]**, **[x0005]**, **[x8060]**, **[x8061]**, **[x8070]**, **[x8071]**, **[x2202]** | the per-feature PDFs in the same folder (`x0000_root_v2.pdf`, ..., `x8071_rgbeffects_v4.pdf`) |
+| **[usages]** | `logitech_hidpp_hid_vendor_collection_usages.pdf` (same folder) |
+| **[hidpp10]** | `Logitech_hidpp10_specification_draft_for_unifying_receivers.docx` (same folder) |
+| **[soc]** | `240 mAh battery - soc conversion table.txt` (same folder) |
+| **[dll 0x…]** | `logi_nethidppio.dll`, Logitech's native HID++ library inside Onboard Memory Manager 2.6.1749 (`OnboardMemoryManager_2.6.1749.exe`, sha256 `aec76587…`; the DLL is the embedded C++/CLI image at file offset 0x16d3fc, sha256 `a7f30b8c…`). Addresses are virtual addresses (image base 0x180000000), read with Ghidra (REA) and objdump. |
+| **[enum X]** | the managed enum `logi.hidppio.X` in that DLL's .NET metadata (names and values read from the metadata tables) |
+| **[omm IL]** | the C# of Onboard Memory Manager (IL read from its .NET metadata) |
+| **[lcore 0x…]** | `LCore.exe` from Logitech Gaming Software 9.04.49 x64 (sha256 `10438585…`), objdump |
+| **[manifest X]** | LGS 9.04.49 `Resources/X/Manifest/Device_Manifest.xml` |
+| **[fwupdate X 0x…]** | LGS 9.04.49's 32-bit firmware updaters `FWUpdate/G203/G203Update_v15.exe` (sha256 `cfcac909…`), `FWUpdate/G403/G403Update.exe` (`28fc3f92…`) and `FWUpdate/G502/G502Update_v17.exe` (`b1d52cef…`), objdump and their RTTI names |
+
+## Transport
+
+HID++ lives in vendor collections of the configuration interface **[usages]**:
+legacy page **0xFF00** (usage 1 short, 2 long) or modern page **0xFF43**
+(usage 0xNN01 / 0xNN02 / 0xNN04, NN a bitmask of the report types present).
+Specs match the node with `usage_page` ff00 or ff43; the driver takes the
+report ids the descriptor declares (`HidNode.report_ids`) and sends each
+request in the shortest of them that fits.
+
+| Report id | Bytes | Parameters |
+|---|---|---|
+| 0x10 short | 7 | 3 |
+| 0x11 long | 20 | 16 |
+| 0x12 very long | 64 | 60 |
+
+Request: `id, device index, feature index, function << 4 | software id,
+parameters` **[spec2012]** "Requests". Device index 0xFF addresses a corded
+device or a receiver, 1..6 a device behind a receiver **[hidpp10]** "Device
+Index". The software id is 1..15 (0 marks notifications) **[spec2012]**;
+QindaMouse uses 0x0D. A reply repeats bytes 0-3; a short request may get a
+long reply **[spec2012]**. Matching, as Logitech's library does it
+**[dll 0x180115f30]**:
+
+```
+reply   [rid, dev, feature, fn|swid, payload...]          dev, feature, fn|swid equal the request
+2.0 err [rid, dev, 0xFF, feature, fn|swid, code, ...]     code: 1 unknown, 2 invalid argument,
+                                                          3 out of range, 4 hardware, 5 not allowed,
+                                                          6 invalid feature index, 7 invalid function,
+                                                          8 busy, 9 unsupported  [spec2012 error codes]
+1.0 err [0x10, dev, 0x8F, sub-id, register, code, 0]      [hidpp10 ERROR_MSG; dll 0x180155820]
+```
+
+Busy (8) means the request was not carried out; the driver asks again.
+Timeouts are retried only for reads.
+
+HID++ 1.0 register access (receivers) **[hidpp10]**: `10 dev 81 reg p0 p1 p2`
+(read short), `10 dev 83 reg p0 p1 p2` (read long; reply `11 dev 83 reg r0..r15`),
+`80`/`82` writes (never sent by QindaMouse).
+
+## Root 0x0000 and FeatureSet 0x0001
+
+The root is always feature index 0 **[x0000]**.
+
+| Call | Request params | Reply |
+|---|---|---|
+| Root fn 0 getFeature | feature id MSB, LSB | index (0 = absent), type, version **[x0000]** |
+| Root fn 1 getProtocolVersion | 0, 0, ping | major, minor (or target SW), ping **[x0000]**; HID++ 1.0 devices answer ERR_INVALID_SUBID **[spec2012; dll 0x180112c90]** |
+| FeatureSet fn 0 getCount | – | count (root not included) **[x0001]** |
+| FeatureSet fn 1 getFeatureID | index | id MSB, LSB, type, version **[x0001]** |
+
+`read` asks the ping, then walks FeatureSet once and keeps the table.
+
+## Identity
+
+| Call | Reply |
+|---|---|
+| 0x0003 fn 0 getDeviceInfo | entityCnt, unitId[4], transport[2] (bit0 BT, 1 BLE, 2 eQuad, 3 USB), modelId[6] (one 16-bit PID per transport bit, from bit 0), extended model id, capabilities **[x0003]** |
+| 0x0003 fn 1 getFwInfo(entity) | type (0 main application), prefix[3], number (BCD), revision (BCD), build[2] (BCD), active, transport PID[2], extra[5] **[x0003]**. Shown as e.g. `RQK40.00 B0008`, the form of **[spec2012]**'s example |
+| 0x0005 fn 0 getDeviceNameCount | length **[x0005]** |
+| 0x0005 fn 1 getDeviceName(index) | the name from `index`, as much as the reply holds **[x0005]** |
+
+## Battery
+
+| Feature | Call | Reply as used |
+|---|---|---|
+| 0x1000 | fn 0 getBatteryLevelStatus | level %, next level %, status (1 recharging, 2 final stage, 3 complete, 4 slow) **[spec2012 0x1000; enum Feature1000/BATTERY_STATUS]** |
+| 0x1001 | fn 0 getBatteryInfo | voltage mV (MSB first), flags: bit 7 external power, bits 0-2 charge state (0 charging, 1 end of charge, 2 stopped, 7 error) **[dll 0x1800a99f0; enum Feature1001/BATTERY_INFO]**; percent from the discharge table **[soc]** |
+| 0x1004 | fn 0 getCapabilities | supported levels; flags bit 0 rechargeable, bit 1 state of charge, bit 5 removable **[dll 0x1800abd50]** |
+| 0x1004 | fn 1 getStatus | state of charge %, level (1 critical, 2 low, 4 good, 8 full), charging status (0 discharging, 1 charging, 2 slow, 3 complete, 4 error, 5 wireless), …, byte 5 bit 0 battery removed **[dll 0x1800acf50; enum Feature1004]** |
+
+## DPI: 0x2201
+
+Function numbers from Logitech's request builders **[dll 0x180121dc0,
+0x180121b00, 0x180121880, 0x1801220f0]**:
+
+| fn | Name | Params | Reply |
+|---|---|---|---|
+| 0 | getSensorCount | – | count |
+| 1 | getSensorDpiList | sensor | sensor, 16-bit values MSB first until 0 **[dll 0x180121010]** |
+| 2 | getSensorDpi | sensor | sensor, DPI[2], default DPI[2] **[dll 0x1801216c0]** |
+| 3 | setSensorDpi | sensor, DPI[2], (4th byte 0) | – |
+
+List encoding: a value with bits 15-13 all set is a step (`0xE000 | step`)
+between the values before and after it, 0 ends the list **[x2202]
+getSensorDpiRanges** (Logitech's decoder for the same encoding:
+**[dll 0x1801241d0]**). Example `0064 E032 6400 0000` = 100-25600 in steps of
+50. Shown in the device info; on mice with onboard profiles DPI lives in the
+profile (below), so fn 3 is only planned for mice without 0x8100.
+
+## Report rate: 0x8060, 0x8061
+
+0x8060 **[x8060]**: fn 0 rate list (bit n = n+1 ms supported), fn 1 rate (ms),
+fn 2 setReportRate(ms), host mode only. 0x8061 **[x8061]**: fn 0
+capabilities(connection 0 wired / 1 wireless) bitmap, fn 1 actual list, fn 2
+getReportRate(connection) → index, fn 3 setReportRate(index); index 0 125 Hz,
+1 250, 2 500, 3 1000, 4 2000, 5 4000, 6 8000 (**[enum ReportRateExtended]**).
+Planned only for mice without onboard profiles.
+
+## LED effects: 0x8070 / 0x8071
+
+On G mice the effects live in the onboard profile (below) in 0x8070's effect
+format: an effect id and ten parameter bytes **[x8070 setZoneEffect, Table 7]**;
+0x8071 uses the same ids and parameters **[x8071]**. Parameter positions
+(0-based in the 10 bytes), confirmed by Logitech's accessors
+**[dll managed Feature8070/EffectData*: get_color 0x3367c, get_speed 0x3382c,
+get_period 0x3402c/0x3388c, get_intensity 0x34124/0x33940]**:
+
+| id | Effect | Parameters |
+|---|---|---|
+| 0 | disabled | – |
+| 1 | fixed | 0-2 RGB, 3 animation (0 default, 1 ramp, 2 none) |
+| 2 | pulsing/breathing | 0-2 RGB, 3 speed |
+| 3 | colour cycling | 5-6 period ms (MSB first), 7 intensity 1-100 (0 = 100) |
+| 4 | colour wave | 0-5 start/stop RGB, 6 speed/period LSB, 7 direction, 8 intensity, 9 period MSB |
+| 10 | breathing (waveform) | 0-2 RGB, 3-4 period ms, 5 waveform, 6 intensity |
+
+What QindaMouse writes follows Onboard Memory Manager **[omm IL
+HIDProfile::SetGenericEffectFixed/Breathing/Cycling, rva 0xa6e4/0xa550/0xa62c]**:
+fixed = id 1 with animation 2; breathing = id 10, period 5000 ms, intensity
+100; cycle = id 3, period 5000 ms, intensity 100; off = all zero. Speed
+(`ZoneState.speed`, 100 fastest) maps to a 1-20 s period; brightness to the
+intensity. Other effects read as `custom` (or are left out of the zone list)
+and their 11 bytes are written back unchanged.
+
+## Onboard profiles: 0x8100
+
+Functions **[dll request builders: 0x1800e96a0 info, 0x1800ebb10 set mode,
+0x1800e9420 get mode, 0x1800eb6f0 set profile, 0x1800e8f10 get profile,
+0x1800eaeb0 read, 0x1800ebd00 start write, 0x1800ebf30 write, 0x1800e89e0
+end write, 0x1800e8b90 execute macro, 0x1800e90e0 / 0x1800eb900 DPI index]**:
+
+| fn | Name | Params | Reply |
+|---|---|---|---|
+| 0 | getInfo | – | see below |
+| 1 | setOnboardMode | mode (1 onboard, 2 host **[enum Feature8100/ONBOARD_MODE]**) | – |
+| 2 | getOnboardMode | – | mode **[dll 0x1800e6d90]** |
+| 3 | setActiveProfile | sector MSB, LSB | – |
+| 4 | getActiveProfile | – | sector MSB, LSB **[dll 0x1800e6a60]** |
+| 5 | memoryRead | sector[2], offset[2], 0x10 | 16 bytes **[dll 0x1800e6510]** |
+| 6 | memoryWriteStart | sector[2], offset[2], length[2] | – |
+| 7 | memoryWrite | 16 bytes | – |
+| 8 | memoryWriteEnd | – | – (the mouse checks the CRC) |
+| 9 | executeMacro | sector[2], address[2] | never sent |
+| 0x0B | getActiveDpiIndex | – | index **[dll 0x1800e6d90]** |
+| 0x0C | setActiveDpiIndex | index | not planned |
+
+getInfo reply **[dll 0x1800da560; field names: managed Feature8100/OnboardProfilesInfo]**:
+
+| Byte | Field |
+|---|---|
+| 0 | memory model (1) **[enum MEMORY_MODEL]** |
+| 1 | profile format (1..8, see layouts) **[enum PROFILE_FORMAT, dll 0x1800e7810]** |
+| 2 | macro format (1) |
+| 3 | profile count |
+| 4 | out-of-box (ROM) profile count |
+| 5 | button count |
+| 6 | sector count |
+| 7-8 | sector size, MSB first |
+| 9 | mechanical layout (G-shift, DPI shift, M-keys bits) |
+| 10 | bits 0-2 connection (1 corded, 2 cordless, 4 both), bit 3 sectors survive firmware updates |
+| 11 | sector count rule |
+| 12 | low nibble supported layers, high nibble supported hosts |
+
+**Sectors.** Each is `sector size` bytes; the last two are a CRC-16/CCITT
+(poly 0x1021, init 0xFFFF, no reflection, no final xor) over the rest, MSB
+first **[dll 0x1800e76f0 CRC, 0x1800e3f70 read and check]**. User sectors
+(< 0x0100) are checked on read; ROM sectors (0x0100 + n) are not.
+Reading takes 16 bytes at a time; when the size is not a multiple of 16 the
+last read starts at `size - 16` **[dll 0x1800e3f70]**. Writing is start
+(sector, offset 0, the whole length), 16-byte chunks with the last one padded
+with 0xFF, end **[dll 0x1800e4330]**. QindaMouse always writes whole sectors
+with a fresh CRC and only the sectors whose content changed.
+
+**Directory** (sector 0) **[dll 0x1800d9ed0 writer, 0x1800e7d30 dump]**:
+4-byte entries `sector MSB, sector LSB, enabled (bit 0, plus reserved byte 1),
+reserved byte 2`, then `FF FF`, the rest 0xFF, the CRC. It must have at least
+one enabled entry. A mouse whose directory is erased or fails its CRC uses its
+ROM profiles 0x0101..; Onboard Memory Manager loads ROM profile `0x0100 + n`
+for profile n **[omm IL HIDProfile LoadOOBProfile, `ldc.i4 256`]**. An edit to
+a profile still in ROM is written to user sector n+1 and a new directory is
+written.
+
+**Profile layouts** (offsets in the sector), Logitech's component table
+**[dll 0x1800e7810 switches on the format and calls 0x1800ea2b0, 0x1800ea4b0,
+0x1800ea590, 0x1800ea780, 0x1800eab60; component ids enum
+onboard_profiles.ComponentId]**:
+
+| Format | Layout |
+|---|---|
+| 1 | base: 0x00 report rate, 0x01 DPI (default index, shift index, 5 × 16-bit LE), 0x0D colour (3), 0x10 power mode, 0x11 angle snapping, 0x20 buttons 16 × 4, 0x60 G-shift buttons 16 × 4, 0xA0 name (0x30) |
+| 2, 3 | base + LED "logo" 0xD0 and "side" 0xDB (11 bytes each, 0x8070 effects) |
+| 4 | as 2 + write counter 0x12 (2), power-save timeout 0x1C (2), power-off timeout 0x1E (2), power-save LED effects 0xE6, 0xF1 |
+| 5 | base + write counter, timeouts, 0x8071 clusters: 0xD0 cluster 0 active, 0xDB cluster 1 active, 0xE6 cluster 0 passive, 0xF1 cluster 1 passive, 0xFC lighting flags |
+| 6 | 0x00 wireless report rate, 0x01 wired report rate (0x8061 indexes), 0x02 DPI (default, shift, 5 × [x LE16, y LE16, lift-off]), 0x1D DPI delta (4), 0x21 power mode, 0x22 angle snapping, 0x23 write counter, 0x2C/0x2E timeouts, 0x30 buttons 12 × 4, 0x70 G-shift 12 × 4, 0xA0 name, clusters as 5, 0xFC flags |
+| 7 | 6 + bunny-hopping 0x25 |
+| 8 | 7 + analog buttons 0x26 (6) |
+
+Field formats: report rate (1-5) is the period in ms, 1 = 1000 Hz, 2, 4, 8
+**[enum ReportRate; dll 0x18006cb10]**. DPI values are little-endian, unused
+stages 0 **[dll 0x18006c3d0 get, 0x18006d5d0 set]**; format 6+ entries are
+`x, y, lift-off` **[dll 0x18006c530, 0x18006d6e0]**. The colour component is
+3 bytes RGB **[dll 0x18006c280]**. The name is UTF-16LE, at most 23
+characters, 0xFFFF in the first unit means unset **[dll 0x18006cc00,
+0x18006dd50]**. LED slots are `effect id, 10 parameters` copied as is
+**[dll 0x18006c720/0x18006d8c0 (0x8070), 0x18006c7b0 (0x8071)]**.
+
+QindaMouse edits report rate, DPI stages and default stage, the shift stage
+(for a DPI-shift button), buttons and the first two LED slots. The rest of
+each sector (name, G-shift layer, timeouts, power-save effects, counters) is
+written back as read.
+
+**Button records** (4 bytes, Logitech's decoder **[dll 0x18006bf90]** and
+encoder **[dll 0x18006d280]**; values from **[enum Feature8100/BUTTON_BEHAVIOR,
+REMAPPING_OPCODES, FUNCTION_OPCODES, MOUSE_BUTTONS, MODIFIER_KEYS]**):
+
+| Bytes | Meaning |
+|---|---|
+| `0s ss aa aa` | execute macro: behavior 0x00 (0x10 stop macro), sector = 12 bits of byte 0-1, address 2-3. Kept raw. |
+| `80 00 ff ff` | remapping "not sent": disabled |
+| `80 01 mm mm` | mouse buttons, 16-bit mask MSB first: 1 left, 2 right, 4 middle, 8 back, 0x10 forward |
+| `80 02 mods key` | keyboard key: HID modifier bitmask (1 LCtrl … 0x80 RGui; OMM sums these **[omm IL Assignment::onKeyPressCallback]**) and HID usage |
+| `80 03 uu uu` | consumer usage, MSB first |
+| `90 fn ff ff` | function: 0 none, 1 tilt left, 2 tilt right, 3 next DPI, 4 previous DPI, 5 cycle DPI, 6 default DPI, 7 DPI shift, 8 next profile, 9 previous profile, 0x0A cycle profiles, 0x0B G-shift, 0x0C battery indicator, 0x0D profile n, 0x0E performance mode, 0x0F host button, 0x10 scroll down, 0x11 scroll up |
+| `ff ff ff ff` or `00 00 ..` | invalid / unset |
+
+Mapped to actions: mouse (5 buttons), key, consumer, disabled, scroll
+(1/2/0x10/0x11), dpi up/down/cycle/shift (3/4/5/7), profile up/down/cycle
+(8/9/0x0A). Everything else reads as `default` and keeps its bytes. Unused
+bytes are 0xFF, as Logitech's encoder leaves them.
+
+## Receivers
+
+A mouse behind a LIGHTSPEED (046d:c539 **[usb.ids; manifest G900 probes it
+with page 0xFF00 usages 1 and 2]**) or Unifying receiver shares the receiver's
+USB id. Specs list the receiver in `usb` with `"receiver": true` and the
+model's wireless PID(s) in `driver.wpid` (and `driver.names` for models
+without a known PID). `HidppDriver.probe`:
+
+1. Reads the receiver's pairing register: HID++ 1.0 long register 0xB5,
+   sub-address 0x20 + slot (slot 0..5 = device 1..6): reply
+   `nn, destination id, report interval, wireless PID MSB, LSB, …, device type`
+   **[hidpp10 "0xB5 Pairing information"]**. This works while the mouse sleeps.
+   An empty slot answers an error; a receiver without the register answers
+   error 2 (invalid address) or nothing, and then
+2. each device index 1..6 is asked directly: ping, 0x0003 getDeviceInfo
+   (model id PIDs) and 0x0005 name. This needs the mouse awake.
+
+A spec matches when the pairing PID, one of the model-id PIDs, or the name
+matches. `open()` repeats this to find the device index it then addresses.
+
+Model ids used for `driver.wpid` and wired PIDs: Onboard Memory Manager's name
+table keyed by the 0x0003 model id **[omm IL HIDMouse::GetDeviceNameOverride,
+rva 0x74fc]** (e.g. `4079 c088` PRO Wireless, `407f c08d` G502 LIGHTSPEED,
+`4086 c090` G703, `4087 c091` G903, `4074` G305, `40a9 c09b` PRO X SUPERLIGHT 2)
+and LGS's firmware table (see "Bootloader ids") **[lcore 0x14002a510-0x14002b592]** (`0x4053` G900,
+`0x405d` G403 wireless, `0x4067` G903, `0x4070` G703, `0x4074` G305 "G204",
+`0x4079` PRO Wireless). Ids marked "unconfirmed" in a spec's `sources` have
+no Logitech source here yet.
+
+## G600 (046d:c24a)
+
+Its own feature-report protocol on the interface with collection page
+**0xFF80** **[manifest G600 hid_probe]**, from LGS's `G600Device::cG600Device`.
+
+| Report | Bytes | Use |
+|---|---|---|
+| 0xF0 | 4 | get: byte 1 bits 1-2 active profile **[lcore 0x14060b060]**, bit 3 must be set before a profile write **[lcore 0x14060a8d0]**. Set `F0 (0x40 | p << 1) 00 00` activates profile p **[lcore 0x14060b160]** |
+| 0xF1 | 8 | get: current LED colour 1-3, effect 4 bits 0-1 **[lcore 0x140608550, 0x140608440]** (not needed) |
+| 0xF2 | 5 | get: unknown state byte 4 **[lcore 0x1406086b0]** (not sent) |
+| 0xF3, 0xF4, 0xF5 | 154 | profile 1-3: get-feature to read, set-feature `[id] + 153 bytes` to write **[lcore 0x14060a770, 0x14060a8d0]** |
+
+Profile bytes after the report id (LGS keeps them at `this+0x48`; offsets
+from its accessors):
+
+| Offset | Field |
+|---|---|
+| 0-2 | LED colour RGB **[lcore 0x140612870, 0x140618d10]** |
+| 3 | bits 0-1 effect: 0 steady, 1 breathing, 2 colour cycle (3 kept as `custom`) **[lcore 0x140618d10; 0x140608440 treats 1 and 2 as animated]** |
+| 4 | effect rate byte **[lcore 0x140618d10]** (kept unless speed changes) |
+| 10 | report rate: `1000 / (n + 1)` Hz, n = 0..7 **[lcore 0x14060b490, encoder before it]** |
+| 11 | DPI shift: DPI / 50, 0 off **[lcore 0x14060b520 encoder, restore-defaults 0x140617e40]** |
+| 12 | default DPI stage, 1-based |
+| 13-16 | DPI stages: `(dpi + 25) / 50`, decoded `n * 50` for 1..164 (to 8200), 0 off **[lcore 0x14060b520, 0x14060b550]** |
+| 30-89 | buttons 1-20, 3 bytes: function, modifiers, key **[lcore 0x140613de0]** |
+| 90-92 | G-shift colour (LGS sets it together with the main colour) **[lcore 0x140612870]** |
+| 93-152 | G-shift layer, 20 records **[lcore 0x140613de0]** |
+| 5-9, 17-29 | unknown, written back unchanged |
+
+Button functions: code → LGS's function enum **[lcore 0x140618550; reverse map
+0x1406186c0]**, meanings from LGS's factory defaults **[lcore 0x14060f8b0]**
+checked against the manifest's defaults: `00` none (a key when the modifier or
+usage byte is set), `01` left, `02` right, `03` middle, `04` back, `05` forward,
+`06`-`10` buttons 6-16, `11` DPI up, `12` DPI down, `13` DPI cycle, `14` mode
+switch (profile cycle), `15` DPI shift, `16` default DPI, `17` G-shift,
+`18`/`19` unknown. The modifier byte is the HID bitmask (LGS sets bit 7 for
+right GUI **[lcore 0x140615f50]**).
+
+Button order **[manifest G600 onboardmetadata Button1-20]**: left, right,
+wheel click, tilt left, tilt right, G-shift (ring finger), G7, G8 mode switch,
+side keys 1-12. Factory profile 1 defaults: back/forward on the tilts,
+Shift+B on G7, keys 1-0 - = on the side keys **[manifest G600]**.
+
+A write plans `get-feature F0` (refused unless bit 3 is set), the profile
+report, and 50 ms (LGS starts a 50 ms timer after the write **[lcore
+0x14060ab0b]**).
+
+## Never sent
+
+Execute macro (0x8100 fn 9), set DPI index (fn 0x0C), receiver pairing writes
+(HID++ 1.0 0xB2 lock/unpair, 0x80/0x82 register writes), 0x8070 non-volatile
+config (fn 5) and LED binning writes. QindaMouse has no factory reset for these
+mice.
+
+### Firmware update: do not send
+
+QindaMouse never updates firmware. These features are refused by the driver
+(`NEVER_SENT` in `hidpp.py`, checked when a request is built and again before
+an output report is sent), even when the mouse lists them in its feature table:
+
+| Feature | Logitech's name for it |
+|---|---|
+| 0x00C0 | `Feature00c0DFUControl` |
+| 0x00C1 | `Feature00c1DFUControl` |
+| 0x00C2 | `Feature00c2DFUControl` |
+| 0x00D0 | `Feature00d0DFU` |
+
+**[fwupdate G203Update_v15.exe, G403Update.exe RTTI; G502Update_v17.exe has all
+but 0x00C2]**
+
+### Bootloader ids: never matched, opened or probed
+
+In firmware-update mode a mouse enumerates under a bootloader PID. LGS keeps a
+firmware table at 0x1410ae510: 40-byte entries of model name, PID (a flag byte
+marks wireless PIDs), firmware name, bootloader PID and updater file pattern
+**[lcore 0x14002a510-0x14002b592]**. When a device with `pid & 0xaa00 == 0xaa00`
+arrives, LGS looks its PID up in the bootloader column and starts the updater
+from `FWUpdate/` **[lcore 0x1402ca710-0x1402ca832]**. The updaters make the same
+split: on arrival the bootloader PID enters the update state and the normal PID
+the normal path.
+
+The mice with a bootloader PID of their own are in `registry.BOOTLOADERS`, so
+discovery skips them and no spec may list them:
+
+| Mouse | PID | Bootloader | Source |
+|---|---|---|---|
+| G502 | c07d | aab3 | lcore 0x14002a55a; fwupdate G502Update_v17.exe 0x404b6c |
+| G402 | c07e | aab4 | lcore 0x14002a5b8 |
+| G302 | c07f | aab5 | lcore 0x14002a616 |
+| G303 | c080 | aab6 | lcore 0x14002a6cd |
+| G900 | c081 | aaba | lcore 0x14002a9a8 |
+| G502 RGB | c332 | aabf | lcore 0x14002aa57 |
+| G403 wireless ("G403WL") | c082 | aac4 | lcore 0x14002ac6f; fwupdate G403Update.exe 0x40cc6c (to `onHONEY_BADGERBootLoaderAttached`, 0x40ce60) |
+| G403 ("G403W") | c083 | aac6 | lcore 0x14002ad1e; fwupdate G403Update.exe 0x40cc79 |
+| G203 | c084 | aac7 | lcore 0x14002ae82; fwupdate G203Update_v15.exe 0x405806 |
+| Pro mouse | c085 | aac9 | lcore 0x14002ac16 (the G560 speaker's second entry also names aac9, 0x14002af36) |
+| G903 | c086, 4067 | aad8 | lcore 0x14002b1fb, 0x14002b254 |
+| PRO Wireless | c088, 4079 | aadf | lcore 0x14002b3af, 0x14002b408 |
+| PRO (HERO) | c08c | aae7 | lcore 0x14002b461 |
+| G502 HERO | c08b | aae6 | lcore 0x14002b4ba |
+| MX518 | c08e | aaf0 | lcore 0x14002b513 |
+
+Also listed: 046d:aabe, which G403Update.exe's update dialog waits for on device
+arrival **[fwupdate G403Update.exe 0x412880]**. Which device that is is not
+known.
+
+The G703 (4070, c087), G305 ("G204", 4074) and the wireless entries of the G900
+(4053) and G403 (405d) give their normal PID as the bootloader PID, so they add
+nothing. The keyboards and wheels in the table (aab7-aab9, aabb-aabd, aac1,
+aac5, aac8, aacc, aacd, aad0, aad1, aadc) are not mice and are left out.
+
+## Not decoded or not confirmed
+
+* Macros (0x8100 macro sectors, G600 macros): bindings to them read as
+  `default` and are kept.
+* The G-shift layers, G-shift buttons, default-DPI buttons and other function
+  codes without a model action are kept, not editable.
+* G600 effect value 3, the effect-rate unit, and bytes 5-9 / 17-29.
+* Wireless PIDs and receiver ids marked unconfirmed in the specs (PRO X
+  SUPERLIGHT, G502 X family, newer receivers).
+* Nothing here has been run against hardware; all specs are `decoded`.

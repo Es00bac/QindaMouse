@@ -1,0 +1,352 @@
+{
+  "id": "logitech-g600",
+  "name": "G600 MMO",
+  "vendor": "Logitech",
+  "family": "logitech-g600",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "046d",
+      "pid": "c24a",
+      "usage_page": "ff80",
+      "label": "wired"
+    }
+  ],
+  "art": "mmo-12-side-g-shift",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button (G1)",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "index": 0
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button (G2)",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "index": 1
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click (G3)",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "index": 2
+      }
+    },
+    {
+      "id": "tilt-left",
+      "label": "Wheel tilt left (G4)",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "back"
+      },
+      "driver": {
+        "index": 3
+      }
+    },
+    {
+      "id": "tilt-right",
+      "label": "Wheel tilt right (G5)",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "forward"
+      },
+      "driver": {
+        "index": 4
+      }
+    },
+    {
+      "id": "g-shift",
+      "label": "G-shift (ring finger)",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "index": 5
+      }
+    },
+    {
+      "id": "dpi",
+      "label": "G7",
+      "view": "top",
+      "default": {
+        "kind": "key",
+        "usage": 5,
+        "mods": 2
+      },
+      "driver": {
+        "index": 6
+      }
+    },
+    {
+      "id": "profile",
+      "label": "Mode switch (G8)",
+      "view": "top",
+      "default": {
+        "kind": "profile",
+        "op": "cycle",
+        "profile": 0
+      },
+      "driver": {
+        "index": 7
+      }
+    },
+    {
+      "id": "side-1",
+      "label": "Side 1 (G9)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 30,
+        "mods": 0
+      },
+      "driver": {
+        "index": 8
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-2",
+      "label": "Side 2 (G10)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 31,
+        "mods": 0
+      },
+      "driver": {
+        "index": 9
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-3",
+      "label": "Side 3 (G11)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 32,
+        "mods": 0
+      },
+      "driver": {
+        "index": 10
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-4",
+      "label": "Side 4 (G12)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 33,
+        "mods": 0
+      },
+      "driver": {
+        "index": 11
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-5",
+      "label": "Side 5 (G13)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 34,
+        "mods": 0
+      },
+      "driver": {
+        "index": 12
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-6",
+      "label": "Side 6 (G14)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 35,
+        "mods": 0
+      },
+      "driver": {
+        "index": 13
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-7",
+      "label": "Side 7 (G15)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 36,
+        "mods": 0
+      },
+      "driver": {
+        "index": 14
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-8",
+      "label": "Side 8 (G16)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 37,
+        "mods": 0
+      },
+      "driver": {
+        "index": 15
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-9",
+      "label": "Side 9 (G17)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 38,
+        "mods": 0
+      },
+      "driver": {
+        "index": 16
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-10",
+      "label": "Side 10 (G18)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 39,
+        "mods": 0
+      },
+      "driver": {
+        "index": 17
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-11",
+      "label": "Side 11 (G19)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 45,
+        "mods": 0
+      },
+      "driver": {
+        "index": 18
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-12",
+      "label": "Side 12 (G20)",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 46,
+        "mods": 0
+      },
+      "driver": {
+        "index": 19
+      },
+      "group": "side-panel"
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "key",
+    "dpi",
+    "profile"
+  ],
+  "dpi": {
+    "min": 200,
+    "max": 8200,
+    "step": 50,
+    "stages": 4,
+    "per_axis": false,
+    "stage_colors": false
+  },
+  "polling": [
+    125,
+    142,
+    166,
+    200,
+    250,
+    333,
+    500,
+    1000
+  ],
+  "profiles": 3,
+  "params": {
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle",
+        "shift"
+      ]
+    },
+    "dpi.dpi": {
+      "min": 200,
+      "max": 8200
+    },
+    "profile.op": {
+      "choices": [
+        "cycle"
+      ]
+    }
+  },
+  "lighting": {
+    "zones": [
+      {
+        "id": "side",
+        "label": "Side panel",
+        "modes": [
+          "steady",
+          "breathing",
+          "cycle",
+          "custom"
+        ],
+        "color": true,
+        "brightness": false,
+        "speed": true
+      }
+    ]
+  },
+  "sources": [
+    "USB id 046d:c24a: usb.ids 2025.09.15 (public USB ID registry) ('G600 Gaming Mouse'); LGS 9.04.49 Resources/G600/Manifest/Device_Manifest.xml (hid_probe usagepage 0xFF80)",
+    "binary LCore.exe 9.04.49 (sha256 10438585...), class G600Device::cG600Device: reports 0xF0 0x14060b060/0x14060b160, 0xF1 0x140608550, profiles 0xF3-0xF5 0x14060a770 (read) and 0x14060a8d0 (write), record fields 0x140613de0, 0x140612870, 0x140618d10, DPI 0x14060b520/0x14060b550, report rate 0x14060b490",
+    "button functions: LCore.exe map 0x140618550 and factory defaults 0x14060f8b0",
+    "button order and defaults (profile 1): LGS 9.04.49 Resources/G600/Manifest/Device_Manifest.xml"
+  ],
+  "notes": "Decoded from Logitech Gaming Software; writes stay off until you enable experimental writes for this mouse. Each profile's G-shift layer, the G-shift key itself and macros are kept as they are."
+}

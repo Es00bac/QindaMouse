@@ -1,0 +1,954 @@
+"""Logitech HID++ 2.0 gaming mice, wired or behind a Lightspeed/Unifying receiver.
+
+Implemented from Logitech's published HID++ documents and from Logitech's
+own Windows software (Onboard Memory Manager's ``logi_nethidppio.dll``,
+Logitech Gaming Software). docs/protocols/logitech.md gives every message
+with its source. In short:
+
+* Framing: output reports 0x10 (7 bytes), 0x11 (20) and 0x12 (64) carry
+  report id, device index (0xFF corded or receiver, 1..6 behind a receiver),
+  feature index, function << 4 | software id, parameters. A reply repeats
+  the first four bytes. Errors are ``[id, dev, 0xFF, feature, fn|swid, code]``
+  (HID++ 2.0) or ``[0x10, dev, 0x8F, sub-id, register, code]`` (HID++ 1.0,
+  receivers).
+* Features are found with Root 0x0000 and FeatureSet 0x0001. Read here:
+  0x0003 firmware, 0x0005 name, 0x1000/0x1001/0x1004 battery, 0x2201 DPI,
+  0x8060/0x8061 report rate, 0x8100 onboard profiles.
+* G mice keep their settings in 0x8100 onboard profiles: flash sectors of
+  ``sector_size`` bytes whose last two bytes are a CRC-16/CCITT (init
+  0xFFFF, big-endian). Sector 0 is the profile directory, ROM profiles start
+  at 0x0101. The byte layout of a profile depends on the profile format the
+  mouse reports (``LAYOUTS``, Logitech's own table).
+
+``read`` only sends requests. Writes are planned: whole 0x8100 sectors
+(start, 16-byte chunks, end; the mouse checks the CRC) or, on a mouse without
+onboard profiles, the direct 0x2201/0x8060/0x8061 setters. ``execute`` sends
+exactly those reports and waits for each reply. What the model cannot express
+(macros, G-shift, each profile's G-shift layer, unknown function codes or
+lighting effects) is kept as read and written back unchanged. Firmware
+update (``NEVER_SENT``) is refused before anything reaches the mouse.
+"""
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field, replace
+
+from .. import actions as act
+from ..diff import diff
+from ..driver import Driver, DriverError, NotSupported, WriteStep, register
+from ..model import DpiConfig, DpiStage, MouseConfig, ProfileConfig, ZoneState
+from ..transport import TransportError
+
+# --- framing -------------------------------------------------------------------
+
+SHORT, LONG, VERY_LONG = 0x10, 0x11, 0x12
+REPORT_LENGTH = {SHORT: 7, LONG: 20, VERY_LONG: 64}
+CORDED = 0xFF            # device index of a corded device or of a receiver
+SW_ID = 0x0D             # 1..15; 0 marks unsolicited notifications
+ERROR_20 = 0xFF          # feature index of a HID++ 2.0 error reply
+ERROR_10 = 0x8F          # sub-id of a HID++ 1.0 error reply
+PING = b"\x00\x00\x5a"   # Root getProtocolVersion with ping data 0x5A
+
+ERRORS_20 = {1: "unknown error", 2: "invalid argument", 3: "out of range",
+             4: "hardware error", 5: "not allowed", 6: "invalid feature index",
+             7: "invalid function", 8: "busy", 9: "unsupported"}
+ERRORS_10 = {1: "invalid sub-id", 2: "invalid address", 3: "invalid value",
+             4: "connection failed", 5: "too many devices", 6: "already exists",
+             7: "busy", 8: "unknown device", 9: "device unreachable (asleep or off)",
+             0x0A: "request unavailable", 0x0B: "invalid parameter", 0x0C: "wrong PIN"}
+
+
+class HidppError(DriverError):
+    def __init__(self, message: str, code: int = 0, version: int = 20):
+        super().__init__(message)
+        self.code = code
+        self.version = version
+
+
+def frame(device: int, feature: int, function: int, params: bytes = b"",
+          report_ids=(SHORT, LONG), sw_id: int = SW_ID) -> bytes:
+    """One HID++ 2.0 request in the shortest report type the device declares."""
+    params = bytes(params)
+    for rid in (SHORT, LONG, VERY_LONG):
+        if rid in report_ids and len(params) <= REPORT_LENGTH[rid] - 4:
+            return bytes((rid, device, feature, (function & 0x0F) << 4 | sw_id)) + \
+                params.ljust(REPORT_LENGTH[rid] - 4, b"\x00")
+    raise DriverError(f"HID++: {len(params)} parameter bytes do not fit {report_ids}")
+
+
+def register_request(device: int, sub_id: int, address: int, params: bytes = b"") -> bytes:
+    """A HID++ 1.0 register request: 0x80/0x81/0x83 short, 0x82 long."""
+    if sub_id == 0x82:
+        return bytes((LONG, device, sub_id, address)) + bytes(params).ljust(16, b"\x00")
+    return bytes((SHORT, device, sub_id, address)) + bytes(params).ljust(3, b"\x00")
+
+
+def reply_to(request: bytes, reply: bytes) -> bytes | None:
+    """The payload of ``reply`` if it answers ``request``; raise on an error reply.
+
+    None for unrelated input: notifications, other programs' traffic, other
+    device indexes.
+    """
+    if len(reply) < 6 or reply[0] not in REPORT_LENGTH or reply[1] != request[1]:
+        return None
+    if reply[2] == request[2] and reply[3] == request[3]:
+        return bytes(reply[4:])
+    if reply[2] in (ERROR_20, ERROR_10) and reply[3] == request[2] and reply[4] == request[3]:
+        code = reply[5]
+        if reply[2] == ERROR_20:
+            raise HidppError(f"HID++ error {code} ({ERRORS_20.get(code, 'unknown')}) from "
+                             f"feature index {request[2]}, function {request[3] >> 4}", code, 20)
+        raise HidppError(f"HID++ 1.0 error {code} ({ERRORS_10.get(code, 'unknown')}) from "
+                         f"sub-id 0x{request[2]:02x} register 0x{request[3]:02x}", code, 10)
+    return None
+
+
+class Channel:
+    """Request/response over one transport for one device index."""
+
+    def __init__(self, transport, device: int = CORDED, report_ids=(SHORT, LONG),
+                 timeout_ms: int = 1000, retries: int = 2):
+        self.transport = transport
+        self.device = device
+        self.report_ids = tuple(report_ids)
+        self.timeout_ms = timeout_ms
+        self.retries = retries
+
+    def exchange(self, request: bytes, resend_on_timeout: bool = True) -> bytes:
+        """Send one prepared request; return its reply payload.
+
+        A busy error (8) is always asked again: the request was not carried
+        out. A timeout is asked again only for requests that are safe to repeat.
+        """
+        for attempt in range(self.retries + 1):
+            self.transport.write(request)
+            deadline = time.monotonic() + self.timeout_ms / 1000
+            while True:
+                left = max(int((deadline - time.monotonic()) * 1000), 0)
+                reply = self.transport.read(64, left)
+                if not reply:
+                    break
+                try:
+                    payload = reply_to(request, reply)
+                except HidppError as exc:
+                    if exc.code == 8 and exc.version == 20 and attempt < self.retries:
+                        self.transport.sleep(20)
+                        break
+                    raise
+                if payload is not None:
+                    return payload
+                if left == 0:
+                    reply = b""
+                    break
+            if not resend_on_timeout and not reply:
+                break
+        raise HidppError(f"HID++: no reply to {request[:4].hex(' ')}")
+
+    def call(self, feature_index: int, function: int, params: bytes = b"") -> bytes:
+        return self.exchange(frame(self.device, feature_index, function, params,
+                                   self.report_ids))
+
+    def read_register(self, address: int, params: bytes = b"") -> bytes:
+        return self.exchange(register_request(self.device, 0x83, address, params))
+
+
+# --- features --------------------------------------------------------------------
+
+ROOT, FEATURE_SET, FIRMWARE, NAME = 0x0000, 0x0001, 0x0003, 0x0005
+BATTERY_LEVEL, BATTERY_VOLTAGE, BATTERY_UNIFIED = 0x1000, 0x1001, 0x1004
+ADJUSTABLE_DPI = 0x2201
+REPORT_RATE, EXTENDED_REPORT_RATE = 0x8060, 0x8061
+ONBOARD_PROFILES = 0x8100
+
+# Firmware update: never sent. QindaMouse does not update firmware, and these can
+# leave a mouse in its bootloader. Ids from the LGS firmware updaters' classes
+# Feature00c0DFUControl, Feature00c1DFUControl, Feature00c2DFUControl and
+# Feature00d0DFU (G203Update_v15.exe, G403Update.exe RTTI).
+NEVER_SENT = frozenset({0x00C0, 0x00C1, 0x00C2, 0x00D0})
+
+# 0x8100 functions (logi_nethidppio.dll request builders 0x1800e96a0-0x1800ebf30)
+OP_INFO, OP_SET_MODE, OP_GET_MODE, OP_SET_PROFILE, OP_GET_PROFILE = 0, 1, 2, 3, 4
+OP_READ, OP_WRITE_START, OP_WRITE_DATA, OP_WRITE_END = 5, 6, 7, 8
+OP_GET_DPI_INDEX, OP_SET_DPI_INDEX = 0x0B, 0x0C
+MODE_ONBOARD, MODE_HOST = 1, 2
+ROM_SECTOR = 0x0100      # ROM (out-of-box) profile n is sector 0x0100 + n
+DIRECTORY = 0x0000
+
+
+def crc16(data: bytes) -> int:
+    """CRC-16/CCITT of a 0x8100 sector body: poly 0x1021, init 0xFFFF."""
+    crc = 0xFFFF
+    for byte in data:
+        crc ^= byte << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
+    return crc
+
+
+def seal(sector: bytes) -> bytes:
+    """``sector`` with its last two bytes set to the big-endian CRC of the rest."""
+    body = bytes(sector[:-2])
+    return body + crc16(body).to_bytes(2, "big")
+
+
+def sealed(sector: bytes) -> bool:
+    return len(sector) > 2 and crc16(sector[:-2]) == int.from_bytes(sector[-2:], "big")
+
+
+# --- onboard profile layouts -------------------------------------------------
+
+@dataclass(frozen=True)
+class Layout:
+    """Offsets of one profile format's settings in a profile sector."""
+    rate: int | None = 0x00              # report period in ms (formats 1-5)
+    rate_wireless: int | None = None     # 0x8061 rate index (formats 6+)
+    rate_wired: int | None = None
+    dpi: int = 0x01                      # default index, shift index, then the table
+    dpi_entry: int = 2                   # x LE16, or x LE16, y LE16, lift-off byte
+    dpi_count: int = 5
+    buttons: int = 0x20
+    g_shift: int = 0x60
+    button_slots: int = 16
+    name: int = 0xA0
+    leds: tuple[int, ...] = ()           # one 11-byte effect per lighting slot
+
+
+_V6 = dict(rate=None, rate_wireless=0x00, rate_wired=0x01, dpi=0x02, dpi_entry=5,
+           buttons=0x30, g_shift=0x70, button_slots=12, leds=(0xD0, 0xDB))
+# Profile format -> layout (logi_nethidppio.dll 0x1800e7810 and the builders it calls).
+LAYOUTS = {1: Layout(), 2: Layout(leds=(0xD0, 0xDB)), 3: Layout(leds=(0xD0, 0xDB)),
+           4: Layout(leds=(0xD0, 0xDB)), 5: Layout(leds=(0xD0, 0xDB)),
+           6: Layout(**_V6), 7: Layout(**_V6), 8: Layout(**_V6)}
+
+RATE_PERIODS = {1: 1000, 2: 500, 4: 250, 8: 125}       # formats 1-5 (enum ReportRate)
+RATE_INDEX = {0: 125, 1: 250, 2: 500, 3: 1000, 4: 2000, 5: 4000, 6: 8000}   # 0x8061
+
+# --- button records (logi_nethidppio.dll decoder 0x18006bf90, encoder 0x18006d280) ---
+BEHAVIOR_REMAP, BEHAVIOR_FUNCTION = 0x80, 0x90       # 0x00/0x10 macros, 0x20 stop all
+REMAP_NONE, REMAP_MOUSE, REMAP_KEY, REMAP_CONSUMER = 0, 1, 2, 3
+MOUSE_BITS = {"left": 0x01, "right": 0x02, "middle": 0x04, "back": 0x08, "forward": 0x10}
+BIT_MOUSE = {bit: name for name, bit in MOUSE_BITS.items()}
+# Feature8100/FUNCTION_OPCODES the model can express; the rest (default DPI 0x06,
+# G-shift 0x0B, battery 0x0C, ...) are kept as read.
+FUNCTIONS = {0x01: ("scroll", "left"), 0x02: ("scroll", "right"), 0x03: ("dpi", "up"),
+             0x04: ("dpi", "down"), 0x05: ("dpi", "cycle"), 0x07: ("dpi", "shift"),
+             0x08: ("profile", "up"), 0x09: ("profile", "down"), 0x0A: ("profile", "cycle"),
+             0x10: ("scroll", "down"), 0x11: ("scroll", "up")}
+FUNCTION_CODES = {pair: code for code, pair in FUNCTIONS.items()}
+FN_NO_ACTION = 0x00
+
+
+def _function_action(kind: str, op: str) -> dict:
+    return act.make(kind, dir=op) if kind == "scroll" else act.make(kind, op=op)
+
+
+def decode_button(record: bytes) -> dict | None:
+    """The action a 4-byte button record encodes; None if the model has no match."""
+    b0, b1, b2, b3 = record[:4]
+    behavior = 0xFF if b0 == 0xFF or (b0 == 0 and b1 == 0) else b0 & 0xF0
+    if behavior == BEHAVIOR_REMAP:
+        if b1 == REMAP_NONE:
+            return act.make("disabled")
+        if b1 == REMAP_MOUSE and (b2 << 8 | b3) in BIT_MOUSE:
+            return act.make("mouse", button=BIT_MOUSE[b2 << 8 | b3])
+        if b1 == REMAP_KEY and b3:
+            return act.make("key", usage=b3, mods=b2)
+        if b1 == REMAP_CONSUMER and (b2 << 8 | b3):
+            return act.make("consumer", usage=b2 << 8 | b3)
+    elif behavior == BEHAVIOR_FUNCTION:
+        if b1 == FN_NO_ACTION:
+            return act.make("disabled")
+        if b1 in FUNCTIONS:
+            return _function_action(*FUNCTIONS[b1])
+    return None
+
+
+def encode_button(action: dict) -> bytes:
+    """The record for ``action``; unused bytes are 0xFF as Logitech's encoder leaves them."""
+    action = act.normalize(action)
+    kind = action["kind"]
+    if kind == "disabled":
+        return bytes((BEHAVIOR_REMAP, REMAP_NONE, 0xFF, 0xFF))
+    if kind == "mouse":
+        bit = MOUSE_BITS[action["button"]]
+        return bytes((BEHAVIOR_REMAP, REMAP_MOUSE, bit >> 8, bit & 0xFF))
+    if kind == "key":
+        return bytes((BEHAVIOR_REMAP, REMAP_KEY, action["mods"], action["usage"]))
+    if kind == "consumer":
+        usage = action["usage"]
+        return bytes((BEHAVIOR_REMAP, REMAP_CONSUMER, usage >> 8, usage & 0xFF))
+    code = FUNCTION_CODES.get((kind, action.get("dir") if kind == "scroll" else action.get("op")))
+    if code is not None:
+        return bytes((BEHAVIOR_FUNCTION, code, 0xFF, 0xFF))
+    raise NotSupported(f"Logitech onboard profiles cannot store {act.describe(action)}")
+
+
+# --- lighting: an effect id and 10 parameters (Logitech x8070/x8071 documents) ---
+EFFECT_OFF, EFFECT_FIXED, EFFECT_BREATHING, EFFECT_CYCLE = 0, 1, 2, 3
+EFFECT_BREATHING_WAVE = 10
+DEFAULT_PERIOD_MS = 5000          # what Onboard Memory Manager writes
+
+
+def _speed(period_ms: int) -> int:
+    """ZoneState.speed (100 is fastest) for an effect period of 1-20 s."""
+    period_ms = max(1000, min(period_ms or DEFAULT_PERIOD_MS, 20000))
+    return round(100 - (period_ms - 1000) * 99 / 19000)
+
+
+def _period(speed: int) -> int:
+    return round(1000 + (100 - max(1, min(int(speed), 100))) * 19000 / 99)
+
+
+def decode_effect(record: bytes) -> ZoneState | None:
+    effect, p = record[0], record[1:11]
+    if effect == EFFECT_OFF:
+        return ZoneState("off", (0, 0, 0), 100, 50)
+    if effect == EFFECT_FIXED:
+        return ZoneState("steady", (p[0], p[1], p[2]), 100, 50)
+    if effect == EFFECT_BREATHING_WAVE:
+        return ZoneState("breathing", (p[0], p[1], p[2]), min(p[6] or 100, 100),
+                         _speed(p[3] << 8 | p[4]))
+    if effect == EFFECT_CYCLE:
+        return ZoneState("cycle", (255, 255, 255), min(p[7] or 100, 100),
+                         _speed(p[5] << 8 | p[6]))
+    return None                       # breathing (2) speed byte, waves, ...: kept raw
+
+
+def encode_effect(state: ZoneState) -> bytes:
+    """Effect record as Onboard Memory Manager writes it (fixed without ramp,
+    breathing as the waveform effect 10, cycling with a 16-bit period)."""
+    r, g, b = state.color
+    period = _period(state.speed)
+    level = max(1, min(int(state.brightness), 100))
+    if state.mode == "off":
+        return bytes(11)
+    if state.mode == "steady":
+        return bytes((EFFECT_FIXED, r, g, b, 2, 0, 0, 0, 0, 0, 0))
+    if state.mode == "breathing":
+        return bytes((EFFECT_BREATHING_WAVE, r, g, b, period >> 8, period & 0xFF, 0, level,
+                      0, 0, 0))
+    if state.mode == "cycle":
+        return bytes((EFFECT_CYCLE, 0, 0, 0, 0, 0, period >> 8, period & 0xFF, level, 0, 0))
+    raise NotSupported(f"Logitech lighting has no {state.mode!r} effect here")
+
+
+# --- battery: 0x1001 voltage to charge, Logitech's 240 mAh discharge table ---------
+SOC_TABLE = ((4186, 100), (4067, 90), (3989, 80), (3922, 70), (3859, 60), (3811, 50),
+             (3778, 40), (3751, 30), (3717, 20), (3671, 10), (3646, 5), (3500, 0))
+
+
+def voltage_percent(millivolts: int) -> int:
+    if millivolts >= SOC_TABLE[0][0]:
+        return 100
+    for (hi_mv, hi_pc), (lo_mv, lo_pc) in zip(SOC_TABLE, SOC_TABLE[1:]):
+        if millivolts >= lo_mv:
+            return round(lo_pc + (millivolts - lo_mv) * (hi_pc - lo_pc) / (hi_mv - lo_mv))
+    return 0
+
+
+# --- DPI lists (0x2201/0x2202: values, a 0xE000|step word between range ends, 0 ends) ---
+
+def dpi_values(words) -> tuple[list[int], list[tuple[int, int, int]]]:
+    """(single values, (low, step, high) ranges) of a sensor DPI list."""
+    values: list[int] = []
+    ranges: list[tuple[int, int, int]] = []
+    words = list(words)
+    i = 0
+    while i < len(words) and words[i]:
+        if words[i] >= 0xE000 and values and i + 1 < len(words):
+            ranges.append((values.pop(), words[i] & 0x1FFF, words[i + 1]))
+            i += 2
+            continue
+        values.append(words[i])
+        i += 1
+    return values, ranges
+
+
+# --- what read() learns ---------------------------------------------------------
+
+@dataclass
+class OnboardInfo:
+    memory_model: int
+    profile_format: int
+    macro_format: int
+    profile_count: int
+    profile_count_oob: int
+    button_count: int
+    sector_count: int
+    sector_size: int
+    mechanical_layout: int = 0
+    device_connection: int = 0
+
+    @classmethod
+    def parse(cls, p: bytes) -> "OnboardInfo":
+        """getInfo (fn 0) reply (logi_nethidppio.dll 0x1800da560)."""
+        return cls(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7] << 8 | p[8], p[9],
+                   p[10] & 0x07)
+
+
+@dataclass
+class Slot:
+    """One profile: where it lives and its sector as read."""
+    sector: int               # >= 0x0100 when the mouse still uses its ROM profile
+    enabled: bool
+    data: bytes
+    entry: bytes = b"\x00\x00\x01\x00"     # directory entry (bytes 2, 3 kept)
+
+
+@dataclass
+class DeviceState:
+    features: dict[int, int] = field(default_factory=dict)   # feature id -> index
+    info: OnboardInfo | None = None
+    directory: bytes = b""
+    slots: list[Slot] = field(default_factory=list)
+    mode: int = MODE_ONBOARD
+
+
+@register
+class HidppDriver(Driver):
+    family = "logitech-hidpp"
+
+    def __init__(self, spec, transport, gate=None, node=None):
+        super().__init__(spec, transport, gate, node)
+        ids = tuple(getattr(node, "report_ids", ()) or ())
+        self.report_ids = tuple(r for r in (SHORT, LONG, VERY_LONG) if r in ids) or (SHORT, LONG)
+        self.channel = Channel(transport, CORDED, self.report_ids)
+        self.state = DeviceState()
+        self.unknown: dict[tuple[int, str], bytes] = {}      # raw button records kept
+        self.raw_effects: dict[tuple[int, str], bytes] = {}  # raw lighting records kept
+        self._index = {b.id: int(b.driver["index"]) for b in spec.buttons}
+        self._zone_slot = {z.id: n for n, z in enumerate(spec.zones)}
+
+    # Receivers ------------------------------------------------------------------
+    @classmethod
+    def probe(cls, node, transport, candidates):
+        ids = tuple(getattr(node, "report_ids", ()) or ()) or (SHORT, LONG)
+        present = []
+        for identity in paired_devices(transport, ids):
+            matched = [s for s in candidates if identify(s, identity)]
+            if not matched and not identity.name:          # register only: ask the mouse
+                asked = ask_identity(transport, identity.index, ids)
+                matched = [s for s in candidates if asked and identify(s, asked)]
+            present += [s for s in matched if s not in present]
+        return present
+
+    def open(self) -> None:
+        super().open()
+        getattr(self.transport, "drain", lambda: None)()        # stale input reports
+        receiver = any(u.receiver and u.pid == getattr(self.node, "pid", None)
+                       for u in self.spec.usb)
+        if not receiver:
+            return
+        for identity in paired_devices(self.transport, self.report_ids):
+            if not identify(self.spec, identity):
+                asked = ask_identity(self.transport, identity.index, self.report_ids)
+                if asked is None or not identify(self.spec, asked):
+                    continue
+            self.channel.device = identity.index
+            return
+        self.close()
+        raise DriverError(f"{self.spec.name} is not paired to this receiver or is switched "
+                          "off. Move the mouse to wake it, then rescan.")
+
+    # Requests --------------------------------------------------------------------
+    def _feature(self, feature_id: int) -> int | None:
+        if feature_id in NEVER_SENT:
+            raise NotSupported(f"HID++ feature 0x{feature_id:04x} is firmware update; "
+                               "QindaMouse never sends it")
+        return self.state.features.get(feature_id)
+
+    def _call(self, feature_id: int, function: int, params: bytes = b"") -> bytes:
+        index = self._feature(feature_id)
+        if index is None:
+            raise NotSupported(f"{self.spec.name} has no HID++ feature 0x{feature_id:04x}")
+        return self.channel.call(index, function, params)
+
+    def _discover(self) -> None:
+        version = self.channel.call(0, 1, PING)
+        if version[0] < 2:
+            raise NotSupported(f"{self.spec.name} speaks HID++ {version[0]}.{version[1]}; "
+                               "this driver needs HID++ 2.0")
+        features = {ROOT: 0}
+        index = self.channel.call(0, 0, FEATURE_SET.to_bytes(2, "big"))[0]
+        if index:
+            features[FEATURE_SET] = index
+            for n in range(1, self.channel.call(index, 0)[0] + 1):
+                reply = self.channel.call(index, 1, bytes((n,)))
+                features[reply[0] << 8 | reply[1]] = n
+        self.state.features = features
+
+    def _read_sector(self, sector: int, size: int) -> bytes:
+        """memoryRead (fn 5) in 16-byte chunks; the last read ends at the sector end."""
+        data = bytearray(size)
+        offset = 0
+        while offset < size:
+            at = max(min(offset, size - 16), 0)
+            chunk = self._call(ONBOARD_PROFILES, OP_READ,
+                               sector.to_bytes(2, "big") + at.to_bytes(2, "big") + b"\x10")
+            data[at:at + 16] = chunk[:16]
+            offset = at + 16
+        return bytes(data[:size])
+
+    # Reading -----------------------------------------------------------------------
+    def read(self) -> MouseConfig:
+        self._discover()
+        info: dict = {}
+        self._read_identity(info)
+        self.unknown.clear()
+        self.raw_effects.clear()
+        if self._feature(ONBOARD_PROFILES) is not None:
+            config = self._read_onboard(info)
+        else:
+            config = self._read_direct()
+        config.info.update(info)
+        return config
+
+    def _read_identity(self, info: dict) -> None:
+        if self._feature(NAME) is not None:
+            length = self._call(NAME, 0)[0]
+            raw = b""
+            while len(raw) < length:
+                raw += self._call(NAME, 1, bytes((len(raw),)))[:length - len(raw)]
+            info["device_name"] = raw.decode("utf-8", "replace").rstrip("\x00")
+        if self._feature(FIRMWARE) is not None:
+            for entity in range(self._call(FIRMWARE, 0)[0]):
+                p = self._call(FIRMWARE, 1, bytes((entity,)))
+                if p[0] == 0:                                   # main application
+                    info["firmware"] = (f"{p[1:4].decode('ascii', 'replace')}{p[4]:02X}."
+                                        f"{p[5]:02X} B{p[6]:02X}{p[7]:02X}")
+                    break
+        if self._feature(ADJUSTABLE_DPI) is not None:
+            p = self._call(ADJUSTABLE_DPI, 1, b"\x00")          # sensor 0's DPI list
+            values, ranges = dpi_values(p[n] << 8 | p[n + 1] for n in range(1, len(p) - 1, 2))
+            if ranges:
+                info["sensor_dpi"] = ", ".join(f"{lo}-{hi} step {st}" for lo, st, hi in ranges)
+            elif values:
+                info["sensor_dpi"] = ", ".join(str(v) for v in values)
+
+    def _read_onboard(self, info: dict) -> MouseConfig:
+        state = self.state
+        state.info = onboard = OnboardInfo.parse(self._call(ONBOARD_PROFILES, OP_INFO))
+        layout = LAYOUTS.get(onboard.profile_format)
+        if layout is None:
+            raise NotSupported(f"{self.spec.name}: onboard profile format "
+                               f"{onboard.profile_format} is not decoded")
+        info["profile_format"] = onboard.profile_format
+        state.mode = self._call(ONBOARD_PROFILES, OP_GET_MODE)[0]
+        state.directory = self._read_sector(DIRECTORY, onboard.sector_size)
+        entries = parse_directory(state.directory) if sealed(state.directory) else []
+        if not entries:                      # never configured: the ROM profiles are in use
+            entries = [(ROM_SECTOR + n, True, bytes((1, n, 1, 0)))
+                       for n in range(1, max(onboard.profile_count_oob, 1) + 1)]
+            info["profiles"] = "factory (ROM) profiles"
+        state.slots = []
+        for n, (sector, enabled, entry) in enumerate(entries[:onboard.profile_count]):
+            data = self._read_sector(sector, onboard.sector_size)
+            if sector < ROM_SECTOR and not sealed(data):           # damaged: show ROM copy
+                sector = ROM_SECTOR + min(n + 1, max(onboard.profile_count_oob, 1))
+                data = self._read_sector(sector, onboard.sector_size)
+                info[f"profile_{n + 1}"] = "user sector failed its CRC; showing the ROM profile"
+            state.slots.append(Slot(sector, enabled, data, entry))
+        current = int.from_bytes(self._call(ONBOARD_PROFILES, OP_GET_PROFILE)[:2], "big")
+        profiles = [self._decode_profile(n, slot.data, layout)
+                    for n, slot in enumerate(state.slots)]
+        if not profiles:
+            raise DriverError(f"{self.spec.name} reports no onboard profiles")
+        active = next((n for n, s in enumerate(state.slots) if s.sector == current), 0)
+        return MouseConfig(profiles, active, {}, {})
+
+    def _decode_profile(self, n: int, data: bytes, layout: Layout) -> ProfileConfig:
+        buttons = {}
+        for b in self.spec.buttons:
+            index = self._index[b.id]
+            at = layout.buttons + 4 * index
+            action = decode_button(data[at:at + 4]) if index < layout.button_slots else None
+            if action is None:
+                self.unknown[(n, b.id)] = bytes(data[at:at + 4])
+                action = {"kind": "default"}
+            buttons[b.id] = action
+        stages, positions = [], []
+        for slot in range(layout.dpi_count):
+            at = layout.dpi + 2 + slot * layout.dpi_entry
+            x = int.from_bytes(data[at:at + 2], "little")
+            if x in (0, 0xFFFF):
+                continue
+            y = int.from_bytes(data[at + 2:at + 4], "little") if layout.dpi_entry >= 4 else x
+            stages.append(DpiStage(x, None if y in (x, 0, 0xFFFF) else y))
+            positions.append(slot)
+        default, shift = data[layout.dpi], data[layout.dpi + 1]
+        active = positions.index(default) if default in positions else 0
+        dpi = DpiConfig(stages, active) if stages else None
+        if shift in positions:                 # DPI shift goes to the profile's shift stage
+            for action in buttons.values():
+                if action.get("kind") == "dpi" and action.get("op") == "shift":
+                    action["dpi"] = min(stages[positions.index(shift)].x, 60000)
+        if layout.rate is not None:
+            polling = RATE_PERIODS.get(data[layout.rate])
+        else:
+            at = layout.rate_wired if self.channel.device == CORDED else layout.rate_wireless
+            polling = RATE_INDEX.get(data[at])
+        lighting = {}
+        for zone in self.spec.zones:
+            slot = self._zone_slot[zone.id]
+            if slot >= len(layout.leds):
+                continue
+            record = bytes(data[layout.leds[slot]:layout.leds[slot] + 11])
+            state = decode_effect(record)
+            if state is None or state.mode not in zone.modes:
+                self.raw_effects[(n, zone.id)] = record
+                state = ZoneState("custom", (255, 255, 255), 100, 50) \
+                    if "custom" in zone.modes else None
+            if state is not None:
+                lighting[zone.id] = state
+        return ProfileConfig(buttons, dpi, polling, lighting)
+
+    def _read_direct(self) -> MouseConfig:
+        """A mouse without onboard profiles: its current DPI and report rate."""
+        dpi = polling = None
+        if self._feature(ADJUSTABLE_DPI) is not None:
+            p = self._call(ADJUSTABLE_DPI, 2, b"\x00")
+            dpi = DpiConfig([DpiStage(p[1] << 8 | p[2])], 0)
+        if self._feature(EXTENDED_REPORT_RATE) is not None:
+            wireless = int(self.channel.device != CORDED)
+            polling = RATE_INDEX.get(self._call(EXTENDED_REPORT_RATE, 2, bytes((wireless,)))[0])
+        elif self._feature(REPORT_RATE) is not None:
+            period = self._call(REPORT_RATE, 1)[0]
+            polling = 1000 // period if period else None
+        buttons = {b.id: {"kind": "default"} for b in self.spec.buttons}
+        return MouseConfig([ProfileConfig(buttons, dpi, polling, {})], 0, {}, {})
+
+    # Planning (pure) ----------------------------------------------------------------
+    def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
+        return self._build(old, new)[0]
+
+    def _build(self, old: MouseConfig, new: MouseConfig):
+        """The write steps and the slots and directory the mouse holds afterwards."""
+        changes = diff(old, new)
+        if self.state.info is None:
+            return self._plan_direct(changes), None, None
+        layout = LAYOUTS[self.state.info.profile_format]
+        edited: dict[int, bytearray] = {}
+        for c in sorted(changes, key=lambda c: c.kind != "dpi"):   # stages before DPI shift
+            if c.kind == "macro":
+                raise NotSupported("Logitech onboard macros are not decoded yet")
+            if c.kind == "active-profile":
+                continue
+            data = edited.setdefault(c.profile, bytearray(self.state.slots[c.profile].data))
+            if c.kind == "button":
+                self._put_button(data, layout, c.profile, c.key, c.new)
+            elif c.kind == "dpi":
+                self._put_dpi(data, layout, c.new)
+            elif c.kind == "polling":
+                self._put_polling(data, layout, c.new)
+            elif c.kind == "zone":
+                self._put_zone(data, layout, c.profile, c.key, c.new)
+        slots = [replace(s) for s in self.state.slots]
+        steps: list[WriteStep] = []
+        moved = False
+        for n, data in sorted(edited.items()):
+            target = slots[n].sector
+            if target >= ROM_SECTOR:            # ROM is read-only: copy into user sector n+1
+                target = n + 1
+                if target >= self.state.info.sector_count:
+                    raise NotSupported(f"{self.spec.name} has no free sector for profile {n + 1}")
+                moved = True
+            slots[n] = replace(slots[n], sector=target, data=seal(bytes(data)))
+            steps += self._write_sector(target, slots[n].data, f"profile {n + 1}")
+        directory = self.state.directory
+        if moved or not parse_directory(directory) or not sealed(directory):
+            if edited:
+                directory = build_directory(slots, self.state.info.sector_size)
+                steps += self._write_sector(DIRECTORY, directory, "profile directory")
+        for c in changes:
+            if c.kind == "active-profile":
+                steps.append(self._step(OP_SET_PROFILE, slots[c.new].sector.to_bytes(2, "big"),
+                                        f"activate profile {c.new + 1}"))
+        if edited and self.state.mode != MODE_ONBOARD:
+            steps.append(self._step(OP_SET_MODE, bytes((MODE_ONBOARD,)),
+                                    "use the onboard profiles"))
+        return steps, slots, directory
+
+    def _step(self, function: int, params: bytes, label: str,
+              feature_id: int = ONBOARD_PROFILES) -> WriteStep:
+        index = self._feature(feature_id)
+        if index is None:
+            raise NotSupported(f"{self.spec.name} has no HID++ feature 0x{feature_id:04x}")
+        return WriteStep("output", frame(self.channel.device, index, function, params,
+                                         self.report_ids), label)
+
+    def _write_sector(self, sector: int, data: bytes, label: str) -> list[WriteStep]:
+        """Start write (sector, offset 0, length), 16-byte chunks (0xFF padded), end."""
+        steps = [self._step(OP_WRITE_START, sector.to_bytes(2, "big") + b"\x00\x00" +
+                            len(data).to_bytes(2, "big"), f"{label}: write sector 0x{sector:04x}")]
+        for at in range(0, len(data), 16):
+            steps.append(self._step(OP_WRITE_DATA, data[at:at + 16].ljust(16, b"\xff"),
+                                    f"{label}: bytes {at}-{min(at + 16, len(data)) - 1}"))
+        return steps + [self._step(OP_WRITE_END, b"", f"{label}: end write (CRC checked)")]
+
+    def _put_button(self, data: bytearray, layout: Layout, n: int, button_id: str,
+                    action: dict) -> None:
+        index = self._index[button_id]
+        if index >= layout.button_slots:
+            raise NotSupported(f"{button_id} has no slot in profile format "
+                               f"{self.state.info.profile_format}")
+        at = layout.buttons + 4 * index
+        if action.get("kind") == "default":
+            record = self.unknown.get((n, button_id))
+            if record is None:
+                default = self.spec.button(button_id).default
+                record = bytes(data[at:at + 4]) if default["kind"] == "default" \
+                    else encode_button(default)
+        else:
+            record = encode_button(action)
+            action = act.normalize(action)
+            if action["kind"] == "dpi" and action["op"] == "shift":
+                self._point_shift(data, layout, action["dpi"])
+        data[at:at + 4] = record
+
+    def _point_shift(self, data: bytearray, layout: Layout, dpi: int) -> None:
+        """DPI shift uses one of the profile's stages: the one with this DPI."""
+        for slot in range(layout.dpi_count):
+            at = layout.dpi + 2 + slot * layout.dpi_entry
+            if int.from_bytes(data[at:at + 2], "little") == dpi:
+                data[layout.dpi + 1] = slot
+                return
+        raise NotSupported(f"DPI shift to {dpi} needs a DPI stage of {dpi} in this profile")
+
+    def _put_dpi(self, data: bytearray, layout: Layout, dpi: DpiConfig) -> None:
+        stages = [s for s in dpi.stages if s.enabled]
+        if not 1 <= len(stages) <= layout.dpi_count:
+            raise NotSupported(f"between 1 and {layout.dpi_count} DPI stages are stored")
+        start = layout.dpi + 2
+        table = bytearray()
+        for slot, s in enumerate(stages):
+            entry = s.x.to_bytes(2, "little")
+            if layout.dpi_entry >= 4:
+                entry += (s.y if s.y is not None else s.x).to_bytes(2, "little")
+            if layout.dpi_entry >= 5:                   # keep the lift-off distance byte
+                entry += bytes((data[start + slot * layout.dpi_entry + 4],))
+            table += entry
+        data[start:start + layout.dpi_count * layout.dpi_entry] = \
+            bytes(table).ljust(layout.dpi_count * layout.dpi_entry, b"\x00")
+        data[layout.dpi] = min(sum(1 for s in dpi.stages[:dpi.active] if s.enabled),
+                               len(stages) - 1)
+        if data[layout.dpi + 1] >= len(stages):
+            data[layout.dpi + 1] = 0
+
+    def _put_polling(self, data: bytearray, layout: Layout, hz: int) -> None:
+        if layout.rate is not None:
+            periods = {v: k for k, v in RATE_PERIODS.items()}
+            if hz not in periods:
+                raise NotSupported(f"profile format {self.state.info.profile_format} stores "
+                                   f"125-1000 Hz, not {hz} Hz")
+            data[layout.rate] = periods[hz]
+            return
+        index = {v: k for k, v in RATE_INDEX.items()}.get(hz)
+        if index is None:
+            raise NotSupported(f"{hz} Hz is not a HID++ report rate")
+        data[layout.rate_wireless] = data[layout.rate_wired] = index
+
+    def _put_zone(self, data: bytearray, layout: Layout, n: int, zone_id: str,
+                  state: ZoneState) -> None:
+        slot = self._zone_slot.get(zone_id, len(layout.leds))
+        if slot >= len(layout.leds):
+            raise NotSupported(f"profile format {self.state.info.profile_format} has no "
+                               f"lighting slot for {zone_id}")
+        at = layout.leds[slot]
+        if state.mode == "custom":
+            record = self.raw_effects.get((n, zone_id))
+            if record is None:
+                raise NotSupported("there is no stored custom effect to keep")
+        else:
+            record = encode_effect(state)
+        data[at:at + 11] = record
+
+    def _plan_direct(self, changes) -> list[WriteStep]:
+        steps = []
+        for c in changes:
+            if c.kind == "dpi":
+                stages = [s for s in c.new.stages if s.enabled]
+                if len(stages) != 1:
+                    raise NotSupported(f"{self.spec.name} without onboard profiles holds one "
+                                       "DPI value")
+                steps.append(self._step(3, b"\x00" + stages[0].x.to_bytes(2, "big"),
+                                        f"DPI {stages[0].x}", ADJUSTABLE_DPI))
+            elif c.kind == "polling" and self._feature(EXTENDED_REPORT_RATE) is not None:
+                index = {v: k for k, v in RATE_INDEX.items()}.get(c.new)
+                if index is None:
+                    raise NotSupported(f"{c.new} Hz is not a HID++ report rate")
+                steps.append(self._step(3, bytes((index,)), f"report rate {c.new} Hz",
+                                        EXTENDED_REPORT_RATE))
+            elif c.kind == "polling":
+                steps.append(self._step(2, bytes((1000 // c.new,)), f"report rate {c.new} Hz",
+                                        REPORT_RATE))
+            else:
+                raise NotSupported(f"{self.spec.name} without onboard profiles cannot change "
+                                   f"{c.kind}")
+        return steps
+
+    # Writing ------------------------------------------------------------------------
+    def _send(self, step: WriteStep) -> None:
+        if step.op != "output":
+            super()._send(step)
+            return
+        if step.data[2] in {self.state.features.get(f) for f in NEVER_SENT} - {None}:
+            raise NotSupported("refusing a HID++ firmware-update request")
+        self.channel.exchange(step.data, resend_on_timeout=False)
+
+    def write(self, old, new, progress=None):
+        steps, slots, directory = self._build(old, new)
+        self.execute(steps, progress)
+        if slots is not None:
+            self.state.slots, self.state.directory = slots, directory
+            if any(s.op == "output" and s.label == "use the onboard profiles" for s in steps):
+                self.state.mode = MODE_ONBOARD
+            for c in diff(old, new):
+                if c.kind == "button" and c.new.get("kind") != "default":
+                    self.unknown.pop((c.profile, c.key), None)
+                if c.kind == "zone" and c.new.mode != "custom":
+                    self.raw_effects.pop((c.profile, c.key), None)
+        return steps
+
+    # Backups and status --------------------------------------------------------------
+    def backup(self) -> dict | None:
+        if self.state.info is None:
+            return None
+        return {"family": self.family, "profile_format": self.state.info.profile_format,
+                "directory": self.state.directory.hex(),
+                "sectors": {f"{s.sector:04x}": s.data.hex() for s in self.state.slots}}
+
+    def restore(self, image: dict) -> None:
+        if image.get("family") != self.family or self.state.info is None:
+            raise NotSupported("not a Logitech onboard-profile backup")
+        self.gate.check(self.spec)
+        steps = []
+        for sector, data in sorted(image["sectors"].items()):
+            if int(sector, 16) < ROM_SECTOR:
+                steps += self._write_sector(int(sector, 16), bytes.fromhex(data),
+                                            f"restore 0x{sector}")
+        directory = bytes.fromhex(image["directory"])
+        if sealed(directory):
+            steps += self._write_sector(DIRECTORY, directory, "restore the profile directory")
+        self.execute(steps)
+
+    def status(self) -> dict:
+        out: dict = {}
+        try:
+            if self._feature(BATTERY_UNIFIED) is not None:
+                p = self._call(BATTERY_UNIFIED, 1)
+                out["battery"], out["charging"] = p[0], p[2] in (1, 2, 5)
+            elif self._feature(BATTERY_LEVEL) is not None:
+                p = self._call(BATTERY_LEVEL, 0)
+                out["battery"], out["charging"] = (p[0] or None), p[2] in (1, 2, 4)
+            elif self._feature(BATTERY_VOLTAGE) is not None:
+                p = self._call(BATTERY_VOLTAGE, 0)
+                out["battery"] = voltage_percent(p[0] << 8 | p[1])
+                out["charging"] = bool(p[2] & 0x80) and (p[2] & 0x07) == 0
+            if self.state.info is not None:
+                current = int.from_bytes(self._call(ONBOARD_PROFILES, OP_GET_PROFILE)[:2], "big")
+                out["active_profile"] = next((n for n, s in enumerate(self.state.slots)
+                                              if s.sector == current), None)
+                out["dpi_stage"] = self._call(ONBOARD_PROFILES, OP_GET_DPI_INDEX)[0]
+        except (DriverError, TransportError):
+            pass
+        return out
+
+
+# --- profile directory (logi_nethidppio.dll 0x1800d9ed0) ------------------------------
+
+def parse_directory(sector: bytes) -> list[tuple[int, bool, bytes]]:
+    """(sector, enabled, raw entry) per 4-byte entry up to the 0xFFFF end mark."""
+    out = []
+    for at in range(0, len(sector) - 5, 4):
+        number = sector[at] << 8 | sector[at + 1]
+        if number == 0xFFFF:
+            break
+        out.append((number, bool(sector[at + 2] & 0x01), bytes(sector[at:at + 4])))
+    return out
+
+
+def build_directory(slots: list[Slot], size: int) -> bytes:
+    """Entries [sector, enabled, reserved], 0xFFFF, 0xFF fill, CRC."""
+    if not any(s.enabled for s in slots):
+        raise NotSupported("the profile directory needs at least one enabled profile")
+    data = bytearray(b"\xff" * size)
+    for n, slot in enumerate(slots):
+        entry = bytearray(slot.entry.ljust(4, b"\x00"))
+        entry[0:2] = slot.sector.to_bytes(2, "big")
+        entry[2] = (entry[2] & 0xFE) | int(slot.enabled)
+        data[4 * n:4 * n + 4] = entry
+    data[4 * len(slots):4 * len(slots) + 2] = b"\xff\xff"
+    return seal(bytes(data))
+
+
+# --- receivers ---------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Identity:
+    index: int                       # device index behind the receiver, 1..6
+    wpid: int | None = None          # wireless PID from the pairing register
+    pids: tuple[int, ...] = ()       # 0x0003 model id: one PID per transport
+    name: str = ""                   # 0x0005 device name
+
+
+def paired_devices(transport, report_ids=(SHORT, LONG)) -> list[Identity]:
+    """Devices paired to the receiver behind ``transport``.
+
+    The pairing register (HID++ 1.0 register 0xB5, sub-address 0x20 + slot)
+    holds each slot's wireless PID even while the mouse sleeps. A receiver
+    without it (error 2, invalid address) is asked per device index instead.
+    """
+    channel = Channel(transport, CORDED, report_ids, timeout_ms=300, retries=0)
+    found = []
+    for slot in range(6):
+        try:
+            p = channel.read_register(0xB5, bytes((0x20 + slot,)))
+        except HidppError as exc:
+            if slot == 0 and (exc.code == 0 or (exc.version == 10 and exc.code == 2)):
+                break                          # no pairing register: ask each device index
+            continue                           # empty slot
+        wpid = p[3] << 8 | p[4]
+        if wpid not in (0, 0xFFFF):
+            found.append(Identity(slot + 1, wpid))
+    else:
+        return found
+    return [identity for index in range(1, 7)
+            if (identity := ask_identity(transport, index, report_ids)) is not None]
+
+
+def ask_identity(transport, index: int, report_ids=(SHORT, LONG)) -> Identity | None:
+    """Ask device ``index`` itself (it must be awake): 0x0003 model id, 0x0005 name."""
+    channel = Channel(transport, index, report_ids, timeout_ms=300, retries=0)
+    try:
+        if channel.call(0, 1, PING)[0] < 2:
+            return None
+        pids: tuple[int, ...] = ()
+        firmware = channel.call(0, 0, FIRMWARE.to_bytes(2, "big"))[0]
+        if firmware:
+            p = channel.call(firmware, 0)
+            pids = tuple(pid for pid in (p[7 + 2 * n] << 8 | p[8 + 2 * n] for n in range(3))
+                         if pid)
+        name = ""
+        feature = channel.call(0, 0, NAME.to_bytes(2, "big"))[0]
+        if feature:
+            length = channel.call(feature, 0)[0]
+            raw = b""
+            while len(raw) < length:
+                raw += channel.call(feature, 1, bytes((len(raw),)))[:length - len(raw)]
+            name = raw.decode("utf-8", "replace").rstrip("\x00")
+        return Identity(index, None, pids, name)
+    except (HidppError, TransportError):
+        return None
+
+
+def identify(spec, identity: Identity) -> bool:
+    """Whether ``identity`` is the model ``spec`` describes (``driver.wpid`` or
+    ``driver.names``)."""
+    driver = spec.driver or {}
+    wpids = {int(w, 16) if isinstance(w, str) else int(w) for w in driver.get("wpid", ())}
+    if identity.wpid is not None and identity.wpid in wpids:
+        return True
+    if wpids & set(identity.pids):
+        return True
+    names = {n.casefold() for n in driver.get("names", ())}
+    return bool(identity.name) and identity.name.strip().casefold() in names

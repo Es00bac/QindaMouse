@@ -1,0 +1,531 @@
+"""Offline checks of the Logitech drivers against emulated mice.
+
+``HidppMouse`` answers the subset of HID++ 2.0 the driver uses: Root,
+FeatureSet, 0x0003, 0x0005, 0x1004, 0x2201 and 0x8100 with onboard-profile
+memory whose sectors carry their CRC, replying in long (0x11) reports the
+way G mice do. ``Receiver`` adds the HID++ 1.0 pairing register and routes
+device index 1 to a mouse. ``G600Mouse`` holds the G600's feature reports.
+Expected bytes follow docs/protocols/logitech.md (Logitech's documents and
+the record encoders in Logitech's Onboard Memory Manager and LGS).
+"""
+from __future__ import annotations
+
+import unittest
+
+from qindamouse import actions as act
+from qindamouse import registry
+from qindamouse.driver import HidNode, NotSupported, WriteBlocked, WriteGate, WriteStep
+from qindamouse.drivers import hidpp
+from qindamouse.drivers.hidpp import HidppDriver, crc16, seal, sealed
+from qindamouse.drivers.logitech_g600 import G600Driver
+from qindamouse.model import DpiConfig, DpiStage, ZoneState
+from qindamouse.transport import RecordingTransport
+
+G502 = registry.spec("logitech-g502-hero")
+GPW = registry.spec("logitech-g-pro-wireless")
+G305 = registry.spec("logitech-g305")
+G600 = registry.spec("logitech-g600")
+SECTOR = 255                    # not a multiple of 16: the last read overlaps
+FEATURES = [0x0000, 0x0001, 0x0003, 0x0005, 0x1004, 0x2201, 0x8100]
+NAME = b"G502 HERO"
+
+
+def record(*b):
+    return bytes(b)
+
+
+PROFILE_1 = [record(0x80, 1, 0, 0x01), record(0x80, 1, 0, 0x02), record(0x80, 1, 0, 0x04),
+             record(0x80, 1, 0, 0x08), record(0x80, 1, 0, 0x10), record(0x90, 7, 0xFF, 0xFF),
+             record(0x90, 4, 0xFF, 0xFF), record(0x90, 3, 0xFF, 0xFF), record(0x90, 0x0A, 0xFF, 0xFF),
+             record(0x90, 2, 0xFF, 0xFF), record(0x90, 1, 0xFF, 0xFF)]
+PROFILE_2 = list(PROFILE_1)
+PROFILE_2[3] = record(0x80, 2, 0x01, 0x04)        # Ctrl+A
+PROFILE_2[4] = record(0x80, 3, 0x00, 0xE9)        # Volume Up
+PROFILE_2[8] = record(0x00, 0x03, 0x00, 0x40)     # a macro at sector 3, offset 0x40
+
+
+def profile_sector(buttons, rate=1, dpis=(400, 800, 1600, 3200), default=1, name="Profile"):
+    data = bytearray(b"\xff" * SECTOR)
+    data[0] = rate
+    data[1], data[2] = default, 0
+    table = b"".join(d.to_bytes(2, "little") for d in dpis).ljust(10, b"\x00")
+    data[3:13] = table
+    data[0x0D:0x10] = b"\x00\x00\xff"
+    data[0x10], data[0x11] = 0, 0
+    for n in range(16):
+        data[0x20 + 4 * n:0x24 + 4 * n] = buttons[n] if n < len(buttons) else b"\xff" * 4
+        data[0x60 + 4 * n:0x64 + 4 * n] = record(0x80, 2, 0, 0x04 + n)   # G-shift layer
+    data[0xA0:0xD0] = name.encode("utf-16-le").ljust(0x30, b"\x00")
+    data[0xD0:0xDB] = bytes((1, 0xFF, 0, 0, 2, 0, 0, 0, 0, 0, 0))              # logo: red
+    data[0xDB:0xE6] = bytes((10, 0, 0xFF, 0, 0x13, 0x88, 0, 0x64, 0, 0, 0))    # breathing
+    return seal(bytes(data))
+
+
+def directory(sectors):
+    data = bytearray(b"\xff" * SECTOR)
+    for n, sector in enumerate(sectors):
+        data[4 * n:4 * n + 4] = bytes((sector >> 8, sector & 0xFF, 1, 0))
+    return seal(bytes(data))
+
+
+def memory(factory=False):
+    sectors = {0x0101: profile_sector(PROFILE_1, name="ROM 1"),
+               0x0102: profile_sector(PROFILE_1, name="ROM 2"),
+               0x0103: profile_sector(PROFILE_1, name="ROM 3")}
+    if factory:
+        sectors[0x0000] = b"\xff" * SECTOR
+    else:
+        sectors.update({0x0000: directory([1, 2]), 0x0001: profile_sector(PROFILE_1),
+                        0x0002: profile_sector(PROFILE_2, rate=2, dpis=(800, 1600))})
+    return sectors
+
+
+class HidppMouse:
+    """A HID++ 2.0 G mouse behind ``RecordingTransport``."""
+
+    def __init__(self, sectors=None, device=0xFF, features=FEATURES):
+        self.device = device
+        self.features = list(features)
+        self.sectors = {k: bytearray(v) for k, v in (sectors or memory()).items()}
+        self.active = 0x0001 if 0x0001 in self.sectors else 0x0101
+        self.mode = 1
+        self.dpi_index = 1
+        self.queue: list[bytes] = []
+        self.writing: tuple[int, int, int, bytearray] | None = None
+        self.requests: list[bytes] = []
+
+    def __call__(self, op, arg, length):
+        if op == "output":
+            self.requests.append(bytes(arg))
+            reply = self.handle(bytes(arg))
+            if reply is not None:
+                self.queue.append(reply)
+            return b""
+        if op == "read":
+            return self.queue.pop(0) if self.queue else b""
+        raise AssertionError(f"unexpected {op}")
+
+    def handle(self, req: bytes) -> bytes | None:
+        if req[1] != self.device:
+            return None
+        feature, function = req[2], req[3] >> 4
+        params = req[4:]
+
+        def ok(payload=b""):
+            return bytes((0x11, req[1], req[2], req[3])) + bytes(payload).ljust(16, b"\x00")
+
+        def error(code):
+            return bytes((0x11, req[1], 0xFF, req[2], req[3], code)).ljust(20, b"\x00")
+
+        if feature >= len(self.features):
+            return error(6)
+        fid = self.features[feature]
+        if fid == 0x0000:
+            if function == 0:
+                wanted = params[0] << 8 | params[1]
+                return ok(bytes((self.features.index(wanted) if wanted in self.features else 0, 0, 0)))
+            return ok(bytes((4, 2, params[2])))                      # HID++ 4.2, echo ping
+        if fid == 0x0001:
+            if function == 0:
+                return ok(bytes((len(self.features) - 1,)))
+            fid_n = self.features[params[0]]
+            return ok(bytes((fid_n >> 8, fid_n & 0xFF, 0, 0)))
+        if fid == 0x0003:
+            if function == 0:
+                return ok(bytes((1, 1, 2, 3, 4, 0, 0x0C, 0xC0, 0x8B, 0, 0, 0, 0, 0, 0)))
+            return ok(b"\x00HER\x01\x02\x00\x14\x01\xc0\x8b")
+        if fid == 0x0005:
+            if function == 0:
+                return ok(bytes((len(NAME),)))
+            return ok(NAME[params[0]:params[0] + 16])
+        if fid == 0x1004:
+            return ok(bytes((76, 4, 0, 0, 0, 0)))
+        if fid == 0x2201:
+            if function == 1:
+                return ok(b"\x00\x00\x64\xe0\x32\x64\x00\x00\x00")    # 100-25600 step 50
+            return ok(b"\x00\x03\x20\x03\x20")
+        if fid == 0x8100:
+            return self.onboard(function, params, ok, error)
+        return error(7)
+
+    def onboard(self, function, p, ok, error):
+        if function == 0:
+            return ok(bytes((1, 2, 1, 5, 3, 11, 16, 0, SECTOR, 0, 0x02, 0, 0)))
+        if function == 1:
+            self.mode = p[0]
+            return ok(p[:1])
+        if function == 2:
+            return ok(bytes((self.mode,)))
+        if function == 3:
+            self.active = p[0] << 8 | p[1]
+            return ok(p[:2])
+        if function == 4:
+            return ok(self.active.to_bytes(2, "big"))
+        if function == 5:
+            sector, offset = p[0] << 8 | p[1], p[2] << 8 | p[3]
+            if sector not in self.sectors or offset + 16 > SECTOR:
+                return error(2)
+            return ok(self.sectors[sector][offset:offset + 16])
+        if function == 6:
+            sector, offset, count = p[0] << 8 | p[1], p[2] << 8 | p[3], p[4] << 8 | p[5]
+            if sector >= 0x0100 or offset + count > SECTOR:
+                return error(2)
+            self.writing = (sector, offset, count, bytearray())
+            return ok()
+        if function == 7:
+            self.writing[3].extend(p[:16])
+            return ok()
+        if function == 8:
+            sector, offset, count, data = self.writing
+            self.writing = None
+            data = bytes(data[:count])
+            if not sealed(data):
+                return error(4)
+            target = self.sectors.setdefault(sector, bytearray(b"\xff" * SECTOR))
+            target[offset:offset + count] = data
+            return ok()
+        if function == 0x0B:
+            return ok(bytes((self.dpi_index,)))
+        return error(7)
+
+
+class Receiver:
+    """A LIGHTSPEED receiver: pairing register 0xB5 and device index 1 routed on."""
+
+    def __init__(self, wpid: int, mouse: HidppMouse | None = None):
+        self.wpid = wpid
+        self.mouse = mouse or HidppMouse(device=1)
+        self.queue: list[bytes] = []
+
+    def __call__(self, op, arg, length):
+        if op == "read":
+            return self.queue.pop(0) if self.queue else self.mouse(op, arg, length)
+        req = bytes(arg)
+        if req[1] == 0xFF and req[2] == 0x83 and req[3] == 0xB5:
+            slot = req[4] - 0x20
+            if slot == 0:
+                self.queue.append(bytes((0x11, 0xFF, 0x83, 0xB5, req[4], 0x47, 8,
+                                         self.wpid >> 8, self.wpid & 0xFF, 0, 0, 2)).ljust(20, b"\x00"))
+            else:
+                self.queue.append(bytes((0x10, 0xFF, 0x8F, 0x83, 0xB5, 3, 0)))
+            return b""
+        return self.mouse(op, arg, length)
+
+
+def connect(mouse=None, gate=WriteGate({G502.id}), spec=G502, node=None):
+    mouse = mouse or HidppMouse()
+    transport = RecordingTransport(mouse)
+    driver = HidppDriver(spec, transport, gate, node)
+    driver.open()
+    return driver, driver.read(), mouse, transport
+
+
+def outputs(steps):
+    return [s.data for s in steps if s.op == "output"]
+
+
+def written_sector(steps):
+    """The bytes a planned sector write carries (start, data chunks, end)."""
+    chunks = [s.data for s in steps if s.op == "output" and s.data[3] >> 4 == 7]
+    start = next(s.data for s in steps if s.op == "output" and s.data[3] >> 4 == 6)
+    length = start[8] << 8 | start[9]
+    return start[4] << 8 | start[5], b"".join(c[4:20] for c in chunks)[:length]
+
+
+class FramingTests(unittest.TestCase):
+    def test_short_long_and_very_long_requests(self):
+        self.assertEqual(hidpp.frame(0xFF, 0, 1, b"\x00\x00\x5a"),
+                         bytes.fromhex("10ff001d00005a"))
+        self.assertEqual(len(hidpp.frame(1, 9, 7, bytes(16))), 20)
+        self.assertEqual(hidpp.frame(1, 9, 7, b"", report_ids=(0x11,))[:4], bytes.fromhex("1101097d"))
+        self.assertEqual(len(hidpp.frame(1, 9, 7, bytes(20), report_ids=(0x10, 0x11, 0x12))), 64)
+
+    def test_replies_and_both_error_formats(self):
+        request = hidpp.frame(0xFF, 5, 3, b"\x01")
+        self.assertEqual(hidpp.reply_to(request, bytes.fromhex("11ff053d") + b"\x07" * 16)[:1], b"\x07")
+        self.assertIsNone(hidpp.reply_to(request, bytes.fromhex("11ff0500") + bytes(16)))  # event
+        with self.assertRaises(hidpp.HidppError) as caught:
+            hidpp.reply_to(request, bytes.fromhex("11ffff053d02") + bytes(14))
+        self.assertEqual((caught.exception.code, caught.exception.version), (2, 20))
+        register = hidpp.register_request(0xFF, 0x83, 0xB5, b"\x21")
+        with self.assertRaises(hidpp.HidppError) as caught:
+            hidpp.reply_to(register, bytes.fromhex("10ff8f83b50300"))
+        self.assertEqual((caught.exception.code, caught.exception.version), (3, 10))
+
+    def test_crc_is_ccitt_false_big_endian_at_the_end(self):
+        self.assertEqual(crc16(b"123456789"), 0x29B1)
+        data = seal(b"\x01\x02\x03\x00\x00")
+        self.assertEqual(data[-2:], crc16(b"\x01\x02\x03").to_bytes(2, "big"))
+        self.assertTrue(sealed(data))
+        self.assertFalse(sealed(data[:-1] + b"\x00"))
+
+    def test_dpi_list_and_battery_tables(self):
+        self.assertEqual(hidpp.dpi_values([0x0064, 0xE032, 0x6400, 0]), ([], [(100, 50, 25600)]))
+        self.assertEqual(hidpp.dpi_values([400, 800, 0, 1600]), ([400, 800], []))
+        self.assertEqual(hidpp.voltage_percent(4186), 100)
+        self.assertEqual(hidpp.voltage_percent(3811), 50)
+        self.assertEqual(hidpp.voltage_percent(3400), 0)
+
+
+class ReadTests(unittest.TestCase):
+    def test_discovery_identity_and_battery(self):
+        driver, config, mouse, _ = connect()
+        self.assertEqual(driver.state.features[0x8100], 6)
+        self.assertEqual(config.info["device_name"], "G502 HERO")
+        self.assertEqual(config.info["firmware"], "HER01.02 B0014")
+        self.assertEqual(config.info["sensor_dpi"], "100-25600 step 50")
+        self.assertEqual(driver.status(), {"battery": 76, "charging": False,
+                                           "active_profile": 0, "dpi_stage": 1})
+
+    def test_profiles_decode(self):
+        _, config, _, _ = connect()
+        self.assertEqual(len(config.profiles), 2)
+        one, two = config.profiles
+        self.assertEqual(one.buttons["left"], act.make("mouse", button="left"))
+        self.assertEqual(one.buttons["sniper"]["op"], "shift")
+        self.assertEqual(one.buttons["sniper"]["dpi"], 400)          # the shift stage's DPI
+        self.assertEqual(one.buttons["tilt-left"], act.make("scroll", dir="left"))
+        self.assertEqual(one.buttons["profile"], act.make("profile", op="cycle"))
+        self.assertEqual([s.x for s in one.dpi.stages], [400, 800, 1600, 3200])
+        self.assertEqual((one.dpi.active, one.polling), (1, 1000))
+        self.assertEqual(one.lighting["logo"], ZoneState("steady", (255, 0, 0), 100, 50))
+        self.assertEqual(one.lighting["strip"].mode, "breathing")
+        self.assertEqual(two.buttons["back"], act.make("key", usage=0x04, mods=act.MOD_CTRL))
+        self.assertEqual(two.buttons["forward"], act.make("consumer", usage=0xE9))
+        self.assertEqual(two.buttons["profile"], {"kind": "default"})     # a macro, kept raw
+        self.assertEqual((two.polling, [s.x for s in two.dpi.stages]), (500, [800, 1600]))
+
+    def test_last_chunk_reads_the_sector_tail(self):
+        _, _, mouse, _ = connect()
+        reads = [r for r in mouse.requests if r[2] == 6 and r[3] >> 4 == 5 and r[4:6] == b"\x00\x01"]
+        self.assertEqual([r[6] << 8 | r[7] for r in reads][-2:], [224, 239])
+        self.assertEqual(reads[0][8], 0x10)
+
+    def test_factory_fresh_mouse_reads_its_rom_profiles(self):
+        driver, config, _, _ = connect(HidppMouse(memory(factory=True)))
+        self.assertEqual([s.sector for s in driver.state.slots], [0x0101, 0x0102, 0x0103])
+        self.assertEqual(config.active_profile, 0)
+        self.assertIn("ROM", config.info["profiles"])
+
+
+class PlanTests(unittest.TestCase):
+    def plan(self, edit, mouse=None):
+        driver, config, mouse, transport = connect(mouse)
+        new = config.copy()
+        edit(new)
+        sent = len(transport.sent)
+        steps = driver.plan(config, new)
+        self.assertEqual(len(transport.sent), sent, "plan must not do I/O")
+        return driver, config, new, steps, mouse
+
+    def test_button_edit_rewrites_its_profile_sector(self):
+        driver, _, _, steps, _ = self.plan(
+            lambda c: c.profiles[0].buttons.__setitem__("back", act.make("key", usage=0x1E,
+                                                                          mods=act.MOD_SHIFT)))
+        start = outputs(steps)[0]
+        self.assertEqual(start[:4], bytes((0x11, 0xFF, 6, 0x6D)))        # 0x8100 fn 6, swid 0xD
+        self.assertEqual(start[4:10], bytes.fromhex("0001 0000 00ff"))
+        self.assertEqual(outputs(steps)[-1][:4], bytes((0x10, 0xFF, 6, 0x8D)))   # end write
+        self.assertEqual(len(outputs(steps)), 1 + 16 + 1)
+        sector, data = written_sector(steps)
+        self.assertEqual(sector, 1)
+        self.assertEqual(data[0x2C:0x30], bytes.fromhex("8002021e"))
+        self.assertTrue(sealed(data))
+        original = bytearray(driver.state.slots[0].data)
+        original[0x2C:0x30] = data[0x2C:0x30]
+        self.assertEqual(data[:-2], bytes(original[:-2]))               # nothing else changed
+
+    def test_dpi_polling_and_lighting_edits(self):
+        def edit(c):
+            c.profiles[0].dpi = DpiConfig([DpiStage(1200), DpiStage(2400), DpiStage(4800)], 2)
+            c.profiles[0].polling = 250
+            c.profiles[0].lighting["logo"] = ZoneState("cycle", (0, 0, 0), 80, 50)
+        _, _, _, steps, _ = self.plan(edit)
+        _, data = written_sector(steps)
+        self.assertEqual(data[0], 4)                                   # 4 ms
+        self.assertEqual(data[1], 2)                                   # default stage 3
+        self.assertEqual(data[3:13], bytes.fromhex("b004 6009 c012 0000 0000"))
+        self.assertEqual(data[0xD0], 3)                                # colour cycle
+        self.assertEqual(data[0xD6] << 8 | data[0xD7], hidpp._period(50))
+        self.assertEqual(data[0xD8], 80)
+
+    def test_active_profile_and_mode(self):
+        driver, _, _, steps, _ = self.plan(lambda c: setattr(c, "active_profile", 1))
+        self.assertEqual(outputs(steps), [hidpp.frame(0xFF, 6, 3, b"\x00\x02")])
+
+    def test_unknown_records_and_unsupported_edits(self):
+        driver, config, _, _ = connect()
+        new = config.copy()
+        new.profiles[1].buttons["left"] = act.make("mouse", button="right")
+        _, data = written_sector(driver.plan(config, new))
+        self.assertEqual(data[0x40:0x44], PROFILE_2[8])                # the macro stays
+        self.assertEqual(data[0x60:0x64], record(0x80, 2, 0, 0x04))    # G-shift layer stays
+        new = config.copy()
+        new.profiles[0].buttons["left"] = act.make("double-click")
+        with self.assertRaises(hidpp.NotSupported):
+            driver.plan(config, new)
+
+    def test_rom_profile_edit_copies_it_and_writes_the_directory(self):
+        _, _, _, steps, _ = self.plan(
+            lambda c: c.profiles[1].buttons.__setitem__("left", act.make("disabled")),
+            HidppMouse(memory(factory=True)))
+        starts = [s.data[4:6] for s in steps if s.op == "output" and s.data[3] >> 4 == 6]
+        self.assertEqual(starts, [b"\x00\x02", b"\x00\x00"])            # user sector 2, directory
+
+
+class WriteTests(unittest.TestCase):
+    def test_gate_blocks_decoded_logitech_mice(self):
+        driver, config, _, _ = connect(gate=WriteGate())
+        new = config.copy()
+        new.profiles[0].polling = 500
+        with self.assertRaises(WriteBlocked):
+            driver.write(config, new)
+
+    def test_write_lands_in_memory_and_reads_back(self):
+        driver, config, mouse, _ = connect()
+        new = config.copy()
+        new.profiles[0].buttons["dpi-up"] = act.make("consumer", usage=0xCD)
+        new.profiles[0].polling = 125
+        new.active_profile = 1
+        driver.write(config, new)
+        self.assertTrue(sealed(bytes(mouse.sectors[1])))
+        self.assertEqual(mouse.active, 2)
+        again = HidppDriver(G502, RecordingTransport(mouse), WriteGate({G502.id}))
+        again.open()
+        self.assertEqual(again.read().profiles[0].buttons["dpi-up"], act.make("consumer", usage=0xCD))
+        self.assertEqual(driver.plan(new, new), [])
+
+    def test_factory_mouse_write_and_backup(self):
+        driver, config, mouse, _ = connect(HidppMouse(memory(factory=True)))
+        backup = driver.backup()
+        self.assertEqual(sorted(backup["sectors"]), ["0101", "0102", "0103"])
+        new = config.copy()
+        new.profiles[0].polling = 500
+        driver.write(config, new)
+        self.assertEqual(hidpp.parse_directory(bytes(mouse.sectors[0]))[0][0], 1)
+        self.assertEqual(mouse.sectors[1][0], 2)
+        self.assertEqual(driver.state.slots[0].sector, 1)
+
+
+    def test_firmware_update_is_never_sent(self):
+        driver, _, _, transport = connect(HidppMouse(features=FEATURES + [0x00C0, 0x00D0]))
+        dfu = driver.state.features[0x00D0]
+        sent = len(transport.sent)
+        with self.assertRaises(NotSupported):
+            driver._call(0x00C0, 0)
+        with self.assertRaises(NotSupported):
+            driver.execute([WriteStep("output", hidpp.frame(0xFF, dfu, 0), "firmware")])
+        self.assertEqual(len(transport.sent), sent)
+        # A G502 HERO or G203 in its bootloader is never matched.
+        nodes = [HidNode(b"/dev/hidraw3", 0x046D, pid) for pid in (0xAAE6, 0xAAC7)]
+        self.assertEqual(registry.match(nodes), [])
+
+
+class ReceiverTests(unittest.TestCase):
+    NODE = HidNode(b"/dev/hidraw7", 0x046D, 0xC539, interface=2,
+                   usages=((0xFF00, 0x01), (0xFF00, 0x02)), report_ids=(0x10, 0x11))
+
+    def test_probe_returns_the_paired_model_only(self):
+        specs = {s.id: s for s in (G305, GPW, G502)}
+        found = registry.match([self.NODE], specs,
+                               opener=lambda node: RecordingTransport(Receiver(0x4079)))
+        self.assertEqual([s.id for s, _ in found], [GPW.id])
+
+    def test_open_addresses_the_paired_device_index(self):
+        driver, config, mouse, _ = connect(Receiver(0x4079), WriteGate({GPW.id}), GPW, self.NODE)
+        self.assertEqual(driver.channel.device, 1)
+        self.assertEqual(config.info["device_name"], "G502 HERO")
+        with self.assertRaises(hidpp.DriverError):
+            connect(Receiver(0x4074), WriteGate(), GPW, self.NODE)
+
+
+def g600_profile(n: int) -> bytes:
+    data = bytearray(153)
+    data[0:3] = (0xFF, 0x00, 0x00) if n == 0 else (0x00, 0xFF, 0x00)
+    data[3], data[4] = 0, 0
+    data[10] = 1                               # 500 Hz
+    data[11] = 8                               # DPI shift 400
+    data[12] = 2                               # default stage 2
+    data[13:17] = (24, 48, 0, 0)               # 1200, 2400
+    buttons = [(1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0), (5, 0, 0), (0x17, 0, 0),
+               (0, 2, 0x05), (0x14, 0, 0)] + [(0, 0, 0x1E + i) for i in range(10)] + \
+        [(0, 0, 0x2D), (0x15, 0, 0)]
+    for i, rec in enumerate(buttons):
+        data[30 + 3 * i:33 + 3 * i] = rec
+        data[93 + 3 * i:96 + 3 * i] = (0, 1, 0x1E + i % 10)            # G-shift: Ctrl+digits
+    data[90:93] = data[0:3]
+    return bytes(data)
+
+
+class G600Mouse:
+    def __init__(self):
+        self.profiles = [bytearray(g600_profile(n)) for n in range(3)]
+        self.status = 0x08 | 1 << 1                # writable, profile 2 active
+        self.writes: list[bytes] = []
+
+    def __call__(self, op, arg, length):
+        if op == "get-feature":
+            if arg == 0xF0:
+                return bytes((0xF0, self.status, 0, 0))[:length]
+            if 0xF3 <= arg <= 0xF5:
+                return bytes((arg,)) + bytes(self.profiles[arg - 0xF3])
+            raise AssertionError(hex(arg))
+        if op == "feature":
+            self.writes.append(arg)
+            if arg[0] == 0xF0:
+                self.status = (self.status & ~0x06) | (arg[1] & 0x06)
+            else:
+                self.profiles[arg[0] - 0xF3][:] = arg[1:154]
+        return b""
+
+
+class G600Tests(unittest.TestCase):
+    def connect(self, gate=WriteGate({G600.id})):
+        mouse = G600Mouse()
+        driver = G600Driver(G600, RecordingTransport(mouse), gate)
+        driver.open()
+        return driver, driver.read(), mouse
+
+    def test_read(self):
+        _, config, _ = self.connect()
+        one = config.profiles[0]
+        self.assertEqual(config.active_profile, 1)
+        self.assertEqual(one.buttons["tilt-left"], act.make("mouse", button="back"))
+        self.assertEqual(one.buttons["dpi"], act.make("key", usage=0x05, mods=act.MOD_SHIFT))
+        self.assertEqual(one.buttons["profile"], act.make("profile", op="cycle"))
+        self.assertEqual(one.buttons["g-shift"], {"kind": "default"})
+        self.assertEqual(one.buttons["side-12"], act.make("dpi", op="shift", dpi=400))
+        self.assertEqual(([s.x for s in one.dpi.stages], one.dpi.active), ([1200, 2400], 1))
+        self.assertEqual(one.polling, 500)
+        self.assertEqual(one.lighting["side"].color, (255, 0, 0))
+
+    def test_plan_writes_the_whole_profile_report_after_the_status_check(self):
+        driver, config, _ = self.connect()
+        new = config.copy()
+        new.profiles[0].buttons["side-1"] = act.make("key", usage=0x14, mods=act.MOD_CTRL)
+        new.profiles[0].lighting["side"] = ZoneState("breathing", (0, 0, 255), 100,
+                                                     config.profiles[0].lighting["side"].speed)
+        steps = driver.plan(config, new)
+        self.assertEqual([s.op for s in steps], ["get-feature", "feature", "delay"])
+        report = steps[1].data
+        self.assertEqual((report[0], len(report)), (0xF3, 154))
+        self.assertEqual(report[1 + 54:1 + 57], bytes((0, 1, 0x14)))   # side-1 record
+        self.assertEqual(report[1:5], bytes((0, 0, 255, 1)))           # colour, breathing
+        self.assertEqual(report[1 + 90:1 + 93], bytes((0, 0, 255)))    # G-shift colour follows
+        self.assertEqual(report[1 + 93:], bytes(g600_profile(0)[93:]))  # G-shift layer kept
+
+    def test_write_active_profile_and_gate(self):
+        driver, config, mouse = self.connect()
+        new = config.copy()
+        new.active_profile = 2
+        new.profiles[2].dpi = DpiConfig([DpiStage(800)], 0)
+        driver.write(config, new)
+        self.assertEqual(mouse.writes[-1], bytes((0xF0, 0x44, 0, 0)))
+        self.assertEqual(mouse.profiles[2][12:17], bytes((1, 16, 0, 0, 0)))
+        blocked, config, _ = self.connect(WriteGate())
+        with self.assertRaises(WriteBlocked):
+            blocked.write(config, new)
+
+
+if __name__ == "__main__":
+    unittest.main()

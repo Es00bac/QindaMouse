@@ -9,7 +9,20 @@ experimental switch, and a backup is saved first.
 
 | Vendor | Mouse | USB ids | Buttons | DPI | Lighting | Macros | Support |
 |---|---|---|---|---|---|---|---|
+| Logitech | G203 / G102 | 046d:c084, 046d:c092, 046d:c09d | 6 | 200–8000 | Lighting | – | Decoded |
+| Logitech | G305 / G304 LIGHTSPEED | 046d:c539 | 6 | 200–12000 | – | – | Decoded |
+| Logitech | G403 | 046d:c082, 046d:c083, 046d:c08f, 046d:c539 | 6 | 100–25600 | G logo | – | Decoded |
+| Logitech | G502 HERO | 046d:c08b | 11 | 100–25600 | G logo, DPI indicator | – | Decoded |
+| Logitech | G502 LIGHTSPEED | 046d:c08d, 046d:c539 | 11 | 100–25600 | G logo, DPI indicator | – | Decoded |
+| Logitech | G502 X | 046d:c099 | 11 | 100–25600 | – | – | Decoded |
+| Logitech | G502 X PLUS | 046d:c095, 046d:c547 | 11 | 100–25600 | G logo, light strip | – | Decoded |
+| Logitech | G600 MMO | 046d:c24a | 20 | 200–8200 | Side panel | – | Decoded |
+| Logitech | G703 LIGHTSPEED | 046d:c087, 046d:c090, 046d:c539 | 6 | 100–25600 | G logo | – | Decoded |
+| Logitech | G903 LIGHTSPEED | 046d:c086, 046d:c091, 046d:c539 | 8 | 100–25600 | G logo | – | Decoded |
+| Logitech | PRO Wireless | 046d:c088, 046d:c539 | 8 | 100–25600 | G logo | – | Decoded |
+| Logitech | PRO X SUPERLIGHT | 046d:c094, 046d:c547 | 5 | 100–25600 | – | – | Decoded |
+| Logitech | PRO X SUPERLIGHT 2 | 046d:c09b, 046d:c54d | 5 | 100–32000 | – | – | Decoded |
 | UtechSmart | Venus MMO (wired) | 04d9:fc55 | 19 | 200–16400 | Lighting | – | Read verified |
 | UtechSmart | Venus Pro | 25a7:fa07, 25a7:fa08 | 16 | 100–16000 | Logo and wheel | 16 | Verified |
 
-2 models.
+15 models.
