@@ -240,7 +240,7 @@ class SessionTests(unittest.TestCase):
             gate.check(self.spec)
         self.session.set_experimental(self.spec.id, True)
         self.assertTrue(MouseSession(self.session.config_dir).gate.allowed(self.spec))
-        self.assertTrue(gate.allowed(registry.spec("utechsmart-venus-pro")))
+        self.assertTrue(gate.allowed(_mmo_with(support="verified")))
 
     def test_export_import_round_trip(self):
         s = self.session

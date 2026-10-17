@@ -1,0 +1,188 @@
+{
+ "summary": "Found incorrect write bytes, misdecoded values, and verification/parity gaps. Vendor observations below are static disassembly, decompilation, or file data\u2014not execution traces. Isolated in-memory checks of QindaMouse code reproduced several defects. Full test suites were read, not run. No files were modified; no vendor code, devices, network, or update-related material was accessed.",
+ "confirmed": [
+  "Binary identity: the permitted Venus OemDrv.exe hashes to 28bab71de7267c0872f8c54baeb14bfdae0859ee6dabf309067c95ae7ea3d8c8; M913 to 670711b351b2cbb4b004cedaf9cb7f08a0be1e880f82421d32676a001289d9fc; XD7 to 3c8aabea33d29c185682bb0a9e05e0e7103a74a80841f49a764d7507fb97b683. All three image bases are 0x400000, and their PDB paths match the document.",
+  "The permitted Venus and M913 Lowerdev.dll files are byte-identical: SHA256 7c90f4476766512e22fff6df35197f5ec5b1f52233bdaa4683fbae8dcc33250d. XD7 directly imports HID.DLL.",
+  "Shared request framing is correct: report 08, 17 bytes, command at byte 1, zero request byte 2, big-endian address at 3\u20134, length at 5, data starting at 6, checksum at 16 making the byte sum 0x55 modulo 256. Checked Venus 0x440120/0x4403d0/0x4409a0/0x43fba0, M913 0x4404d0/0x4407f0/0x440da0, and XD7 0x4515b0/0x451910/0x4521e0.",
+  "Configuration usage page ff02, response usage page ff01, and input report 09 agree with Venus 0x43f780/0x43f8f0 and XD7 0x40deb0/0x450ef0. Commands 01, 02, 03, 04, 07 and 08 have the documented host purposes.",
+  "XD7's challenge uses length 8, four random values from 1\u2013100 and zero padding; response data[4:6] supplies CID/MID. Cfg.ini [DEV_1] selects 04/03. The host checks model identity rather than the older challenge transform. Checked XD7 0x450cd0 and 0x40d950.",
+  "The older challenge transform agrees with the driver and PSD=5,0,0,0: a+b+5, 2b+c, 3c+d, 4d+a modulo 256. Checked Venus 0x43fd20 and M913 0x4400c0.",
+  "Polling codes 01/02/04/08 correspond to 1000/500/250/125 Hz, with [value, 0x55-value] at address 0. Checked XD7 0x451f70, Venus 0x40bb17 and M913 0x40b654.",
+  "XD7's settings read covers 0x0000\u20130x00bd in nineteen ten-byte requests. The settings addresses and apply flags agree with 0x40fdc0 and 0x411640: stage count 02, current stage 04, LOD 0a, debounce a9, motion sync ab, lighting sleep ad, angle snapping af, ripple b1, moving-light option b3, dormancy b5 and sensor-mode option b7.",
+  "XD7's enabled DPI-indicator records use modes 1/2, brightness table 10 1e 3c 5a 80 96 b4 d2 e6 ff, and speed levels 1\u20135. Checked table 0x5de578, mode construction 0x4384c3\u20130x4385c5, and apply 0x411cbc\u20130x411d07. The off-write exception is a finding below.",
+  "XD7 logo records are ten bytes at 54, logo-off writes two bytes at 58, and main-light records are seven bytes at a0. Checked the actual length arguments at 0x411bb9, 0x411d7e and 0x411dfa. Its model hides the main/logo page: Cfg.ini plus 0x44aed0 and 0x43dbc3.",
+  "The 3395 conversion dpi/50-1, reader high-bit positions X=2\u20133 and Y=6\u20137, and doubling interpretation agree with XD7 0x40d1c0/0x40d590/0x40fdc0. The single-stage records 400=07070047, 1600=1f1f0017 and 26000=070788bf are correct. The documented bulk-writer discrepancy is real.",
+  "All 160 PMW3335 raw DPI values in venus_protocol.py match the Venus binary's table at 0x5c98f0; its corresponding 100\u201316000 DPI values are at 0x5c9670.",
+  "The three Cfg.ini files confirm the USB IDs, button matrix indices, and stated default DPI/polling values. Venus/M913 use matching K tuples by hardware index. XD7 selects seven stages 800/1600/2000/2400/3200/5000/26000, the documented colours, current stage 1 and 1000 Hz.",
+  "Key records at 0x60+4*i and definitions at 0x100+0x20*i, mouse masks, disabled/DPI/fire/keyboard/macro/polling/lighting/profile record types, and definition event order agree with Venus 0x40a6e0/0x40a970, M913 0x40a1f0/0x40a480 and XD7 0x410b40/0x410de0.",
+  "XD7's combination capture limits keys and modifiers together to three items (0x42c020). DPI-lock type 0a and its truncated raw byte are confirmed by 0x410b40; its actual menu choices are 100\u20131100 in hundreds (0x4154c0).",
+  "Macro storage starts at 0300 with stride 0180; names use up to fifteen UTF-16 code units, count is at 1f, events start at 20 and contain five bytes with big-endian delays. Standard modifier/key/mouse event encodings and repeat bytes fe/ff agree with Venus 0x40ae70, M913 0x40a980 and XD7 0x411310.",
+  "XD7 status 04 returns power and charging in data[0:2]; the caller rejects power above 100. Checked 0x4520d0 and 0x43bc00. Profile commands 0e and 10 with length 1/index n, and indices 0\u20133, agree with 0x451330/0x4514d0/0x413120/0x43bce0. Command 0f exists and is unused by the driver.",
+  "XD7 defaults for LOD, debounce, motion sync, angle snapping, ripple, dormancy and enabled indicator settings agree with Cfg.ini, 0x44aed0, 0x44bdc0 and 0x44e400.",
+  "Code inspection confirms unknown-button preservation, profile-selection restoration attempts in finally/exception paths, and backup selector validation. These are software properties, not evidence of mouse behavior.",
+  "Direct writes through the actual M913/XD7 specs are blocked by their pending verification metadata, and pending items appear in their Windows lists. Candidate evidence is explicitly labelled static. Routing and read-path exceptions to that block are findings below."
+ ],
+ "findings": [
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/areson.py:716; tests/test_driver_areson_oem.py:321",
+   "statement": "Turning the XD7 DPI indicator off writes four bytes more than the vendor sends.",
+   "evidence_shows": "XD7 OemDrv.exe 0x411cb5 sets the write length to 2 for off; 0x411cf8 selects 6 only for enabled effects. Both call WriteEEPROM at 0x411d07. The driver sends 00 55 00 00 00 00 at 004c, overwriting brightness and speed at 004e\u20130051; the vendor sends only 00 55.",
+   "suggested_fix": "Emit a two-byte off write, preserve the remaining indicator record, and correct the test and spec source claim."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/areson.py:697; venus_protocol.py:754",
+   "statement": "Venus/M913 logo brightness uses an unsupported linear encoding and does not round-trip vendor values.",
+   "evidence_shows": "Venus 0x40b8b7 and M913 0x40b3db index fixed tables at 0x5ca0c0/0x5cb220: 01 1e 3c 5a 80 96 b4 d2 e6 ff. The driver multiplies percentages by 3. Its factory brightness 43 emits 81 d4, whereas the corresponding vendor record is 80 d5; 81 is absent from the table.",
+   "suggested_fix": "Use the vendor table in both directions and retain exact raw values. Include brightness bytes in the factory round-trip assertion, which currently skips 005a\u2013005b."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/areson.py:738; venus_protocol.py:961",
+   "statement": "Venus/M913 macros can send delays below the vendor's three-millisecond minimum.",
+   "evidence_shows": "Venus 0x40affd\u20130x40b007 and M913 0x40ab0d\u20130x40ab17 replace delays below 3 with 3. The driver passes delays unchanged to MacroEvent.to_bytes(). An isolated QindaMouse check emitted delays 0000 and 0002. XD7's 0x411310 legitimately lacks this clamp.",
+   "suggested_fix": "Apply the older builds' minimum when encoding Venus/M913 macros, with a separate XD7 policy and independent boundary vectors."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/areson.py:210",
+   "statement": "A legitimate XD7 macro containing event type 05 is silently decoded as a truncated macro.",
+   "evidence_shows": "XD7 0x411310 explicitly emits status 05. decode_macro breaks on that status and returns the preceding events as a normal Macro. A synthetic three-event record containing key-down, type 05 and key-up decoded to only the key-down. Subsequent editing can replace the original macro with this incomplete version.",
+   "suggested_fix": "Decode the supported event or preserve the entire macro as opaque/unsupported. Never return a successful partial decode."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/areson.py:269",
+   "statement": "The driver accepts vendor error acknowledgements as successful responses.",
+   "evidence_shows": "Reply byte 2 is checked for zero by Venus ReadEEPROM/WriteEEPROM and XD7 0x4519fd/0x4516fa. _exchange checks ID, command, address and checksum but ignores that status. An isolated fake response with status 01 was accepted and its payload returned by _read. Writes can likewise be reported as successful after a negative acknowledgement.",
+   "suggested_fix": "Reject nonzero reply status before returning data or advancing a write plan; document the response-status field and test negative acknowledgements independently."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/areson.py:227",
+   "statement": "The unconditional PMW3335 selection sends incorrect DPI records to other revisions matched by the same USB IDs.",
+   "evidence_shows": "Both older Cfg.ini files contain PMW3325 configurations. Venus 0x43f630 and M913 0x43faa9 select 3325/3335/3330 using bcdDevice. At 1000 DPI the checked Venus tables require raw 16 for 3325 and 0b for 3335. The driver always uses 3335. Its comment that HidNode lacks bcdDevice is stale: HidNode.release exists.",
+   "suggested_fix": "Select the sensor from the supplied release value and constrain supported revisions/ranges; refuse an unidentified sensor rather than assuming 3335."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/areson.py:504; venus_protocol.py:327",
+   "statement": "Unknown DPI bytes are converted into plausible valid DPI values instead of remaining unknown.",
+   "evidence_shows": "Venus decoder 0x437440 performs exact table lookup and returns zero when no value matches; its caller reports an invalid DPI. The driver's nearest-value lookup maps raw 01 to 100 DPI and ff to 16000 DPI, although neither byte occurs in the verified 3335 table. These results were reproduced with isolated QindaMouse code.",
+   "suggested_fix": "Require an exact valid record/table match and preserve or reject unknown DPI records instead of rounding them."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/areson.py:600; tests/test_driver_areson_oem.py:353",
+   "statement": "Arbitrary macro-slot bindings go beyond the vendor's demonstrated allocation scheme.",
+   "evidence_shows": "Venus apply 0x40b39a and XD7 apply 0x411640 insert the button's matrix index into d1 and upload to 0300+0180*index. The driver instead uses the selected library slot. Its profile-2/back example emits 06 01 fe 50 and uploads at 0480; the vendor path for back/index 3 uses 06 03 fe 4e and address 0780. No supplied proof establishes arbitrary-slot indirection.",
+   "suggested_fix": "Materialize each assigned macro in the button's vendor-defined slot, or retain arbitrary-slot binding as an unsupported gap until independently proved."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/areson.py:667; qindamouse/drivers/areson.py:681; docs/protocols/areson-oem.md:163",
+   "statement": "The DPI plans do not reproduce the claimed vendor write sequences.",
+   "evidence_shows": "Venus apply writes DPI before stage count; the driver writes count first. XD7 bulk code at 0x451c6f encodes 26000 as 07 07 82 c5, while the driver/document/test bulk vector uses the single-stage encoding 07 07 88 bf from 0x451db7. XD7's full apply also passes the configured DM count, whereas the driver packs only enabled stages.",
+   "suggested_fix": "Use a demonstrated complete vendor path, such as individual stage writes with the correct surrounding sequence. Label the current bulk example as a candidate construction, not vendor output."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/devices/redragon-m913.json:321; docs/protocols/areson-oem.md:212",
+   "statement": "The claimed M913 write block is bypassed by normal model matching.",
+   "evidence_shows": "M913 has an empty usb list, while the verified Venus spec matches both shared IDs and has no pending verification metadata. test_shared_ids_resolve_to_the_venus_pro explicitly asserts this routing. Consequently an attached M913 receives the Venus write policy, despite the document saying M913 writes remain unavailable.",
+   "suggested_fix": "Apply the unresolved-model verification restriction to ambiguous matches, or require reliable model selection before permitting the Venus write policy."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/areson.py:347; qindamouse/drivers/areson.py:367; qindamouse/drivers/areson.py:920",
+   "statement": "XD7 read and backup operations send unverified profile-selection writes outside WriteGate.",
+   "evidence_shows": "Both operations call _switch(), which directly sends command 10 through _exchange. The spec lists profiles as pending, but these calls bypass gate.check(). Thus the advertised read-only path still changes the active profile before its selector path has the required execution proof.",
+   "suggested_fix": "Read only the active profile while selector verification is pending, and gate traversal of other profiles on the same proof requirement as explicit selection."
+  },
+  {
+   "severity": "major",
+   "location": "tests/test_driver_areson.py:94; tests/test_driver_areson_oem.py:133",
+   "statement": "The tests do not provide independent expected bytes for complete reports.",
+   "evidence_shows": "Baseline expectations come from venus_session, which shares venus_protocol builders with the driver. OEM write(), profile_command(), checksums, key bindings and macro images also call those same builders; M913 traffic is compared with another AresonDriver instance. Literal record bodies offer some static checks, but framing/checksum errors can agree on both sides. The incorrect six-byte indicator-off expectation demonstrates the problem.",
+   "suggested_fix": "Keep these as self-consistency tests and add immutable complete report fixtures with independent provenance. Genuine reference-run fixtures must include binary SHA256, entry address, inputs and captured output."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/areson.py:971",
+   "statement": "Backup restoration writes undocumented bytes and record combinations.",
+   "evidence_shows": "_restore_reports writes any differing ten-byte chunk throughout 0000\u20131aff. A synthetic edit at reserved address 0006 generated a ten-byte write at 0000, spanning polling, count, current stage and undocumented bytes. The checked vendor apply routines write specific records; no supplied host path reproduces blanket image restoration. Backup validation checks size/family, not permitted record boundaries or contents.",
+   "suggested_fix": "Restore only independently established writable records using their vendor encoders and sequences; leave opaque regions read-only without separate proof."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/devices/utechsmart-venus-pro.json:374; tests/test_driver_areson_oem.py:504",
+   "statement": "The Venus audit counts vendor reset as covered although the implemented factory reapplication is incomplete.",
+   "evidence_shows": "parity.provided() grants reset merely because factory values exist. Vendor reset sends command 09 at Venus 0x40bbe6; the driver deliberately omits it, refuses macro deletion and does not restore the current DPI stage. Factory tests explicitly retain existing macros. Therefore the assertion that chord is the only Venus gap hides a reset gap.",
+   "suggested_fix": "Keep reset as a Windows gap and describe the existing operation as reapplying supported settings. Preserve the documented prohibition on sending 09."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/areson.py:596; qindamouse/devices/fantech-aria-xd7.json:351",
+   "statement": "Consumer bindings permit values outside the vendor's supported value table.",
+   "evidence_shows": "XD7 converter 0x410cf0 maps eighteen specific consumer usages. The spec has no consumer-usage restriction, and build_consumer_binding accepts every 16-bit value. For example usage 00b0 produces a definition even though that usage is absent from the checked vendor table.",
+   "suggested_fix": "Constrain consumer actions to the demonstrated table, or record additional usages as unverified rather than exposing the entire numeric domain."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/areson.py:230; qindamouse/drivers/areson.py:265",
+   "statement": "The response deadline and timing policy lack the claimed vendor equivalence.",
+   "evidence_shows": "The driver times out after 500 ms. Venus WaitNotify 0x43f370 allows roughly two seconds; M913 0x43f6e0 and XD7 0x4506d0 allow roughly one second, with initial/polling sleeps. Configuration readers also insert delays absent from _read. No supplied trace establishes 500 ms as sufficient, and the module's 'every request' 50-ms description applies only to planned steps.",
+   "suggested_fix": "Document timing as an explicit driver policy and justify it independently, or reproduce the relevant vendor wait/retry/read-spacing behavior."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/areson.py:307; qindamouse/drivers/areson.py:324",
+   "statement": "An unsupported XD7-family model receives driver-active notification before being refused.",
+   "evidence_shows": "_handshake sends command 02 before returning IDs to _start_session, where CID/MID is finally checked. XD7 Psd_Thread checks the model after its challenge and exits the unsupported-model branch at 0x40dc89 before normal initialization. The wrong-ID test checks only the exception and misses the extra command.",
+   "suggested_fix": "Validate CID/MID immediately after the challenge, before notification or any subsequent configuration command; assert the complete rejected-device transcript."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/devices/redragon-m913.json:317; qindamouse/devices/redragon-m913.json:373",
+   "statement": "The M913 factory profile relies on Venus hardware defaults that the permitted M913 host evidence does not establish.",
+   "evidence_shows": "The source entries explicitly label the borrowed fire and lighting defaults as inference. Shared USB IDs and matching host routines do not establish identical device defaults. In particular, the shared Cfg.ini fire parameter is 3a03, whose normal converter produces delay 3a/count 03\u2014not the spec's delay 14/count 03. No M913-specific default record or execution trace is supplied.",
+   "suggested_fix": "Distinguish host configuration defaults from inferred reset defaults, and retain unproved factory fields as gaps until model-specific evidence establishes them."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/areson-oem.md:123",
+   "statement": "The settings table obscures the distinction between lighting sleep and mouse dormancy.",
+   "evidence_shows": "Apply 0x411640 writes the divided lighting SleepTime at 00ad, but writes mouse dormancy at 00b5 with flag 0x40000. The latter is already decoded and offered by the spec, despite the table describing b5/b7 as 'two more option records'.",
+   "suggested_fix": "Name 00ad as lighting sleep and 00b5 as dormancy in ten-second units; identify b7 separately."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/areson-oem.md:181; qindamouse/devices/fantech-aria-xd7.json:378",
+   "statement": "The documented DPI-lock range conflates the codec's byte capacity with the model's supported choices.",
+   "evidence_shows": "The helper accepts 50\u201312800, but the actual spec and vendor menu at 0x4154c0 offer only 100, 200, \u2026, 1100. A spec source also still describes DPI lock as 'not offered', despite its presence in candidate actions.",
+   "suggested_fix": "Document the vendor/model choice list separately from the raw encoding limit, and clarify that candidate actions remain write-blocked."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/areson-oem.md:56; qindamouse/devices/fantech-aria-xd7.json:sources",
+   "statement": "Some read-extent descriptions are inaccurate.",
+   "evidence_shows": "The XD7 spec contains a source claim of reading 00\u2013b4, whereas 0x40fdc0 performs nineteen ten-byte reads ending at bd. The vendor definition readers fetch two ten-byte pieces per 20-hex-byte slot, rather than every byte of the stated 0100\u201302ff area; the QindaMouse reader does fetch the entire area.",
+   "suggested_fix": "State actual read ranges and distinguish allocated record areas from bytes fetched by each host implementation."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/areson-oem.md:218; /mnt/storage/qindamouse-re/evidence/areson",
+   "statement": "Genuine emulated host-function trace coverage remains unestablished by the supplied review materials.",
+   "evidence_shows": "The exports are static listings, and the tests use hand-built mouse emulators and derived expectations. No supplied artifact combines a vendor-function execution, binary SHA256, entry address, inputs and captured reports. The document correctly calls candidate vectors static; historical capture references are also not emulated execution traces.",
+   "suggested_fix": "Keep execution-proof gaps open. Do not promote these static checks, synthetic checks, or this review into traced status."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/areson-oem.md:12; docs/protocols/areson-oem.md:47; docs/protocols/areson-oem.md:64",
+   "statement": "Several ancillary statements cannot be confirmed within the permitted evidence boundary.",
+   "evidence_shows": "Trust/Glorious/Alcatroz comparisons, MenuEx.dll and InitSetup.dll identity, skin-based physical placement, captured USB strings and hardware persistence/reliability claims depend on files or observations outside the allowed inputs. The exports also do not establish the asserted Ghidra version or normalized-body comparison provenance.",
+   "suggested_fix": "Keep these explicitly attributed and outside this review's confirmed set. Update-related claims and firmware-update gaps were excluded and are not treated as defects."
+  }
+ ]
+}

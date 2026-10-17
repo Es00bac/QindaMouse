@@ -153,8 +153,9 @@ class M913Tests(unittest.TestCase):
             config.profile().polling = 500
         self.assertEqual(sends(M913, AresonMouse(GOOD), edit, WriteGate({M913.id})),
                          sends(VENUS, AresonMouse(GOOD), edit))
-        self.assertEqual({b.id: (b.default, b.driver) for b in M913.buttons},
-                         {b.id: (b.default, b.driver) for b in VENUS.buttons})
+        self.assertEqual({b.id: b.driver for b in M913.buttons},
+                         {b.id: b.driver for b in VENUS.buttons})
+        self.assertEqual(M913.button("fire").default["interval_ms"], 58)
 
     def test_shared_ids_resolve_to_the_venus_pro_until_a_product_string_is_known(self):
         node = HidNode(b"/dev/hidraw4", 0x25A7, 0xFA07, interface=1, product="2.4G Wireless Receiver")
@@ -195,7 +196,7 @@ class M913Tests(unittest.TestCase):
 class Xd7ReadTests(unittest.TestCase):
     def test_factory_settings_read_as_the_cfg_defaults(self):
         transport = RecordingTransport(Xd7Mouse(xd7_image()))
-        config = AresonDriver(XD7, transport).read()
+        config = AresonDriver(XD7, transport, XD7_GATE).read()
         self.assertEqual((len(config.profiles), config.active_profile), (4, 0))
         factory = default_config(XD7)
         for profile, want in zip(config.profiles, factory.profiles):
@@ -230,7 +231,7 @@ class Xd7ReadTests(unittest.TestCase):
         mouse.images[1][0xA9:0xAB] = rec(4)                  # profile 2: debounce 4 ms
         mouse.images[3][0x0A:0x0C] = rec(2)                  # profile 4: LOD 2 mm
         mouse.images[3][0x74:0x78] = rec(0x09, 0, 0)         # profile 4: DPI key switches profile
-        config = AresonDriver(XD7, RecordingTransport(mouse)).read()
+        config = AresonDriver(XD7, RecordingTransport(mouse), XD7_GATE).read()
         self.assertEqual(config.active_profile, 2)
         self.assertEqual(mouse.active, 2)                    # switched back
         self.assertEqual(config.profiles[1].settings["debounce"], 4)
@@ -246,23 +247,25 @@ class Xd7ReadTests(unittest.TestCase):
     def test_a_record_that_does_not_check_reads_as_unknown(self):
         image = xd7_image()
         image[0xAB:0xAD] = b"\xff\xff"                        # erased motion-sync record
-        config = AresonDriver(XD7, RecordingTransport(Xd7Mouse(image))).read()
+        config = AresonDriver(XD7, RecordingTransport(Xd7Mouse(image)), XD7_GATE).read()
         self.assertNotIn("motion-sync", config.profile().settings)
 
 
 class Xd7PlanTests(unittest.TestCase):
     def test_dpi_values_count_colour_and_current_stage(self):
         def edit(config):
-            stages = [DpiStage(400), DpiStage(26000, color=(1, 2, 3)), DpiStage(1600)]
+            stages = [DpiStage(400), DpiStage(26000, color=(1, 2, 3)), DpiStage(1600)] + [
+                dataclasses.replace(stage, enabled=False) for stage in config.profile().dpi.stages[3:]]
             config.profile().dpi = DpiConfig(stages, 2)
         writes = feature_writes(sends(XD7, Xd7Mouse(xd7_image()), edit, XD7_GATE))
         # 0x451ba0: [x, y, flags, chk], dpi/50-1, high bits X 2-3 / Y 6-7, written
         # through WriteEEPROM with 8-byte chunks; then colour (0x451a80), count
         # (flag 0x80) and current stage (flag 0x10) records, as apply 0x411640 orders them.
         self.assertEqual(writes, [
-            vp.build_memory_write(0x0C, bytes.fromhex("07070047 070788bf")),
-            vp.build_memory_write(0x14, bytes.fromhex("1f1f0017")),
+            vp.build_memory_write(0x0C, bytes.fromhex("07070047")),
+            vp.build_memory_write(0x10, bytes.fromhex("070788bf")),
             vp.build_memory_write(0x30, bytes.fromhex("0102034f")),
+            vp.build_memory_write(0x14, bytes.fromhex("1f1f0017")),
             vp.build_memory_write(0x02, bytes.fromhex("0352")),
             vp.build_memory_write(0x04, bytes.fromhex("0253")),
         ])
@@ -318,7 +321,7 @@ class Xd7PlanTests(unittest.TestCase):
 
     def test_dpi_indicator_effects(self):
         cases = (
-            (ZoneState("off", (0, 0, 0), 50, 50), "00 55 00 00 00 00"),
+            (ZoneState("off", (0, 0, 0), 50, 50), "00 55"),
             (ZoneState("steady", (0, 0, 0), 100, 50), "01 54 ff 56 03 52"),
             (ZoneState("breathing", (0, 0, 0), 70, 100), "02 53 b4 a1 01 54"),
         )
@@ -328,7 +331,7 @@ class Xd7PlanTests(unittest.TestCase):
                                               lambda c: c.profile().lighting.update(dpi=state),
                                               XD7_GATE))
                 # apply 0x411640, LED flag 4: [mode, 0x55-mode, table[level], ~, speed, ~];
-                # mode 0 writes 00 55 and zeroes.
+                # mode0 writes only00 55; its old brightness/speed bytes stay untouched.
                 self.assertEqual(writes, [write(0x4C, expected)])
 
     def test_another_profile_is_written_after_switching_to_it_and_back(self):
@@ -355,8 +358,8 @@ class Xd7PlanTests(unittest.TestCase):
         macro = Macro("ab", [MacroEvent("key", 0x04, True, 10), MacroEvent("key", 0x04, False, 10)])
 
         def edit(config):
-            config.macros[17] = macro                                     # profile 2, slot 2
-            config.profiles[1].buttons["back"] = act.make("macro", slot=17, mode="hold")
+            config.macros[19] = macro                                     # profile 2, slot 4
+            config.profiles[1].buttons["back"] = act.make("macro", slot=19, mode="hold")
         driver = AresonDriver(XD7, RecordingTransport(mouse), XD7_GATE)
         old = driver.read()
         new = old.copy()
@@ -364,16 +367,16 @@ class Xd7PlanTests(unittest.TestCase):
         driver.write(old, new)
         image = vp.build_macro_image("ab", [vp.MacroEvent(0x04, True, 10),
                                             vp.MacroEvent(0x04, False, 10)])
-        self.assertEqual(bytes(mouse.images[1][0x480:0x480 + len(image)]), image)
-        self.assertEqual(mouse.images[1][0x6C:0x70], rec(0x06, 0x01, 0xFE))   # hold = fe
-        self.assertEqual(bytes(mouse.images[0][0x480:0x480 + len(image)]),
-                         bytes(xd7_image()[0x480:0x480 + len(image)]))
-        again = AresonDriver(XD7, RecordingTransport(mouse)).read()
-        self.assertEqual(again.macros[17], macro)
+        self.assertEqual(bytes(mouse.images[1][0x780:0x780 + len(image)]), image)
+        self.assertEqual(mouse.images[1][0x6C:0x70], rec(0x06, 0x03, 0xFE))   # hold = fe
+        self.assertEqual(bytes(mouse.images[0][0x780:0x780 + len(image)]),
+                         bytes(xd7_image()[0x780:0x780 + len(image)]))
+        again = AresonDriver(XD7, RecordingTransport(mouse), XD7_GATE).read()
+        self.assertEqual(again.macros[19], macro)
         self.assertEqual(again.profiles[1].buttons["back"],
-                         act.make("macro", slot=17, mode="hold"))
+                         act.make("macro", slot=19, mode="hold"))
         bad = again.copy()
-        bad.profiles[0].buttons["back"] = act.make("macro", slot=17)
+        bad.profiles[0].buttons["back"] = act.make("macro", slot=19)
         with self.assertRaises(NotSupported):
             driver.plan(again, bad)
 
@@ -394,7 +397,7 @@ class Xd7PlanTests(unittest.TestCase):
         image = xd7_image()
         image[0x00:0x02] = rec(0x08)                          # 125 Hz
         image[0xB5:0xB7] = rec(60)                            # sleep 10 min
-        image[0x4C:0x52] = bytes.fromhex("005500000000")      # DPI indicator off
+        image[0x4C:0x52] = bytes.fromhex("0055")      # DPI indicator off
         mouse = Xd7Mouse(image)
         driver = AresonDriver(XD7, RecordingTransport(mouse), XD7_GATE)
         config = driver.read()
@@ -426,10 +429,10 @@ class Xd7PlanTests(unittest.TestCase):
         edited.profiles[3].settings["lod"] = 2
         driver.write(config, edited)
         self.assertNotEqual(bytes(mouse.images[3]), bytes(xd7_image()))
-        driver.restore(image)
-        self.assertEqual([bytes(m[:0x1B00]) for m in mouse.images],
-                         [bytes(xd7_image()[:0x1B00])] * 4)
-        self.assertEqual(mouse.active, 1)
+        before = [bytes(m) for m in mouse.images]
+        with self.assertRaises(NotSupported):
+            driver.restore(image)
+        self.assertEqual([bytes(m) for m in mouse.images], before)
 
     def test_read_and_backup_restore_selection_when_another_profile_read_fails(self):
         class FailingMouse(Xd7Mouse):
@@ -480,27 +483,123 @@ class Xd7PlanTests(unittest.TestCase):
         self.assertEqual(mouse.active, old.active_profile)
         self.assertEqual(transport.sent[0][1][1], 0x0E)  # refresh selector before a partial write
 
-    def test_restore_rejects_malformed_selectors_before_io(self):
-        mouse = Xd7Mouse(xd7_image())
-        transport = RecordingTransport(mouse)
-        driver = AresonDriver(XD7, transport, XD7_GATE)
-        image = driver.backup()
-        for active in (-1, 4, True, "0"):
-            with self.subTest(active=active):
-                transport.sent.clear()
-                with self.assertRaisesRegex(DriverError, "active profile"):
-                    driver.restore({**image, "active": active})
-                self.assertEqual(transport.sent, [])
-        transport.sent.clear()
-        with self.assertRaisesRegex(DriverError, "all 4 profiles"):
-            driver.restore({**image, "profiles": {**image["profiles"], "-1": image["data"]}})
-        self.assertEqual(transport.sent, [])
+    def test_raw_restore_is_refused_before_io(self):
+        driver = AresonDriver(XD7, RecordingTransport(Xd7Mouse(xd7_image())), XD7_GATE)
+        driver.transport.sent.clear()
+        with self.assertRaises(NotSupported):
+            driver.restore({"profiles": {"-1": ""}, "active": -1})
+        self.assertEqual(driver.transport.sent, [])
 
 
 class AuditTests(unittest.TestCase):
+    def test_indicator_records_match_native_vendor_writer_inputs(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1] / "tests/fixtures/areson"
+        driver = AresonDriver(XD7, RecordingTransport(), XD7_GATE)
+        for name, state in (("xd7-indicator-off", ZoneState("off")),
+                            ("xd7-indicator-mode1-brightness-index5-speed3",
+                             ZoneState("steady", brightness=50, speed=50))):
+            fixture = json.loads((root / f"{name}.json").read_text())
+            self.assertEqual(driver._dpi_led_record(0, state),
+                             bytes.fromhex(fixture["reports"][0]["data"]))
+
+    def test_indicator_off_preserves_brightness_and_speed(self):
+        mouse = Xd7Mouse(xd7_image())
+        before = bytes(mouse.images[0][0x4E:0x52])
+        sends(XD7, mouse, lambda config: config.profile().lighting.update(dpi=ZoneState("off")),
+              XD7_GATE)
+        self.assertEqual(bytes(mouse.images[0][0x4E:0x52]), before)
+
+    def test_negative_acknowledgements_are_errors(self):
+        class NegativeAck(AresonMouse):
+            def __call__(self, op, arg, length):
+                answer = super().__call__(op, arg, length)
+                if op == "feature":
+                    response = bytearray(self.pending.pop())
+                    response[2] = 1
+                    response[16] = (0x55 - sum(response[:16])) & 255
+                    self.pending.append(bytes(response))
+                return answer
+        driver = AresonDriver(VENUS, RecordingTransport(NegativeAck(GOOD)))
+        with self.assertRaisesRegex(DriverError, "status 0x01"):
+            driver._read(0, 2)
+
+    def test_usb_revision_selects_sensor_without_a_fallback(self):
+        for release, sensor in ((0, vp.SENSOR_3325), (0x1000, vp.SENSOR_3335),
+                                (0x2000, vp.SENSOR_3330)):
+            driver = AresonDriver(VENUS, RecordingTransport(),
+                                  node=HidNode(b"fake", 0x25A7, 0xFA08, release=release))
+            self.assertEqual(driver.sensor, sensor)
+        for release in (None, 0xF000):
+            with self.assertRaises(NotSupported):
+                AresonDriver(VENUS, RecordingTransport(),
+                             node=HidNode(b"fake", 0x25A7, 0xFA08, release=release))
+
+    def test_unknown_dpi_does_not_become_a_nearby_valid_value(self):
+        image = bytearray(FACTORY)
+        image[0x0C] = 255
+        with self.assertRaisesRegex(DriverError, "unsupported DPI"):
+            AresonDriver(VENUS, RecordingTransport(AresonMouse(image))).read()
+
+    def test_type05_macro_is_opaque_and_never_partially_decoded(self):
+        from qindamouse.drivers.areson import decode_macro
+        raw = bytearray(32)
+        raw[31] = 3
+        raw.extend(bytes.fromhex("8104000003 8501000003 4104000003"))
+        self.assertIsNone(decode_macro(raw))
+
+    def test_delay_minimum_is_specific_to_the_older_builds(self):
+        macro = Macro("test", [MacroEvent("key", 4, True, 0), MacroEvent("key", 4, False, 2)])
+        for spec, minimum in ((VENUS, 3), (M913, 3), (XD7, 0)):
+            driver = AresonDriver(spec, RecordingTransport(), WriteGate({spec.id}))
+            memory = bytearray(0x1B00)
+            for step in driver._macro_steps(0, macro):
+                if step.op == "feature" and step.data[1] == 7:
+                    address, size = int.from_bytes(step.data[3:5], "big"), step.data[5]
+                    memory[address:address + size] = step.data[6:6 + size]
+            self.assertEqual(memory[0x323:0x325], bytes((0, minimum)))
+            self.assertEqual(memory[0x328:0x32A], bytes((0, max(2, minimum))))
+
+    def test_shared_usb_match_keeps_the_write_proof_restriction(self):
+        node = HidNode(b"fake", 0x25A7, 0xFA07, interface=1,
+                       product="2.4G Wireless Receiver", release=0x1000)
+        spec = registry.match([node])[0][0]
+        self.assertFalse(WriteGate({spec.id}).allowed(spec))
+        self.assertIn("reset", parity.gaps(spec))
+
+    def test_real_xd7_read_and_backup_never_switch_profiles(self):
+        spec = registry.spec("fantech-aria-xd7")
+        for operation in ("read", "backup"):
+            mouse = Xd7Mouse(xd7_image(), active=2)
+            transport = RecordingTransport(mouse)
+            driver = AresonDriver(spec, transport, WriteGate({spec.id}))
+            result = getattr(driver, operation)()
+            self.assertEqual(mouse.active, 2)
+            self.assertEqual(mouse.switches, [])
+            if operation == "read":
+                self.assertEqual(result.info["unread_profiles"], [0, 1, 3])
+            else:
+                self.assertTrue(result["partial"])
+                self.assertEqual(list(result["profiles"]), ["2"])
+
+    def test_unsupported_model_never_receives_active_notification(self):
+        mouse = Xd7Mouse(xd7_image(), cid=255, mid=255)
+        transport = RecordingTransport(mouse)
+        driver = AresonDriver(XD7, transport, XD7_GATE)
+        with self.assertRaises(NotSupported):
+            driver.read()
+        self.assertEqual([data[1] for op, data in transport.sent if op == "feature"], [3, 1])
+
+    def test_unsupported_consumer_and_macro_allocations_are_refused(self):
+        driver = AresonDriver(XD7, RecordingTransport(), XD7_GATE)
+        with self.assertRaisesRegex(NotSupported, "consumer"):
+            driver._binding_reports(3, act.make("consumer", usage=0xB0))
+        with self.assertRaisesRegex(NotSupported, "physical button"):
+            driver._binding_reports(3, act.make("macro", slot=1))
+
     def test_static_capability_coverage(self):
         self.assertEqual(parity.gaps(XD7), [])
-        self.assertEqual(parity.gaps(M913), [])
+        self.assertEqual(parity.gaps(M913), ["reset"])
         self.assertEqual(parity.gaps(VENUS), ["action:chord"])   # needs a hardware capture
 
     def test_real_candidates_refuse_writes_until_reference_execution_is_complete(self):

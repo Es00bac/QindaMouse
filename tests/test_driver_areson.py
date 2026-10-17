@@ -8,6 +8,7 @@ and delays) against the same emulated EEPROM.
 from __future__ import annotations
 
 import json
+import dataclasses
 import tempfile
 import unittest
 from collections import deque
@@ -20,6 +21,7 @@ from venus_macro_draft import MacroDraft
 
 from qindamouse import actions as act
 from qindamouse import registry
+from qindamouse.driver import NotSupported, WriteBlocked, WriteGate
 from qindamouse.drivers.areson import MACRO_MODIFIERS, AresonDriver
 from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState
 from qindamouse.transport import RecordingTransport
@@ -27,7 +29,8 @@ from qindamouse.transport import RecordingTransport
 ROOT = Path(__file__).resolve().parents[1]
 GOOD = (ROOT / "dumps/Good_Config_Windows.bin").read_bytes()          # written by the vendor app
 FACTORY = (ROOT / "artifacts/bin/default_after_reset.bin").read_bytes()  # after command 09
-SPEC = registry.spec("utechsmart-venus-pro")
+REAL_SPEC = registry.spec("utechsmart-venus-pro")
+SPEC = dataclasses.replace(REAL_SPEC, driver={k:v for k,v in REAL_SPEC.driver.items() if k != "write_verification"})
 
 
 class AresonMouse:
@@ -155,6 +158,11 @@ EDITS = [
     ({"kind": "default"}, "Keyboard Key", {"key": 0x56, "mod": 0}),
 ]
 
+for i, (button, (action, legacy_action, params)) in enumerate(zip(SPEC.buttons, EDITS)):
+    if action["kind"] == "macro":
+        slot = button.driver["index"]
+        EDITS[i] = (dict(action, slot=slot), legacy_action, dict(params, index=slot + 1))
+
 
 class ReadTests(unittest.TestCase):
     def test_factory_image_reads_as_the_spec_defaults(self):
@@ -164,11 +172,11 @@ class ReadTests(unittest.TestCase):
         self.assertEqual([s.x for s in profile.dpi.stages], [1000, 2000, 4000, 8000, 16000])
         self.assertTrue(all(s.enabled for s in profile.dpi.stages))
         self.assertEqual(profile.polling, 125)
-        self.assertEqual(profile.lighting["logo"], ZoneState("neon", (255, 0, 255), 43, 50))
+        self.assertEqual(profile.lighting["logo"], ZoneState("neon", (255, 0, 255), 50, 50))
         self.assertEqual(config.info, {"battery": 70, "cable": False})
 
     def test_vendor_config_reads_like_the_old_parser(self):
-        _, config, _ = read(GOOD)
+        driver, config, _ = read(GOOD)
         buttons = config.profile().buttons
         old = vs.parse_areson_config(GOOD[:0xA0], GOOD[0x100:0x200], GOOD[0x200:0x300])
         expected = {
@@ -192,8 +200,8 @@ class ReadTests(unittest.TestCase):
         self.assertEqual([s.x for s in profile.dpi.stages], [s.dpi for s in old.dpi_stages])
         self.assertEqual(profile.polling, old.polling_rate)
         zone = profile.lighting["logo"]
-        self.assertEqual((zone.color, zone.brightness), ((old.rgb.r, old.rgb.g, old.rgb.b),
-                                                         old.rgb.brightness))
+        self.assertEqual(zone.color, (old.rgb.r, old.rgb.g, old.rgb.b))
+        self.assertEqual(zone.brightness, 50)  # static table80 is level5, not raw/3
         for slot in range(16):
             draft = MacroDraft()
             start = 0x300 + slot * 0x180
@@ -202,7 +210,10 @@ class ReadTests(unittest.TestCase):
                       if d.is_modifier else
                       MacroEvent("mouse" if d.event_type == "mouse" else "key", d.keycode,
                                  d.is_down, d.delay_ms) for d in draft.events]
-            self.assertEqual(config.macros[slot], Macro(name, events))
+            if slot in config.macros:
+                self.assertEqual(config.macros[slot], Macro(name, events))
+            else:
+                self.assertIn(slot, driver.opaque_macros)
 
     def test_spec_addresses_match_the_old_button_table(self):
         for b in SPEC.buttons:
@@ -234,6 +245,8 @@ class PlanTests(unittest.TestCase):
         stages = [DpiStage(d) for d in values] + [DpiStage(8000, enabled=False),
                                                    DpiStage(16000, enabled=False)]
         actual = new_sends(GOOD, lambda c: setattr(c.profile(), "dpi", DpiConfig(stages, 0)))
+        # Legacy regression only: the vendor order is DPI records, then count.
+        expected = expected[:2] + expected[4:] + expected[2:4]
         self.assertEqual(actual, expected)
 
     def test_polling(self):
@@ -326,7 +339,7 @@ class FactoryTests(unittest.TestCase):
         factory.macros, factory.info = config.macros, config.info
         driver.write(config, factory)
         mem = bytes(mouse.mem)
-        for start, end in ((0x00, 0x04), (0x0C, 0x20), (0x54, 0x5A), (0x5C, 0x5E), (0x60, 0xA0)):
+        for start, end in ((0x00, 0x04), (0x0C, 0x20), (0x54, 0x5C), (0x5C, 0x5E), (0x60, 0xA0)):
             self.assertEqual(mem[start:end].hex(), FACTORY[start:end].hex(), hex(start))
         for b in SPEC.buttons:
             if b.default["kind"] == "key":
@@ -349,14 +362,13 @@ class BackupTests(unittest.TestCase):
         profile.buttons["left"] = act.make("key", usage=0x04, mods=1)
         profile.dpi = DpiConfig([DpiStage(400), DpiStage(800)], 0)
         profile.lighting["logo"] = ZoneState("breathing", (1, 2, 3), 20, 100)
-        edited.macros[5] = Macro("x", [MacroEvent("key", 0x1B, True, 3),
-                                       MacroEvent("key", 0x1B, False, 3)])
         driver.write(config, edited)
         self.assertNotEqual(bytes(mouse.mem), GOOD)
 
-        driver.restore(image)
-        self.assertEqual(bytes(mouse.mem), GOOD)
-        self.assertEqual(driver.read(), config)
+        before = bytes(mouse.mem)
+        with self.assertRaises(NotSupported):
+            driver.restore(image)
+        self.assertEqual(bytes(mouse.mem), before)
 
     def test_verified_spec_writes_without_opt_in(self):
         self.assertTrue(AresonDriver(SPEC, RecordingTransport()).gate.allowed(SPEC))
@@ -378,7 +390,7 @@ class SessionPathTests(unittest.TestCase):
         from qindamouse.session import DeviceEntry, MouseSession
 
         mouse = AresonMouse(GOOD)
-        node = HidNode(b"/dev/hidraw7", 0x25A7, 0xFA08, interface=1)
+        node = HidNode(b"/dev/hidraw7", 0x25A7, 0xFA08, interface=1, release=0x1000)
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch("qindamouse.session.HidTransport",
                            lambda path: RecordingTransport(mouse)):

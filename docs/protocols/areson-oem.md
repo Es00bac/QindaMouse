@@ -1,5 +1,42 @@
 # Areson OEM tool family ("OemDrv.exe")
 
+## Audit checkpoint — 2026-10-17
+
+This section supersedes conflicting candidate descriptions below. Further
+documentation cleanup and independent re-review remain pending; the session
+was curtailed to conserve the user's weekly quota.
+
+- All three real specifications, including Venus Pro, now block hardware
+  writes through `driver.write_verification`. M913 shares Venus USB IDs, so
+  the Venus route must also enforce the unresolved proof restrictions.
+- Real multi-profile read/backup inspects only the active profile, marks
+  unread profiles, and never selects another profile without write
+  authorization. Raw restore is unavailable. Synthetic selector tests are
+  robustness checks only.
+- Macro writes must use the slot corresponding to the physical button,
+  within its profile. Unsupported event records remain opaque. Older Venus
+  and M913 macro delays have a 3 ms minimum; XD7 permits zero.
+- XD7 candidate DPI writes use the individual four-byte stage path at
+  `0x451db7`, preserving physical slots and requiring an enabled prefix.
+  The bulk examples below describe an alternative vendor path and do not
+  establish candidate transaction parity. Older sensor tables are selected
+  from the device revision; unsupported revisions and invalid DPI records
+  are refused.
+- XD7 indicator-off writes exactly `00 55` and preserves the remaining
+  bytes. Native fixtures prove this two-byte field and one six-byte
+  brightness field only; they do not prove complete HID transactions.
+  Venus/M913 brightness uses the vendor's ten-entry lookup table.
+- Negative acknowledgements are rejected. XD7 CID/MID is checked before
+  the driver-active notification. The conservative response deadlines are
+  2200 ms for Venus and 1200 ms for M913/XD7, not exact vendor timing.
+- M913 factory data is unavailable rather than borrowed from Venus.
+  Factory-field reapplication does not establish complete Windows reset
+  behavior. Command 09 remains excluded.
+
+The initial independent findings are retained in
+`docs/verification/areson-astra-initial.json`. The fixes need a second
+independent review and a final full-suite run before integration.
+
 Several brands ship one generic Windows configuration tool, `OemDrv.exe`
 (MFC, static, skins and a plain `Cfg.ini`), rebuilt per customer. The PDB
 paths name the customer branches; they drive two unrelated protocols:

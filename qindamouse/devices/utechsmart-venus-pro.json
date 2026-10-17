@@ -332,7 +332,7 @@
     "binary UtechSmart/Venus wireless/OemDrv.exe 0x43aaa0: [OPT] defaults; Cfg.ini ShowDpiColor=0, ShowDpiEffect=0, ShowMainEffect=0, ShowFWUpdate=0 hide DPI colours, the DPI and main LED effects and the update link",
     "capture usbcap/reset to default wireless.pcapng: the vendor's Reset sends only 09; factory values come from artifacts/bin/default_after_reset.bin"
   ],
-  "notes": "Write in wired mode for reliable flash writes. DPI uses the PMW3335 table (every captured unit); PMW3325/PMW3330 builds have other ranges.",
+  "notes": "Write in wired mode for reliable flash writes. DPI uses the PMW3335 table (every captured unit); PMW3325/PMW3330 builds have other ranges. Writes now remain blocked on these shared USB identities until model discrimination and complete host proof are established. Factory staging only reapplies supported settings; it is not the vendor command09 reset.",
   "params": {
     "key.mods": {
       "mask": 15
@@ -347,6 +347,28 @@
     "macro.count": {
       "min": 1,
       "max": 253
+    },
+    "consumer.usage": {
+      "choices": [
+        387,
+        205,
+        183,
+        182,
+        181,
+        233,
+        234,
+        226,
+        394,
+        402,
+        404,
+        545,
+        547,
+        548,
+        549,
+        550,
+        551,
+        554
+      ]
     }
   },
   "windows": [
@@ -403,9 +425,37 @@
           0,
           255
         ],
-        "brightness": 43,
+        "brightness": 50,
         "speed": 50
       }
+    }
+  },
+  "driver": {
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "action:mouse",
+        "action:fire",
+        "action:lighting-toggle",
+        "action:polling-cycle",
+        "action:key",
+        "action:chord",
+        "action:disabled",
+        "action:macro",
+        "action:dpi",
+        "action:consumer",
+        "macros",
+        "dpi",
+        "polling",
+        "lighting",
+        "zone:logo",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:neon",
+        "lighting:off",
+        "reset"
+      ],
+      "reason": "Shared Venus Pro/M913 USB IDs do not reliably identify the model, and complete host transaction traces are still missing. Historical Venus captures do not authorize an ambiguously matched M913."
     }
   }
 }
