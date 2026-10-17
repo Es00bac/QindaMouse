@@ -85,10 +85,12 @@ def _summary(spec, config) -> list[str]:
     for index, profile in enumerate(config.profiles):
         mark = " (active)" if index == config.active_profile else ""
         lines.append(f"Profile {index + 1}{mark}")
-        for b in spec.buttons if spec.actions else ():   # no kinds: bindings are not read
-            action = profile.buttons.get(b.id)
+        keys_ = [b.id for b in spec.buttons] + [f"{b.id}@{l.id}" for l in spec.layers
+                                                  for b in spec.buttons]
+        for key in keys_ if spec.actions else ():   # no kinds: bindings are not read
+            action = profile.buttons.get(key)
             text = act.describe(action, keys.key_name, keys.consumer_name) if action else "-"
-            lines.append(f"  {b.label:24} {text}")
+            lines.append(f"  {spec.binding_label(key):24} {text}")
         if profile.dpi:
             stages = ", ".join(f"{s.x}" + (f"x{s.y}" if s.y else "")
                                for s in profile.dpi.stages if s.enabled)

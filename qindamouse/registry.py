@@ -59,6 +59,9 @@ BOOTLOADERS: dict[tuple[int, int], str] = {
     (0x0B05, 0x189A): "TUF Gaming M5 bootloader (Define; SM9320 image descriptor)",
     (0x04D9, 0x8022): "Holtek USB ISP bootloader (Holtek ISPDLL ConnectToBootloader, "
                       "Sharkoon SGM1 and Havit MS735 firmware updaters)",
+    # Beken BK3633: the M.M.O. 7+ "Ver1.22 Upgrade" Update.exe sends feature 10 08 00..
+    # (0x403073) and then drives the mouse as a745:0033 (0x4030c5); docs/protocols/beken.md.
+    (0xA745, 0x0033): "Beken BK3633 bootloader (M.M.O. 7+ Update.exe 0x4030c5)",
 }
 # CompX mice in firmware-recovery mode (usage page ff02): ATK HUB 3.2.28
 # static/filter-B6RHekbD.js CompxRecoveryFilter, the boot filters of its upgrade dialog.

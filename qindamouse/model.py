@@ -40,6 +40,7 @@ WINDOWS_FEATURES = {
     "firmware-update": "Firmware update",
     "software-macros": "Macros run by the software",
     "app-profiles": "Per-application profiles",
+    "layers": "Second button layer (shift)",
 }
 WINDOWS_PREFIXES = ("action", "setting", "lighting", "zone")
 
@@ -110,6 +111,16 @@ class ButtonSpec:
     default: dict
     group: str = ""
     driver: dict = field(default_factory=dict)
+    layer_defaults: dict = field(default_factory=dict)   # layer id -> default action
+
+
+@dataclass(frozen=True)
+class LayerSpec:
+    """A second set of bindings, active while a ``layer-shift`` button is held
+    (Logitech G-shift, Razer Hypershift). Its bindings are stored in
+    ``ProfileConfig.buttons`` under "<button id>@<layer id>"."""
+    id: str
+    label: str
 
 
 @dataclass(frozen=True)
@@ -213,6 +224,7 @@ class DeviceSpec:
     notes: str = ""
     params: dict = field(default_factory=dict)   # "<kind>.<param>" -> limit
     settings: tuple[SettingSpec, ...] = ()
+    layers: tuple[LayerSpec, ...] = ()
     windows: tuple[str, ...] = ()     # features of the vendor's Windows software
     factory: dict = field(default_factory=dict)  # factory dpi/polling/lighting
 
@@ -231,6 +243,31 @@ class DeviceSpec:
             if s.id == setting_id:
                 return s
         raise KeyError(setting_id)
+
+    def binding(self, key: str) -> tuple[ButtonSpec, LayerSpec | None]:
+        """The button and layer a binding key ("side-1" or "side-1@shift") names."""
+        button_id, _, layer_id = key.partition("@")
+        button = self.button(button_id)
+        if not layer_id:
+            return button, None
+        for layer in self.layers:
+            if layer.id == layer_id:
+                return button, layer
+        raise KeyError(key)
+
+    def binding_default(self, key: str) -> dict:
+        button, layer = self.binding(key)
+        if layer is None:
+            return button.default
+        return button.layer_defaults.get(layer.id, {"kind": "default"})
+
+    def binding_label(self, key: str) -> str:
+        """ "Side 1", or "Side 1 (G-shift)" for a layer binding."""
+        try:
+            button, layer = self.binding(key)
+        except KeyError:
+            return key
+        return button.label if layer is None else f"{button.label} ({layer.label})"
 
     @property
     def writes_need_opt_in(self) -> bool:
@@ -266,8 +303,16 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             if default["kind"] not in kinds and default["kind"] != "default":
                 raise SpecError(f"{where}: {b['id']} default {default['kind']!r} "
                                 "is not in the spec's actions")
+            layer_defaults = {}
+            for layer_id, action in b.get("layer_defaults", {}).items():
+                action = act.validate(dict(action))
+                if action["kind"] not in kinds and action["kind"] != "default":
+                    raise SpecError(f"{where}: {b['id']} {layer_id} default "
+                                    f"{action['kind']!r} is not in the spec's actions")
+                layer_defaults[layer_id] = action
             buttons.append(ButtonSpec(b["id"], b["label"], b["view"], default,
-                                      b.get("group", ""), dict(b.get("driver", {}))))
+                                      b.get("group", ""), dict(b.get("driver", {})),
+                                      layer_defaults))
         dpi = DpiSpec(**data["dpi"]) if data.get("dpi") else None
         if dpi and not (0 < dpi.min <= dpi.max and dpi.step > 0 and dpi.stages > 0):
             raise SpecError(f"{where}: bad dpi range {dpi}")
@@ -299,12 +344,15 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             macros=macros, driver=dict(data.get("driver", {})),
             sources=tuple(data.get("sources", ())), notes=data.get("notes", ""),
             params=params, settings=_parse_settings(where, data.get("settings", ())),
+            layers=_parse_layers(where, data.get("layers", ()), buttons),
             windows=_parse_windows(where, data.get("windows", ())),
             factory=dict(data.get("factory", {})))
         for b in spec.buttons:
-            problem = check_action(spec, b.default)
-            if problem:
-                raise SpecError(f"{where}: {b.id} default: {problem}")
+            for layer_id, action in [("", b.default)] + list(b.layer_defaults.items()):
+                problem = check_action(spec, action)
+                if problem:
+                    raise SpecError(f"{where}: {b.id}{'@' + layer_id if layer_id else ''} "
+                                    f"default: {problem}")
         if spec.factory:
             _check_factory(spec)
         return spec
@@ -342,6 +390,18 @@ def _parse_settings(where: str, raw) -> tuple[SettingSpec, ...]:
             raise SpecError(f"{where}: setting {sid} default: {problem}")
         out.append(setting)
     return tuple(out)
+
+
+def _parse_layers(where: str, raw, buttons) -> tuple[LayerSpec, ...]:
+    layers = tuple(LayerSpec(str(l["id"]), l["label"]) for l in raw)
+    ids = [l.id for l in layers]
+    if len(set(ids)) != len(ids) or any(not i or "@" in i for i in ids):
+        raise SpecError(f"{where}: layer ids must be unique, non-empty and without '@'")
+    for b in buttons:
+        unknown = set(b.layer_defaults) - set(ids)
+        if unknown:
+            raise SpecError(f"{where}: {b.id} has defaults for unknown layers {sorted(unknown)}")
+    return layers
 
 
 def _parse_windows(where: str, raw) -> tuple[str, ...]:
@@ -550,8 +610,12 @@ def default_config(spec: DeviceSpec) -> MouseConfig:
                     for z in spec.zones}
         lighting.update({k: _zone_from_dict(v) for k, v in values.get("lighting", {}).items()})
         polling = values.get("polling", spec.polling[-1] if spec.polling else None)
+        buttons = {b.id: dict(b.default) for b in spec.buttons}
+        for layer in spec.layers:
+            buttons.update({f"{b.id}@{layer.id}": dict(spec.binding_default(f"{b.id}@{layer.id}"))
+                            for b in spec.buttons})
         profiles.append(ProfileConfig(
-            {b.id: dict(b.default) for b in spec.buttons}, dpi, polling, lighting,
+            buttons, dpi, polling, lighting,
             {s.id: s.default for s in spec.settings if s.scope == "profile"}))
     return MouseConfig(profiles, int(factory.get("active_profile", 0)), {}, {},
                        {s.id: s.default for s in spec.settings if s.scope == "device"})
