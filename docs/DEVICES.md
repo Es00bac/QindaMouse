@@ -9,6 +9,20 @@ experimental switch, and a backup is saved first.
 
 | Vendor | Mouse | USB ids | Buttons | DPI | Lighting | Macros | Support |
 |---|---|---|---|---|---|---|---|
+| ASUS | ROG Gladius II | 0b05:1845 | 7 | 100–12000 | Logo | – | Decoded |
+| ASUS | ROG Gladius II Core | 0b05:18dd | 6 | 200–6200 | Logo | – | Decoded |
+| ASUS | ROG Gladius II Origin | 0b05:1877 | 6 | 100–12000 | Logo | – | Decoded |
+| ASUS | ROG Gladius II Origin COD | 0b05:18b1 | 6 | 100–12000 | Logo | – | Decoded |
+| ASUS | ROG Gladius II Origin PNK LTD | 0b05:18cd | 6 | 100–12000 | Logo | – | Decoded |
+| ASUS | ROG Gladius II Wireless | 0b05:189e, 0b05:18a0 | 6 | 100–16000 | Logo | – | Decoded |
+| ASUS | ROG Pugio | 0b05:1846 | 8 | 50–7200 | Logo | – | Decoded |
+| ASUS | ROG Pugio II | 0b05:1906, 0b05:1908 | 7 | 100–16000 | Logo | – | Decoded |
+| ASUS | ROG Spatha (wired) | 0b05:181c | 12 | 50–8200 | Logo | – | Decoded |
+| ASUS | ROG Spatha (wireless) | 0b05:1824 | 12 | 50–8200 | Logo | – | Decoded |
+| ASUS | ROG Strix Carry | 0b05:18b4 | 6 | 50–7200 | – | – | Decoded |
+| ASUS | ROG Strix Impact II | 0b05:18e1 | 5 | 100–6200 | Logo | – | Decoded |
+| ASUS | TUF Gaming M3 | 0b05:1910 | 7 | 200–7000 | Logo | – | Decoded |
+| ASUS | TUF Gaming M5 | 0b05:1898 | 6 | 100–6200 | Logo | – | Decoded |
 | Logitech | G203 / G102 | 046d:c084, 046d:c092, 046d:c09d | 6 | 200–8000 | Lighting | – | Decoded |
 | Logitech | G305 / G304 LIGHTSPEED | 046d:c539 | 6 | 200–12000 | – | – | Decoded |
 | Logitech | G403 | 046d:c082, 046d:c083, 046d:c08f, 046d:c539 | 6 | 100–25600 | G logo | – | Decoded |
@@ -30,4 +44,4 @@ experimental switch, and a backup is saved first.
 | UtechSmart | Venus MMO (wired) | 04d9:fc55 | 19 | 200–16400 | Lighting | – | Read verified |
 | UtechSmart | Venus Pro | 25a7:fa07, 25a7:fa08 | 16 | 100–16000 | Logo and wheel | 16 | Verified |
 
-20 models.
+34 models.
