@@ -128,7 +128,8 @@ def check_macro(macro: HostMacro) -> str | None:
     for e in macro.events:
         if e.kind not in MACRO_EVENT_KINDS:
             return f"unknown event kind {e.kind!r}"
-        if not isinstance(e.code, int) or e.code < 0 or not 0 <= e.delay_ms <= MAX_DELAY_MS:
+        if type(e.code) is not int or e.code < 0 or type(e.delay_ms) is not int or \
+                not 0 <= e.delay_ms <= MAX_DELAY_MS or type(e.down) is not bool:
             return "event code or delay out of range"
     return None
 
@@ -234,10 +235,10 @@ def from_dict(data: dict, warnings: list[str] | None = None) -> SoftwareConfig:
     for key, raw in _mapping(data.get("macros"), "macros", warnings).items():
         try:
             macro = HostMacro(str(raw.get("name", "")), [
-                MacroEvent(str(e["kind"]), int(e.get("code", 0)), bool(e.get("down", True)),
-                           int(e.get("delay_ms", 0))) for e in raw.get("events", ())])
+                MacroEvent(e["kind"], e.get("code", 0), e.get("down", True),
+                           e.get("delay_ms", 0)) for e in raw.get("events", ())])
             mid = int(key)
-        except (TypeError, ValueError, KeyError, AttributeError):
+        except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
             warnings.append(f"host macro {key}: unreadable")
             continue
         problem = check_macro(macro)

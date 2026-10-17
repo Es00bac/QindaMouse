@@ -529,6 +529,11 @@ class StoreAndTriggerTests(unittest.TestCase):
             cfg = sw.from_dict({"bindings": {"side-1": {"kind": kind}}}, warnings)
             self.assertFalse(cfg.bound())
             self.assertTrue(warnings)
+        for field in ("code", "delay_ms"):
+            warnings = []
+            sw.from_dict({"macros": {"0": {"events": [{"kind": "key", field: float("inf")}]}}},
+                         warnings)
+            self.assertTrue(warnings)
 
     def test_shifted_bindings_reserve_trigger_codes(self):
         from qindamouse.model import LayerSpec
@@ -579,9 +584,23 @@ class HostModeDriver(Driver):
     family = "test-hostmode"
     reads = 0
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.live_profile = 0
+
     def read(self):
         HostModeDriver.reads += 1
-        return default_config(self.spec)
+        config = default_config(self.spec)
+        config.active_profile = self.live_profile
+        return config
+
+    def status(self):
+        return {"active_profile": self.live_profile}
+
+    def write(self, old, new, progress=None):
+        steps = super().write(old, new, progress)
+        self.live_profile = new.active_profile
+        return steps
 
     def plan(self, old, new):
         if old.active_profile != new.active_profile:
@@ -1001,7 +1020,7 @@ class ServiceTests(unittest.TestCase):
         self.assertTrue(svc.engine.busy())
         mouse = next(iter(svc.mice.values()))
         source = next(iter(mouse.sources.values()))
-        with mock.patch.object(source.node, "read", side_effect=OSError(errno.ENODEV, "gone")):
+        with mock.patch.object(source.node, "read_timed", side_effect=OSError(errno.ENODEV, "gone")):
             svc._on_source(mouse, source)
         self.assertFalse(svc.engine.busy())
         self.assertIn((1, c.KEY["LEFTCTRL"], 0), self.files.events(0))
@@ -1056,6 +1075,72 @@ class ServiceTests(unittest.TestCase):
             svc.step(max_wait=0)
         self.assertEqual(order[:2], [("native", [(c.EV_REL, c.REL_X, 12)]),
                                       ("action", [(1, c.KEY["A"], 1)])])
+
+    def test_unread_sibling_motion_precedes_a_later_keyboard_trigger(self):
+        self.save(bindings={"right": act.make("key", usage=4, mods=0),
+                            "side-1": act.make("mouse", button="left")})
+        svc = self.make()
+        svc.start()
+        self.addCleanup(svc.shutdown)
+        mouse = next(iter(svc.mice.values()))
+        pointer = next(s for p, s in mouse.sources.items() if p.endswith("event5"))
+        keyboard = next(s for p, s in mouse.sources.items() if p.endswith("event6"))
+        os.write(self.pipes[pointer.info.devnode][1],
+                 evdev.pack_event(c.EV_REL, c.REL_X, 9, 10, 100) +
+                 evdev.pack_event(c.EV_SYN, c.SYN_REPORT, 0, 10, 110))
+        os.write(self.pipes[keyboard.info.devnode][1],
+                 evdev.pack_event(c.EV_KEY, c.KEY["1"], 1, 10, 200))
+        order = []
+        pointer_emit, action_emit = pointer.clone.emit, svc.actions.emit
+        def native(events):
+            if events:
+                order.append("motion")
+            pointer_emit(events)
+        def mapped(events):
+            if events:
+                order.append("click")
+            action_emit(events)
+        with mock.patch.object(pointer.clone, "emit", side_effect=native), \
+                mock.patch.object(svc.actions, "emit", side_effect=mapped):
+            svc._on_source(mouse, keyboard)   # keyboard descriptor dispatched first
+        self.assertEqual(order, ["motion", "click"])
+
+    def test_overflow_snapshot_and_queued_press_release_are_idempotent(self):
+        self.save(bindings={"side-1": act.make("key", usage=4, mods=0)})
+        svc = self.make()
+        svc.start()
+        self.addCleanup(svc.shutdown)
+        mouse = next(iter(svc.mice.values()))
+        source = next(iter(mouse.sources.values()))
+        self.kernel.devices[source.node.fileno()]["down"] = {c.KEY["2"]}
+        self.write("event6", (c.EV_SYN, c.SYN_DROPPED, 0),
+                   (c.EV_SYN, c.SYN_REPORT, 0), (c.EV_KEY, c.KEY["2"], 1))
+        svc.step(max_wait=0)
+        self.write("event6", (c.EV_KEY, c.KEY["2"], 0))
+        svc.step(max_wait=0)
+        self.assertFalse(source.clone.held)
+        events = [e for e in self.files.events(1) if e[0] == c.EV_KEY]
+        self.assertEqual(events, [(1, c.KEY["2"], 1), (1, c.KEY["2"], 0)])
+
+    def test_external_profile_changes_become_the_next_restore_target(self):
+        spec = dataclasses.replace(self.spec, profiles=3, support="verified")
+        self.save(spec, apps=[sw.AppProfile("wow.exe", profile=2)])
+        svc = self.make(spec)
+        svc.start()
+        self.addCleanup(svc.shutdown)
+        mouse = next(iter(svc.mice.values()))
+        self.tracker.ids = ("wow.exe",)
+        svc._on_focus()
+        self.tracker.ids = ("firefox",)
+        svc._on_focus()
+        mouse.session.driver.live_profile = 1  # another application/onboard button changed it
+        self.tracker.ids = ("wow.exe",)
+        svc._on_focus()
+        self.assertEqual(mouse.saved_profile, 1)
+        self.tracker.ids = ("firefox",)
+        svc._on_focus()
+        self.assertEqual(mouse.session.driver.live_profile, 1)
+        self.assertIsNone(mouse.saved_profile)
 
     def test_profile_only_rules_and_focus_failure_restore_the_original(self):
         spec = dataclasses.replace(self.spec, profiles=3, support="verified")

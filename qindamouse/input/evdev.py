@@ -356,8 +356,12 @@ class EventNode:
     def read(self) -> list[tuple[int, int, int]]:
         """Every event queued now, as (type, code, value); [] when there is none.
         Raises EvdevError (ENODEV) when the device has gone."""
+        return [event[2:] for event in self.read_timed()]
+
+    def read_timed(self) -> list[tuple[int, int, int, int, int]]:
+        """Bounded batch retaining the kernel timestamp for sibling-node ordering."""
         data = self._partial
-        while True:
+        for _ in range(16):
             try:
                 chunk = os.read(self.fd, INPUT_EVENT.size * 64)
             except BlockingIOError:
@@ -374,7 +378,7 @@ class EventNode:
                 break
         whole = len(data) - len(data) % INPUT_EVENT.size
         self._partial = data[whole:]
-        return unpack_events(data[:whole])
+        return [INPUT_EVENT.unpack_from(data, i) for i in range(0, whole, INPUT_EVENT.size)]
 
     def close(self) -> None:
         self.ungrab()

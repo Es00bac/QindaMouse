@@ -50,7 +50,8 @@ src_install() {
 	done < <(find qindamouse -type d -name __pycache__ -prune -o -type f -print0)
 	# The Areson and original Holtek adapters still share these legacy codecs.
 	insinto "/usr/share/${PN}"
-	doins venus_protocol.py holtek_protocol.py
+	doins venus_protocol.py holtek_protocol.py venus_keys.py \
+		venus_qml_models.py venus_qml_globalmenu.py
 	python_optimize "${ED}/usr/share/${PN}"
 	for launcher in qindamouse-cli; do
 		sed "s|@PYTHON@|${EPYTHON}|g" "packaging/linux/${launcher}" > "${T}/${launcher}" || die

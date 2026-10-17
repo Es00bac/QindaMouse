@@ -68,6 +68,7 @@ class Source:
     dropping: bool = False             # after SYN_DROPPED, until the next SYN_REPORT
     down: set = field(default_factory=set)        # observed physical key state
     suppressed: set = field(default_factory=set)  # held across a binding transition
+    pending: deque = field(default_factory=deque)  # timestamped kernel events
 
 
 @dataclass(eq=False)
@@ -180,6 +181,9 @@ class Service:
         self.write_status()
 
     def step(self, max_wait: float | None = None) -> None:
+        for mouse in list(self.mice.values()):
+            if any(source.pending for source in mouse.sources.values()):
+                self._on_source(mouse)
         now = self.clock()
         due = [t for t in self._next.values()]
         if self.engine is not None and self.engine.next_due() is not None:
@@ -187,6 +191,8 @@ class Service:
         wait = max(0.0, min(due) - now)
         if max_wait is not None:
             wait = min(wait, max_wait)
+        if any(source.pending for mouse in self.mice.values() for source in mouse.sources.values()):
+            wait = 0
         try:
             ready = self.poller.poll(int(wait * 1000 + 0.999))
         except InterruptedError:
@@ -277,7 +283,10 @@ class Service:
     def load(self, mouse: Mouse) -> None:
         """(Re)read the mouse's software bindings and set up what they need."""
         mouse.mtime = self._mtime(sw.path(self.config_dir, mouse.spec.id))
-        config, warnings = sw.load(self.config_dir, mouse.spec.id)
+        try:
+            config, warnings = sw.load(self.config_dir, mouse.spec.id)
+        except (ValueError, TypeError, OverflowError, RecursionError) as exc:
+            config, warnings = sw.SoftwareConfig(), [f"unreadable software configuration: {exc}"]
         for text in warnings:
             log.warning("%s: %s", mouse.spec.name, text)
         if warnings:
@@ -463,15 +472,32 @@ class Service:
             self._stop_host(mouse, unplugged)
 
     # -- events --------------------------------------------------------------------------
-    def _on_source(self, mouse: Mouse, source: Source) -> None:
+    def _read_source(self, mouse: Mouse, source: Source) -> None:
         try:
-            events = source.node.read()
+            source.pending.extend(source.node.read_timed())
         except OSError as exc:
             log.info("%s: %s", mouse.spec.name, exc)
             mouse.sources.pop(source.info.devnode, None)
             self._close_source(mouse, source)
             self._next["rescan"] = 0.0
-            return
+
+    def _on_source(self, mouse: Mouse, source: Source | None = None) -> None:
+        # Merge timestamped streams, including unread siblings, before emitting
+        # any mapped action. Refill each head before choosing the next event.
+        for src in list(mouse.sources.values()):
+            if not src.pending:
+                self._read_source(mouse, src)
+        for _ in range(4096):
+            ready = [src for src in mouse.sources.values() if src.pending]
+            if not ready:
+                return
+            src = min(ready, key=lambda item: (item.pending[0][:2], item.info.devnode))
+            event = src.pending.popleft()
+            self._process_events(mouse, src, [event[2:]])
+            if not src.pending:
+                self._read_source(mouse, src)
+
+    def _process_events(self, mouse: Mouse, source: Source, events) -> None:
         for ev_type, code, value in events:
             if source.dropping:            # events were lost: resync at the next frame
                 if ev_type == c.EV_SYN and code == c.SYN_REPORT:
@@ -493,6 +519,7 @@ class Service:
                 continue
             button = mouse.codes.get(code) if ev_type == c.EV_KEY else None
             was_down = self._button_down(mouse, button) if button is not None else False
+            code_was_down = code in source.down
             if ev_type == c.EV_KEY and value != 2:
                 (source.down.add if value else source.down.discard)(code)
             if ev_type == c.EV_KEY and code in source.suppressed:
@@ -507,6 +534,9 @@ class Service:
                     for pending in mouse.sources.values():
                         self._flush(pending)
                     self._button(mouse, button, is_down, source, code)
+                continue
+            if ev_type == c.EV_KEY and value != 2 and bool(value) == code_was_down:
+                source.scan = None         # snapshot/queued duplicate physical transition
                 continue
             if source.scan:
                 source.frame.append(source.scan)
@@ -726,16 +756,23 @@ class Service:
                 return False
             mouse.session = session
         session.refresh_gate()
-        current = session.device_config.active_profile
-        if current == index:
-            mouse.note = ""
-            return True
-        if not 0 <= index < len(session.device_config.profiles):
-            mouse.note = "cannot switch onboard profiles: no such profile"
-            return False
-        if remember and mouse.saved_profile is None:
-            mouse.saved_profile = current
         try:
+            live = session.driver.status().get("active_profile")
+            if live is None:
+                live = session.driver.read().active_profile
+            if type(live) is not int or not 0 <= live < len(session.device_config.profiles):
+                raise DriverError("the mouse reports an invalid active profile")
+            session.device_config.active_profile = live
+            session.staged = session.device_config.copy()
+            current = live
+            if current == index:
+                mouse.note = ""
+                return True
+            if not 0 <= index < len(session.device_config.profiles):
+                mouse.note = "cannot switch onboard profiles: no such profile"
+                return False
+            if remember and mouse.saved_profile is None:
+                mouse.saved_profile = current
             session.select_profile(index)
             session.commit(save_software=False)
             mouse.note = ""

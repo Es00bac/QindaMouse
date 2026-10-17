@@ -1,0 +1,71 @@
+{
+  "summary": "Reviewed snapshot 5e59392c86e2dd5ca3828f94aa47582cafbc131e and rechecked all 18 initial findings. Six major defects and one minor defect remain; no critical defect established.",
+  "confirmed": [
+    "Read-only review: no files modified, software installed, actual services started, or real hidraw/event/uinput devices or desktop-focus sockets opened. The working tree remains clean.",
+    "21 selected existing tests and 11 additional in-memory checks passed. Separate stand-in probes reproduced the findings below. All 48 Python files under qindamouse plus the two requested test files parsed; shell syntax checks and git diff --check passed. Full file-creating input/UI suites were read but not run.",
+    "Initial finding 1: retained profile sessions refresh authorization before writes at qindamouse/service.py:728. Successful host entry captures cleanup authorization at qindamouse/session.py:537; revocation blocks subsequent entry while allowing its matching exit. Stand-ins also confirmed backup failure prevents entry.",
+    "Initial findings 2–3: qindamouse/service.py:430 releases clone output and suppresses held physical keys across transitions; source closure invokes this cleanup at qindamouse/service.py:410. Reload and source-loss reproductions now pass.",
+    "Initial finding 4: qindamouse/service.py:533 reconstructs native state, and qindamouse/service.py:552 aggregates alternative codes across sources. Newly discovered mapped holds are not replayed. The queued-event overflow defect below remains.",
+    "Initial findings 5, 16 and 17: per-event limits, delayed yielding and per-turn player budgets are present at qindamouse/input/engine.py:182, :201 and :247. Ownership checks at :254 prevent another activation's releases. qindamouse/actions.py:145 rejects NUL arguments, and engine.py:325 catches invalid spawning arguments. Selected engine tests pass.",
+    "Initial findings 6–7 and 9: focus failure now applies the empty-focus transition at qindamouse/service.py:682; profile-only configurations bypass uinput setup at :293. Failed restoration retains its target at :714 and retries through :267. Stand-in checks pass; retained profile-state freshness remains defective below.",
+    "Initial finding 8: qindamouse/software.py:385 rejects application-only replacement triggers, and :425 prevents removing the required all-applications fallback. Session checks confirmed these rejected edits preserve staged state.",
+    "Initial finding 10: container/discriminator validation and last-good reload preservation now handle the original malformed examples at qindamouse/software.py:206, qindamouse/actions.py:124 and qindamouse/service.py:283. Numeric conversion still escapes isolation as reported below.",
+    "Initial findings 11–12: qindamouse/software.py:339 reserves every declared layer's bindings. Host overlays are restricted to the base layer at qindamouse/ui/present.py:274. Onboard macro edits recompute ownership at qindamouse/session.py:269, and commit rejects trigger gaps at :497.",
+    "Initial finding 13: qindamouse/service.py:507 flushes already-buffered native events before mapped actions, repairing the original same-source frame case. Unread sibling-source events remain unordered.",
+    "Initial finding 14: host bindings, editable macro events, application profiles and diagnostics are wired through SoftwareBindings.qml:8, HostMacrosInspector.qml:80 and DeviceInspector.qml:97. New reactive-state defects remain below.",
+    "Initial finding 15: the corrected recipe pins 5e8d58e521a6c7d3877ae5bd1c801bd7329c07fa, which contains the source assets. Optional unit, launcher, input rules and module configuration are installed by the recipe at :61. Generated udev consistency tests pass. Required root-level modules are nevertheless omitted from the installed payload.",
+    "Initial finding 18: qindamouse/service.py:243 caches discovery signatures only after successful discovery, permitting retries after exceptions.",
+    "Deferred vendor behavior remains a documented gap: bundled production drivers do not implement software_steps/parse_input, and qindamouse/parity.py:17 does not advertise software-macros or app-profiles as provided. These are not reported as newly broken supported features."
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:479",
+      "statement": "SYN_DROPPED recovery can double-count a native press and strand the key after release.",
+      "evidence_shows": "The recovery snapshot emits missing native presses at service.py:548, then processing continues through events already returned by read(). A queued native down is forwarded again at :516. VirtualDevice.emit increments its hold count at qindamouse/input/uinput.py:149. A stand-in batch containing SYN_DROPPED, SYN_REPORT and KEY_2-down, with keys_down() reporting KEY_2, produced count 2. The subsequent physical release left clone.held containing KEY_2 and emitted no key-up.",
+      "suggested_fix": "Reconcile the snapshot with queued events and make native physical transitions idempotent. Add a behavioral overflow test that includes post-marker events and the eventual release."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:507",
+      "statement": "Mapped actions can still overtake earlier native input on another grabbed source.",
+      "evidence_shows": "step() dispatches each ready descriptor separately at service.py:194. The flush at :507 only drains Source.frame; it cannot see earlier events still unread from a sibling node. With two grabbed stand-ins, earlier REL_X pending on the pointer source and a mapped click on the first-handled keyboard source produced BTN_LEFT-down before REL_X. qindamouse/input/evdev.py:133 also discards event timestamps, preventing chronological merging.",
+      "suggested_fix": "Retain timestamps, collect ready-source batches, and order native forwarding and mapped actions across sibling sources. Cover keyboard-trigger/pointer-source ordering in an offline regression test."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:729",
+      "statement": "Retained profile sessions use stale onboard state when selecting and restoring application profiles.",
+      "evidence_shows": "_switch_profile reads device_config.active_profile without refreshing hardware state, and retains the session after restoration. A stand-in completed an app transition 0→2→0, then simulated an external onboard selection of profile 1. The next app transition saved 0 and restored 0 instead of 1. The same cached value controls the no-write success return at :730, so an externally changed profile can also make a requested selection incorrectly appear complete.",
+      "suggested_fix": "Refresh or reconcile the live active profile before capturing a restoration target or taking the already-selected shortcut. Test external profile changes between application activations."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/software.py:237",
+      "statement": "Malformed macro numbers can still terminate the entire service during loading or reload.",
+      "evidence_shows": "A syntactically valid JSON macro containing code: 1e309 or delay_ms: 1e309 makes int() raise OverflowError. Both cases were reproduced through sw.load with an in-memory read. The exception is absent from the handler at software.py:240 and escapes Service.load at service.py:280, bypassing last-good configuration preservation and affecting every mouse.",
+      "suggested_fix": "Validate numeric types and ranges before conversion, handle overflow as a configuration diagnostic, and ensure per-device loading errors cannot escape the service loop."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/ui/software.py:92",
+      "statement": "Selecting another button leaves the host editor showing the previous button's action while edits target the new button.",
+      "evidence_shows": "selection depends on buttons.selected but only notifies through SoftwareEditor.changed. ButtonEditor.select emits its own changed signal at qindamouse/ui/editors.py:160; no connection refreshes SoftwareEditor. An in-memory QML binding matching SoftwareBindings.qml:9 continued displaying FIRST after selecting Side 2, whose actual text was SECOND. Editing that displayed text changed Side 2 to FIRST edited.",
+      "suggested_fix": "Notify host selection properties whenever the selected button or layer changes. Add a QML test that switches between two differently configured buttons before editing."
+    },
+    {
+      "severity": "major",
+      "location": "packaging/gentoo/app-misc/qindamouse/qindamouse-0.1.0_p20261017.ebuild:49",
+      "statement": "The Portage payload omits required root-level Python modules.",
+      "evidence_shows": "src_install copies only files beneath qindamouse/. Drivers require venus_protocol.py and holtek_protocol.py at qindamouse/drivers/areson.py:45 and holtek.py:39. The UI additionally requires venus_keys.py, venus_qml_models.py and venus_qml_globalmenu.py, including ui/app.py:75. All exist in the pinned source but are not installed. An import probe hiding precisely these omitted modules reproduced ModuleNotFoundError for driver_class and MouseBackend. Source-tree tests conceal this omission.",
+      "suggested_fix": "Install the required root modules into /usr/share/qindamouse, or relocate them into the package and update imports. Validate imports and GUI startup against an isolated installed payload outside the checkout."
+    },
+    {
+      "severity": "minor",
+      "location": "qindamouse/ui/qml/SoftwareBindings.qml:115",
+      "statement": "The program field stays stale when switching between command bindings.",
+      "evidence_shows": "Its text binding calls commandLine(), a slot without a notify property at qindamouse/ui/software.py:341, and otherwise depends only on kind. Switching application scope from first-program to second-program leaves kind equal to command. An in-memory QML reproduction retained first-program while commandLine() returned second-program, despite SoftwareEditor.changed being emitted.",
+      "suggested_fix": "Expose the formatted command as a notifying property or bind the field to action changes explicitly. Test scope switches and undo between command actions."
+    }
+  ]
+}
