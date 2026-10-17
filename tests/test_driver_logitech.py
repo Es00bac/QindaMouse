@@ -83,9 +83,10 @@ def memory(factory=False):
 class HidppMouse:
     """A HID++ 2.0 G mouse behind ``RecordingTransport``."""
 
-    def __init__(self, sectors=None, device=0xFF, features=FEATURES):
+    def __init__(self, sectors=None, device=0xFF, features=FEATURES, profile_format=2):
         self.device = device
         self.features = list(features)
+        self.profile_format = profile_format
         self.sectors = {k: bytearray(v) for k, v in (sectors or memory()).items()}
         self.active = 0x0001 if 0x0001 in self.sectors else 0x0101
         self.mode = 1
@@ -150,7 +151,7 @@ class HidppMouse:
 
     def onboard(self, function, p, ok, error):
         if function == 0:
-            return ok(bytes((1, 2, 1, 5, 3, 11, 16, 0, SECTOR, 0, 0x02, 0, 0)))
+            return ok(bytes((1, self.profile_format, 1, 5, 3, 11, 16, 0, SECTOR, 0, 0x02, 0, 0)))
         if function == 1:
             self.mode = p[0]
             return ok(p[:1])
@@ -365,6 +366,56 @@ class PlanTests(unittest.TestCase):
         with self.assertRaises(hidpp.NotSupported):
             driver.plan(config, new)
 
+    def test_g_shift_layer_and_function_records(self):
+        # OMM HIDProfile.populateFields/OnAssignmentChanged selects the
+        # separate G-shift component at 0x60. Native codec 0x18006d280 stores
+        # behavior 0x90 + FUNCTION_OPCODES; bytes 2-3 remain ff.
+        driver, config, _, _ = connect()
+        self.assertEqual(config.profiles[0].buttons["left@shift"],
+                         act.make("key", usage=4))
+        new = config.copy()
+        new.profiles[0].buttons["left@shift"] = act.make("key", usage=0x05, mods=2)
+        new.profiles[0].buttons["back"] = act.make("layer-shift")
+        new.profiles[0].buttons["dpi-up"] = act.make("dpi", op="default")
+        _, data = written_sector(driver.plan(config, new))
+        self.assertEqual(data[0x60:0x64], bytes.fromhex("80020205"))
+        self.assertEqual(data[0x2C:0x30], bytes.fromhex("900bffff"))
+        self.assertEqual(data[0x3C:0x40], bytes.fromhex("9006ffff"))
+        self.assertEqual(data[0x20:0x24], bytes.fromhex("80010001"))
+
+    def test_media_and_no_action_follow_omm_assignment_encoding(self):
+        # OMM Assignment.onKeyPressCallback IL_0251-025f combines page 0x0c
+        # and usage before native encoder 0x18006d280 writes the word BE.
+        _, _, _, steps, _ = self.plan(
+            lambda c: c.profiles[0].buttons.update({
+                "back": act.make("consumer", usage=0xCD),
+                "forward": act.make("disabled")}))
+        _, data = written_sector(steps)
+        self.assertEqual(data[0x2C:0x34], bytes.fromhex("80030ccd9000ffff"))
+
+    def test_disabling_profiles_keeps_one_enabled_and_writes_directory(self):
+        driver, config, _, _ = connect()
+        new = config.copy()
+        new.profiles[1].settings["profile-enabled"] = False
+        sector, data = written_sector(driver.plan(config, new))
+        self.assertEqual(sector, 0)
+        self.assertEqual(data[:8], bytes.fromhex("0001010000020000"))
+        new.profiles[0].settings["profile-enabled"] = False
+        with self.assertRaisesRegex(NotSupported, "at least one"):
+            driver.plan(config, new)
+
+    def test_angle_snapping_edits_its_stored_component(self):
+        # OMM component table 0x1800ea2b0: format 1-5 ANGLE_SNAPPING
+        # follows POWER_MODE at 0x11 and is a single boolean byte.
+        spec = registry.spec("logitech-g403")
+        driver, config, _, _ = connect(spec=spec, gate=WriteGate({spec.id}))
+        self.assertIs(config.profiles[0].settings["angle-snapping"], False)
+        new = config.copy()
+        new.profiles[0].settings["angle-snapping"] = True
+        _, data = written_sector(driver.plan(config, new))
+        self.assertEqual(data[0x11], 1)
+        self.assertEqual(data[0x10], config.profiles[0].settings.get("power-mode", 0))
+
     def test_rom_profile_edit_copies_it_and_writes_the_directory(self):
         _, _, _, steps, _ = self.plan(
             lambda c: c.profiles[1].buttons.__setitem__("left", act.make("disabled")),
@@ -419,6 +470,65 @@ class WriteTests(unittest.TestCase):
         # A G502 HERO or G203 in its bootloader is never matched.
         nodes = [HidNode(b"/dev/hidraw3", 0x046D, pid) for pid in (0xAAE6, 0xAAC7)]
         self.assertEqual(registry.match(nodes), [])
+
+
+class ExtendedProfileTests(unittest.TestCase):
+    def test_format_seven_dpi_lod_rates_and_bunny_hopping(self):
+        # Native component builder 0x1800ea780: X/Y/LOD entries start at 4,
+        # wireless/wired rate indexes are 0/1, and format7 adds bunny at0x25.
+        # OMM InitializeDPI and set_BunnyHopping specify LOD1-3 and 10ms units.
+        raw = bytearray(b"\xff" * SECTOR)
+        raw[0:4] = bytes((3, 2, 1, 0))
+        raw[4:29] = bytes.fromhex("9001200301 2003400602") + bytes(15)
+        raw[0x21:0x27] = bytes.fromhex("000000000005")
+        raw[0x25] = 20
+        raw[0x30:0x34] = bytes.fromhex("80010001")
+        raw[0x70:0x74] = bytes.fromhex("80020004")
+        sectors = {0: directory([1]), 1: seal(bytes(raw))}
+        mouse = HidppMouse(sectors, profile_format=7)
+        spec = registry.spec("logitech-pro-x-superlight-2")
+        driver, config, _, _ = connect(mouse, WriteGate({spec.id}), spec)
+        p = config.profiles[0]
+        self.assertEqual(p.dpi.stages, [DpiStage(400, 800), DpiStage(800, 1600)])
+        self.assertEqual((p.polling, p.settings["polling-wired"], p.settings["lod"],
+                          p.settings["lod-shift"], p.settings["bunny-hopping"]),
+                         (1000, 500, 2, 1, 200))
+        new = config.copy()
+        new.profiles[0].polling = 2000
+        new.profiles[0].settings.update({"polling-wired": 250, "lod": 3,
+                                         "lod-shift": 2, "bunny-hopping": 300})
+        _, data = written_sector(driver.plan(config, new))
+        self.assertEqual(data[:2], bytes((4, 1)))
+        self.assertEqual(data[4:14], bytes.fromhex("9001200302 2003400603"))
+        self.assertEqual(data[0x25], 30)
+        self.assertEqual(data[0x70:0x74], bytes.fromhex("80020004"))
+
+    def test_mode_masks_and_host_button_spy(self):
+        class ModeMouse(HidppMouse):
+            def handle(self, req):
+                if req[2] < len(self.features) and self.features[req[2]] == 0x8090:
+                    return bytes((0x11, req[1], req[2], req[3], 0, 5)).ljust(20, b"\x00")
+                return super().handle(req)
+        mouse = ModeMouse(features=FEATURES + [0x8090, 0x8110])
+        spec = registry.spec("logitech-pro-x-superlight-2")
+        driver, config, _, _ = connect(mouse, WriteGate({spec.id}), spec)
+        self.assertEqual(config.settings["lightforce-mode"], "hybrid")
+        self.assertEqual(config.settings["surface-mode"], "off")
+        new = config.copy()
+        new.settings.update({"lightforce-mode": "optical", "surface-mode": "on"})
+        reports = outputs(driver.plan(config, new))
+        self.assertEqual([r[:8].hex() for r in reports],
+                         ["11ff071d00000001", "11ff071d00020006"])
+        # G HUB startSpy/stopSpy builders0x141da3390/0x141866e60; OMM
+        # mouse-button status decoder0x18018b38f uses a big-endian mask.
+        self.assertEqual([s.data.hex() for s in driver.software_steps(True)],
+                         ["10ff061d020000", "10ff081d000000"])
+        self.assertEqual([s.data.hex() for s in driver.software_steps(False)],
+                         ["10ff082d000000", "10ff061d010000"])
+        state = driver.parse_input(bytes.fromhex("11ff08000009") + bytes(14))
+        self.assertTrue(state["left"])
+        self.assertTrue(state["back"])
+        self.assertFalse(state["right"])
 
 
 class ReceiverTests(unittest.TestCase):
@@ -493,7 +603,8 @@ class G600Tests(unittest.TestCase):
         self.assertEqual(one.buttons["tilt-left"], act.make("mouse", button="back"))
         self.assertEqual(one.buttons["dpi"], act.make("key", usage=0x05, mods=act.MOD_SHIFT))
         self.assertEqual(one.buttons["profile"], act.make("profile", op="cycle"))
-        self.assertEqual(one.buttons["g-shift"], {"kind": "default"})
+        self.assertEqual(one.buttons["g-shift"], act.make("layer-shift"))
+        self.assertEqual(one.buttons["side-1@shift"], act.make("key", usage=0x26, mods=1))
         self.assertEqual(one.buttons["side-12"], act.make("dpi", op="shift", dpi=400))
         self.assertEqual(([s.x for s in one.dpi.stages], one.dpi.active), ([1200, 2400], 1))
         self.assertEqual(one.polling, 500)
@@ -525,6 +636,19 @@ class G600Tests(unittest.TestCase):
         blocked, config, _ = self.connect(WriteGate())
         with self.assertRaises(WriteBlocked):
             blocked.write(config, new)
+
+    def test_g_shift_layer_edits_use_the_second_button_table(self):
+        # LCore 0x140613de0 selects profile bytes 93-152 for the second layer;
+        # the first layer at 30-89 must remain unchanged.
+        driver, config, _ = self.connect()
+        new = config.copy()
+        new.profiles[0].buttons["side-1@shift"] = act.make("key", usage=0x14, mods=2)
+        report = driver.plan(config, new)[1].data
+        self.assertEqual(report[1 + 117:1 + 120], bytes.fromhex("000214"))
+        self.assertEqual(report[1 + 30:1 + 90], g600_profile(0)[30:90])
+        driver.write(config, new)
+        self.assertEqual(driver.read().profiles[0].buttons["side-1@shift"],
+                         act.make("key", usage=0x14, mods=2))
 
 
 if __name__ == "__main__":

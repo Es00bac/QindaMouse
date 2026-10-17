@@ -777,6 +777,9 @@ class HidppDriver(Driver):
             elif sid == "bunny-hopping" and layout.bunny is not None:
                 raw = data[layout.bunny]
                 value = 0 if raw in (0, 0xFF) else min(raw * 10, setting.max or raw * 10)
+            elif sid == "angle-snapping" and layout.angle_snap is not None:
+                if data[layout.angle_snap] in (0, 1):
+                    value = bool(data[layout.angle_snap])
             elif sid == "profile-enabled" and n < len(self.state.slots):
                 value = self.state.slots[n].enabled
             if value is not None and setting.problem(value) is None:
@@ -800,6 +803,8 @@ class HidppDriver(Driver):
                     data[at + 4] = value
         elif setting_id == "bunny-hopping" and layout.bunny is not None:
             data[layout.bunny] = value // 10
+        elif setting_id == "angle-snapping" and layout.angle_snap is not None:
+            data[layout.angle_snap] = int(bool(value))
         else:
             raise NotSupported(f"profile format {fmt} has no {setting_id}")
 

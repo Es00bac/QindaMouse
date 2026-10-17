@@ -40,9 +40,15 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c09d", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c24a", TAG+="uaccess", MODE="0660"
 # G305 / G304 LIGHTSPEED, G403, G502 LIGHTSPEED, G703 LIGHTSPEED, G903 LIGHTSPEED, PRO Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c539", TAG+="uaccess", MODE="0660"
-# G502 X PLUS, PRO X SUPERLIGHT
+# G502 LIGHTSPEED, G502 X PLUS, G703 LIGHTSPEED, G903 LIGHTSPEED, PRO Wireless, PRO X SUPERLIGHT, PRO X SUPERLIGHT 2
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c53a", TAG+="uaccess", MODE="0660"
+# G305 / G304 LIGHTSPEED
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c53f", TAG+="uaccess", MODE="0660"
+# G502 X PLUS, PRO X SUPERLIGHT, PRO X SUPERLIGHT 2
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c543", TAG+="uaccess", MODE="0660"
+# G502 X PLUS, PRO X SUPERLIGHT, PRO X SUPERLIGHT 2
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c547", TAG+="uaccess", MODE="0660"
-# PRO X SUPERLIGHT 2
+# G502 X PLUS, PRO X SUPERLIGHT, PRO X SUPERLIGHT 2
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c54d", TAG+="uaccess", MODE="0660"
 # Tiger
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc2a", TAG+="uaccess", MODE="0660"
