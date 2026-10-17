@@ -16,8 +16,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
-import hid
 import time
+
+try:
+    import hid
+except ImportError:
+    # The builders and parsers below are pure; only the legacy HoltekDevice
+    # class and find_device_path() talk to hidapi.  QindaMouse imports this
+    # module without hidapi and does its I/O through its own hidraw transport.
+    hid = None
 
 
 # -- Device Constants --
@@ -271,6 +278,8 @@ class HoltekDevice:
     def open(self) -> None:
         if self._dev is not None:
             return
+        if hid is None:
+            raise RuntimeError("python-hidapi is not installed")
         dev = hid.device()
         dev.open_path(self._path.encode() if isinstance(self._path, str) else self._path)
         dev.set_nonblocking(True)
@@ -1015,6 +1024,8 @@ def find_device_path() -> Optional[str]:
 
     Returns the path string, or None if not found.
     """
+    if hid is None:
+        return None
     for info in hid.enumerate(VENDOR_ID, PRODUCT_ID):
         if info["interface_number"] == INTERFACE:
             path = info["path"]

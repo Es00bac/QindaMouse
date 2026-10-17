@@ -3,4 +3,4 @@
 Each chip family is one module. A module whose optional dependency is
 missing (dbus for the bridges) must still import and fail at ``open``.
 """
-from . import demo  # noqa: F401
+from . import areson, demo, holtek  # noqa: F401

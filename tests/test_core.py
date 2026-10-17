@@ -21,9 +21,14 @@ class SpecTests(unittest.TestCase):
                 self.assertEqual(art.check_spec_art(spec), [])
 
     def test_match_pairs_nodes_with_specs(self):
-        node = HidNode(b"/dev/hidraw9", 0x04D9, 0xFC55, interface=1)
+        node = HidNode(b"/dev/hidraw9", 0x04D9, 0xFC55, interface=2)
         found = registry.match([node])
         self.assertEqual([s.id for s, _ in found], ["utechsmart-venus-mmo"])
+
+    def test_match_claims_the_config_interface_not_the_mouse(self):
+        nodes = [HidNode(b"/dev/hidraw%d" % i, 0x25A7, 0xFA08, interface=i) for i in (0, 1)]
+        found = registry.match(nodes)
+        self.assertEqual([(s.id, n.interface) for s, n in found], [("utechsmart-venus-pro", 1)])
 
 
 class ActionTests(unittest.TestCase):

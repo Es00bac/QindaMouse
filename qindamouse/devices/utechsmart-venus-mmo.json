@@ -7,7 +7,8 @@
   "usb": [
     {
       "vid": "04d9",
-      "pid": "fc55"
+      "pid": "fc55",
+      "interface": 2
     }
   ],
   "art": "mmo-12-side",
@@ -19,6 +20,9 @@
       "default": {
         "kind": "mouse",
         "button": "left"
+      },
+      "driver": {
+        "index": 0
       }
     },
     {
@@ -28,6 +32,9 @@
       "default": {
         "kind": "mouse",
         "button": "right"
+      },
+      "driver": {
+        "index": 1
       }
     },
     {
@@ -37,6 +44,9 @@
       "default": {
         "kind": "mouse",
         "button": "middle"
+      },
+      "driver": {
+        "index": 2
       }
     },
     {
@@ -47,6 +57,9 @@
         "kind": "fire",
         "interval_ms": 40,
         "count": 3
+      },
+      "driver": {
+        "index": 3
       }
     },
     {
@@ -58,6 +71,9 @@
         "op": "up",
         "stage": 0,
         "dpi": 400
+      },
+      "driver": {
+        "index": 4
       }
     },
     {
@@ -69,6 +85,9 @@
         "op": "down",
         "stage": 0,
         "dpi": 400
+      },
+      "driver": {
+        "index": 5
       }
     },
     {
@@ -79,6 +98,9 @@
         "kind": "profile",
         "op": "cycle",
         "profile": 0
+      },
+      "driver": {
+        "index": 19
       }
     },
     {
@@ -88,8 +110,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 30,
+        "usage": 89,
         "mods": 0
+      },
+      "driver": {
+        "index": 6
       }
     },
     {
@@ -99,8 +124,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 31,
+        "usage": 90,
         "mods": 0
+      },
+      "driver": {
+        "index": 7
       }
     },
     {
@@ -110,8 +138,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 32,
+        "usage": 91,
         "mods": 0
+      },
+      "driver": {
+        "index": 8
       }
     },
     {
@@ -121,8 +152,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 33,
+        "usage": 92,
         "mods": 0
+      },
+      "driver": {
+        "index": 9
       }
     },
     {
@@ -132,8 +166,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 34,
+        "usage": 93,
         "mods": 0
+      },
+      "driver": {
+        "index": 10
       }
     },
     {
@@ -143,8 +180,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 35,
+        "usage": 94,
         "mods": 0
+      },
+      "driver": {
+        "index": 11
       }
     },
     {
@@ -154,8 +194,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 36,
+        "usage": 95,
         "mods": 0
+      },
+      "driver": {
+        "index": 12
       }
     },
     {
@@ -165,8 +208,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 37,
+        "usage": 96,
         "mods": 0
+      },
+      "driver": {
+        "index": 13
       }
     },
     {
@@ -176,8 +222,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 38,
+        "usage": 97,
         "mods": 0
+      },
+      "driver": {
+        "index": 14
       }
     },
     {
@@ -187,8 +236,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 39,
+        "usage": 98,
         "mods": 0
+      },
+      "driver": {
+        "index": 15
       }
     },
     {
@@ -198,8 +250,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 45,
+        "usage": 86,
         "mods": 0
+      },
+      "driver": {
+        "index": 16
       }
     },
     {
@@ -209,8 +264,11 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 46,
+        "usage": 87,
         "mods": 0
+      },
+      "driver": {
+        "index": 17
       }
     }
   ],
@@ -220,9 +278,7 @@
     "fire",
     "key",
     "dpi",
-    "profile",
-    "polling-cycle",
-    "lighting-toggle"
+    "profile"
   ],
   "dpi": {
     "min": 200,
@@ -230,7 +286,7 @@
     "step": 200,
     "stages": 10,
     "per_axis": false,
-    "stage_colors": true
+    "stage_colors": false
   },
   "polling": [
     125,
@@ -248,17 +304,20 @@
           "off",
           "steady",
           "breathing",
-          "cycle"
+          "neon"
         ],
         "color": true,
-        "brightness": true,
-        "speed": true
+        "brightness": false,
+        "speed": false
       }
     ]
   },
   "sources": [
-    "PROTOCOL.md Holtek section (binary hid.exe)",
+    "PROTOCOL.md Holtek part; holtek_protocol.py (binary hid.exe v1.3.4)",
+    "binary hid.exe 0x47e4c8: DPI = raw x 200; the mouse is sold as 16400 DPI",
+    "binary hid.exe 0x47d470 and 0x40efb0: Profile Up 94, Profile Down 95, key+modifier 8f records (PR #28, issue #27)",
+    "hardware: holtek_protocol.DEFAULT_BUTTON_MAP, read from profiles 1-4 of a Venus MMO",
     "hardware: reads confirmed in issues #25/#26"
   ],
-  "notes": "Writes are not yet confirmed on hardware (PR #28)."
+  "notes": "Writes are not yet confirmed on hardware (PR #28). Every write session ends with a reset and the mouse reconnects. The active profile follows the profile button; writing it is not decoded. Lighting mode bytes 0-3 carry the old app's labels; brightness and speed are kept as read (firmware-defined scale)."
 }
