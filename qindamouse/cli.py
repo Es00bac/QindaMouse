@@ -189,8 +189,11 @@ def cmd_apply(args) -> int:
         try:
             session.commit(lambda i, n, label: print(f"[{i + 1}/{n}] {label}"))
         except WriteBlocked as exc:
-            print(f"Not written: {exc}\nEnable it with: python3 -m qindamouse.cli "
-                  f"experimental {entry.spec.id} on", file=sys.stderr)
+            from .verification import write_block_reason
+            print(f"Not written: {exc}", file=sys.stderr)
+            if not write_block_reason(entry.spec):
+                print("Enable it with: python3 -m qindamouse.cli "
+                      f"experimental {entry.spec.id} on", file=sys.stderr)
             return 2
         print("Written.")
     finally:
