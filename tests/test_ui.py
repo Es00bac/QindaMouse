@@ -313,6 +313,19 @@ class WindowTests(unittest.TestCase):
         self.assertIn("(Shift)", self.backend.staging["changes"][0]["text"])
         self.assertEqual(switch.property("currentIndex"), 1)
 
+    def test_logitech_profile_name_text_setting_stages(self):
+        self.connect("logitech-g502-hero")
+        self.window.setProperty("currentPage", "performance")
+        self.spin()
+        field = self.item("setting_profile-name_text")
+        self.assertEqual(field.property("maximumLength"), 23)
+        field.setProperty("text", "Sniper")
+        field.editingFinished.emit()
+        self.spin()
+        self.assertEqual(self.backend.session.staged.profile().settings["profile-name"],
+                         "Sniper")
+        self.assertEqual(self.backend.staging["count"], 1)
+
     def test_settings_parity_and_factory_reset_on_the_pages(self):
         self.connect(self.parity.id)
         self.window.setProperty("currentPage", "performance")

@@ -8,7 +8,7 @@ with its source. In short:
 * Framing: output reports 0x10 (7 bytes), 0x11 (20) and 0x12 (64) carry
   report id, device index (0xFF corded or receiver, 1..6 behind a receiver),
   feature index, function << 4 | software id, parameters. A reply repeats
-  the first four bytes. Errors are ``[id, dev, 0xFF, feature, fn|swid, code]``
+  device, feature and fn|swid bytes; the report ID may differ. Errors are ``[id, dev, 0xFF, feature, fn|swid, code]``
   (HID++ 2.0) or ``[0x10, dev, 0x8F, sub-id, register, code]`` (HID++ 1.0,
   receivers).
 * Features are found with Root 0x0000 and FeatureSet 0x0001. Read here:
@@ -24,7 +24,7 @@ with its source. In short:
 (start, 16-byte chunks, end; the mouse checks the CRC) or, on a mouse without
 onboard profiles, the direct 0x2201/0x8060/0x8061 setters. ``execute`` sends
 exactly those reports and waits for each reply. What the model cannot express
-(macros, G-shift, each profile's G-shift layer, unknown function codes or
+(macros, unknown function codes or
 lighting effects) is kept as read and written back unchanged. Firmware
 update (``NEVER_SENT``) is refused before anything reaches the mouse.
 """
@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field, replace
+from math import lcm
 
 from .. import actions as act
 from ..diff import diff
@@ -425,7 +426,9 @@ def snap_period(period_ms: int, quantum: int) -> int:
     getZoneEffectInfo/getInfo, so a period the device cannot store is never
     written (QindaMouse applies the same grid to breathing waveform periods)."""
     quantum = max(1, int(quantum or 1))
-    return max(quantum, int(round(period_ms / quantum)) * quantum)
+    if quantum > 0xFFFF:
+        raise NotSupported("the effect period grid has no 16-bit value")
+    return min(0xFFFF // quantum, max(1, round(period_ms / quantum))) * quantum
 
 
 def period_positions(effect: int) -> tuple[int, ...]:
@@ -595,9 +598,10 @@ class DeviceState:
     feature_flags: dict[int, int] = field(default_factory=dict)  # feature id -> type
     sensor_caps: int | None = None                # 0x2202 flags, None when unread
     sensor_dpi: dict[int, tuple] = field(default_factory=dict)  # direction -> (values, ranges)
-    effect_info: dict[int, dict[int, tuple[int, int]]] = field(default_factory=dict)
+    effect_info: dict[int, dict[tuple[int, int], tuple[int, int]]] = field(default_factory=dict)
     info: OnboardInfo | None = None
     directory: bytes = b""
+    blank_sectors: set[int] = field(default_factory=set)  # read as entirely erased
     slots: list[Slot] = field(default_factory=list)
     mode: int = MODE_ONBOARD
     mode_status: int = 0                          # 0x8090 status1 as read
@@ -614,7 +618,7 @@ class HidppDriver(Driver):
         super().__init__(spec, transport, gate, node)
         ids = tuple(getattr(node, "report_ids", ()) or ())
         self.report_ids = tuple(r for r in (SHORT, LONG, VERY_LONG) if r in ids) or (SHORT, LONG)
-        self.channel = Channel(transport, CORDED, self.report_ids, check=self._check_transport)
+        self.channel = Channel(transport, CORDED, self.report_ids)
         self.state = DeviceState()
         self.unknown: dict[tuple[int, str], bytes] = {}      # raw button records kept
         self.raw_effects: dict[tuple[int, str], bytes] = {}  # raw lighting records kept
@@ -629,16 +633,8 @@ class HidppDriver(Driver):
         self.rom_sectors: dict[int, bytes] = {}           # factory profiles, read on demand
 
     # Receivers ------------------------------------------------------------------
-    def _check_transport(self) -> None:
-        reason = self.spec.driver.get("hardware_transport_pending")
-        if reason:
-            raise NotSupported(f"{self.spec.name}: hardware communication is unavailable "
-                               f"pending protocol verification. {reason}")
-
     @classmethod
     def probe(cls, node, transport, candidates):
-        if any(s.driver.get("hardware_transport_pending") for s in candidates):
-            return list(candidates)
         ids = tuple(getattr(node, "report_ids", ()) or ()) or (SHORT, LONG)
         present = []
         for identity in paired_devices(transport, ids):
@@ -650,7 +646,6 @@ class HidppDriver(Driver):
         return present
 
     def open(self) -> None:
-        self._check_transport()
         super().open()
         getattr(self.transport, "drain", lambda: None)()        # stale input reports
         receiver = any(u.receiver and u.pid == getattr(self.node, "pid", None)
@@ -682,14 +677,12 @@ class HidppDriver(Driver):
 
     def _call(self, feature_id: int, function: int, params: bytes = b"",
               resend_on_timeout: bool = True) -> bytes:
-        self._check_transport()
         index = self._feature(feature_id)
         if index is None:
             raise NotSupported(f"{self.spec.name} has no HID++ feature 0x{feature_id:04x}")
         return self.channel.call(index, function, params, resend_on_timeout=resend_on_timeout)
 
     def _discover(self) -> None:
-        self._check_transport()
         version = self.channel.call(0, 1, PING)
         if version[0] < 2:
             raise NotSupported(f"{self.spec.name} speaks HID++ {version[0]}.{version[1]}; "
@@ -721,7 +714,6 @@ class HidppDriver(Driver):
 
     # Reading -----------------------------------------------------------------------
     def read(self) -> MouseConfig:
-        self._check_transport()
         self._discover()
         info: dict = {}
         self._read_identity(info)
@@ -838,7 +830,7 @@ class HidppDriver(Driver):
                     counts = [self._call(feature_id, 0, bytes((c, 0xFF, 0)))[4]
                               for c in range(zones)]
                     function = 0                     # getInfo about an effect
-                quanta: dict[int, tuple[int, int]] = {}
+                quanta: dict[tuple[int, int], tuple[int, int]] = {}
                 for a, count in enumerate(counts):
                     for b in range(count):
                         try:
@@ -846,7 +838,7 @@ class HidppDriver(Driver):
                                 self._call(feature_id, function, bytes((a, b))))
                         except HidppError:
                             continue
-                        quanta[effect] = (caps, period)
+                        quanta[a, effect] = (caps, period)
                 self.state.effect_info[feature_id] = quanta
             except (HidppError, IndexError):
                 continue                       # a device may drop any of these reads
@@ -881,6 +873,21 @@ class HidppDriver(Driver):
             state.slots.append(Slot(sector, enabled, data, entry))
             if sector >= ROM_SECTOR:
                 self.rom_sectors[sector] = data
+        state.blank_sectors.clear()
+        if any(slot.sector >= ROM_SECTOR for slot in state.slots):
+            # An unreferenced sector may contain opaque macro data. Only a
+            # completely erased, successfully read sector is allocatable.
+            occupied = {sector for sector, _, _ in entries}
+            for candidate in range(1, min(ROM_SECTOR, onboard.sector_count,
+                                          onboard.profile_count + 1)):
+                if candidate in occupied:
+                    continue
+                try:
+                    candidate_data = self._read_sector(candidate, onboard.sector_size)
+                except HidppError:
+                    continue
+                if candidate_data == b"\xff" * onboard.sector_size:
+                    state.blank_sectors.add(candidate)
         current = int.from_bytes(self._call(ONBOARD_PROFILES, OP_GET_PROFILE)[:2], "big")
         profiles = [self._decode_profile(n, slot.data, layout)
                     for n, slot in enumerate(state.slots)]
@@ -1156,7 +1163,8 @@ class HidppDriver(Driver):
         edited = {n: data for n, data in edited.items()
                   if seal(bytes(data)) != slots[n].data}
         moved = False
-        taken = {s.sector for s in slots}
+        taken = {sector for sector, _, _ in parse_directory(self.state.directory)}
+        taken.update(s.sector for s in slots)
         for n, data in sorted(edited.items()):
             target = slots[n].sector
             if target >= ROM_SECTOR:      # ROM is read-only: copy into a free user sector
@@ -1189,11 +1197,13 @@ class HidppDriver(Driver):
         rewritten directory, ProfileDirectory.Write) is vendor-established, but
         no exported vendor code shows how a fresh sector is chosen, so an edit
         to a ROM-backed profile only ever takes a provably unoccupied sector
-        and refuses when none is left."""
-        for sector in range(1, min(ROM_SECTOR, self.state.info.sector_count)):
+        and refuses when none is left. A candidate must also have been read
+        as completely erased; unreferenced opaque macro data is never overwritten."""
+        for sector in sorted(self.state.blank_sectors):
             if sector not in taken:
                 return sector
-        raise NotSupported(f"{self.spec.name} has no user sector left that no profile occupies")
+        raise NotSupported(f"{self.spec.name} has no verified blank user sector left "
+                           "that no profile occupies")
 
     def _check_gshift_lock(self, edited: dict[int, bytearray], layout: Layout) -> None:
         """OMM OnAssignmentChanged (rva 0x9244, IL_0191-01e7) disables a G-shift
@@ -1355,6 +1365,8 @@ class HidppDriver(Driver):
         mode_changed = before is None or before.mode != state.mode
         effect = {"breathing": EFFECT_BREATHING_WAVE, "cycle": EFFECT_CYCLE,
                   "wave": EFFECT_WAVE}.get(state.mode)
+        whole_modes = self.spec.driver.get("whole_cluster_modes", ())
+        targets = list(range(len(layout.leds))) if state.mode in whole_modes else [slot]
         quantum = None
         if (mode_changed or (before is not None and state.speed != before.speed)) and \
                 effect is not None:
@@ -1362,20 +1374,24 @@ class HidppDriver(Driver):
             # the capabilities say whether the slot holds a 16-bit period at
             # all, and effectPeriod is the grid those bytes must land on
             # (x8070 Table 7; x8071 getInfo). Without it the raw record stays.
-            caps, increment = self._effect_capabilities(layout, effect)
+            caps, increment = self._effect_capabilities(layout, effect, targets)
             if caps is None:
                 raise NotSupported(f"{self.spec.name}: the {state.mode} effect's period "
                                    "capabilities have not been read (0x8070/0x8071 effect "
                                    "information absent); keep the stored effect and speed")
-            if not caps & CAP_PERIOD16:
+            if not caps & 0x0001 or not caps & CAP_PERIOD16:
                 raise NotSupported(f"{self.spec.name}: the {state.mode} effect stores an "
                                    "8-bit speed, not a 16-bit period QindaMouse can produce")
-            quantum = increment or None
+            if not increment:
+                raise NotSupported("the effect period increment is unavailable")
+            quantum = increment
+        if state.mode == "wave" and (mode_changed or state.direction != before.direction):
+            caps, _ = self._effect_capabilities(layout, EFFECT_WAVE, targets)
+            direction = DIRECTION_WAVES.get(state.direction or "right", 1)
+            direction_bit = 0x0010 << direction if direction else 0
+            if caps is None or not caps & 0x0001 or not caps & direction_bit:
+                raise NotSupported("the wave direction is not advertised by every target cluster")
         record = patch_effect(previous, state, quantum)
-        targets = [slot]
-        whole_modes = self.spec.driver.get("whole_cluster_modes", ())
-        if state.mode in whole_modes:
-            targets = list(range(len(layout.leds)))
         for target in targets:
             where = layout.leds[target]
             data[where:where + 11] = record
@@ -1401,12 +1417,23 @@ class HidppDriver(Driver):
             elif whole_modes or all(data[led] in SINGLE_CLUSTER_EFFECTS for led in layout.leds):
                 data[layout.flags] = 0
 
-    def _effect_capabilities(self, layout: Layout, effect: int) -> tuple[int | None, int]:
-        """(capabilities, period increment) the device reported for ``effect``
-        in the feature the profile's slots use: 0x8071 clusters in formats 5+,
-        0x8070 zones in formats 2-4. (None, 0) when it was not read."""
+    def _effect_capabilities(self, layout: Layout, effect: int,
+                             targets: list[int]) -> tuple[int | None, int]:
+        """Intersect capabilities of every edited zone/cluster. An effect on
+        another zone is not evidence for this one (x8070/x8071 effect info).
+        A shared record must land on each target's period grid.
+        """
         feature = RGB_EFFECTS if layout.rgb else COLOR_LED_EFFECTS
-        caps, increment = self.state.effect_info.get(feature, {}).get(effect, (None, 0))
+        entries = self.state.effect_info.get(feature, {})
+        caps, increment = 0xFFFF, 1
+        for target in targets:
+            if (target, effect) not in entries:
+                return None, 0
+            target_caps, target_period = entries[target, effect]
+            caps &= target_caps
+            if not target_period:
+                return caps, 0
+            increment = lcm(increment, target_period)
         return caps, increment
 
     def _plan_direct(self, changes) -> list[WriteStep]:
@@ -1437,7 +1464,6 @@ class HidppDriver(Driver):
 
     # Writing ------------------------------------------------------------------------
     def _send(self, step: WriteStep) -> None:
-        self._check_transport()
         if step.op != "output":
             super()._send(step)
             return
@@ -1487,7 +1513,7 @@ class HidppDriver(Driver):
         """A 0x8110 button-spy event (software id 0): status = p0 << 8 | p1, bit k is
         button k + 1 (OMM 0x18018b38f; G HUB event decoder 0x141e45238), and button n
         is the profile's button record n - 1 (OMM "Identify Button", 0x1f8cc)."""
-        index = self.state.features.get(BUTTON_SPY)
+        index = self._feature(BUTTON_SPY)
         if index is None or len(report) < 6 or report[0] not in REPORT_LENGTH:
             return None
         if report[1] != self.channel.device or report[2] != index or report[3] & 0x0F:
@@ -1540,7 +1566,6 @@ class HidppDriver(Driver):
         if op_id not in {op.id for op in self.operations()}:
             raise NotSupported(f"{self.spec.name} has no operation {op_id!r}")
         self.gate.check(self.spec)
-        self._check_transport()
         if op_id == "pair":
             return self._pair(progress)
         if op_id == "surface-tuning":
@@ -1624,7 +1649,6 @@ class HidppDriver(Driver):
 
     def _wait_event(self, index: int, event: int, progress, step: int, label: str):
         """The payload of 0x2240 event ``event`` (function nibble, software id 0)."""
-        self._check_transport()
         deadline = time.monotonic() + TUNING_TIMEOUT_S
         while (left := deadline - time.monotonic()) > 0:
             if progress:
@@ -1638,9 +1662,7 @@ class HidppDriver(Driver):
     def _pair(self, progress) -> str:
         """Open the lock (``10 FF 80 B2 01 00 19``), wait for the lock-change
         notification 0x4A (closed, error code), close the lock on a timeout."""
-        self._check_transport()
-        receiver = Channel(self.transport, CORDED, self.report_ids, timeout_ms=2000, retries=0,
-                           check=self._check_transport)
+        receiver = Channel(self.transport, CORDED, self.report_ids, timeout_ms=2000, retries=0)
         receiver.exchange(pairing_request(PAIR_OPEN, 0, PAIR_TIMEOUT_S), resend_on_timeout=False)
         deadline = time.monotonic() + PAIR_TIMEOUT_S + 5
         paired = None
@@ -1695,7 +1717,6 @@ class HidppDriver(Driver):
         return SOC_TABLE
 
     def status(self) -> dict:
-        self._check_transport()
         out: dict = {}
         try:
             if self._feature(BATTERY_UNIFIED) is not None:

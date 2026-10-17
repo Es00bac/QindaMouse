@@ -1,0 +1,107 @@
+a7f30b8c4e4132b7f8713c4dbd527aee400835517b833ce44ec28cffa24342aa  /mnt/storage/qindamouse-re/logitech/omm/logi_nethidppio.dll
+
+/mnt/storage/qindamouse-re/logitech/omm/logi_nethidppio.dll:     file format pei-x86-64
+
+
+Disassembly of section .text:
+
+000000018006c3d0 <.text+0x6b3d0>:
+   18006c3d0:	48 89 5c 24 18       	mov    QWORD PTR [rsp+0x18],rbx
+   18006c3d5:	56                   	push   rsi
+   18006c3d6:	57                   	push   rdi
+   18006c3d7:	41 57                	push   r15
+   18006c3d9:	48 83 ec 40          	sub    rsp,0x40
+   18006c3dd:	4d 8b 48 08          	mov    r9,QWORD PTR [r8+0x8]
+   18006c3e1:	33 db                	xor    ebx,ebx
+   18006c3e3:	48 8b 41 10          	mov    rax,QWORD PTR [rcx+0x10]
+   18006c3e7:	4d 8b f8             	mov    r15,r8
+   18006c3ea:	4d 2b 08             	sub    r9,QWORD PTR [r8]
+   18006c3ed:	48 8b f2             	mov    rsi,rdx
+   18006c3f0:	48 03 41 08          	add    rax,QWORD PTR [rcx+0x8]
+   18006c3f4:	48 8b f9             	mov    rdi,rcx
+   18006c3f7:	49 3b c1             	cmp    rax,r9
+   18006c3fa:	0f 87 04 01 00 00    	ja     0x18006c504
+   18006c400:	48 89 6c 24 60       	mov    QWORD PTR [rsp+0x60],rbp
+   18006c405:	4c 89 74 24 68       	mov    QWORD PTR [rsp+0x68],r14
+   18006c40a:	4c 8b 71 30          	mov    r14,QWORD PTR [rcx+0x30]
+   18006c40e:	48 89 1a             	mov    QWORD PTR [rdx],rbx
+   18006c411:	48 89 5a 08          	mov    QWORD PTR [rdx+0x8],rbx
+   18006c415:	48 89 5a 10          	mov    QWORD PTR [rdx+0x10],rbx
+   18006c419:	4d 85 f6             	test   r14,r14
+   18006c41c:	0f 84 80 00 00 00    	je     0x18006c4a2
+   18006c422:	48 b8 ff ff ff ff ff 	movabs rax,0x7fffffffffffffff
+   18006c429:	ff ff 7f 
+   18006c42c:	4c 3b f0             	cmp    r14,rax
+   18006c42f:	0f 87 f2 00 00 00    	ja     0x18006c527
+   18006c435:	4d 03 f6             	add    r14,r14
+   18006c438:	49 81 fe 00 10 00 00 	cmp    r14,0x1000
+   18006c43f:	72 2c                	jb     0x18006c46d
+   18006c441:	49 8d 4e 27          	lea    rcx,[r14+0x27]
+   18006c445:	49 3b ce             	cmp    rcx,r14
+   18006c448:	0f 86 b0 00 00 00    	jbe    0x18006c4fe
+   18006c44e:	e8 f5 70 11 00       	call   0x180183548
+   18006c453:	48 85 c0             	test   rax,rax
+   18006c456:	74 0e                	je     0x18006c466
+   18006c458:	48 8d 68 27          	lea    rbp,[rax+0x27]
+   18006c45c:	48 83 e5 e0          	and    rbp,0xffffffffffffffe0
+   18006c460:	48 89 45 f8          	mov    QWORD PTR [rbp-0x8],rax
+   18006c464:	eb 1c                	jmp    0x18006c482
+   18006c466:	ff 15 74 53 13 00    	call   QWORD PTR [rip+0x135374]        # 0x1801a17e0
+   18006c46c:	cc                   	int3
+   18006c46d:	4d 85 f6             	test   r14,r14
+   18006c470:	74 0d                	je     0x18006c47f
+   18006c472:	49 8b ce             	mov    rcx,r14
+   18006c475:	e8 ce 70 11 00       	call   0x180183548
+   18006c47a:	48 8b e8             	mov    rbp,rax
+   18006c47d:	eb 03                	jmp    0x18006c482
+   18006c47f:	48 8b eb             	mov    rbp,rbx
+   18006c482:	49 8d 04 2e          	lea    rax,[r14+rbp*1]
+   18006c486:	48 89 2e             	mov    QWORD PTR [rsi],rbp
+   18006c489:	4d 8b c6             	mov    r8,r14
+   18006c48c:	48 89 46 10          	mov    QWORD PTR [rsi+0x10],rax
+   18006c490:	33 d2                	xor    edx,edx
+   18006c492:	48 8b cd             	mov    rcx,rbp
+   18006c495:	e8 08 97 11 00       	call   0x180185ba2
+   18006c49a:	49 8d 04 2e          	lea    rax,[r14+rbp*1]
+   18006c49e:	48 89 46 08          	mov    QWORD PTR [rsi+0x8],rax
+   18006c4a2:	48 39 5f 30          	cmp    QWORD PTR [rdi+0x30],rbx
+   18006c4a6:	76 3b                	jbe    0x18006c4e3
+   18006c4a8:	0f 1f 84 00 00 00 00 	nop    DWORD PTR [rax+rax*1+0x0]
+   18006c4af:	00 
+   18006c4b0:	49 8b 07             	mov    rax,QWORD PTR [r15]
+   18006c4b3:	4c 8d 04 1b          	lea    r8,[rbx+rbx*1]
+   18006c4b7:	48 8b 4f 28          	mov    rcx,QWORD PTR [rdi+0x28]
+   18006c4bb:	48 ff c3             	inc    rbx
+   18006c4be:	48 03 4f 08          	add    rcx,QWORD PTR [rdi+0x8]
+   18006c4c2:	49 03 c8             	add    rcx,r8
+   18006c4c5:	0f b6 54 01 01       	movzx  edx,BYTE PTR [rcx+rax*1+0x1]
+   18006c4ca:	0f b6 04 01          	movzx  eax,BYTE PTR [rcx+rax*1]
+   18006c4ce:	66 c1 e2 08          	shl    dx,0x8
+   18006c4d2:	66 0b d0             	or     dx,ax
+   18006c4d5:	48 8b 06             	mov    rax,QWORD PTR [rsi]
+   18006c4d8:	66 41 89 14 00       	mov    WORD PTR [r8+rax*1],dx
+   18006c4dd:	48 3b 5f 30          	cmp    rbx,QWORD PTR [rdi+0x30]
+   18006c4e1:	72 cd                	jb     0x18006c4b0
+   18006c4e3:	48 8b 6c 24 60       	mov    rbp,QWORD PTR [rsp+0x60]
+   18006c4e8:	48 8b c6             	mov    rax,rsi
+   18006c4eb:	4c 8b 74 24 68       	mov    r14,QWORD PTR [rsp+0x68]
+   18006c4f0:	48 8b 5c 24 70       	mov    rbx,QWORD PTR [rsp+0x70]
+   18006c4f5:	48 83 c4 40          	add    rsp,0x40
+   18006c4f9:	41 5f                	pop    r15
+   18006c4fb:	5f                   	pop    rdi
+   18006c4fc:	5e                   	pop    rsi
+   18006c4fd:	c3                   	ret
+   18006c4fe:	e8 4d 23 ff ff       	call   0x18005e850
+   18006c503:	cc                   	int3
+   18006c504:	48 8d 15 65 79 13 00 	lea    rdx,[rip+0x137965]        # 0x1801a3e70
+   18006c50b:	48 8d 4c 24 28       	lea    rcx,[rsp+0x28]
+   18006c510:	e8 2b c4 ff ff       	call   0x180068940
+   18006c515:	48 8d 15 74 5d 2e 00 	lea    rdx,[rip+0x2e5d74]        # 0x180352290
+   18006c51c:	48 8d 4c 24 28       	lea    rcx,[rsp+0x28]
+   18006c521:	e8 5e 96 11 00       	call   0x180185b84
+   18006c526:	cc                   	int3
+   18006c527:	e8 e4 25 ff ff       	call   0x18005eb10
+   18006c52c:	cc                   	int3
+   18006c52d:	cc                   	int3
+   18006c52e:	cc                   	int3
+   18006c52f:	cc                   	int3

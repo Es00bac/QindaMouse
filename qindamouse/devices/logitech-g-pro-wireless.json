@@ -178,8 +178,7 @@
       "back-right",
       "forward-right",
       "dpi"
-    ],
-    "hardware_transport_pending": "Complete independent HID framing, request/reply and profile/operation sequence traces remain missing. Native four-byte records prove only their exact encoder inputs."
+    ]
   },
   "params": {
     "dpi.op": {
@@ -211,7 +210,7 @@
     "G HUB devices/pro_wireless_mouse.json receiverPairing.receiverType=LS1; classic pairing opener is limited to that generation.",
     "Profile names: native OnboardProfile UTF-16 accessors 0x18006cc00 (get: first unit 0xFFFF = unset, read to the NUL unit) and 0x18006dd50 (set: 23 usable code units, NUL-padded 24-unit field); exposed as the profile-name setting."
   ],
-  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. Right-side and DPI button slots follow the G900 manifest; not confirmed. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. Borrowed G900 right-side/DPI slot numbers are unverified and remain opaque; edits to those bindings are refused. Hardware communication is disabled pending complete host framing and sequence verification; demos and offline plans remain available.",
+  "notes": "Decoded from Logitech's own software; source-derived configuration is verified against vendor references offline. Settings live in the onboard profiles. Verified bindings in both layers are editable; undecoded macro records remain raw. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration checks its source and target mapping separately. Voltage-only battery status reports millivolts rather than an unproved percentage. Borrowed G900 right-side/DPI slot numbers are unverified and remain opaque; edits to those bindings are refused.",
   "lighting": {
     "zones": [
       {

@@ -355,7 +355,7 @@
     "Profile/layer defaults: LGS manifest_G600.xml macroassignmentmetadata generic_assignment shiftstates1-3 normal and4-5 G-shift; absent profile3 G-shift defaults remain opaque.",
     "binary LCore.exe: the lighting speed byte at profile offset 4 passes between UI and device unconverted (0x140618d10, 0x140618bd0); the speed control's maximum is 100 (0x14060bb4d) and restore-defaults writes 63 for the animated default (0x140617f3c) and 0 for steady; host-side persistence key backlight_device/%1/M%2/speed (0x14060da08)."
   ],
-  "notes": "Decoded from Logitech Gaming Software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Both button layers and the G-shift key are editable in offline plans; undecoded macro records remain raw. The Windows onboard/host-mode switch remains an explicit gap. Hardware communication is disabled pending complete host framing and sequence verification; demos and offline plans remain available.",
+  "notes": "Decoded from Logitech Gaming Software; source-derived configuration is verified against vendor references offline. Both button layers and the G-shift key are editable; undecoded macro records remain raw. The Windows onboard/host-mode switch remains an explicit gap.",
   "layers": [
     {
       "id": "shift",
@@ -580,8 +580,7 @@
         "side-11": "000008",
         "side-12": "040000"
       }
-    ],
-    "hardware_transport_pending": "Complete independent HID framing, request/reply and profile/operation sequence traces remain missing. Native four-byte records prove only their exact encoder inputs."
+    ]
   },
   "settings": [
     {

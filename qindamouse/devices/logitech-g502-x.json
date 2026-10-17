@@ -220,8 +220,7 @@
       "profile",
       "tilt-right",
       "tilt-left"
-    ],
-    "hardware_transport_pending": "Complete independent HID framing, request/reply and profile/operation sequence traces remain missing. Native four-byte records prove only their exact encoder inputs."
+    ]
   },
   "params": {
     "dpi.op": {
@@ -259,7 +258,7 @@
     "G HUB devices/g502x.json DEVIO interface046d_c099 confirms wired ID; per-model button-to-record mapping remains unverified.",
     "Profile names: native OnboardProfile UTF-16 accessors 0x18006cc00 (get: first unit 0xFFFF = unset, read to the NUL unit) and 0x18006dd50 (set: 23 usable code units, NUL-padded 24-unit field); exposed as the profile-name setting."
   ],
-  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The wired ID is confirmed by the G HUB model table; button record order still requires per-model evidence. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. The inherited G502 button-to-record mapping is opaque on this model until its own host assignment mapping is proved; binding edits are refused. Hardware communication is disabled pending complete host framing and sequence verification; demos and offline plans remain available.",
+  "notes": "Decoded from Logitech's own software; source-derived configuration is verified against vendor references offline. Settings live in the onboard profiles. Verified bindings in both layers are editable; undecoded macro records remain raw. The wired ID is confirmed by the G HUB model table; button record order still requires per-model evidence. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration checks its source and target mapping separately. Voltage-only battery status reports millivolts rather than an unproved percentage. The inherited G502 button-to-record mapping is opaque on this model until its own host assignment mapping is proved; binding edits are refused.",
   "layers": [
     {
       "id": "shift",

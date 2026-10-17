@@ -130,19 +130,8 @@ class G600Driver(Driver):
         self.rates: dict[int, tuple[int, int]] = {}       # profile -> (rate byte, speed)
         self._index = {b.id: int(b.driver["index"]) for b in spec.buttons}
 
-    def _check_transport(self) -> None:
-        reason = self.spec.driver.get("hardware_transport_pending")
-        if reason:
-            raise NotSupported(f"{self.spec.name}: hardware communication is unavailable "
-                               f"pending protocol verification. {reason}")
-
-    def open(self) -> None:
-        self._check_transport()
-        super().open()
-
     # Reading -----------------------------------------------------------------
     def _get(self, report_id: int, length: int) -> bytes:
-        self._check_transport()
         data = self.transport.get_feature(report_id, length)
         if len(data) < length or data[0] != report_id:
             raise DriverError(f"G600: short reply to feature report 0x{report_id:02x}")
@@ -296,7 +285,6 @@ class G600Driver(Driver):
 
     # Writing --------------------------------------------------------------------
     def _send(self, step: WriteStep) -> None:
-        self._check_transport()
         if step.op == "get-feature" and step.data[:1] == bytes((STATUS,)):
             status = self.transport.get_feature(STATUS, STATUS_LENGTH)
             if len(status) < 2 or not status[1] & WRITE_READY:
@@ -347,7 +335,6 @@ class G600Driver(Driver):
         self.execute(steps)
 
     def status(self) -> dict:
-        self._check_transport()
         try:
             status = self._get(STATUS, STATUS_LENGTH)[1]
         except Exception:  # noqa: BLE001  status polling must not raise

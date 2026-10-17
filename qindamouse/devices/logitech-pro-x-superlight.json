@@ -144,13 +144,13 @@
     "write_verification": {
       "pending": [
         "macros",
-        "action:macro"
+        "action:macro",
+        "pairing"
       ],
-      "reason": "Unresolved protocol encodings: onboard macro sector records stay opaque (kept raw, edits refused)."
+      "reason": "Unresolved protocol encodings: onboard macro sector records stay opaque (kept raw, edits refused). LS2 pairing/unpairing uses a different opener and the complete codec is not implemented; those operations are unavailable."
     },
     "factory_defaults_pending": true,
-    "pairing_protocol": "LS2-pending",
-    "hardware_transport_pending": "Complete independent HID framing, request/reply and profile/operation sequence traces remain missing. Native four-byte records prove only their exact encoder inputs."
+    "pairing_protocol": "LS2-pending"
   },
   "params": {
     "dpi.op": {
@@ -180,7 +180,7 @@
     "G HUB devices/pro_x_wireless_mouse.json DEVIO interfaces 046d_c094 (wired) and 046d_4093 (the wireless WPID); the inherited receiver c547 selector remains unverified.",
     "Profile names: native OnboardProfile UTF-16 accessors 0x18006cc00 (get: first unit 0xFFFF = unset, read to the NUL unit) and 0x18006dd50 (set: 23 usable code units, NUL-padded 24-unit field); exposed as the profile-name setting."
   ],
-  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The wired ID is confirmed by the G HUB model table; inherited receiver/WPID selectors remain unverified. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. LS2 pairing/unpairing operations are unavailable until their generation-specific sequence is independently proved. Hardware communication is disabled pending complete host framing and sequence verification; demos and offline plans remain available.",
+  "notes": "Decoded from Logitech's own software; source-derived configuration is verified against vendor references offline. Settings live in the onboard profiles. Verified bindings in both layers are editable; undecoded macro records remain raw. The wired ID is confirmed by the G HUB model table; WPID 4093 is confirmed; inherited receiver compatibility remains unresolved. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration checks its source and target mapping separately. Voltage-only battery status reports millivolts rather than an unproved percentage. LS2 pairing/unpairing operations are unavailable until their generation-specific sequence is independently proved.",
   "layers": [
     {
       "id": "shift",

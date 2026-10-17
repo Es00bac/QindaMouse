@@ -18,7 +18,7 @@ from pathlib import Path
 
 from qindamouse import actions as act
 from qindamouse import registry
-from qindamouse.driver import HidNode, NotSupported, WriteBlocked, WriteGate, WriteStep
+from qindamouse.driver import HidNode, NotSupported, WriteGate, WriteStep
 from qindamouse.drivers import hidpp
 from qindamouse.drivers.hidpp import HidppDriver, crc16, seal, sealed
 from qindamouse.drivers.logitech_g600 import G600Driver
@@ -33,13 +33,13 @@ SECTOR = 255                    # not a multiple of 16: the last read overlaps
 FEATURES = [0x0000, 0x0001, 0x0003, 0x0005, 0x1004, 0x2201, 0x8070, 0x8100]
 NAME = b"G502 HERO"
 # 0x8070 effect information the emulated mouse advertises: (id, caps, period).
-ZONE_EFFECTS = {0: [(1, 0x0004, 0), (3, 0x8004, 25), (10, 0x8004, 50)],
-                1: [(1, 0x0004, 0), (3, 0x8004, 25), (10, 0x8004, 50)]}
+ZONE_EFFECTS = {0: [(1, 0x0005, 0), (3, 0x8005, 25), (10, 0x8005, 50)],
+                1: [(1, 0x0005, 0), (3, 0x8005, 25), (10, 0x8005, 50)]}
 # 0x8071 clusters; effect 4 (colour wave) takes a 16-bit period of quantum 4.
-CLUSTER_EFFECTS = {0: [(0, 0x0004, 0), (1, 0x0004, 0), (3, 0x8004, 25), (4, 0x8004, 4),
-                       (10, 0x8004, 50)],
-                   1: [(0, 0x0004, 0), (1, 0x0004, 0), (3, 0x8004, 25), (4, 0x8004, 4),
-                       (10, 0x8004, 50)]}
+CLUSTER_EFFECTS = {0: [(0, 0x0005, 0), (1, 0x0005, 0), (3, 0x8005, 25), (4, 0x8031, 4),
+                       (10, 0x8005, 50)],
+                   1: [(0, 0x0005, 0), (1, 0x0005, 0), (3, 0x8005, 25), (4, 0x8031, 4),
+                       (10, 0x8005, 50)]}
 
 
 def record(*b):
@@ -113,6 +113,8 @@ class HidppMouse:
         self.profile_format = profile_format
         self.sectors = {k: bytearray(v) for k, v in (sectors or memory()).items()}
         self.active = 0x0001 if 0x0001 in self.sectors else 0x0101
+        for sector in range(1, 6):
+            self.sectors.setdefault(sector, bytearray(b"\xff" * SECTOR))
         self.mode = 1
         self.dpi_index = 1
         self.sensor_caps = sensor_caps       # 0x2202 flags: Y-DPI | LOD by default
@@ -218,7 +220,7 @@ class HidppMouse:
         """x8070: fn 0 zone count, fn 1 zone info (effectsNumber byte 3),
         fn 2 effect info (id, caps, period in bytes 2-7)."""
         if function == 0:
-            return ok(bytes((max(self.zone_effects), 0, 0)))
+            return ok(bytes((max(self.zone_effects) + 1, 0, 0)))
         if function == 1:
             return ok(bytes((p[0], 2, 0, len(self.zone_effects.get(p[0], ())), 0)))
         if function == 2:
@@ -232,7 +234,7 @@ class HidppMouse:
         if function != 0:
             return error(7)
         if p[0] == 0xFF and p[1] == 0xFF:
-            return ok(bytes((0xFF, 0xFF, max(self.cluster_effects), 0, 0, 0, 0, 0)))
+            return ok(bytes((0xFF, 0xFF, max(self.cluster_effects) + 1, 0, 0, 0, 0, 0)))
         if p[1] == 0xFF:
             return ok(bytes((p[0], 0xFF, 2, 0, len(self.cluster_effects.get(p[0], ())),
                              0, 0, 0)))
@@ -303,8 +305,7 @@ class Receiver:
 
 
 def connect(mouse=None, gate=WriteGate({G502.id}), spec=G502, node=None):
-    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []},
-                                "hardware_transport_pending": ""})
+    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []}})
     mouse = mouse or HidppMouse()
     transport = RecordingTransport(mouse)
     driver = HidppDriver(spec, transport, gate, node)
@@ -342,7 +343,7 @@ def write_groups(steps):
 class FramingTests(unittest.TestCase):
     def test_button_records_match_executed_native_vendor_encoder(self):
         # Genuine p-code output, not a handcrafted expected-byte table. These
-        # observations prove records only; transport/save paths remain pending.
+        # observations prove records only; transport/save paths have static source proof.
         root = Path(__file__).parent / "fixtures/logitech"
         cases = {"key-left-ctrl-a": act.make("key", usage=4, mods=1),
                  "consumer-play-pause": act.make("consumer", usage=0xCD),
@@ -355,17 +356,13 @@ class FramingTests(unittest.TestCase):
                 self.assertEqual(hidpp.encode_button(action),
                                  bytes.fromhex(fixture["observations"][0]["data"]))
 
-    def test_real_specs_block_untraced_write_paths_after_opt_in(self):
+    def test_real_specs_have_no_hardware_transport_freeze(self):
         for spec in registry.load_specs().values():
-            if not spec.family.startswith("logitech"):
-                continue
-            with self.subTest(model=spec.id):
-                transport = RecordingTransport()
-                driver_class = G600Driver if spec.family == "logitech-g600" else HidppDriver
-                driver = driver_class(spec, transport, WriteGate({spec.id}))
-                with self.assertRaisesRegex(WriteBlocked, "pending protocol verification"):
-                    driver.execute([WriteStep("feature", bytes(4))])
-                self.assertEqual(transport.sent, [])
+            if spec.family.startswith("logitech"):
+                with self.subTest(model=spec.id):
+                    self.assertNotIn("hardware_transport_pending", spec.driver)
+                    self.assertNotIn("writes remain unavailable", spec.notes)
+                    self.assertNotIn("communication is disabled", spec.notes)
 
     def test_short_long_and_very_long_requests(self):
         self.assertEqual(hidpp.frame(0xFF, 0, 1, b"\x00\x00\x5a"),
@@ -566,12 +563,11 @@ class PlanTests(unittest.TestCase):
 
 
 class WriteTests(unittest.TestCase):
-    def test_gate_blocks_decoded_logitech_mice(self):
+    def test_supported_plan_is_available_for_decoded_logitech_mice(self):
         driver, config, _, _ = connect(gate=WriteGate())
         new = config.copy()
         new.profiles[0].polling = 500
-        with self.assertRaises(WriteBlocked):
-            driver.write(config, new)
+        self.assertTrue(driver.plan(config, new))
 
     def test_write_lands_in_memory_and_reads_back(self):
         driver, config, mouse, _ = connect()
@@ -677,28 +673,21 @@ class ReceiverTests(unittest.TestCase):
     NODE = HidNode(b"/dev/hidraw7", 0x046D, 0xC539, interface=2,
                    usages=((0xFF00, 0x01), (0xFF00, 0x02)), report_ids=(0x10, 0x11))
 
-    def test_real_specs_refuse_hardware_entry_points_with_zero_traffic(self):
-        for spec in registry.load_specs().values():
-            if not spec.family.startswith("logitech"):
-                continue
-            with self.subTest(model=spec.id):
-                transport = RecordingTransport()
-                cls = G600Driver if spec.family == "logitech-g600" else HidppDriver
-                driver = cls(spec, transport, WriteGate({spec.id}))
-                for operation in (driver.open, driver.read, driver.status):
-                    with self.assertRaisesRegex(NotSupported, "hardware communication is unavailable"):
-                        operation()
-                self.assertFalse(transport.opened)
-                self.assertEqual(transport.sent, [])
-                if cls is HidppDriver:
-                    self.assertEqual(cls.probe(self.NODE, transport, [spec]), [spec])
-                    with self.assertRaisesRegex(NotSupported, "hardware communication is unavailable"):
-                        driver.channel.call(0, 1, hidpp.PING)
-                    self.assertEqual(transport.sent, [])
+    def test_real_spec_reads_vendor_reference_simulator_without_freeze(self):
+        transport = RecordingTransport(HidppMouse())
+        driver = HidppDriver(G502, transport)
+        driver.open()
+        self.assertTrue(transport.opened)
+        self.assertEqual(driver.read().info["device_name"], "G502 HERO")
+        driver.close()
+        transport = RecordingTransport(G600Mouse())
+        driver = G600Driver(G600, transport)
+        driver.open()
+        self.assertEqual(len(driver.read().profiles), 3)
+        driver.close()
 
     def test_probe_returns_the_paired_model_only(self):
-        specs = {s.id: replace(s, driver={**s.driver, "hardware_transport_pending": ""})
-                 for s in (G305, GPW, G502)}
+        specs = {s.id: s for s in (G305, GPW, G502)}
         found = registry.match([self.NODE], specs,
                                opener=lambda node: RecordingTransport(Receiver(0x4079)))
         self.assertEqual([s.id for s, _ in found], [GPW.id])
@@ -754,8 +743,7 @@ class G600Mouse:
 class G600Tests(unittest.TestCase):
     def connect(self, gate=WriteGate({G600.id})):
         mouse = G600Mouse()
-        spec = replace(G600, driver={**G600.driver, "write_verification": {"pending": []},
-                                "hardware_transport_pending": ""})
+        spec = replace(G600, driver={**G600.driver, "write_verification": {"pending": []}})
         driver = G600Driver(spec, RecordingTransport(mouse), gate)
         driver.open()
         return driver, driver.read(), mouse
@@ -789,7 +777,7 @@ class G600Tests(unittest.TestCase):
         self.assertEqual(report[1 + 90:1 + 93], bytes((0, 0, 255)))    # G-shift colour follows
         self.assertEqual(report[1 + 93:], bytes(g600_profile(0)[93:]))  # G-shift layer kept
 
-    def test_write_active_profile_and_gate(self):
+    def test_write_active_profile_and_specific_unsupported_setting(self):
         driver, config, mouse = self.connect()
         new = config.copy()
         new.active_profile = 2
@@ -797,9 +785,10 @@ class G600Tests(unittest.TestCase):
         driver.write(config, new)
         self.assertEqual(mouse.writes[-1], bytes((0xF0, 0x44, 0, 0)))
         self.assertEqual(mouse.profiles[2][12:17], bytes((1, 16, 0, 0, 0)))
-        blocked, config, _ = self.connect(WriteGate())
-        with self.assertRaises(WriteBlocked):
-            blocked.write(config, new)
+        new = config.copy()
+        new.profiles[0].settings["onboard-mode"] = True
+        with self.assertRaisesRegex(NotSupported, "no setting"):
+            driver.plan(config, new)
 
     def test_g_shift_layer_edits_use_the_second_button_table(self):
         # LCore 0x140613de0 selects profile bytes 93-152 for the second layer;
@@ -919,7 +908,7 @@ class ReviewRegressionTests(unittest.TestCase):
         driver, _, _, _ = connect(spec=spec)
         # Formats 5+ hold 0x8071 cluster effects: the wave's period grid comes
         # from that feature's effect information (here 4 ms, so 10596 stands).
-        driver.state.effect_info[hidpp.RGB_EFFECTS] = {4: (0x8004, 4)}
+        driver.state.effect_info[hidpp.RGB_EFFECTS] = {(0, 4): (0x8031, 4), (1, 4): (0x8031, 4)}
         data = bytearray(255)
         driver._put_zone(data, hidpp.LAYOUTS[5], 0, "strip", ZoneState("wave", (255, 255, 255), 100, 50, (), "right"))
         # OMM SetGenericEffectColorWave0xa440 and SetLightingFlag0xa19c.
@@ -931,6 +920,10 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual(data[0xf1 + 9], 50)
         driver._put_zone(data, hidpp.LAYOUTS[5], 0, "strip", ZoneState("steady", (1, 2, 3)))
         self.assertEqual(data[0xfc], 0)
+        driver.state.effect_info[hidpp.RGB_EFFECTS][1, 4] = (0x8001, 4)
+        with self.assertRaisesRegex(NotSupported, "wave direction"):
+            driver._put_zone(data, hidpp.LAYOUTS[5], 0, "strip",
+                             ZoneState("wave", (255, 255, 255), 100, 50, (), "right"))
 
     def test_ls2_pairing_and_unproved_slot_edits_are_unavailable(self):
         for model in ["logitech-g502-x-plus", "logitech-pro-x-superlight", "logitech-pro-x-superlight-2"]:
@@ -994,8 +987,7 @@ class ReviewRegressionTests(unittest.TestCase):
                          [(3, True, bytes((0, 3, 1, 0))), (1, False, bytes((0, 1, 0, 0)))])
 
     def test_surface_setters_do_not_retry_timeouts(self):
-        spec = replace(G502, driver={**G502.driver, "write_verification": {"pending": []},
-                                "hardware_transport_pending": ""})
+        spec = replace(G502, driver={**G502.driver, "write_verification": {"pending": []}})
         transport = RecordingTransport(lambda op, arg, length: b"")
         driver = HidppDriver(spec, transport, WriteGate({spec.id}))
         driver.state.features[hidpp.SURFACE_TUNING] = 3
@@ -1094,6 +1086,12 @@ class R2RegressionTests(unittest.TestCase):
         with self.assertRaisesRegex(NotSupported, r"no HID\+\+ feature"):
             driver._call(0x8090, 0)
 
+    def test_hidden_button_spy_notifications_do_not_expose_bindings(self):
+        driver, _, _, _ = connect(HidppMouse(features=FEATURES + [hidpp.BUTTON_SPY],
+                                            feature_types={hidpp.BUTTON_SPY: 0x40}))
+        index = driver.state.features[hidpp.BUTTON_SPY]
+        self.assertIsNone(driver.parse_input(bytes((0x11, 0xff, index, 0, 0, 1))))
+
     def test_page_zero_consumer_records_stay_opaque(self):
         # OMM combines page << 8 | usage before the native encoder stores the
         # word big-endian; only page 0x0C is a consumer usage, so a record
@@ -1155,8 +1153,8 @@ class R2RegressionTests(unittest.TestCase):
         self.assertEqual(data[0xD0], 1)                               # steady still works
         # An effect whose capabilities lack the 16-bit period bit stores an
         # 8-bit speed instead (x8070 Table 7); QindaMouse cannot write that.
-        speedless = HidppMouse(zone_effects={0: [(1, 0x0004, 0), (3, 0x0004, 0)],
-                                             1: [(1, 0x0004, 0), (3, 0x0004, 0)]})
+        speedless = HidppMouse(zone_effects={0: [(1, 0x0005, 0), (3, 0x0005, 0)],
+                                             1: [(1, 0x0005, 0), (3, 0x0005, 0)]})
         driver, config, _, _ = connect(speedless)
         new = config.copy()
         new.profiles[0].lighting["logo"] = ZoneState("cycle", (0, 0, 0), 80, 50)
@@ -1169,7 +1167,42 @@ class R2RegressionTests(unittest.TestCase):
         self.assertEqual(hidpp.snap_period(50, 25), 50)
         driver, _, _, _ = connect()
         before = driver.state.effect_info[hidpp.COLOR_LED_EFFECTS]
-        self.assertEqual(dict(before)[3], (0x8004, 25))
+        self.assertEqual(dict(before)[0, 3], (0x8005, 25))
+
+    def test_effect_capabilities_are_per_zone_and_require_valid_bit(self):
+        effects = {0: [(3, 0x8004, 25)], 1: [(3, 0x8005, 50)]}
+        driver, config, _, _ = connect(HidppMouse(zone_effects=effects))
+        new = config.copy()
+        new.profiles[0].lighting["logo"] = ZoneState("cycle", (0, 0, 0), 80, 50)
+        with self.assertRaisesRegex(NotSupported, "8-bit speed"):
+            driver.plan(config, new)
+        # The other zone's valid period flag must not authorize this one.
+        self.assertEqual(driver.state.effect_info[hidpp.COLOR_LED_EFFECTS][0, 3],
+                         (0x8004, 25))
+        driver.state.effect_info[hidpp.COLOR_LED_EFFECTS][0, 3] = (0x8005, 25)
+        self.assertEqual(driver._effect_capabilities(hidpp.LAYOUTS[2], 3, [0, 1]),
+                         (0x8005, 50))
+        del driver.state.effect_info[hidpp.COLOR_LED_EFFECTS][0, 3]
+        with self.assertRaisesRegex(NotSupported, "capabilities have not been read"):
+            driver.plan(config, new)
+        # Every selected grid must have a representable 16-bit period.
+        self.assertEqual(hidpp.snap_period(20000, 60000), 60000)
+        with self.assertRaises(NotSupported):
+            hidpp.snap_period(20000, 65536)
+
+    def test_extended_dpi_range_word_spans_reply_pages(self):
+        # x2202 Table 5's literal two-page example (byte 15 / byte 3).
+        class PagedMouse(HidppMouse):
+            def extended_dpi(self, function, p, ok):
+                if function == 2:
+                    stream = bytes.fromhex("0064e00100c8e00201f4e00503e8e00a07d0e01413880000")
+                    chunk = stream[p[2] * 13:p[2] * 13 + 13]
+                    return ok(bytes((0, p[1], p[2])) + chunk.ljust(13, b"\x00"))
+                return super().extended_dpi(function, p, ok)
+        driver, _, _, _ = connect(PagedMouse(features=FEATURES + [0x2202]))
+        self.assertEqual(driver.state.sensor_dpi[0][1],
+                         [(100, 1, 200), (200, 2, 500), (500, 5, 1000),
+                          (1000, 10, 2000), (2000, 20, 5000)])
 
     def test_rom_backed_edits_never_take_an_occupied_sector(self):
         # The review's case: directory [0x0101, 0x0001]; editing the
@@ -1185,11 +1218,11 @@ class R2RegressionTests(unittest.TestCase):
         driver.plan(config, new)
         starts = [s.data[4:6] for s in driver.plan(config, new)
                   if s.op == "output" and s.data[3] >> 4 == hidpp.OP_WRITE_START]
-        self.assertEqual(starts, [b"\x00\x02", b"\x00\x00"])           # free sector 2
+        self.assertEqual(starts, [b"\x00\x03", b"\x00\x00"])           # blank sector 3; 2 has opaque data
         steps = driver.plan(config, new)
         driver.write(config, new)
         self.assertEqual(hidpp.parse_directory(bytes(mouse.sectors[0])),
-                         [(2, True, bytes((0, 2, 1, 0))), (1, True, bytes((0, 1, 1, 0)))])
+                         [(3, True, bytes((0, 3, 1, 0))), (1, True, bytes((0, 1, 1, 0)))])
 
         class TwoSectorMouse(HidppMouse):
             def onboard(self, function, p, ok, error):
@@ -1199,7 +1232,7 @@ class R2RegressionTests(unittest.TestCase):
                 return super().onboard(function, p, ok, error)
 
         driver, config, _, _ = connect(TwoSectorMouse(sectors))
-        with self.assertRaisesRegex(NotSupported, "no user sector left"):
+        with self.assertRaisesRegex(NotSupported, "no verified blank user sector left"):
             driver.plan(config, new)
 
     def test_damaged_user_sector_keeps_its_writable_target(self):
@@ -1304,11 +1337,11 @@ class R2RegressionTests(unittest.TestCase):
                 {f"action:{k}" for k in ("mouse", "key", "consumer", "disabled", "dpi",
                                          "layer-shift", "scroll", "profile",
                                          "battery-check", "wheel-up-down")} |
-                {"lighting:signature", "lighting:per-led-animation"},
+                {"lighting:signature", "lighting:per-led-animation", "pairing"},
             "logitech-g703": macros | {"battery"},
             "logitech-g903": macros | {"zone:dpi", "battery"},
-            "logitech-pro-x-superlight": set(macros),
-            "logitech-pro-x-superlight-2": set(macros),
+            "logitech-pro-x-superlight": macros | {"pairing"},
+            "logitech-pro-x-superlight-2": macros | {"pairing"},
             "logitech-g600": {"setting:onboard-mode"},
         }
         specs = {s.id: s for s in registry.load_specs().values()

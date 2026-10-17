@@ -218,9 +218,14 @@ the effect count in byte 3, fn 2 each effect's id, capabilities and
 (0xFF,0xFF,0) the cluster count, (cluster,0xFF,0) the effect count in byte 4,
 (cluster,effect,0) the effect's id, capabilities, period in bytes 2-7]**.
 Table 7 requires cycling and wave periods to be multiples of that
-`effectPeriod`; the capability bit 0x8000 says the effect takes a 16-bit
+`effectPeriod`; the capability-valid bit 0x0001 must be set before any capability is used;
+bit 0x8000 says the effect takes a 16-bit
 period at all (without it the slot stores an 8-bit speed QindaMouse cannot
-produce, and the edit is refused). An effect whose information was never read
+produce, and the edit is refused). Capabilities are retained separately for
+each zone/cluster. A shared record requires every target to support the
+effect, requires the advertised wave-direction bit when changing direction,
+and uses the least common multiple of their positive period grids;
+values stay within the 16-bit field. An effect whose information was never read
 keeps its stored period: mode and speed edits that would write period bytes
 are refused rather than guessed. For an unchanged mode, only explicitly
 edited fields are patched. A colour change preserves exact period, waveform,
@@ -289,8 +294,11 @@ Controllers.ProfileDirectory.Write rva 0x1f538]**. No exported vendor code
 shows how a fresh user sector is *chosen* for a ROM-backed entry, so
 QindaMouse's allocation is its own policy, on the safe side of that gap: an
 edit to a profile still in ROM takes the lowest user sector that no directory
-entry and no other edit in the same plan claims, the directory is rewritten
-to it, and the plan refuses when no such sector is left — an occupied or
+entry and no other edit in the same plan claims, **and which was read as
+entirely erased (all FF)**. Unreferenced sectors may hold opaque macro data,
+so a missing directory reference alone never establishes free space. The
+read checks candidate sectors within the profile capacity, the directory is rewritten
+to the selected blank sector, and the plan refuses when no such sector is left — an occupied or
 ambiguous target is never written. A user sector that fails its CRC keeps its
 place as the slot's target (the ROM copy is only shown); an edit repairs the
 sector in place instead of relocating it.
@@ -494,7 +502,8 @@ writes back to that same user sector. ROM-backed directory entries currently
 refuse restoration because their writable target mapping is unproved.
 Uncheckable static HID++ factory fields have been removed; factory staging
 refuses them instead of inventing replacements. G600's LGS manifest defaults
-are retained. All restore operations still need complete host-reference proof.
+are retained. Restoration keeps the source/target checks above; no native execution or
+physical-device confirmation is required for these source-derived paths.
 
 ### Host input
 
@@ -545,10 +554,11 @@ not hardware confirmation. Under the project's verification policy, a
 source-derived byte layout that offline tests reproduce against vendor
 references is verified; a missing hardware trace or a pending re-review is
 provenance, not a gate. `driver.write_verification.pending` therefore names
-only encodings that are actually unresolved, and while any is pending the
-shared gate still refuses that model's hardware writes even after
-experimental opt-in:
+only encodings that are actually unresolved. Each unsupported operation is
+refused individually; these metadata entries do not freeze the other
+configuration paths:
 
+- G502 X PLUS and both SUPERLIGHT generations: LS2 pairing/unpairing;
 - every HID++ model: onboard macro sector records (kept raw, edits refused);
 - G502 X / X PLUS: all binding offsets of the model (every button edit is
   refused) and, on X PLUS, the signature and per-LED animation effects;
@@ -558,12 +568,11 @@ experimental opt-in:
   curve (these report millivolts only);
 - G600: the Windows onboard/host-mode switch.
 
-The family also freezes hardware communication through
-`hardware_transport_pending`: node open, receiver identity probing,
-read/status, requests and report execution refuse before traffic. That freeze
-is the checkpoint's guard while independent execution traces of the complete
-transport remain absent; it is policy, not a codec claim. Staging, offline
-plans and demos remain available.
+The historical `hardware_transport_pending` freeze has been removed from all
+13 models and both drivers. Source-backed reads, receiver discovery and
+configuration use their regular paths. The shared policy permits decoded
+models without a hardware-confirmation opt-in; missing execution traces are
+recorded below as provenance.
 
 The table lists decoded configuration paths and remaining feature gaps.
 
@@ -614,7 +623,7 @@ Record traces do not prove transport framing or a whole write sequence.
 | 0x8090 masks, host spy commands/status | hidpp-docs/x8090; ghub/0x1418458f0_ToProtoModeStatus_bits.txt, 8110 builders/decoder | Outside scope | ExtendedProfileTests mode masks/host spy literals | static |
 | Receiver identity and classic pairing sequence | hidpp-docs/hidpp10_receivers.txt; OMM HIDReceiver.Pair; native10ab20/1000d0 | Outside scope | ReceiverTests identity routing; pairing request builders | static, generation coverage pending |
 | User surface-tuning sequence and events | ghub/0x1421af420*, 0x1421af9d0*, 0x1421afd80*, 0x141dfb2f0*.complete.txt | Outside scope | timeout and Busy non-retry regressions | static |
-| G600 IDs/sizes, status gate and50 ms timer | lgs/manifest_G600.xml; lcore0x14060a770/a8d0/ab0b/b060/b160 | Outside scope | G600 emulated read/write/opt-in tests | static |
+| G600 IDs/sizes, status gate and50 ms timer | lgs/manifest_G600.xml; lcore0x14060a770/a8d0/ab0b/b060/b160 | Outside scope | G600 emulated read/write tests | static |
 | G600 profile fields, three-byte records, second table, speed byte and factory polling | lcore0x140613de0,612870,618550,6186c0,618d10,60b520/550; speed pass-through 618bd0/618d10, control maximum 60bb4d, default 617f3c, factory rate 617f77-6182e7 + 60b490 | Outside scope | G600 literal button/light/DPI/layer/speed/factory tests | static |
 
 ## Never sent or not confirmed
@@ -644,8 +653,7 @@ Profile names are read and written through the profile-scope
 `profile-name` setting (23 code units, UTF-16LE, NUL-padded, 0xFFFF unset);
 the Performance page edits them for the profile being staged.
 
-All 13 real specs retain the transport freeze while complete host execution
-traces are absent; it is checkpoint policy rather than a codec claim.
-Standalone Channel and receiver helpers remain offline
-analysis tools; driver-owned channels enforce the spec lock. Synthetic device
-tests clear that lock explicitly and make no hardware-success claim.
+The offline suite uses recording transports and vendor-reference simulators;
+no test opens a mouse, event device or uinput device. The four native fixtures
+remain record-level observations; the remaining protocol facts have static
+vendor-source/disassembly proof and offline regressions.
