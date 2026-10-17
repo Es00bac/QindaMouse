@@ -93,6 +93,21 @@ class ReadTests(unittest.TestCase):
         with self.assertRaisesRegex(DriverError, "unknown active-profile"):
             driver_for(data)
 
+    def test_profile_settings_read_wheel_lines_and_host_defaults(self):
+        data = image()
+        data[0x20], data[0x24] = 3, 6          # hid.exe 0x410070's [lines, 0] pairs
+        driver, config, _ = driver_for(data)
+        self.assertEqual(config.profiles[0].settings["wheel-scroll-lines"], 3)
+        self.assertEqual(config.profiles[2].settings["wheel-scroll-lines"], 6)
+        self.assertEqual(config.profiles[1].settings["wheel-scroll-lines"], 1)  # unset byte
+        for key, value in (("pointer-speed", 10), ("double-click-speed", 5),
+                           ("pointer-acceleration", 1)):
+            self.assertEqual(config.profile().settings[key], value)  # RSProfile defaults
+        data = image()
+        data[0x20] = 0xFF                       # outside the vendor's 1-10 domain
+        _, config, _ = driver_for(data)
+        self.assertEqual(config.profiles[0].settings["wheel-scroll-lines"], 1)
+
     def test_unknown_dpi_and_stage_values_are_read_errors(self):
         for offset, value in ((0x45, 0x81), (0x46, 9), (0x42, 255)):
             data = image()
@@ -124,12 +139,15 @@ class RecordTests(unittest.TestCase):
                    (act.make("lighting-cycle"), "9b040000"),
                    (act.make("macro", slot=2, mode="hold"), "91820100"),
                    (act.make("macro", slot=2, mode="toggle"), "9142ffff"),
-                   (act.make("fire", count=3, interval_ms=20), "99810302")]
+                   (act.make("fire", count=3, interval_ms=20), "99810302"),
+                   (act.make("browser", op="home"), "8e01ff1f"),
+                   (act.make("browser", op="back"), "8e01ff20"),
+                   (act.make("browser", op="favorites"), "8e01ff25")]
         for action, raw in vectors:
             with self.subTest(raw=raw):
                 self.assertEqual(encode_action(action), bytes.fromhex(raw))
                 self.assertEqual(decode_record(bytes.fromhex(raw)), action)
-        for raw in ("92030100", "8e01ff20", "81010000", "010203", ""):
+        for raw in ("92030100", "8e01ff26", "8e01ff3a", "81010000", "010203", ""):
             self.assertIsNone(decode_record(bytes.fromhex(raw)))
 
     def test_windows_reset_defaults_are_separate_from_read_defaults(self):

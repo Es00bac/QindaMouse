@@ -52,6 +52,9 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
         Param("mods", "mods", maximum=0xFF, default=0))),
     ActionKind("consumer", "Media key", "Keyboard", (
         Param("usage", "usage", maximum=0xFFFF, default=0xCD),)),
+    ActionKind("browser", "Browser key", "Keyboard", (   # the vendor's browser functions
+        Param("op", "choice", ("home", "back", "forward", "stop", "refresh",
+                               "search", "favorites"), default="home"),)),
     ActionKind("macro", "Macro", "Macro", (
         Param("slot", "int", maximum=255, default=0),
         Param("mode", "choice", MACRO_MODES, default="once"),
@@ -154,6 +157,8 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
     if kind == "consumer":
         usage = action.get("usage", 0)
         return consumer_name(usage) if consumer_name else f"Media 0x{usage:03X}"
+    if kind == "browser":
+        return f"Browser {action.get('op', 'home')}"
     if kind == "macro":
         mode = action.get("mode", "once")
         suffix = f" x{action.get('count', 1)}" if mode == "count" else \

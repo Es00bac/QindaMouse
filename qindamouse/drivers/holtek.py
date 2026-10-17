@@ -24,6 +24,7 @@ LONG_LEN, MACRO_REPORT_LEN = 64, 0x400   # hid.exe 0x40f800 / 0x412ed5
 # Settings bytes (docs/protocols/holtek.md, "Address map").
 ADDR_ACTIVE = 0x002C           # [profile, 0]: hid.exe reads 0x40eef0, writes 0x410140 + F1 02 01
 ADDR_LED_CLEAR = 0x0446        # hid.exe writes [00 00] here before the LED records (0x40fe30)
+ADDR_WHEEL = 0x0020            # hid.exe 0x410070 writes five [wheel lines, 0] pairs here (Apply)
 STAGES = 5                     # DPI entries the vendor reads and writes per profile
 MACRO_BASE, MACRO_SIZE, MACRO_SLOTS = 0x0478, 200, 15   # hid.exe 0x412b50; ldcfg MACRO_LIST 0-14
 MACRO_EVENTS = 63              # ldcfg 0x424a30 stops recording at 63 events
@@ -38,6 +39,13 @@ POLLING_STEPS = {"up": 0x97, "down": 0x98}
 CONSUMER, KEY_COMBO, KEY, MACRO, FIRE = 0x8E, 0x8F, 0x90, 0x91, 0x99
 LIGHTING_CYCLE = bytes((0x9B, 0x04, 0x00, 0x00))
 MEDIA = (0xCD, 0xB7, 0xB6, 0xB5, 0xE9, 0xEA, 0xE2)     # the table's 8e 01 lo hi records
+# Browser functions: the function table's ui 0x1f-0x25 rows, [8e 01 ff N]. The
+# order is the ADVANCED menu's (images/<locale>/strings/general.ini items 7-13,
+# identical in the French/German/Spanish/Italian files); the sibling Redragon
+# Holtek tool documents the same bytes for the same seven functions.
+BROWSER = {"home": 0x1F, "back": 0x20, "forward": 0x21, "stop": 0x22,
+           "refresh": 0x23, "search": 0x24, "favorites": 0x25}
+BROWSER_CODES = {code: op for op, code in BROWSER.items()}
 FIRE_TARGETS = {"left": 0x81, "right": 0x82, "middle": 0x84}   # hid.exe 0x412f10
 MACRO_HOLD, MACRO_TOGGLE = 0x80, 0x40                    # LoopType 1 and 3 (0x412f10)
 
@@ -144,6 +152,8 @@ def encode_action(action: dict) -> bytes:
         if action["usage"] not in MEDIA:
             raise NotSupported(f"the Venus MMO has no record for media key 0x{action['usage']:x}")
         return bytes((CONSUMER, 0x01, action["usage"] & 0xFF, action["usage"] >> 8))
+    if kind == "browser":
+        return bytes((CONSUMER, 0x01, 0xFF, BROWSER[action["op"]]))
     if kind == "macro":
         slot, mode, count = action["slot"], action["mode"], action["count"]
         if not 0 <= slot < MACRO_SLOTS:
@@ -194,6 +204,8 @@ def _decode(record: bytes) -> dict | None:
     if kind == KEY_COMBO:
         return act.make("key", usage=b2, mods=b1)
     if kind == CONSUMER and b1 == 0x01:
+        if b2 == 0xFF and b3 in BROWSER_CODES:
+            return act.make("browser", op=BROWSER_CODES[b3])
         return act.make("consumer", usage=b2 | b3 << 8)
     if kind == MACRO:
         slot = b1 & 0x3F
@@ -338,6 +350,7 @@ class HoltekDriver(Driver):
             active = self._read_active(memory)
             leds = [memory.read(0x449 + 8 * p, 7) for p in range(PROFILES)]
             first, second = memory.read(hp.ADDR_POLLING, 5), memory.read(hp.ADDR_POLLING + 6, 3)
+            wheels = memory.read_long(ADDR_WHEEL, 2 * PROFILES)
             dpis = [memory.read_long(base + 2, 0x20) for base in hp.PROFILE_BASE_ADDRS]
             records = [{b.id: (None if self._index[b.id] in self.UNREAD_RECORDS else
                                memory.read(_record_address(p, self._index[b.id]), 4))
@@ -369,10 +382,31 @@ class HoltekDriver(Driver):
             if zone:
                 self.led_records[p] = leds[p]
                 lighting[zone] = self._decode_light(leds[p])
+            settings = self._profile_settings(p, wheels[2 * p])
             profiles.append(ProfileConfig(buttons, self._decode_dpi(dpis[p]),
                                           hp.POLLING_CODE_TO_RATE.get(self.polling_codes[p]),
-                                          lighting))
+                                          lighting, settings))
         return MouseConfig(profiles, active, macros, {})
+
+    def _profile_settings(self, profile: int, wheel_lines: int) -> dict:
+        """Per-profile settings. The wheel-line count is the byte hid.exe's
+        Apply step 0x410070 stores at 0x20+2p (the vendor tool keeps its copy
+        in the host-side .pfd and never reads the byte back; a value outside
+        the 1-10 lines its UI offers reads as the profile default 1); pointer
+        speed, double-click speed and acceleration live in the vendor's
+        host-side profile and are applied to Windows (SPI_SETMOUSESPEED
+        0x4109d0, SetDoubleClickTime 0x40edd0), so they read back as the spec
+        defaults until the host layer applies them."""
+        settings = {}
+        for setting in self.spec.settings:
+            if setting.scope != "profile":
+                continue
+            if setting.id == "wheel-scroll-lines":
+                settings[setting.id] = wheel_lines \
+                    if setting.min <= wheel_lines <= setting.max else setting.default
+            else:
+                settings[setting.id] = setting.default
+        return settings
 
     @staticmethod
     def _read_active(memory: _Memory) -> int:

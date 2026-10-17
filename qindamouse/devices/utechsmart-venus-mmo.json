@@ -300,6 +300,7 @@
     "mouse",
     "key",
     "consumer",
+    "browser",
     "macro",
     "fire",
     "repeat",
@@ -355,7 +356,10 @@
     "config userdocs/RSProfile1-5.pfd: the vendor's default profiles (500 Hz, DPI 1000/2000/4000/8200/16400 with stage 2 current, breathing at medium speed and brightness, red/blue/green/magenta/yellow)",
     "hardware: holtek_protocol.DEFAULT_BUTTON_MAP, read from profiles 1-4 of a Venus MMO (button defaults)",
     "hardware: reads confirmed in issues #25/#26; issue #27's mouse holds the vendor's 94/95 and 8f records",
-    "trace lab/cases/holtek.json: SHA-bound Ghidra execution of hid.exe 0x410140, profile 3 with and without its commit; full transaction remains pending"
+    "trace lab/cases/holtek.json: SHA-bound Ghidra execution of hid.exe 0x410140, profile 3 with and without its commit; full transaction remains pending",
+    "binary hid.exe 0x47d470 function table (51 rows): ui 0x1f-0x25 are the browser records [8e 01 ff 1f..25], in the ADVANCED menu order home/back/forward/stop/refresh/search/favorites (images/*/strings/general.ini 7-13, French/German/Spanish/Italian agree); ui 0x26 is mail and stays opaque",
+    "binary hid.exe 0x410070: Apply writes the five [wheel lines,0] pairs at 0x20 (report 3, count 10); 0x4109d0 applies pointer speed/acceleration to Windows (SPI 0x71/4), 0x40edd0 SetDoubleClickTime(900-70*level)",
+    "config userdocs RSProfile1-5.pfd defaults: MouseSpeedX/Y=10, WheelScrollLines=1, DoubleClickLevel=5, Acceleration=1"
   ],
   "notes": "Historical hardware reads retain their original provenance. Host record encoders are static evidence; complete Apply, macro upload and raw restore are unavailable until independently reproduced. Windows default side keys differ from the older captured keypad bindings. The vendor default fire record99810300 has no supported zero-interval action representation. Browser bindings are decoded below; mail and microphone functions remain host-side gaps. The read-verified label applied to the historical implementation, so the revised host-reader spec is decoded. Spectrum/wave semantic assignments and the complete macro capacity remain gaps.",
   "params": {
@@ -371,6 +375,17 @@
         "0xe9",
         "0xea",
         "0xe2"
+      ]
+    },
+    "browser.op": {
+      "choices": [
+        "home",
+        "back",
+        "forward",
+        "stop",
+        "refresh",
+        "search",
+        "favorites"
       ]
     },
     "macro.slot": {
@@ -641,5 +656,89 @@
       ],
       "note": "Native trace coverage is incomplete; vendor-derived implementation and offline checks are valid verification. This is evidence provenance, not a hardware-write prerequisite."
     }
-  }
+  },
+  "settings": [
+    {
+      "id": "pointer-speed",
+      "label": "Pointer speed",
+      "type": "range",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 10,
+      "unit": "",
+      "scope": "profile",
+      "group": "Pointer",
+      "hint": "Windows pointer speed (SPI_SETMOUSESPEED); applied by the host layer",
+      "driver": {
+        "host": "windows-spi",
+        "source": "hid.exe 0x4109d0; RSProfile MouseSpeedX=10"
+      }
+    },
+    {
+      "id": "wheel-scroll-lines",
+      "label": "Wheel scroll lines",
+      "type": "range",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 1,
+      "scope": "profile",
+      "group": "Wheel",
+      "hint": "Lines per wheel notch stored on the mouse (byte at 0x20+2p)",
+      "driver": {
+        "address": "0x20+2*profile",
+        "source": "hid.exe 0x410070; RSProfile WheelScrollLines=1"
+      }
+    },
+    {
+      "id": "double-click-speed",
+      "label": "Double-click speed",
+      "type": "range",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 5,
+      "unit": "level",
+      "scope": "profile",
+      "group": "Buttons",
+      "hint": "Double-click time 900-70xlevel ms (550 ms at 5); applied by the host layer",
+      "driver": {
+        "host": "windows-spi",
+        "transform_ms": "900-70*level",
+        "source": "hid.exe 0x40edd0; RSProfile DoubleClickLevel=5"
+      }
+    },
+    {
+      "id": "pointer-acceleration",
+      "label": "Pointer acceleration",
+      "type": "choice",
+      "choices": [
+        [
+          1,
+          "Off"
+        ],
+        [
+          2,
+          "Low"
+        ],
+        [
+          3,
+          "Medium"
+        ],
+        [
+          4,
+          "High"
+        ]
+      ],
+      "default": 1,
+      "scope": "profile",
+      "group": "Pointer",
+      "hint": "Windows enhanced pointer precision; applied by the host layer",
+      "driver": {
+        "host": "windows-spi",
+        "source": "hid.exe 0x4109d0 switch on level 1-4; RSProfile Acceleration=1"
+      }
+    }
+  ]
 }
