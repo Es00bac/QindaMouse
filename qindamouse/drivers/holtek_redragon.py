@@ -1,18 +1,16 @@
 """Holtek (Redragon) driver: the 04d9 mice of Redragon's RDCfg.exe 1.0.58.
 
-The protocol is docs/protocols/holtek-redragon.md, decoded from RDCfg.exe
-(Qt5 + hidapi). It shares the Venus MMO's framing (16-byte feature report 02,
-F1 commit / F2 read / F3 write, profile bases 0x40..0x310) but not its record
-meanings, so it is its own family; ``holtek.py`` is untouched.
+The protocol is docs/protocols/holtek-redragon.md. Host builders were
+inspected statically and executed only in instruction interpreters. Complete
+model write transactions and the mixed report-02/report-03 read pass are
+pending independent reference proof. Registered specs refuse read, status,
+backup, restore, reset and writes before any HID reports are sent. Pure
+planning and explicitly synthetic tests remain available.
 
-Everything goes to the vendor collection (usage page 0xffa0) on interface 2.
-A session starts with F5 00 and ends with F5 01, as RDCfg brackets its read
-and write passes. Reads are F2 requests answered by get-feature report 02,
-eight bytes at a time. A write session sends only the changed records, in
-the order of RDCfg's Apply (0x45f260): lighting, polling, scroll speed
-(report 03), current DPI stages, DPI records, lift-off, active profile,
-buttons, the commit sequence F1 02 04/01/02/08/10, then macro slots
-(report 04). There is no reset and no reply to check; RDCfg never sends one.
+The offline implementation below models a universal memory reader that the
+vendor evidence does not establish. It must not be used on registered mice.
+Write builders use report 02 for small records, report 03 for scroll and
+report 04 for macros; the vendor Apply pass commits without a reset.
 
 Per model, the spec ``driver`` data names the sensor (RDCfg's sensor id, the
 PixArt part number), its DPI index range and RDCfg's lighting type; each
@@ -77,7 +75,7 @@ FIRE_TARGETS = {"left": 0x81, "right": 0x82, "middle": 0x84}   # FireKey dialog,
 # The consumer usages RDCfg's media menu writes as [8e, 01, lo, hi].
 CONSUMER_USAGES = (0xCD, 0xB7, 0xB6, 0xB5, 0xE9, 0xEA, 0xE2, 0x183, 0x18A)
 # Browser functions: [8e, 01, ff, code]. The mouse reports consumer value
-# code << 8 | ff and RDCfg's input thread (0x485b00) performs the function on
+# code << 8 | ff and RDCfg's input thread (0x485ae0) performs the function on
 # the host; QindaMouse names them by the HID consumer usage they stand for.
 BROWSER = {0x223: 0x1F, 0x224: 0x20, 0x225: 0x21, 0x226: 0x22, 0x227: 0x23, 0x221: 0x24,
            0x22A: 0x25}
@@ -328,7 +326,7 @@ def decode_button(record: bytes, sniper: dict | None = None, led: int = 0x04,
 # Macros ----------------------------------------------------------------------------
 
 def _delay_steps(ms: int) -> list[bytes]:
-    units = 0 if ms <= 0 else max(1, round(ms / DELAY_UNIT_MS))
+    units = max(0, ms // DELAY_UNIT_MS)
     steps = []
     while units > 0:
         chunk = min(units, 0xFFFF)
@@ -428,6 +426,7 @@ class HoltekRedragonDriver(Driver):
                          if "factory" in b.driver}
         # Every record RDCfg writes for the model, bound in the spec or not.
         self.records = int(data.get("records", max(self._record.values()) + 1))
+        self.writable_records = tuple(data.get("writable_records", sorted(set(self._record.values()))))
         self.unknown: dict[tuple[int, str], bytes] = {}
         self.light_raw: dict[int, bytes] = {}      # profile -> lighting bytes 1-7 as read
         self.custom_light: set[int] = set()        # profiles whose lighting did not decode
@@ -470,7 +469,19 @@ class HoltekRedragonDriver(Driver):
         self.transport.sleep(10)
 
     # Reading ---------------------------------------------------------------------
+    def _require_read_reference(self) -> None:
+        # The earlier universal F2/report-02 reader below is an offline model,
+        # not the vendor's mixed report-02/report-03 read transaction. Refuse
+        # real registered specs before even opening a session.
+        if "read_verification" in self.spec.driver:
+            proof = self.spec.driver["read_verification"]
+            if not isinstance(proof, dict) or proof.get("status") != "verified":
+                raise NotSupported(f"{self.spec.name}: readback is unavailable pending "
+                                   "independent verification of the vendor read sequence; "
+                                   "generic memory and macro-slot reads are unverified")
+
     def read(self) -> MouseConfig:
+        self._require_read_reference()
         self.unknown.clear()
         self._session(False)
         try:
@@ -673,7 +684,7 @@ class HoltekRedragonDriver(Driver):
             elif c.kind == "active-profile":
                 if not 0 <= c.new < PROFILES:
                     raise DriverError(f"profile {c.new + 1} does not exist")
-                active = _write(ADDR_ACTIVE, bytes((c.new, self.active_raw[1])),
+                active = _write(ADDR_ACTIVE, bytes((c.new, 0)),
                                 f"active profile {c.new + 1}", ms=100)
             elif c.kind == "setting" and c.key == "scroll-speed" and c.profile >= 0:
                 self._check_setting(c.key, c.new)
@@ -702,7 +713,7 @@ class HoltekRedragonDriver(Driver):
             steps += stages + _commit(0x02) + _commit(0x10)
         steps += dpi
         if lift:           # RDCfg 0x458e20 commits it itself
-            steps += _write(ADDR_LIFT, bytes((new.settings["lod"], self.lift_raw[1])),
+            steps += _write(ADDR_LIFT, bytes((new.settings["lod"], 0)),
                             f"lift-off distance: {self._setting_text('lod', new.settings['lod'])}",
                             ms=10) + _commit(0x08, ms=100)
         steps += active + buttons
@@ -724,8 +735,8 @@ class HoltekRedragonDriver(Driver):
     def _dpi_steps(self, p: int, old: DpiConfig | None, new: DpiConfig):
         """(current-stage write, DPI record writes) for the stages that changed."""
         stages, dpi = [], []
-        if len(new.stages) > DPI_STAGES:
-            raise DriverError(f"{self.spec.name} has {DPI_STAGES} DPI stages")
+        if len(new.stages) != DPI_STAGES:
+            raise DriverError(f"{self.spec.name} requires {DPI_STAGES} DPI records; disable unused stages explicitly")
         if not any(s.enabled for s in new.stages):
             raise DriverError("at least one DPI stage must stay enabled")
         if not 0 <= new.active < len(new.stages) or not new.stages[new.active].enabled:
@@ -743,8 +754,8 @@ class HoltekRedragonDriver(Driver):
         return stages, dpi
 
     def _polling_steps(self, new: MouseConfig) -> list[WriteStep]:
-        """RDCfg 0x458350: codes for profiles 0-2 at 0x32, 3-4 at 0x38 (other bytes kept)."""
-        raw = bytearray(self.polling_raw)
+        """RDCfg 0x458350: codes for profiles 0-2 at 0x32, 3-4 at 0x38, zero companions."""
+        raw = bytearray(2 * PROFILES)
         for p, profile in enumerate(new.profiles[:PROFILES]):
             if profile.polling is not None:
                 raw[2 * p] = POLLING_CODES[profile.polling]
@@ -792,14 +803,14 @@ class HoltekRedragonDriver(Driver):
                 self.custom_light.discard(c.profile)
                 self.light_raw[c.profile] = self._encode_light(c.profile, c.new)
             elif c.kind == "active-profile":
-                self.active_raw = bytes((c.new, self.active_raw[1]))
+                self.active_raw = bytes((c.new, 0))
             elif c.kind == "setting" and c.key == "lod":
-                self.lift_raw = bytes((c.new, self.lift_raw[1]))
+                self.lift_raw = bytes((c.new, 0))
             elif c.kind == "macro" and c.new is not None and c.new.events:
                 self.macro_raw[int(c.key)] = encode_macro(c.new)
             elif c.kind == "macro":
                 self.macro_raw.pop(int(c.key), None)
-        raw = bytearray(self.polling_raw)
+        raw = bytearray(2 * PROFILES)
         for p, profile in enumerate(new.profiles[:PROFILES]):
             if profile.polling in POLLING_CODES:
                 raw[2 * p] = POLLING_CODES[profile.polling]
@@ -815,6 +826,7 @@ class HoltekRedragonDriver(Driver):
 
     # Backups and live status -----------------------------------------------------
     def backup(self) -> dict:
+        self._require_read_reference()
         self._session(False)
         try:
             data = self._read(0, IMAGE_END)
@@ -843,6 +855,11 @@ class HoltekRedragonDriver(Driver):
                 saved_macros[slot] = body
         except (AttributeError, TypeError, ValueError) as exc:
             raise DriverError(f"invalid macro backup: {exc}") from None
+        companion_addresses = [ADDR_ACTIVE + 1, *range(ADDR_POLLING + 1, ADDR_POLLING + 10, 2)]
+        if self._has_lift:
+            companion_addresses.append(ADDR_LIFT + 1)
+        if any(data[at] for at in companion_addresses):
+            raise DriverError("backup contains nonzero setting companion bytes outside vendor builders")
         current_image = self.backup()
         current = bytes.fromhex(current_image["data"])
         steps = []
@@ -872,7 +889,7 @@ class HoltekRedragonDriver(Driver):
                 _commit(0x08, ms=100)
         put(ADDR_ACTIVE, 2, "active profile")
         for p, base in enumerate(PROFILE_BASES):
-            for r in sorted(set(self._record.values())):
+            for r in self.writable_records:
                 put(base + BUTTONS + 4 * r, 4, f"profile {p + 1} button record {r}")
         macros = []
         now = current_image.get("macros", {})
@@ -890,20 +907,29 @@ class HoltekRedragonDriver(Driver):
 
     def status(self) -> dict:
         """Active profile and its current DPI stage, read without a session."""
+        self._require_read_reference()
         active = self._read(ADDR_ACTIVE, 1)[0]
         if active >= PROFILES:
             return {}
         stage = self._read(PROFILE_BASES[active] + STAGE, 1)[0]
         return {"active_profile": active, "dpi_stage": stage}
 
+    def factory_config(self) -> MouseConfig:
+        if "reset" in self.spec.driver.get("write_verification", {}).get("pending", []):
+            raise NotSupported(f"{self.spec.name}: factory reset is unavailable pending "
+                               "verification of all effect and button factory records")
+        return super().factory_config()
+
     # Host side -------------------------------------------------------------------
     @staticmethod
     def host_action(report: bytes) -> dict | None:
         """What RDCfg does on the host for an input report of the consumer
-        collection (its reader thread 0x485b00): a browser function bound as
+        collection (its reader thread 0x485ae0): a browser function bound as
         ``[8e, 01, ff, code]`` arrives as ``[id, ff, code]`` and RDCfg performs
         it (opens the start page, or presses VK_BROWSER_* / Ctrl+F). Returns
         the consumer action QindaMouse's input service should emit, else None."""
+        if len(report) >= 3 and report[1:3] == bytes((0xFF, 0x24)):
+            return act.make("key", usage=0x09, mods=1)  # find in page
         if len(report) >= 3 and report[1] == 0xFF and report[2] in BROWSER_CODES:
             return act.make("consumer", usage=BROWSER_CODES[report[2]])
         if len(report) >= 3 and report[1] == 0xFF and report[2] == 0x26:

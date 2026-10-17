@@ -1,17 +1,15 @@
 """Offline checks of the Holtek (Redragon RDCfg) driver against an emulated mouse.
 
-Expected bytes are RDCfg.exe 1.0.58's own reports: its builders (button
-record 0x45d280, DPI 0x4587c0, lighting 0x457a20, polling 0x458350, current
-stage 0x458670, active profile 0x459160, commits 0x459c90, session 0x4578d0,
-macro slot 0x45a9f0, scroll speed 0x458580, lift-off 0x458e20) were run in an
-x86 interpreter over the disassembly (tools/rdcfg_trace.py ``models`` and
-``vectors``) with a model's DefaultProfile.prof or the stated inputs loaded,
-and the reports they passed to hid_send_feature_report were recorded
-(docs/protocols/holtek-redragon.md, "Lab cases"). The emulated mouse starts
-from the factory records those builders write.
+Fixtures record only the builders named by each case in
+rdcfg-vectors.json and the separate native Ghidra fixtures. Other literal
+vectors are static transcription checks. The responder deliberately models
+hypothetical universal memory reads for state/codec tests; it is not evidence
+for real-device readback. Registered specs are tested separately to reject
+all unverified I/O even after experimental opt-in.
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import unittest
 from pathlib import Path
@@ -21,7 +19,7 @@ from qindamouse import registry
 from qindamouse.driver import HidNode, NotSupported, DriverError, WriteBlocked, WriteGate
 from qindamouse.drivers import holtek_redragon as hr
 from qindamouse.drivers.holtek_redragon import HoltekRedragonDriver
-from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState
+from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState, default_config
 from qindamouse.transport import RecordingTransport
 
 SPEC = registry.spec("redragon-m908-impact")
@@ -125,6 +123,10 @@ def factory_2928() -> bytearray:
 
 
 def driver_for(spec=SPEC, memory=None, gate=None):
+    # The responder deliberately models a hypothetical universal memory reader.
+    # It is useful for codec/state tests, never evidence that real mice support it.
+    spec = dataclasses.replace(spec, driver={k: v for k, v in spec.driver.items()
+                                          if k not in ("read_verification", "write_verification")})
     mouse = RedragonMouse(factory() if memory is None else memory)
     transport = RecordingTransport(mouse)
     driver = HoltekRedragonDriver(spec, transport, gate or WriteGate({spec.id}))
@@ -146,6 +148,25 @@ def record_of(report_hex: str) -> bytes:
 
 
 class ReadTests(unittest.TestCase):
+    def test_additional_source_builder_captures(self):
+        self.assertEqual(REFERENCE["controls"]["session begin"]["reports"], [SESSION[0]])
+        self.assertEqual(REFERENCE["controls"]["session end"]["reports"], [SESSION[1]])
+        self.assertEqual(REFERENCE["controls"]["commit all"]["reports"], COMMIT_ALL)
+        driver, old, _, _ = driver_for()
+        new = old.copy()
+        new.active_profile = 3
+        captured = REFERENCE["controls"]["active profile 4"]["reports"]
+        self.assertTrue(set(b(captured)).issubset(features(driver.plan(old, new))))
+        for sensor, case in REFERENCE["dpi boundaries"].items():
+            spec = next(s for s in registry.load_specs().values()
+                        if s.family == "holtek-redragon" and s.driver["rdcfg"] == case["model"])
+            driver, old, _, _ = driver_for(spec)
+            new = old.copy()
+            new.profiles[0].dpi = DpiConfig([DpiStage(v) for v in case["values"]], 0)
+            # Record encoding compared against independently captured full reports.
+            for stage, expected in zip(new.profiles[0].dpi.stages, b(case["reports"])):
+                self.assertEqual(driver._dpi_record(stage), expected[8:13])
+
     def test_reads_the_factory_profiles(self):
         driver, config, mouse, transport = driver_for()
         self.assertEqual(len(config.profiles), 5)
@@ -425,7 +446,7 @@ class PlanTests(unittest.TestCase):
     def test_snaps_to_the_sensor_table(self):
         driver, old, _, _ = driver_for()
         new = old.copy()
-        new.profiles[0].dpi = DpiConfig([DpiStage(6300), DpiStage(12500)], 0)
+        new.profiles[0].dpi = DpiConfig([DpiStage(6300), DpiStage(12500), *old.profiles[0].dpi.stages[2:]], 0)
         records = [r for r in features(driver.plan(old, new)) if r[1] == 0xF3]
         self.assertEqual(records[0][8:13], bytes((1, 0x8C, 0, 0x8C, 0)))   # 6200
         self.assertEqual(records[1][8:13], bytes((1, 0x8C, 1, 0x8C, 1)))   # 12400 (top)
@@ -620,6 +641,47 @@ class RecordTests(unittest.TestCase):
 
 
 class GateTests(unittest.TestCase):
+    def test_registry_spec_refuses_unverified_io_even_with_opt_in(self):
+        transport = RecordingTransport()
+        driver = HoltekRedragonDriver(SPEC, transport, WriteGate({SPEC.id}))
+        for operation in (driver.read, driver.backup, driver.status, driver.factory_config):
+            with self.assertRaises(NotSupported):
+                operation()
+        old = default_config(SPEC)
+        new = old.copy()
+        new.profiles[0].buttons["side-1"] = act.make("disabled")
+        with self.assertRaises(WriteBlocked):
+            driver.write(old, new)
+        with self.assertRaises(WriteBlocked):
+            driver.restore({"family": driver.family, "start": 0, "data": bytes(0x478).hex()})
+        self.assertEqual(transport.sent, [])
+
+    def test_delay_truncates_like_vendor_integer_division(self):
+        self.assertEqual(hr._delay_steps(15), [bytes.fromhex("060100")])
+        self.assertEqual(hr._delay_steps(9), [])
+
+    def test_removed_dpi_records_require_explicit_disabled_stages(self):
+        driver, old, _, transport = driver_for()
+        new = old.copy()
+        new.profiles[0].dpi.stages = new.profiles[0].dpi.stages[:2]
+        transport.sent.clear()
+        with self.assertRaises(DriverError):
+            driver.plan(old, new)
+        self.assertEqual(transport.sent, [])
+
+    def test_vendor_setting_companions_are_zero(self):
+        driver, old, _, _ = driver_for()
+        driver.polling_raw = bytes([2, 0xa5] * 5)
+        driver.active_raw = bytes((0, 0xa5))
+        new = old.copy()
+        new.profiles[0].polling = 1000
+        new.active_profile = 3
+        sent = features(driver.plan(old, new))
+        for report in sent:
+            at = report[2] | report[3] << 8
+            if report[1] == hr.CMD_WRITE and at in (hr.ADDR_POLLING, hr.ADDR_POLLING + 6, hr.ADDR_ACTIVE):
+                self.assertEqual(report[9:8 + report[4]:2], bytes(report[4] // 2))
+
     def test_writes_wait_for_the_experimental_opt_in(self):
         driver, config, mouse, transport = driver_for(gate=WriteGate())
         before = bytes(mouse.mem)
@@ -672,7 +734,7 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(backup["macros"], {"6": original[0x478 + 1200:0x478 + 1400].hex()})
         new = config.copy()
         new.profiles[2].buttons["side-7"] = act.make("mouse", button="back")
-        new.profiles[0].dpi = DpiConfig([DpiStage(1600), DpiStage(3200)], 1)
+        new.profiles[0].dpi = DpiConfig([DpiStage(1600), DpiStage(3200), *config.profiles[0].dpi.stages[2:]], 1)
         new.profiles[4].lighting["logo"] = ZoneState("steady", (1, 2, 3), 100, 50)
         new.profiles[3].polling = 125
         new.profiles[1].settings["scroll-speed"] = 7
@@ -689,10 +751,12 @@ class BackupTests(unittest.TestCase):
 
 class HostTests(unittest.TestCase):
     def test_browser_functions_run_on_the_host(self):
-        """RDCfg 0x485b00: consumer input [id, ff, 1f..25] -> the host performs it."""
-        for code, usage in ((0x1F, 0x223), (0x20, 0x224), (0x24, 0x221), (0x25, 0x22A)):
+        """RDCfg 0x485ae0: consumer input [id, ff, 1f..25] -> the host performs it."""
+        for code, usage in ((0x1F, 0x223), (0x20, 0x224), (0x25, 0x22A)):
             self.assertEqual(HoltekRedragonDriver.host_action(bytes((0x03, 0xFF, code))),
                              act.make("consumer", usage=usage))
+        self.assertEqual(HoltekRedragonDriver.host_action(bytes((0x03, 0xFF, 0x24))),
+                         act.make("key", usage=0x09, mods=1))
         self.assertIsNone(HoltekRedragonDriver.host_action(bytes((0x03, 0xE9, 0x00))))
         self.assertIsNone(HoltekRedragonDriver.host_action(bytes((0x03, 0x00, 0x00))))
 
@@ -720,8 +784,12 @@ class MatchTests(unittest.TestCase):
         for spec in registry.load_specs().values():
             if spec.family == "holtek-redragon":
                 with self.subTest(spec=spec.id):
-                    self.assertEqual(parity.gaps(spec), ["software-macros",
-                                                         "setting:pointer-speed", "action:browser"])
+                    gaps = parity.gaps(spec)
+                    self.assertTrue(set(spec.driver["write_verification"]["pending"]).issubset(gaps))
+                    self.assertTrue({"software-macros", "setting:pointer-speed", "action:browser",
+                                     "setting:macro-capacity"}.issubset(gaps))
+                    if "legend" in spec.id:
+                        self.assertTrue({f"action:side-{i}" for i in range(13, 17)}.issubset(gaps))
 
 
 if __name__ == "__main__":

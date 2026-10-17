@@ -385,7 +385,8 @@
     "lighting:flash",
     "setting:scroll-speed",
     "setting:pointer-speed",
-    "action:browser"
+    "action:browser",
+    "setting:macro-capacity"
   ],
   "driver": {
     "rdcfg": "LAVAWOLF",
@@ -395,7 +396,58 @@
       75
     ],
     "led": 3,
-    "records": 12
+    "records": 12,
+    "read_verification": {
+      "status": "pending",
+      "reason": "Vendor mixed report-02/report-03 reads and macro readback are not independently reproduced."
+    },
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "macros",
+        "dpi",
+        "dpi-xy",
+        "polling",
+        "lighting",
+        "profiles",
+        "reset",
+        "action:disabled",
+        "action:mouse",
+        "action:key",
+        "action:consumer",
+        "action:dpi",
+        "action:profile",
+        "action:fire",
+        "action:scroll",
+        "action:macro",
+        "action:recoil",
+        "action:polling-up",
+        "action:polling-down",
+        "action:lighting-cycle",
+        "zone:logo",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "lighting:wave",
+        "lighting:trail",
+        "lighting:reactive",
+        "lighting:flash",
+        "setting:scroll-speed"
+      ],
+      "reason": "Complete model-specific write transactions, reset records and mixed read layouts still need independent vendor reference traces. Scroll and macro-clear builders alone do not verify a full transaction."
+    },
+    "writable_records": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      10,
+      11
+    ]
   },
   "sources": [
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...): protocol (docs/protocols/holtek-redragon.md)",

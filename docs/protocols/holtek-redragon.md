@@ -4,15 +4,28 @@ The 04d9 (Holtek) gaming mice configured by Redragon's multi-model tool
 "REDRAGON Gaming Mouse" 1.0.58, `RDCfg.exe`. Driver:
 `qindamouse/drivers/holtek_redragon.py`; specs: `qindamouse/devices/redragon-*.json`.
 
+## Current availability
+
+These 35 models remain `decoded`. All model write transactions are pending
+independent reference proof in `driver.write_verification`; experimental
+hardware opt-in cannot bypass it. Readback, live status and backup are also
+unavailable: RDCfg mixes report-02 and report-03 reads, whereas the old
+universal memory reader is only an offline model. Registered specs reject
+these paths before any reports are sent. Factory reset is unavailable until
+all inactive lighting effects and unknown button defaults are reproduced.
+Demo, decoding fixtures and pure write planning remain available for review.
+
+The captures below prove individual builders for the stated inputs. They do
+not prove complete Apply, read, backup or reset transactions. No model is
+claimed to have full Windows parity.
+
 ## Sources
 
 | File | Identity |
 |---|---|
-| `REDRAGON Gaming Mouse.exe` (Inno Setup 5.5.7, FileVersion 1.0.58) | sha256 `7e6c76db8bf23796814972eab33cdb4c1bb6ff7a7a0f705ae847f7ab49e3ea26`; the M711 download (`REDRAGON_Gaming_Mouse_20220728_V1058.rar`) holds the same file |
 | `app/RDCfg.exe` (PE32, Qt 5.11.2 Widgets, MinGW, hidapi) | sha256 `9e8c21b190a7a7e36016aabb5fa80126d13a085fb601cbb1441509cf78e11257`, built 2022-07-27 |
 | `userappdata/REDRAGON Gaming Mouse/Config.ini` | `[Mouse_List]`: 54 models with VID, PID, two usage pages, bcdDevice range, name |
 | `app/REDRAGON Gaming Mouse/<model>/Profile/DefaultProfile.prof` | each model's factory profile (button functions, DPI indices, polling, lighting) |
-| `app/skin/mouse/<model>.png`, `<model>_Side.png` | pictures used only to pick art shells |
 
 Addresses below are RDCfg.exe virtual addresses. Facts came from objdump,
 Ghidra (through REA) and `tools/rdcfg_trace.py`, which interprets RDCfg's own
@@ -23,39 +36,11 @@ the per-model tables and the test vectors in
 `tests/test_driver_holtek_redragon.py` are its output. Nothing was run on
 Windows and no mouse was attached.
 
-## Relation to the Venus MMO (`holtek`)
+## Related family
 
-UtechSmart's `hid.exe` (Venus MMO, 04d9:fc55) and RDCfg drive the same
-Holtek firmware family: report 02 of 16 bytes, F1/F2/F3/F5 commands, profile
-bases 0x40/0x100/0x1b0/0x260/0x310, button records at base+0x42, DPI records
-at base+4, lighting records at 0x448 + 8 x profile, the same mouse, keyboard,
-DPI up/down and profile record codes. The record meanings differ, so this is
-a separate family and `holtek.py` is unchanged:
-
-| Item | Venus MMO driver (`holtek_protocol.py`) | RDCfg |
-|---|---|---|
-| F5 | session bracket, only `F5 00` and `F5 01` (hid.exe 0x410420) | session bracket, only `F5 00` and `F5 01` (0x4578d0, callers 0x45f260, 0x45f6d0) |
-| Polling | per profile at 0x0032 + 2p, codes 08/04/02/01 (hid.exe 0x410230, 0x40f990) | per profile at 0x0032 + 2p, codes 08/04/02/01 (0x458350, 0x461420) |
-| Active profile | 0x003d (bit 7 masked) | 0x002c (0x45aed0, 0x459160) |
-| DPI record | `[01, dpi/200, colour index, 0, 0, 0]` | `[used, X code, X range, Y code, Y range, -]`, sensor register codes |
-| Fire key | `[92, repeat, 01, 00]` | `[99, target, clicks, delay/10]` |
-| Lighting bytes 4-7 | mode, brightness, speed, extra | mode, 9 - speed, flag, brightness |
-| After writes | `F1 00 00` reset, re-enumeration | no reset; commits only |
-
-The F5 and polling rows were confirmed in `hid.exe` v1.3.4 and the Venus MMO
-driver follows them now. Its one F5 builder (0x410420, `[02 f5 arg]` then
-Sleep(100)) gets only 0 and 1: `F5 00`/`F5 01` around the read-all
-(0x413830: 0x41384b, 0x41387e), the write-all on Apply (0x413430: 0x4135a0,
-0x4137b0) and the macro upload (0x4142b0: 0x4142be, 0x4142d8). Polling is
-written by 0x410230 as `02 f3 32 00 06 00 00 00 p0 00 p1 00 p2 00` and
-`02 f3 38 00 04 00 00 00 p3 00 p4 00`, then `02 f1 02 08` when it runs alone
-(message 0x4df, 0x410830); the UI, ldcfg.exe, maps 125/250/500/1000 Hz to
-8/4/2/1 (0x40eac5). hid.exe also commits like RDCfg: `01` after the active
-profile at 0x2c (0x410140; it reads it there at 0x40eef0), `02` after DPI
-(0x40fb00, 0x40fc60), `04` after lighting (0x410940), `08` after polling,
-`10` after the current stages. `holtek_protocol.py` names the commit bytes
-differently (01 enter, 04 DPI, 08 lighting, 10 exit) and reads the active
-profile at 0x3d; those are unchanged, since its sessions end with a reset.
+The separate `holtek` driver serves Venus MMO models. Its protocol is audited
+in its own branch; no statement about that vendor binary is part of this
+RDCfg evidence review.
 
 ## Transport
 
@@ -63,22 +48,25 @@ Interface 2 has two top-level collections (Config.ini `USAGEPAGE_0 = 0x000c`,
 `USAGEPAGE_1 = 0xffa0`, usage 1; device paths `&mi_02&col01` / `&col02`,
 0x4b20b0). RDCfg (0x456a50, 0x4577e0) opens both: every request goes to the
 0xffa0 collection; it reads input reports from the consumer collection in a
-thread (0x485b00: byte 1 = `ff`, byte 2 = `1f`..`26` refresh profile, DPI
-stage, lighting or polling in the UI). QindaMouse matches interface 2 with
+thread (0x485ae0: byte 1 = `ff`, byte 2 = `1f`..`26` dispatch browser
+or mail functions on the host). QindaMouse matches interface 2 with
 usage page 0xffa0 and a bcdDevice range when models share a PID.
 
 Reports (ID first, then the bytes below, zero padded):
 
 | Report | Size | Use |
 |---|---|---|
-| 02 | 16 | every request; get-feature 02 returns read data at offset 8 |
+| 02 | 16 | small writes and selected reads; read data starts at offset 8 |
 | 03 | 64 | RDCfg's scroll-speed write (0x458580) and some reads (0x45b3a0, 0x45b960) |
 | 04 | 1024 | macro upload (0x45a9f0) |
 
-The shipped HIDApi.dll passes buffers to `HidD_SetFeature` unpadded (0x10001bc0),
-and RDCfg sends some report-03 requests with 16-byte buffers; QindaMouse uses report 02 for configuration reads and short writes, report
-03 for scroll speed, and report 04 for macro slots. Short reads carry at most
-8 data bytes. Report lengths include the report ID.
+RDCfg's read builders use different request and response IDs and lengths.
+For example, active-profile and ordinary-light reads use report 02, but DPI
+0x45b3a0 sends report 03 with a 32-byte request and receives 64 bytes; button
+0x45b960 sends a short report-02 request and receives report 03. The old
+generic reader does not reproduce this. Complete-area and macro-slot reads
+have no qualifying vendor equivalent. Their presence in a synthetic test
+responder does not establish a device capability.
 
 ## Commands
 
@@ -86,7 +74,7 @@ and RDCfg sends some report-03 requests with 16-byte buffers; QindaMouse uses re
 |---|---|---|
 | `02 f5 00` | start session | before every read pass and write pass |
 | `02 f5 01` | end session | after them |
-| `02 f2 lo hi n` | read `n` (1-8) bytes at `hi:lo`; get-feature 02, data at byte 8 | 0x45aed0, 0x45af80, 0x45b1f0 |
+| `02 f2 lo hi n` | selected short reads at `hi:lo`; response layout is builder-specific | 0x45aed0, 0x45af80, 0x45b1f0 |
 | `02 f3 lo hi n 00 00 00 d0..d7` | write `n` (1-8) bytes | all writers |
 | `02 f1 02 m` | commit category `m` | see below |
 
@@ -250,11 +238,15 @@ Scroll speed is a profile setting, range 1-20 (factory 1), written for all
 five profiles in one 64-byte report 03 at 0x20 (0x458580). Lift-off is a
 device setting on 2903 3399/3395, 2935 3395 and 2915: 0 = 3 mm, 1 = 2 mm,
 2 = 1 mm (0x458e20), followed by commit 08. Other models expose no lift-off.
-Reset reloads each model's vendor DefaultProfile.prof through ordinary
-configuration writes. Every spec remains `decoded` pending hardware checks.
+RDCfg Reset reloads DefaultProfile.prof. QindaMouse does not yet reproduce the
+complete reset pass and refuses factory reset on the registered specs.
 
-All 35 represented models retain `software-macros` and
-`setting:pointer-speed` and `action:browser` in `windows` as gaps. RDCfg's host-side macro mode
+All 35 represented models retain `software-macros`,
+`setting:pointer-speed`, `action:browser` and `setting:macro-capacity` as gaps.
+The UI conservatively offers 31 events while RDCfg permits up to 40 without
+pauses or 62 encoded steps with pauses. Legend/Legend2 additionally retain
+`action:side-13` through `action:side-16`, since those controls are not drawn.
+All on-device features are pending full write-transaction proof. RDCfg's host-side macro mode
 and Windows pointer-speed adjustment have no completed Linux implementation
 in this family branch. Browser records produce consumer-collection reports
 `[id, ff, 1f..25]`; `host_action` decodes them, but a consumer report reader
@@ -275,17 +267,17 @@ under an instruction interpreter with captured output, not on a device.
 | Fact | Vendor evidence | Independent check | Status |
 |---|---|---|---|
 | report 02 / F2 address, length, reply data at 8 | RDCfg 0x45aed0, 0x45af80, 0x45b1f0 | emulated read tests; Astra review | static |
-| F5 session begin/end; F1 category order 04/01/02/08/10 | 0x4578d0, 0x459c90, 0x45f260 | literal session/commit tests, exported listings | static |
+| F5 session begin/end; F1 category order 04/01/02/08/10 | 0x4578d0, 0x459c90, 0x45f260 | `controls` source captures for both F5 values and commit builder; Apply caller listing | traced builders; static caller |
 | model VID/PID/release and button remap | Config.ini; 0x45e2f0, 0x45d280 | model export and registry tests | traced |
 | button classes, 16-bit repeat count, sniper and fire | 0x45d280, 0x4664a0, 0x4860b0 | strict `vectors` fixture; binding tests | traced |
-| DPI record sizes, registers and X/Y range boundaries | 0x4587c0; tables 0x4bb2df/0x4bb1dc; 0x432cb0 | sensor table tests; model source export | traced |
+| DPI record sizes and supported sensor range samples | 0x4587c0; tables 0x4bb2df/0x4bb1dc; 0x432cb0 | `dpi boundaries` source captures for six sensors (five indices each); static formulas | traced samples |
 | poll codes 8/4/2/1 and grouped writes | 0x458350; default profiles | literal byte vectors and model export | traced |
 | scroll report 03, 64 bytes, five speeds | 0x458580 | strict `vectors` fixture plus native Ghidra p-code fixture | traced |
 | lift-off allowed models and codes; commit 08 | 0x458e20 | strict `vectors` fixture | traced |
 | lighting types 0/2/3/4, field maps and masks | 0x457a20, 0x459230, 0x432550 | strict `vectors` fixture and lighting tests | traced |
 | macro report 04, 1024 bytes, slot 200, padding and clear | 0x45a9f0; macro editor 0x443700/0x445e80/0x446750 | strict `vectors` fixture, native clear trace, and macro tests | traced |
-| browser functions are host actions | 0x485b00, 0x45f940 | host_action tests; host service integration remains a gap | static |
-| factory values / reset | each model DefaultProfile.prof | model exports, factory and backup tests | static |
+| browser functions are host actions | 0x485ae0, 0x45f940 | host_action tests; host service integration remains a gap | static |
+| factory values / complete reset | each model DefaultProfile.prof; 0x457a20, 0x45d280 | model exports; no complete reset trace | static values; reset gap |
 
 ## Lab cases
 
@@ -307,20 +299,6 @@ RDCfg has no firmware update or factory-reset protocol operation. Its
 "Reset" reloads DefaultProfile.prof and writes it like Apply. The Venus
 reset `f1 00 00` is not used here. Known Holtek ISP USB id 04d9:8022 stays
 excluded by `registry.BOOTLOADERS`; no bootloader or update path is examined.
-
-## Other tools checked
-
-- Havit HV-MS735 (`HV-MS735.exe`, Qt4/QML1): 9-byte feature reports
-  (0x4039d0), a `GetSecrecyCode` handshake and command codes 00H-14H / 80H-94H.
-  Different protocol, not added.
-- Sharkoon Skiller SGM1 (`SkillerSGM1.exe`, 04d9:a116): 8-byte feature
-  reports `[cmd, 6 data, ~sum]`, reads with commands from 0x80 (0x438564).
-  Different protocol, not added.
-- Cougar 700M (060b:700a, `700MHID.exe`): button records such as `02 f2`,
-  `05 00 xx 22`, `04 00 00 f4` (0x409f45-0x40a095), unlike RDCfg's.
-  Different protocol, not added.
-- Redragon M913 is an Areson mouse (OemDrv.exe, 25a7:fa07/fa08); M601, M686
-  and M612 are not in RDCfg's model list under those names.
 
 ## Models
 
@@ -389,3 +367,24 @@ Ranger M910, and the M7xx/M8xx/M9xx names RDCfg carries).
     python3 tools/rdcfg_trace.py models app/RDCfg.exe "app/REDRAGON Gaming Mouse" \
         "userappdata/REDRAGON Gaming Mouse/Config.ini" > models.json
     python3 tools/rdcfg_trace.py sensors app/RDCfg.exe > sensors.json
+
+## Independent review corrections
+
+The first Astra review found eleven critical/major issues. Ordinary lighting
+restore now starts at byte 1, writable button records are explicit model
+sets (including undrawn Legend records), macro backup indices are validated
+before I/O, macro delays truncate in 10 ms units like 0x443700, and DPI edits
+require all five records with explicit enabled flags. Polling, active-profile
+and lift-off builders write zero companion bytes; restore rejects nonzero
+companions. Source captures now include session, commit, active-profile and
+sensor range samples, while missing full transactions remain gaps.
+
+The unsupported universal reader and raw backup assumptions are unavailable
+on registered specs. Reset is unavailable pending all effect/default-record
+proof. The native macro-clear trace proves 0x45a9f0's clear branch, and reset
+from a synthetic configuration with macros no longer fails during encoding.
+Browser code 0x24 returns Ctrl+F rather than a consumer Search key; this
+helper still has no consumer-reader integration and remains a Windows gap.
+
+The first review is preserved as `docs/verification/holtek-redragon-astra-first.json`.
+No hardware confirmation or full family parity is claimed.

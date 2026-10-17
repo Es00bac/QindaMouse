@@ -619,6 +619,31 @@ def vectors(exe):
     out["scroll 1/5/10/15/20"] = [(len(r), r.hex()) for r in rd.reports(WRITE_SCROLL)]
     out["lift"] = {m: {v: [r.hex() for r in RDCfg(exe, m).reports(WRITE_LIFT, v)]
                        for v in (0, 1, 2)} for m in ("2903 3399", "2903 3395", "IMPACT")}
+    # Additional source execution coverage, with explicit entry and user input.
+    out["controls"] = {"session begin": {"entry": "0x4578d0", "args": [0]},
+                       "session end": {"entry": "0x4578d0", "args": [1]},
+                       "commit all": {"entry": "0x459c90", "args": []}}
+    for case in out["controls"].values():
+        case["reports"] = [r.hex() for r in RDCfg(exe, "IMPACT").reports(int(case["entry"], 16), *case["args"])]
+    rd = RDCfg(exe, "IMPACT")
+    rd.e.write(0x4ee1e0, bytes((3,)))
+    out["controls"]["active profile 4"] = {"entry": "0x459160", "args": [0],
+        "memory": {"0x4ee1e0": "03"}, "reports": [r.hex() for r in rd.reports(0x459160, 0)]}
+    out["dpi boundaries"] = {}
+    for sensor in (3325, 3327, 3360, 3389, 3399, 3395):
+        low, high = SENSOR_RANGE[sensor]
+        model = "IMPACT" if sensor == 3327 else SENSOR_MODEL[sensor]
+        if sensor == 3327:
+            high = 92  # represented IMPACT range from 0x437960; MAMMOTH is broader
+        indices = [low, low + 1, (low + high) // 2, high - 1, high]
+        rd = RDCfg(exe, model)
+        values = []
+        for i, v in enumerate(indices):
+            rd.e.write(PROFILE + 4 + 16 * i, struct.pack("<4I", 1, 1, v, v))
+            values.append(rd.e.run(INDEX_TO_DPI, v, SENSOR_IDS[sensor]))
+        out["dpi boundaries"][sensor] = {"entry": "0x4587c0", "model": model,
+            "args": [0, 0], "indices": indices, "values": values,
+            "reports": [r.hex() for r in rd.reports(WRITE_DPI, 0, 0)]}
     return out
 
 

@@ -13,6 +13,11 @@
   "lighting": "0x457a20",
   "macro": "0x45a9f0",
   "scroll": "0x458580",
-  "lift": "0x458e20"
+  "lift": "0x458e20",
+  "session": "0x4578d0",
+  "commit": "0x459c90",
+  "active_profile": "0x459160",
+  "dpi": "0x4587c0",
+  "dpi_conversion": "0x432cb0"
  }
 }
