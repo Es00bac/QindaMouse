@@ -343,6 +343,20 @@ class ParityContractTests(unittest.TestCase):
             with self.assertRaises(SpecError):
                 _mmo_with(windows=bad)
 
+    def test_host_side_features_count_as_provided(self):
+        from qindamouse import parity
+        spec = _mmo_with(windows=["buttons", "software-macros", "app-profiles",
+                                  "action:text", "action:command", "action:host-macro",
+                                  "action:macro"])
+        # The input service performs these on the computer, like the vendors'
+        # Windows software; only the firmware macro binding is still missing.
+        self.assertEqual(parity.gaps(spec), ["action:macro"])
+        have = parity.provided(spec)
+        for feature in ("software-macros", "app-profiles", "action:text",
+                        "action:command", "action:host-macro"):
+            self.assertIn(feature, have)
+        self.assertNotIn("action:macro", have)
+
     def test_layer_bindings_live_beside_the_base_bindings(self):
         from qindamouse import parity
         from qindamouse.model import SpecError
