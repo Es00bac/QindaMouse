@@ -53,7 +53,9 @@ class MouseSession:
     def __init__(self, config_dir: Path | None = None, data_dir: Path | None = None):
         self.config_dir = config_dir or _xdg("XDG_CONFIG_HOME", ".config")
         self.data_dir = data_dir or _xdg("XDG_DATA_HOME", ".local/share")
-        self.gate = WriteGate(set(self._load_settings().get("experimental", [])))
+        self.gate = WriteGate()
+        self.refresh_gate()
+        self._host_exit_gate: WriteGate | None = None
         self.entry: DeviceEntry | None = None
         self.driver: Driver | None = None
         self.device_config: MouseConfig | None = None   # what the mouse holds
@@ -73,9 +75,16 @@ class MouseSession:
 
     def _load_settings(self) -> dict:
         try:
-            return json.loads(self._settings_path().read_text(encoding="utf-8"))
+            data = json.loads(self._settings_path().read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
         except (OSError, ValueError):
             return {}
+
+    def refresh_gate(self) -> None:
+        """Refresh an existing service session without replacing its driver's gate."""
+        ids = self._load_settings().get("experimental", [])
+        self.gate.experimental = {i for i in ids if isinstance(i, str)} \
+            if isinstance(ids, list) else set()
 
     def _save_settings(self) -> None:
         data = self._load_settings()
@@ -117,6 +126,7 @@ class MouseSession:
             self.driver.close()
         self.entry = self.driver = self.device_config = self.staged = None
         self.software = self.software_saved = None
+        self._host_exit_gate = None
         self.software_warnings = []
         self._undo.clear()
         self._redo.clear()
@@ -256,6 +266,7 @@ class MouseSession:
             staged.macros.pop(slot, None)
         else:
             staged.macros[slot] = macro
+        self._tidy(staged, self.software)
 
     def select_profile(self, index: int) -> None:
         if not 0 <= index < len(self.staged.profiles):
@@ -293,9 +304,9 @@ class MouseSession:
         staged, software = self.staged.copy(), self.software.copy()
         try:
             edit(staged, software)
+            self._tidy(staged, software)
         except sw.SoftwareError as exc:
             raise SessionError(str(exc)) from None
-        self._tidy(staged, software)
         self._undo.append((self.staged, self.software))
         self._redo.clear()
         self.staged, self.software = staged, software
@@ -478,6 +489,14 @@ class MouseSession:
         service passes ``save_software=False``: only the window saves the file."""
         if self.driver is None:
             raise SessionError("no mouse connected")
+        if save_software:
+            try:
+                self._tidy(self.staged, self.software)
+            except sw.SoftwareError as exc:
+                raise SessionError(str(exc)) from None
+            if self.software_gaps():
+                raise SessionError("a host binding no longer has a unique onboard trigger; "
+                                   "choose that binding again before applying")
         firmware = self.firmware_changes()
         software = self.software_changes() if save_software else []
         if not firmware and not software:
@@ -500,12 +519,22 @@ class MouseSession:
         if self.driver is None:
             raise SessionError("no mouse connected")
         steps = self.driver.software_steps(enable)
+        # Leaving an entered mode is cleanup authorized by that successful entry.
+        # The captured gate is used only for its matching exit, never a new write.
+        exit_gate = self._host_exit_gate if not enable else None
+        gate = exit_gate or self.gate
         if not self.entry.demo and steps:
-            self.gate.check(self.spec)
+            gate.check(self.spec)
             if enable and self.spec.support != "verified" and \
                     self.spec.id not in self._backed_up:
                 self.save_backup()
-        self.driver.execute(steps, progress)
+        original_gate = self.driver.gate
+        try:
+            self.driver.gate = gate
+            self.driver.execute(steps, progress)
+        finally:
+            self.driver.gate = original_gate
+        self._host_exit_gate = WriteGate(set(gate.experimental)) if enable else None
         return steps
 
     # Operations ----------------------------------------------------------

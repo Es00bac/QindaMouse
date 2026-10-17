@@ -121,6 +121,8 @@ def validate(action: dict) -> dict:
     """Check an action dict against its kind; returns it unchanged."""
     if not isinstance(action, dict) or "kind" not in action:
         raise ActionError(f"not an action: {action!r}")
+    if not isinstance(action["kind"], str):
+        raise ActionError("action kind must be text")
     spec = ACTION_KINDS.get(action["kind"])
     if spec is None:
         raise ActionError(f"unknown action kind {action['kind']!r}")
@@ -141,9 +143,9 @@ def validate(action: dict) -> dict:
                                   "characters needed")
         elif p.type == "argv":
             if not isinstance(value, (list, tuple)) or len(value) > p.maximum or \
-                    not all(isinstance(a, str) for a in value):
+                    not all(isinstance(a, str) and "\0" not in a for a in value):
                 raise ActionError(f"{spec.kind}.{p.name}: a list of at most {p.maximum} "
-                                  "strings needed")
+                                  "strings without NUL characters needed")
         elif not isinstance(value, int) or isinstance(value, bool) \
                 or not p.minimum <= value <= p.maximum:
             raise ActionError(f"{spec.kind}.{p.name}: {value!r} outside "

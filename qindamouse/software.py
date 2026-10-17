@@ -194,7 +194,7 @@ def path(config_dir: Path, device_id: str) -> Path:
 
 def _actions(raw, where: str, warnings: list[str]) -> dict[str, dict]:
     out = {}
-    for button, action in (raw or {}).items():
+    for button, action in _mapping(raw, f"{where}bindings", warnings).items():
         problem = check_action(action) if isinstance(action, dict) else "not an action"
         if problem:
             warnings.append(f"{where}{button}: {problem}")
@@ -203,11 +203,25 @@ def _actions(raw, where: str, warnings: list[str]) -> dict[str, dict]:
     return out
 
 
+def _mapping(raw, where: str, warnings: list[str]) -> dict:
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        warnings.append(f"{where}: an object is needed")
+        return {}
+    return raw
+
+
 def from_dict(data: dict, warnings: list[str] | None = None) -> SoftwareConfig:
     """Lenient: entries that do not validate are dropped and named in ``warnings``."""
     warnings = [] if warnings is None else warnings
+    data = _mapping(data, "software configuration", warnings)
     cfg = SoftwareConfig(bindings=_actions(data.get("bindings"), "", warnings))
-    for raw in data.get("apps") or ():
+    apps = data.get("apps", [])
+    if not isinstance(apps, list):
+        warnings.append("apps: a list is needed")
+        apps = []
+    for raw in apps:
         app = str(raw.get("app", "")).strip() if isinstance(raw, dict) else ""
         if not app:
             warnings.append("an application profile without an application id")
@@ -217,7 +231,7 @@ def from_dict(data: dict, warnings: list[str] | None = None) -> SoftwareConfig:
             profile = None
         cfg.apps.append(AppProfile(app, str(raw.get("name", "")),
                                    _actions(raw.get("bindings"), f"{app}: ", warnings), profile))
-    for key, raw in (data.get("macros") or {}).items():
+    for key, raw in _mapping(data.get("macros"), "macros", warnings).items():
         try:
             macro = HostMacro(str(raw.get("name", "")), [
                 MacroEvent(str(e["kind"]), int(e.get("code", 0)), bool(e.get("down", True)),
@@ -231,16 +245,22 @@ def from_dict(data: dict, warnings: list[str] | None = None) -> SoftwareConfig:
             warnings.append(f"host macro {key}: {problem or 'bad id'}")
             continue
         cfg.macros[mid] = macro
-    for button, found in (data.get("triggers") or {}).items():
+    for button, found in _mapping(data.get("triggers"), "triggers", warnings).items():
         try:
+            if not isinstance(found, list) or any(type(code) is not int or not 0 <= code <=
+                                                  codes.KEY_MAX for code in found):
+                raise ValueError("invalid key codes")
             cfg.triggers[str(button)] = sorted({int(code) for code in found})
         except (TypeError, ValueError):
             warnings.append(f"{button}: unreadable trigger")
-    for button, action in (data.get("assigned") or {}).items():
+    for button, action in _mapping(data.get("assigned"), "assigned", warnings).items():
         try:
             cfg.assigned[str(button)] = act.normalize(dict(action))
         except (act.ActionError, TypeError, ValueError):
-            pass
+            warnings.append(f"{button}: unreadable assigned action")
+    for button in cfg.assigned.keys() & cfg.bound() - cfg.bindings.keys():
+        warnings.append(f"{button}: a replacement onboard trigger needs an all-applications "
+                        "binding to preserve behavior outside an application")
     return cfg
 
 
@@ -316,12 +336,15 @@ def _sent(action: dict, config: MouseConfig) -> set[int]:
 def _owners(spec: DeviceSpec, config: MouseConfig) -> dict[int, set[str]]:
     owners: dict[int, set[str]] = defaultdict(set)
     for profile in config.profiles:
-        for b in spec.buttons:
-            action = profile.buttons.get(b.id) or {"kind": "default"}
+        keys = [b.id for b in spec.buttons] + [f"{b.id}@{layer.id}"
+                for layer in spec.layers for b in spec.buttons]
+        for key in keys:
+            b, _ = spec.binding(key)
+            action = profile.buttons.get(key) or {"kind": "default"}
             if action.get("kind") == "default":
-                action = b.default                 # what an undecoded record most likely is
+                action = spec.binding_default(key)
             for code in _sent(action, config):
-                owners[code].add(b.id)
+                owners[code].add(key)
     return owners
 
 
@@ -359,6 +382,10 @@ def assign_trigger(spec: DeviceSpec, config: MouseConfig, software: SoftwareConf
     _, gaps = plan_triggers(spec, config, software, emit_ok)
     if button not in gaps:
         return None
+    if button not in software.bindings:
+        raise SoftwareError("this button needs a replacement onboard trigger; choose an "
+                            "all-applications host binding first so its behavior outside "
+                            "this application is defined")
     used = set(_owners(spec, config))
     candidates = [act.make("key", usage=u, mods=0) for u in TRIGGER_USAGES] + \
         [act.make("mouse", button=name) for name in TRIGGER_BUTTONS]
@@ -395,6 +422,10 @@ def tidy(spec: DeviceSpec, config: MouseConfig, software: SoftwareConfig, emit_o
         if not any(act.normalize(p.buttons.get(button) or {"kind": "default"}) == action
                    for p in config.profiles):
             del software.assigned[button]
+    if software.assigned.keys() & software.bound() - software.bindings.keys():
+        raise SoftwareError("application-only bindings cannot keep a replacement onboard "
+                            "trigger: keep an all-applications binding or remove the "
+                            "application bindings first")
     software.triggers, _ = plan_triggers(spec, config, software, emit_ok)
 
 

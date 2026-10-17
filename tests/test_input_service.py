@@ -436,6 +436,34 @@ class EngineTests(unittest.TestCase):
         self.assertIs(kwargs["shell"], False)
         self.assertTrue(kwargs["start_new_session"])
 
+    def test_long_macro_yields_and_caps_each_activation(self):
+        steps = [eng.Step("key", 4, bool(i % 2 == 0)) for i in range(100)]
+        with mock.patch.object(eng, "STEP_BUDGET", 4), mock.patch.object(eng, "MAX_EVENTS", 10):
+            self.engine.press(("m", "long"), act.make("host-macro", macro=0), {0: steps})
+            self.assertEqual(sum(len(f) for _, f in self.out.frames), 4)
+            self.assertGreater(self.engine.next_due(), self.clock())
+            self.engine.run_due(self.clock())
+            self.assertEqual(sum(len(f) for _, f in self.out.frames), 4)
+            self.advance(20)
+        self.assertEqual(sum(len(f) for _, f in self.out.frames), 10)
+        self.assertFalse(self.engine.busy())
+
+    def test_playback_cannot_release_another_buttons_key(self):
+        action = act.make("key", usage=4, mods=0)
+        self.engine.press(("m", "held"), action)
+        self.engine.press(("m", "macro"), act.make("host-macro", macro=0), {
+            0: [eng.Step("key", 4, False), eng.Step("key", 4, True), eng.Step("key", 4, False)]})
+        self.assertEqual(self.out.frames, [(0, [(1, c.KEY["A"], 1)])])
+        self.engine.release(("m", "held"))
+        self.assertEqual(self.out.frames[-1], (0, [(1, c.KEY["A"], 0)]))
+
+    def test_bad_program_argument_is_local_to_the_action(self):
+        with self.assertRaises(act.ActionError):
+            act.make("command", argv=["program", "bad\0argument"])
+        self.engine.run_program = mock.Mock(side_effect=ValueError("embedded null byte"))
+        self.engine.press(("m", "bad"), {"kind": "command", "argv": ["bad\0program"]})
+        self.assertFalse(self.engine.busy())
+
     def test_stop_releases_everything_held(self):
         self.engine.press(("m", "a"), act.make("mouse", button="back"))
         self.engine.press(("m", "b"), act.make("host-macro", macro=0, mode="hold"),
@@ -489,6 +517,26 @@ class StoreAndTriggerTests(unittest.TestCase):
         self.assertIn("plays it again", sw.check_library({0: a, 1: b}))
         self.assertIn("does not exist", sw.check_library({0: a}))
         self.assertIsNone(sw.check_library({0: a, 1: sw.HostMacro("b")}))
+
+    def test_malformed_containers_and_discriminators_are_warnings(self):
+        for field in ("bindings", "macros", "triggers", "assigned"):
+            with self.subTest(field=field):
+                warnings = []
+                sw.from_dict({field: []}, warnings)
+                self.assertTrue(warnings)
+        for kind in ([], {}, None, 7):
+            warnings = []
+            cfg = sw.from_dict({"bindings": {"side-1": {"kind": kind}}}, warnings)
+            self.assertFalse(cfg.bound())
+            self.assertTrue(warnings)
+
+    def test_shifted_bindings_reserve_trigger_codes(self):
+        from qindamouse.model import LayerSpec
+        spec = dataclasses.replace(self.spec, layers=(LayerSpec("shift", "Shift"),))
+        config = default_config(spec)
+        config.profile().buttons["side-2@shift"] = act.make("key", usage=0x68, mods=0)
+        software = sw.SoftwareConfig(bindings={"fire": act.make("text", text="x")})
+        self.assertEqual(sw.assign_trigger(spec, config, software, "fire")["usage"], 0x69)
 
     def test_triggers_use_unique_codes_or_a_free_f_key(self):
         config = default_config(self.spec)
@@ -696,6 +744,32 @@ class SessionSoftwareTests(unittest.TestCase):
         self.assertEqual(s.firmware_changes(), [])
         self.assertEqual(s.software.triggers, {})
 
+    def test_scoped_assignment_preserves_behavior_outside_the_application(self):
+        s = self.connect(self.spec)
+        s.add_app_profile("app")
+        with self.assertRaisesRegex(SessionError, "all-applications"):
+            s.set_software_binding("fire", act.make("text", text="x"), "app")
+        self.assertFalse(s.firmware_changes())
+        s.set_software_binding("side-1", act.make("text", text="x"), "app")
+        self.assertFalse(s.firmware_changes())
+        s.set_software_binding("fire", act.make("text", text="y"))
+        s.set_software_binding("fire", act.make("text", text="z"), "app")
+        with self.assertRaisesRegex(SessionError, "all-applications"):
+            s.set_software_binding("fire", None)
+        self.assertIn("fire", s.software.bindings)
+
+    def test_macro_edit_rechecks_trigger_ownership_before_apply(self):
+        from qindamouse.model import Macro
+        s = self.connect(self.spec)
+        s.set_software_binding("fire", act.make("text", text="x"))
+        s.set_binding("side-2", act.make("macro", slot=0))
+        s.set_macro(0, Macro("collision", [MacroEvent("key", 0x68)]))
+        self.assertIn("fire", s.software_gaps())
+        self.assertNotIn("fire", s.software.triggers)
+        with self.assertRaisesRegex(SessionError, "unique onboard trigger"):
+            s.commit()
+        self.assertEqual(s.driver.transport.sent, [])
+
 
 # --- the service ---------------------------------------------------------------------
 
@@ -897,6 +971,170 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(data["devices"][0]["state"], "denied")
         self.assertEqual(self.pipes, {})
         svc.shutdown()
+
+    def test_reload_releases_native_key_before_it_becomes_a_trigger(self):
+        self.save(bindings={"side-1": act.make("text", text="x")})
+        svc = self.make()
+        svc.start()
+        self.addCleanup(svc.shutdown)
+        self.write("event6", (1, c.KEY["2"], 1))
+        svc.step(max_wait=0)
+        mouse = next(iter(svc.mice.values()))
+        source = next(iter(mouse.sources.values()))
+        self.assertIn(c.KEY["2"], source.clone.held)
+        self.save(bindings={"side-1": act.make("text", text="x"),
+                            "side-2": act.make("key", usage=4, mods=0)})
+        svc.check_reload()
+        self.assertNotIn(c.KEY["2"], source.clone.held)
+        self.write("event6", (1, c.KEY["2"], 0))
+        svc.step(max_wait=0)
+        self.assertFalse(source.clone.held)
+        self.assertFalse(svc.engine.busy())
+
+    def test_source_loss_releases_held_actions(self):
+        self.save(bindings={"side-1": act.make("key", usage=4, mods=act.MOD_CTRL)})
+        svc = self.make()
+        svc.start()
+        self.addCleanup(svc.shutdown)
+        self.write("event6", (1, c.KEY["1"], 1))
+        svc.step(max_wait=0)
+        self.assertTrue(svc.engine.busy())
+        mouse = next(iter(svc.mice.values()))
+        source = next(iter(mouse.sources.values()))
+        with mock.patch.object(source.node, "read", side_effect=OSError(errno.ENODEV, "gone")):
+            svc._on_source(mouse, source)
+        self.assertFalse(svc.engine.busy())
+        self.assertIn((1, c.KEY["LEFTCTRL"], 0), self.files.events(0))
+        self.assertIn((1, c.KEY["A"], 0), self.files.events(0))
+
+    def test_overflow_recovers_native_state_and_aggregates_trigger_codes(self):
+        self.save(bindings={"side-1": act.make("key", usage=4, mods=act.MOD_CTRL)})
+        svc = self.make()
+        svc.start()
+        self.addCleanup(svc.shutdown)
+        mouse = next(iter(svc.mice.values()))
+        source = next(iter(mouse.sources.values()))
+        mouse.codes[c.KEY["F13"]] = "side-1"  # another onboard profile's code
+        self.write("event6", (1, c.KEY["1"], 1))
+        svc.step(max_wait=0)
+        self.kernel.devices[source.node.fileno()]["down"] = {c.KEY["1"], c.KEY["2"]}
+        svc._resync(mouse, source)
+        self.assertIn(c.KEY["2"], source.clone.held)  # lost native press recovered
+        self.assertTrue(svc.engine.busy())          # absence of F13 is not a release
+        self.kernel.devices[source.node.fileno()]["down"] = {c.KEY["F13"]}
+        svc._resync(mouse, source)
+        self.assertTrue(svc.engine.busy())
+        self.assertFalse(source.clone.held)
+        self.kernel.devices[source.node.fileno()]["down"] = set()
+        svc._resync(mouse, source)
+        self.assertFalse(svc.engine.busy())
+        before = list(self.files.events(0))
+        self.kernel.devices[source.node.fileno()]["down"] = {c.KEY["1"]}
+        svc._resync(mouse, source)
+        self.assertEqual(self.files.events(0), before)  # no replay of a lost mapped press
+
+    def test_motion_is_forwarded_before_a_mapped_action(self):
+        self.save(bindings={"right": act.make("key", usage=4, mods=0)})
+        svc = self.make()
+        svc.start()
+        self.addCleanup(svc.shutdown)
+        mouse = next(iter(svc.mice.values()))
+        source = next(iter(mouse.sources.values()))
+        order = []
+        clone_emit, action_emit = source.clone.emit, svc.actions.emit
+        def clone(events):
+            if events:
+                order.append(("native", list(events)))
+            clone_emit(events)
+        def action(events):
+            if events:
+                order.append(("action", list(events)))
+            action_emit(events)
+        with mock.patch.object(source.clone, "emit", side_effect=clone), \
+                mock.patch.object(svc.actions, "emit", side_effect=action):
+            self.write("event5", (c.EV_REL, c.REL_X, 12), (1, c.BTN_RIGHT, 1))
+            svc.step(max_wait=0)
+        self.assertEqual(order[:2], [("native", [(c.EV_REL, c.REL_X, 12)]),
+                                      ("action", [(1, c.KEY["A"], 1)])])
+
+    def test_profile_only_rules_and_focus_failure_restore_the_original(self):
+        spec = dataclasses.replace(self.spec, profiles=3, support="verified")
+        self.save(spec, apps=[sw.AppProfile("wow.exe", profile=2)])
+        self.tracker.ids = ("wow.exe",)
+        FakeSession.transports.clear()
+        svc = self.make(spec)
+        svc.start()
+        self.addCleanup(svc.shutdown)
+        self.assertEqual(self.pipes, {})
+        self.assertEqual(self.files.files, [])
+        self.assertEqual(FakeSession.transports[-1].sent, [b"\x05\x02"])
+        with mock.patch.object(self.tracker, "dispatch", side_effect=OSError("focus gone")):
+            svc._on_focus()
+        mouse = next(iter(svc.mice.values()))
+        self.assertIsNone(mouse.app)
+        self.assertIsNone(mouse.saved_profile)
+        self.assertEqual(FakeSession.transports[-1].sent, [b"\x05\x02", b"\x05\x00"])
+
+    def test_profile_gate_refresh_and_failed_restore_are_retried(self):
+        spec = dataclasses.replace(self.spec, profiles=3, support="decoded")
+        self.save(spec, apps=[sw.AppProfile("wow.exe", profile=2)])
+        self.tracker.ids = ("wow.exe",)
+        FakeSession.transports.clear()
+        svc = self.make(spec)
+        svc.start()
+        self.addCleanup(svc.shutdown)
+        mouse = next(iter(svc.mice.values()))
+        transport = FakeSession.transports[-1]
+        self.assertEqual(transport.sent, [])
+        MouseSession(self.config).set_experimental(spec.id, True)
+        svc.check_reload()
+        self.assertEqual(transport.sent, [b"\x05\x02"])
+        MouseSession(self.config).set_experimental(spec.id, False)
+        self.tracker.ids = ("firefox",)
+        svc._on_focus()
+        self.assertEqual(transport.sent, [b"\x05\x02"])
+        self.assertEqual(mouse.saved_profile, 0)
+        self.assertTrue(mouse.note)
+        MouseSession(self.config).set_experimental(spec.id, True)
+        svc.check_reload()
+        self.assertEqual(transport.sent, [b"\x05\x02", b"\x05\x00"])
+        self.assertIsNone(mouse.saved_profile)
+
+    def test_bad_reload_preserves_the_last_working_bindings(self):
+        self.save(bindings={"side-1": act.make("key", usage=4, mods=0)})
+        svc = self.make()
+        svc.start()
+        self.addCleanup(svc.shutdown)
+        sw.path(self.config, self.spec.id).write_text('{"format":1,"bindings":[]}')
+        svc.check_reload()
+        mouse = next(iter(svc.mice.values()))
+        self.assertIn("side-1", mouse.bindings)
+        self.assertIn("invalid software", mouse.note)
+        self.write("event6", (1, c.KEY["1"], 1), (1, c.KEY["1"], 0))
+        svc.step(max_wait=0)
+        self.assertIn((1, c.KEY["A"], 1), self.files.events(0))
+
+    def test_transient_discovery_error_retries_the_same_signature(self):
+        svc = self.make()
+        self.addCleanup(svc.shutdown)
+        svc.match = mock.Mock(side_effect=[OSError("temporary"), [(self.spec, self.node)]])
+        svc.rescan()
+        self.assertFalse(svc.mice)
+        svc.rescan()
+        self.assertEqual(len(svc.mice), 1)
+
+    def test_host_mode_cleanup_remains_available_after_opt_in_is_revoked(self):
+        spec = dataclasses.replace(self.spec, family=HostModeDriver.family, support="decoded")
+        self.save(spec, bindings={"side-1": act.make("key", usage=4, mods=0)})
+        MouseSession(self.config).set_experimental(spec.id, True)
+        FakeSession.transports.clear()
+        svc = self.make(spec)
+        svc.start()
+        transport = FakeSession.transports[-1]
+        MouseSession(self.config).set_experimental(spec.id, False)
+        svc.check_reload()
+        svc.shutdown()
+        self.assertEqual(transport.sent, [b"\x0a\x01", b"\x0a\x00"])
 
 
 # --- X11 --------------------------------------------------------------------------------

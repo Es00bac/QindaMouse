@@ -1,0 +1,142 @@
+{
+  "summary": "Reviewed 4494315 against origin/main (724f7d1). Not ready to merge: confirmed input-state leaks, incomplete recovery, stale write authorization, profile-restoration defects, and missing UI/service wiring. No critical finding established.",
+  "confirmed": [
+    "Read-only review completed. No files changed, software installed, real device nodes opened, service started, vendor executables run, or firmware/update images, updater checks, or bootloaders examined.",
+    "16 selected existing tests passed using offline, file-free fixtures. The X11 test required an in-memory transport after sandbox restrictions blocked socket I/O. The remaining file-creating tests were not run.",
+    "All 21 changed Python files parse; git diff --check passes.",
+    "The input implementation uses standard-library facilities; it introduces no third-party evdev/uinput driver dependency.",
+    "engine.spawn passes an argument list to Popen with shell=False, close_fds=True and start_new_session=True. The existing mocked spawning test passes.",
+    "Fresh-session hardware writes check the gate and perform the required backup first. Stand-ins confirmed that backup failure prevents host-mode execution. Software-only commits bypass hardware writes; host-only action kinds are rejected by firmware validation.",
+    "Core host-macro timing, nesting, count/hold/toggle modes, text, command actions and normal key cleanup exist and have passing offline tests. The bounds and failure-path defects below prevent claiming complete support.",
+    "Application matching and binding overlays exist. Focus tracking targets X11 and QindaQt; other Wayland desktops explicitly report unavailable tracking. No bundled production driver implements software_steps/parse_input, and parity.py still does not advertise software-macros or app-profiles as provided.",
+    "Signal handlers set reload/stop flags, and run() invokes shutdown() through finally. The new suite has no behavioral SYN_DROPPED test and does not cover the reproduced reload, source-loss or focus-failure defects."
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:261",
+      "statement": "Retained sessions ignore changes to experimental-write authorization.",
+      "evidence_shows": "MouseSession snapshots settings into its gate at session.py:56. check_reload only reacts to settings changes for mice whose state is 'blocked'; profile-switch failures merely set mouse.note. A stand-in opened an authorized session, revoked authorization, called check_reload, and still recorded a profile write. Conversely, granting permission does not repair a previously denied retained profile session.",
+      "suggested_fix": "Refresh retained sessions' authorization before new hardware writes and retry denied profile requests after settings change. Handle necessary host-mode exit cleanup explicitly."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:277",
+      "statement": "Reloading while a newly bound native key is held strands that key on the clone.",
+      "evidence_shows": "The existing source survives reload, while _quiesce releases only tracked actions and passthrough entries. Reproduction: forward KEY_2 down while only side-1 is bound, reload a configuration binding side-2, then deliver KEY_2 up. The release is consumed by the new mapping, mouse.active has no matching activation, and clone.held still contains KEY_2.",
+      "suggested_fix": "Preserve the routing decision made for each physical press until its release, or reconcile/release affected clone state before replacing the trigger map. Add a held-key reload regression test."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:446",
+      "statement": "Losing an event source does not stop the actions it started.",
+      "evidence_shows": "_on_source closes the source after a read error without releasing its engine activations. _sync_sources removal has the same omission. After a simulated ENODEV during a Ctrl+A binding, the source was removed but Ctrl and A remained held and the engine remained busy. Full-device removal may eventually clean this up, but a source-only failure can leave it indefinitely.",
+      "suggested_fix": "Associate activations with their source and cancel them when that source closes; quiescing the whole mouse is a simpler conservative fallback."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:496",
+      "statement": "SYN_DROPPED recovery does not reconstruct current key state and mishandles alternative trigger codes.",
+      "evidence_shows": "_resync only releases keys; it never restores a forwarded press lost during overflow. A physical KEY_2-down snapshot left the clone empty. It also releases a button when any associated code is absent: with KEY_1 and KEY_2 both identifying side-1 across onboard profiles, KEY_2 remaining down still caused the action to release because KEY_1 was absent.",
+      "suggested_fix": "Reconcile forwarded state in both directions and evaluate bound holds across all relevant codes/sources. Define recovery for one-shot actions separately from held actions, and test overflow boundaries and profile-dependent triggers."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/input/engine.py:239",
+      "statement": "Macro work budgets do not yield to the service, and MAX_EVENTS is not a per-event limit.",
+      "evidence_shows": "A player exhausting STEP_BUDGET reschedules itself at the same 'now' value, so run_due immediately executes it again. MAX_EVENTS is checked only when an entire root iteration finishes. With STEP_BUDGET=1 and MAX_EVENTS=3, one run_due emitted the remainder of a ten-event macro. Large or expanding nested macros can therefore monopolize the loop while mouse nodes are grabbed.",
+      "suggested_fix": "Enforce the event limit during playback and impose an overall budget on each run_due call. Return to polling and signal handling before continuing exhausted players."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:629",
+      "statement": "Focus-tracker failure leaves the last application's bindings and onboard profile active.",
+      "evidence_shows": "_close_tracker clears self.app_ids before _refresh_focus compares IDs. The subsequent empty IDs compare equal, so _apply_focus never runs. An injected tracker OSError left the game binding selected, retained mouse.app, and made no restoration call despite reporting unavailable focus.",
+      "suggested_fix": "Preserve the previous IDs until the focus transition is applied, or explicitly apply an empty-focus transition to every mouse when closing a failed tracker."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:281",
+      "statement": "Application profiles that only select an onboard profile never work.",
+      "evidence_shows": "load returns idle whenever config.bound() is empty, even when apps contain onboard-profile selections. _apply_focus repeats that early return at line 655. A matching AppProfile('game', profile=2) with no binding overrides produced zero profile-switch calls.",
+      "suggested_fix": "Treat onboard-profile rules as independent service work. Apply them without requiring a software button binding or a uinput device."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:510",
+      "statement": "Application-only overrides lose the button's original behavior outside the application when a trigger was assigned.",
+      "evidence_shows": "assign_trigger permanently replaces an unrecognizable firmware action with a key such as F13. Outside the matching application, _button forwards that replacement key. A scoped rapid-fire or DPI binding therefore emits F13 instead of performing its original action. assigned stores only the replacement, so the original action cannot be recovered by this path.",
+      "suggested_fix": "Preserve original actions per profile and provide a correct fallback outside the scope. Reject scoped assignments whose original behavior cannot be preserved or safely restored."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:662",
+      "statement": "Failed onboard-profile restoration discards the restoration target.",
+      "evidence_shows": "_switch_profile catches write failures and returns normally; callers then clear saved_profile unconditionally. A simulated restoration failure left the onboard profile unchanged but set saved_profile to None, preventing shutdown or later transitions from retrying. _teardown repeats this pattern.",
+      "suggested_fix": "Return explicit success/failure from _switch_profile and retain the saved profile until restoration succeeds or the device is definitively gone."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/software.py:209",
+      "statement": "Malformed but valid JSON can terminate the entire service during reload.",
+      "evidence_shows": "The lenient loader assumes container types and only catches ActionError for actions. In-memory loads of bindings=['bad'] and macros=['bad'] raised AttributeError; an action with kind=[] raised TypeError. These escape load and check_reload instead of becoming warnings.",
+      "suggested_fix": "Validate container types and action discriminators before traversal. Isolate malformed configuration to the affected device, report diagnostics, and preserve a known-good configuration during failed reloads."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/software.py:319",
+      "statement": "Trigger planning is incompatible with main's layer-qualified binding schema.",
+      "evidence_shows": "_owners and plan_triggers inspect only base button IDs. In a fixture using the merged LayerSpec schema, side-2@shift already emitted F13, yet fire was assigned F13 too. Shifted side-2 would consequently trigger fire's software action. Additionally, present.py:292 overlays base software bindings onto every displayed layer, while set_software_binding rejects layer-qualified IDs.",
+      "suggested_fix": "Include all layer bindings in trigger ownership and use layer-qualified identities consistently. If host layer editing remains unsupported, restrict its presentation explicitly while still reserving codes emitted by every layer."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/session.py:258",
+      "statement": "Editing an onboard macro can invalidate trigger uniqueness without updating the saved trigger map.",
+      "evidence_shows": "set_macro does not call _tidy. Reproduction: assign fire to F13, bind another button to onboard macro 0, then edit macro 0 to emit F13. software.triggers still maps F13 to fire although recomputing plan_triggers rejects it. Commit saves the stale map, so onboard macro output can activate an unrelated host action.",
+      "suggested_fix": "Recompute and validate trigger ownership after macro edits and before saving. Resolve collisions through staged changes or prevent activation of an invalid mapping."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/service.py:472",
+      "statement": "Mapped actions can overtake earlier native events in the same input frame.",
+      "evidence_shows": "Native motion accumulates in source.frame, but a bound press immediately emits its action through another device. A motion-then-mapped-click reproduction emitted BTN_LEFT down before forwarding REL_X. This can click at the previous pointer position.",
+      "suggested_fix": "Preserve event ordering when crossing from forwarded input to generated actions, flushing earlier native events before executing the mapped action. Add a combined motion/button frame test."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/ui/software.py:23",
+      "statement": "The software editor is not wired into the usable UI, and host macros have no event editor.",
+      "evidence_shows": "No QML file references backend.softwareEditor. ButtonsInspector still uses firmware actionGroups and ButtonEditor; MacrosInspector uses the firmware-only MacroEditor; DeviceInspector has no service/status or application-profile controls. SoftwareEditor can create an empty host macro but exposes no event-editing operations. present.py:167 nevertheless exposes the Macros page for mice without onboard macros.",
+      "suggested_fix": "Wire software action parameters/capture, application scopes and profiles, host-macro editing, and service diagnostics into QML. Complete or gate the newly exposed Macros page, and add offline UI coverage."
+    },
+    {
+      "severity": "major",
+      "location": "qindamouse/ui/present.py:506",
+      "statement": "The advertised service installation and permission fixes are not supplied.",
+      "evidence_shows": "SERVICE_START names qindamouse-service.service, but repository packaging contains no service unit. The recommended 70-qindamouse.rules grants hidraw access only, with no event-node or uinput rules. The checked-in package payloads still install the legacy Venus application and do not install qindamouse.service.",
+      "suggested_fix": "Add Portage-managed service/module payloads, a working user unit and launch environment, and appropriate event/uinput permissions and module setup. Make the UI instructions match the installed package."
+    },
+    {
+      "severity": "minor",
+      "location": "qindamouse/input/engine.py:180",
+      "statement": "An unmatched macro key-up can release a key owned by another activation.",
+      "evidence_shows": "Every macro key-up reaches the shared output before ownership is checked. Holding Ctrl through one binding and playing an accepted macro containing only Ctrl-up emptied the output's held state while the first activation still believed it held Ctrl.",
+      "suggested_fix": "Track output ownership per activation and suppress unmatched releases, or reject such macro sequences during validation."
+    },
+    {
+      "severity": "minor",
+      "location": "qindamouse/actions.py:143",
+      "statement": "Command validation accepts embedded NULs, whose spawning failure escapes the engine.",
+      "evidence_shows": "act.make and software.check_action accept an argv element containing NUL. Such arguments are invalid for process spawning, but Engine.press catches only OSError. An injected ValueError('embedded null byte') escaped press and would terminate the service loop.",
+      "suggested_fix": "Reject NULs in every argument and handle invalid-argument spawning failures locally with a diagnostic. Retain shell=False."
+    },
+    {
+      "severity": "minor",
+      "location": "qindamouse/service.py:235",
+      "statement": "A transient discovery exception suppresses future retries while the node signature stays unchanged.",
+      "evidence_shows": "_nodes_sig is updated before match succeeds. Two rescans with an unchanged signature and a first-call exception invoked match only once, so the available second result was never attempted.",
+      "suggested_fix": "Cache the signature only after successful discovery, or retain an explicit retry flag for the next rescan interval."
+    }
+  ]
+}

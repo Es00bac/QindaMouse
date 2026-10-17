@@ -66,6 +66,8 @@ class Source:
     frame: list = field(default_factory=list)
     scan: tuple | None = None          # an MSC_SCAN waiting for the key it describes
     dropping: bool = False             # after SYN_DROPPED, until the next SYN_REPORT
+    down: set = field(default_factory=set)        # observed physical key state
+    suppressed: set = field(default_factory=set)  # held across a binding transition
 
 
 @dataclass(eq=False)
@@ -232,13 +234,13 @@ class Service:
     def rescan(self, force: bool = False) -> None:
         signature = self.signature()
         if signature != self._nodes_sig or force:
-            self._nodes_sig = signature
             try:
                 found = self.match()
             except Exception as exc:       # sysfs or a receiver probe failed
                 log.warning("device scan failed: %s", exc)
                 found = None
             if found is not None:
+                self._nodes_sig = signature
                 wanted = {f"{s.id}:{os.fsdecode(n.path)}": (s, n) for s, n in found}
                 for key in [k for k in self.mice if k not in wanted]:
                     self.detach(key, unplugged=True)
@@ -258,8 +260,12 @@ class Service:
         everything, self.reload_all = self.reload_all, False
         for mouse in list(self.mice.values()):
             mtime = self._mtime(sw.path(self.config_dir, mouse.spec.id))
-            if everything or mtime != mouse.mtime or (gate_changed and mouse.state == "blocked"):
+            if gate_changed and mouse.session is not None:
+                mouse.session.refresh_gate()
+            if everything or mtime != mouse.mtime or gate_changed:
                 self.load(mouse)
+            elif mouse.note:
+                self._apply_focus(mouse)
 
     @staticmethod
     def _mtime(path: Path) -> int | None:
@@ -274,11 +280,23 @@ class Service:
         config, warnings = sw.load(self.config_dir, mouse.spec.id)
         for text in warnings:
             log.warning("%s: %s", mouse.spec.name, text)
+        if warnings:
+            mouse.note = "invalid software configuration: " + "; ".join(warnings)
+            if mouse.state == "idle":
+                mouse.state, mouse.detail = "error", mouse.note
+            return                      # retain this mouse's last known-good config
         self._quiesce(mouse)
         mouse.config = config
+        mouse.note = ""
         mouse.unneeded.clear()
         mouse.library = {mid: eng.macro_steps(m.events) for mid, m in config.macros.items()}
         if not config.bound():
+            if any(app.profile is not None for app in config.apps):
+                self._close_sources(mouse)
+                mouse.codes = {}
+                mouse.state, mouse.detail = "active", "following application onboard profiles"
+                self._apply_focus(mouse, force=True)
+                return                 # profile-only rules need neither uinput nor grabs
             self._teardown(mouse)
             mouse.state, mouse.detail, mouse.codes = "idle", "no software bindings", {}
             return
@@ -386,6 +404,7 @@ class Service:
         return ""
 
     def _close_source(self, mouse: Mouse, source: Source) -> None:
+        self._quiesce(mouse)            # any source may have started a held host action
         for button, (src, code) in list(mouse.passthrough.items()):
             if src is source:
                 del mouse.passthrough[button]
@@ -409,20 +428,23 @@ class Service:
         """Stop what the mouse's buttons are doing (before its bindings change)."""
         if self.engine is not None:
             self.engine.stop((mouse.key,))
-        for button, (source, code) in list(mouse.passthrough.items()):
+        for source in mouse.sources.values():
             try:
-                source.clone.emit([(c.EV_KEY, code, 0)])
+                self._flush(source)
+                source.clone.emit([(c.EV_KEY, code, 0) for code in sorted(source.clone.held)])
             except OSError:
                 pass
+            source.suppressed.update(source.down)
         mouse.passthrough.clear()
         mouse.active.clear()
 
     def _teardown(self, mouse: Mouse) -> None:
         self._close_sources(mouse)
         if mouse.saved_profile is not None:
-            self._switch_profile(mouse, mouse.saved_profile)
-            mouse.saved_profile = None
-        self._stop_host(mouse)
+            if self._switch_profile(mouse, mouse.saved_profile):
+                mouse.saved_profile = None
+        if mouse.saved_profile is None:
+            self._stop_host(mouse)
 
     def detach(self, key: str, unplugged: bool = False) -> None:
         mouse = self.mice.pop(key, None)
@@ -466,10 +488,22 @@ class Service:
                     source.frame.append(source.scan)
                 source.scan = (ev_type, code, value)
                 continue
+            button = mouse.codes.get(code) if ev_type == c.EV_KEY else None
+            was_down = self._button_down(mouse, button) if button is not None else False
+            if ev_type == c.EV_KEY and value != 2:
+                (source.down.add if value else source.down.discard)(code)
+            if ev_type == c.EV_KEY and code in source.suppressed:
+                if not value:
+                    source.suppressed.discard(code)
+                source.scan = None
+                continue
             if ev_type == c.EV_KEY and code in mouse.codes:
                 source.scan = None         # the scan code belongs to the bound button
-                if value != 2:
-                    self._button(mouse, mouse.codes[code], value == 1, source, code)
+                is_down = self._button_down(mouse, button)
+                if value != 2 and was_down != is_down:
+                    for pending in mouse.sources.values():
+                        self._flush(pending)
+                    self._button(mouse, button, is_down, source, code)
                 continue
             if source.scan:
                 source.frame.append(source.scan)
@@ -493,13 +527,28 @@ class Service:
             down = source.node.keys_down()
         except OSError:
             return
-        for code in sorted(source.clone.held - down):
-            source.clone.emit([(c.EV_KEY, code, 0)])
-        for code, button in mouse.codes.items():
-            if code not in down and (button in mouse.active or button in mouse.passthrough):
-                if code in source.clone.caps.keys():
-                    self._button(mouse, button, False, source, code)
+        source.down = down & source.clone.caps.keys()
+        source.suppressed.intersection_update(source.down)
+        for button in set(mouse.active) | set(mouse.passthrough):
+            if not self._button_down(mouse, button):
+                self._button(mouse, button, False, source, None)
+        # Recover native presses. Lost mapped presses never replay a host action.
+        for code in sorted(source.down - source.suppressed):
+            button = mouse.codes.get(code)
+            if button is not None and button not in mouse.bindings and \
+                    button not in mouse.passthrough:
+                self._button(mouse, button, True, source, code)
         self._flush(source)
+        wanted = source.down - set(mouse.codes) - source.suppressed
+        wanted |= {code for src, code in mouse.passthrough.values() if src is source}
+        releases = [(c.EV_KEY, code, 0) for code in sorted(source.clone.held - wanted)]
+        presses = [(c.EV_KEY, code, 1) for code in sorted(wanted - source.clone.held)]
+        source.clone.emit(releases + presses)
+
+    @staticmethod
+    def _button_down(mouse: Mouse, button: str) -> bool:
+        return any(mouse.codes.get(code) == button for source in mouse.sources.values()
+                   for code in source.down - source.suppressed)
 
     def _button(self, mouse: Mouse, button: str, down: bool, source: Source | None,
                 code: int | None) -> None:
@@ -626,7 +675,7 @@ class Service:
             if fd is not None:
                 self._unwatch(fd)
             self.tracker.close()
-        self.tracker, self.focus_detail, self.app_ids = None, why, ()
+        self.tracker, self.focus_detail = None, why
 
     def _refresh_focus(self) -> None:
         ids: tuple = ()
@@ -648,20 +697,22 @@ class Service:
 
     def _apply_focus(self, mouse: Mouse, force: bool = False) -> None:
         app = sw.app_for(mouse.config, self.app_ids) if mouse.config.apps else None
-        if not force and app is mouse.app:
+        changed = app is not mouse.app
+        if not force and not changed and not mouse.note:
             return
+        bindings = sw.bindings_for(mouse.config, app)
+        if changed or bindings != mouse.bindings:
+            self._quiesce(mouse)
         mouse.app = app
-        mouse.bindings = sw.bindings_for(mouse.config, app)
-        if not mouse.config.bound():
-            return
+        mouse.bindings = bindings
         target = app.profile if app is not None and app.profile is not None else None
         if target is not None:
             self._switch_profile(mouse, target, remember=True)
         elif mouse.saved_profile is not None:
-            self._switch_profile(mouse, mouse.saved_profile)
-            mouse.saved_profile = None
+            if self._switch_profile(mouse, mouse.saved_profile):
+                mouse.saved_profile = None
 
-    def _switch_profile(self, mouse: Mouse, index: int, remember: bool = False) -> None:
+    def _switch_profile(self, mouse: Mouse, index: int, remember: bool = False) -> bool:
         """Select an onboard profile through the driver, behind the gate."""
         session = mouse.session
         if session is None:
@@ -670,11 +721,16 @@ class Service:
                 session.connect(DeviceEntry(mouse.spec, mouse.node))
             except Exception as exc:
                 mouse.note = f"cannot switch onboard profiles: {exc}"
-                return
+                return False
             mouse.session = session
+        session.refresh_gate()
         current = session.device_config.active_profile
-        if current == index or not 0 <= index < len(session.device_config.profiles):
-            return
+        if current == index:
+            mouse.note = ""
+            return True
+        if not 0 <= index < len(session.device_config.profiles):
+            mouse.note = "cannot switch onboard profiles: no such profile"
+            return False
         if remember and mouse.saved_profile is None:
             mouse.saved_profile = current
         try:
@@ -682,13 +738,14 @@ class Service:
             session.commit(save_software=False)
             mouse.note = ""
             log.info("%s: onboard profile %d", mouse.spec.name, index + 1)
-        except WriteBlocked:
+            return True
+        except WriteBlocked as exc:
             session.discard()
-            mouse.note = ("switching onboard profiles is a write: allow experimental writes "
-                          "for this mouse on the Device page")
+            mouse.note = str(exc)
         except (NotSupported, SessionError, DriverError, TransportError, OSError) as exc:
             session.discard()
             mouse.note = f"cannot switch onboard profiles: {exc}"
+        return False
 
     # -- status and shutdown ---------------------------------------------------------
     def status(self) -> dict:

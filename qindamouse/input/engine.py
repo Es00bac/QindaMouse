@@ -29,6 +29,8 @@ MAX_REPEATS = 100_000          # iterations of one activation (hold, toggle, cou
 MAX_EVENTS = 1_000_000         # events of one activation
 MIN_LOOP_MS = 10               # shortest iteration of a repeating macro
 STEP_BUDGET = 1_000            # events per run before yielding to other work
+RUN_BUDGET = 8                 # players per event-loop turn
+YIELD_S = 0.001                # exhausted players resume on a later poll
 TEXT_HOLD_MS = 3               # typing: key held, then the gap to the next key
 TEXT_GAP_MS = 3
 DOUBLE_CLICK_MS = 40
@@ -152,14 +154,14 @@ class _Player:
         while self.running and budget > 0:
             if not self.stack:
                 if not self._again():
-                    self.engine._out(frame)
+                    self.engine._out(frame, self)
                     self.stop()
                     return
                 self.stack = [[self.root, 0]]
                 elapsed = (now - self.loop_start) * 1000
                 self.loop_start = max(now, self.loop_start + MIN_LOOP_MS / 1000)
                 if elapsed < MIN_LOOP_MS:
-                    self.engine._out(frame)
+                    self.engine._out(frame, self)
                     self._schedule(self.loop_start)
                     return
             top = self.stack[-1]
@@ -177,21 +179,26 @@ class _Player:
             elif step.kind != "delay":
                 event = step_event(step)
                 if event is not None:
-                    frame.append(event)
-                    count = self.held.get(event[1], 0) + (1 if step.down else -1)
-                    if count > 0:
-                        self.held[event[1]] = count
-                    else:
-                        self.held.pop(event[1], None)
-                    self.emitted += 1
+                    if self.emitted >= MAX_EVENTS:
+                        self.engine._out(frame, self)
+                        self.stop()
+                        return
+                    if step.down or self.held.get(event[1]):
+                        frame.append(event)
+                        count = self.held.get(event[1], 0) + (1 if step.down else -1)
+                        if count > 0:
+                            self.held[event[1]] = count
+                        else:
+                            self.held.pop(event[1], None)
+                        self.emitted += 1
             if step.delay_ms > 0:
-                self.engine._out(frame)
+                self.engine._out(frame, self)
                 base = self.due if now - self.due < 0.002 else now
                 self._schedule(base + step.delay_ms / 1000)
                 return
-        self.engine._out(frame)
+        self.engine._out(frame, self)
         if self.running:
-            self._schedule(now)             # out of budget: continue on the next run
+            self._schedule(now + YIELD_S)
 
     def _schedule(self, when: float) -> None:
         self.due = when
@@ -204,7 +211,7 @@ class _Player:
         self.running = False
         if self.held:
             self.engine._out([(c.EV_KEY, code, 0) for code, count in sorted(self.held.items())
-                              for _ in range(count)])
+                              for _ in range(count)], self)
             self.held.clear()
         if self.owner is not None and self.owner.player is self:
             self.owner.player = None
@@ -224,6 +231,7 @@ class Engine:
         self._active: dict[tuple, _Activation] = {}
         self._toggled: dict[tuple, _Player] = {}
         self.children: list = []
+        self._held: dict[int, dict[object, int]] = {}
 
     # -- scheduling ----------------------------------------------------------------
     def _at(self, when: float, player: _Player) -> None:
@@ -236,14 +244,37 @@ class Engine:
 
     def run_due(self, now: float | None = None) -> None:
         now = self.clock() if now is None else now
-        while self._queue and self._queue[0][0] <= now:
+        budget = RUN_BUDGET
+        while budget and self._queue and self._queue[0][0] <= now:
+            budget -= 1
             when, _, player = heapq.heappop(self._queue)
             if player.running and player.due == when:
                 player.run(now)
 
-    def _out(self, events) -> None:
-        if events:
-            self.out.emit(list(events))
+    def _out(self, events, owner=None) -> None:
+        """A release can only release a press owned by the same activation."""
+        frame = []
+        for event in events:
+            kind, code, value = event
+            if kind != c.EV_KEY:
+                frame.append(event)
+                continue
+            held = self._held.setdefault(code, {})
+            if value:
+                first = not held
+                held[owner] = held.get(owner, 0) + 1
+                if first:
+                    frame.append(event)
+            elif held.get(owner, 0):
+                held[owner] -= 1
+                if not held[owner]:
+                    del held[owner]
+                if not held:
+                    frame.append(event)
+            if not held:
+                self._held.pop(code, None)
+        if frame:
+            self.out.emit(frame)
 
     def busy(self) -> bool:
         return bool(self._active) or any(p.running for p in self._toggled.values())
@@ -268,7 +299,7 @@ class Engine:
         held = action_keys(action)
         if held:
             activation.held = held
-            self._out([(c.EV_KEY, code, 1) for code in held])
+            self._out([(c.EV_KEY, code, 1) for code in held], activation)
         elif kind == "scroll":
             axis, step = c.SCROLL[action.get("dir", "up")]
             self._out([(c.EV_REL, axis, step)])
@@ -291,8 +322,8 @@ class Engine:
                 try:
                     self.children.append(self.run_program(argv))
                     self.log(f"started {argv[0]}")
-                except OSError as exc:
-                    self.log(f"cannot start {argv[0]}: {exc.strerror or exc}")
+                except (OSError, ValueError) as exc:
+                    self.log(f"cannot start {argv[0]}: {exc}")
         elif kind == "host-macro":
             steps = library.get(action.get("macro", 0))
             if steps is None:
@@ -323,7 +354,7 @@ class Engine:
         if activation is None:
             return
         if activation.held:
-            self._out([(c.EV_KEY, code, 0) for code in reversed(activation.held)])
+            self._out([(c.EV_KEY, code, 0) for code in reversed(activation.held)], activation)
             activation.held = []
         player = activation.player
         if player is not None and player.mode == "hold":
@@ -348,7 +379,7 @@ class Engine:
                 activation.player.owner = None
                 activation.player.stop()
             if activation.held:
-                self._out([(c.EV_KEY, code, 0) for code in reversed(activation.held)])
+                self._out([(c.EV_KEY, code, 0) for code in reversed(activation.held)], activation)
 
     def reap(self) -> None:
         """Forget programs that have exited (so none stays a zombie)."""
