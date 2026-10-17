@@ -67,13 +67,15 @@ class WindowTests(unittest.TestCase):
              "unit": "min", "default": 10, "group": "Power"}],
             factory={"polling": data["polling"][-1]})
         cls.parity = spec_from_dict(data)
+        cls.no_macros = dataclasses.replace(registry.spec("utechsmart-venus-mmo"),
+                                            id="test-no-onboard-macros", macros=None)
 
     def setUp(self):
         from qindamouse.ui import app as ui_app
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
         session = MouseSession(root / "config", root / "data")
-        specs = list(registry.load_specs().values()) + [self.decoded, self.parity]
+        specs = list(registry.load_specs().values()) + [self.decoded, self.parity, self.no_macros]
         args = ui_app.parse_args(["--demo"])
         _, self.engine, self.window, self.backend = ui_app.build(
             args, session=session, demo_specs=specs, global_menu=False)
@@ -271,7 +273,7 @@ class WindowTests(unittest.TestCase):
         pages = [p["id"] for p in self.backend.deviceSpec["pages"]]
         self.assertEqual(pages, ["buttons", "performance", "lighting", "macros", "device"])
         self.item("page_macros")
-        self.connect("utechsmart-venus-mmo")       # no onboard macros
+        self.connect("test-no-onboard-macros")    # explicit page-contract fixture
         self.assertNotIn("macros", [p["id"] for p in self.backend.deviceSpec["pages"]])
         self.assertFalse([i for i in self.items() if i.objectName() == "page_macros"])
         self.item("profileSwitcher")               # five profiles
