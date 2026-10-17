@@ -147,23 +147,135 @@
       "default": {
         "kind": "default"
       }
+    },
+    {
+      "id": "wheel-up",
+      "label": "Wheel up",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "ScrollUp"
+      }
+    },
+    {
+      "id": "wheel-down",
+      "label": "Wheel down",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "ScrollDown"
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI stage up",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "SensitivityStageUp"
+      }
+    },
+    {
+      "id": "dpi-down",
+      "label": "DPI stage down",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "host_key": "SensitivityStageDown"
+      }
     }
   ],
   "actions": [],
   "profiles": 1,
   "driver": {
-    "receiver_pids": [
-      "00b4"
-    ],
-    "reads": []
+    "host_device_id": 180,
+    "read_verification": {
+      "pending": true,
+      "reason": "Live state is unknown: the Synapse configuration host read/reply path and exact model transport are not independently proved. Historical updater-derived reads have been removed."
+    },
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "dpi",
+        "dpi-xy",
+        "polling",
+        "layers",
+        "software-macros",
+        "app-profiles",
+        "battery",
+        "pairing",
+        "calibration",
+        "setting:lod",
+        "setting:asymmetric-cutoff",
+        "setting:sleep",
+        "setting:low-power-threshold",
+        "reset",
+        "action:disabled",
+        "action:inter-device",
+        "action:key",
+        "action:fire",
+        "action:launch",
+        "action:macro",
+        "action:mouse",
+        "action:double-click",
+        "action:scroll",
+        "action:consumer",
+        "action:layer-shift",
+        "action:dpi",
+        "action:on-the-fly-sensitivity",
+        "action:profile",
+        "action:text",
+        "action:windows-shortcut"
+      ],
+      "reason": "Only the Naga Pro wired polling sender has complete native report-buffer traces. Host read/reply validation, model transport, other settings, bindings, profiles and operations remain unproved; no hardware writes are enabled."
+    }
   },
   "sources": [
-    "binary FWUpdaterDLL.dll (WirelessSetFWU updaters, FWUpdate.dll 1.0.0.17) 0x10002550: 91-byte feature reports, SET_REPORT then GET_REPORT polls until status 02; 0x100024f0: checksum = XOR of report bytes 2-87; 0x10002a20: firmware version 00 87 (mouse) / 00 93 (receiver)",
-    "config razer-naga-v2-hyperspeed-fwupdater v1.01.00_r2 DeviceUpdater.resources: receiver 1532:00b4, FeatureReportLen 91, firmware 1.01.00 (mouse) / 1.01.00 (receiver)",
-    "config DeviceUpdater.resources (NagaV2HyperSpeedCustomerFWU): the mouse itself is updated over Bluetooth LE (MouseDfuNam DfuNagaV2HS); only the receiver is a USB device",
-    "binary Naga V2 HyperSpeed receiver firmware (DockFWLine, 0x10000) 0x1c358 1532:00b4: device descriptor; 0x1c0e8: interface 0, endpoint 0x81; 0x1bf30: its report descriptor (0x1becc, 97 bytes, boot mouse) declares the 90-byte feature report",
-    "binary Naga V2 HyperSpeed receiver firmware 0x197e8: forwarding by transaction id bit 7, status 04 without a link; 0x19358: 00 93 receiver version (0x1c1d8 = 01 01 00), 00 ba linked slots",
-    "binary Naga V2 HyperSpeed mouse firmware (FWPKTData, Nordic application at 0x27000) 0x3a108: dispatcher; 0x3912c: 00 82 serial, 00 87 version; 0x3a1ac: 07 80 battery and no 07 84 (the mouse runs on an AA cell); 0x3a3ec: class 05 has no active-profile query"
+    "config Synapse3 device package 180: exact Defaults/180 XML and WPFUI ButtonAssignmentList.txt/DeviceInstance.json; source file hashes and Windows feature inventory in docs/verification/razer-windows-audit.json",
+    "vendor doc https://dl.razerzone.com/master-guides/NagaV2%20HyperSpeed/NAGAV2HYPERSPEED-00000180-en.pdf (SHA256 97292649015bda458b658a3a5c1383f5a19346e9f9016d3548c23550d3c15a0b): button assignments, host profiles, performance, calibration and power; update procedures excluded",
+    "binary NagaV2Hyperspeed middleware/RzCtl_00B4.dll: exact configuration-host module; USB PID is encoded in module/export name. Collection selection remains pending host proof."
   ],
-  "notes": "Read only: QindaMouse reads the firmware version, serial number and battery level through the HyperSpeed receiver. Button, DPI and polling settings are not decoded yet, so the buttons show as factory default and nothing can be changed. The mouse has no USB data connection of its own; Bluetooth is not supported."
+  "notes": "Host configuration audit complete; live state is unknown and no device traffic is sent. All Windows features remain visible gaps until independently proved. Naga Pro wired polling has a sender-only plan preview; writes remain blocked even after experimental opt-in. The generic picture omits some real controls; see the protocol document for art requests.",
+  "windows": [
+    "buttons",
+    "dpi",
+    "dpi-xy",
+    "polling",
+    "layers",
+    "software-macros",
+    "app-profiles",
+    "battery",
+    "pairing",
+    "calibration",
+    "setting:lod",
+    "setting:asymmetric-cutoff",
+    "setting:sleep",
+    "setting:low-power-threshold",
+    "reset",
+    "action:disabled",
+    "action:inter-device",
+    "action:key",
+    "action:fire",
+    "action:launch",
+    "action:macro",
+    "action:mouse",
+    "action:double-click",
+    "action:scroll",
+    "action:consumer",
+    "action:layer-shift",
+    "action:dpi",
+    "action:on-the-fly-sensitivity",
+    "action:profile",
+    "action:text",
+    "action:windows-shortcut",
+    "firmware-update"
+  ]
 }

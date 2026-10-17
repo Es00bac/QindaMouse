@@ -1,0 +1,3011 @@
+{
+  "razer-naga-pro": {
+    "model": "NagaPro",
+    "device_id": 143,
+    "status": "static host configuration audit; all live transactions pending proof",
+    "source_root": "/mnt/storage/qindamouse-re/evidence/razer/host/vendor/NagaPro",
+    "files": [
+      {
+        "path": "WPFUI/Razer.143_0.UI/Defaults/143/DeviceInstance.json",
+        "sha256": "f0812470032e396a2958c308076c525916599275e68ffdc5ebddb27d050e4293"
+      },
+      {
+        "path": "WPFUI/Razer.143_0.UI/ButtonAssignmentList.txt",
+        "sha256": "1b70dd585657942c437c69e8c554319a3cfb10c25f17c43864dd2b47265e96b8"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/Acceleration.xml",
+        "sha256": "c10acca9a6618a8522530a7019a057a85ddf211183225e39b8750d3f47654d47"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/ChargingForceChromaControl.xml",
+        "sha256": "eb8bf027cc73910bd7b3c7c6e06f03d34679ce51a6db92a9b6ca4667158ed8bc"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/DPI.xml",
+        "sha256": "8e60477a255c3f86085ad0482db3879a593170326e080fadacc0517d4d9a5d75"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/DPIStages.xml",
+        "sha256": "e6a6a3cce226092f0dc7e46f46a9532c0e2150b6d0cdee06eea1044afc84625b"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/DefaultMappings.xml",
+        "sha256": "24add956e4af9cb40d882bc1fba3c20dee7b04dc25fb7b90cd37ac6f4c093a7d"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/LedBrightness.xml",
+        "sha256": "d915b6a49e8b1e01c5a6b9fc07696f4bfee8c37f4d2d575e33c72b77eeb5b09d"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/LedPowerSettings.xml",
+        "sha256": "52fabd79c288d2e07f2d144d1acbb5823151738e4e6e13db361b65e894d403ef"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/LowPowerMode.xml",
+        "sha256": "ca6feca63b145b51e1cee1f3a1652e1c23b3dd3422360f18f3b1b6d89656a113"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/Mappings.xml",
+        "sha256": "dae15c51dc158643a2d975b7c22bf105090f263912752f6f2b4f41f6191b5d23"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/PollingRate.xml",
+        "sha256": "33ec7917a87a4fda73d0775a16b83fe83034fb2c243cc9f99902274cec9b54b1"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/PowerManagement.xml",
+        "sha256": "463a92512d3954f43ddcf74d31737716ebddadf1c3414e451f74dc4393493d2d"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/143/SensorCalibration.xml",
+        "sha256": "9d8dad0d1075fcabd6479d35d4bfcdc5c263ae28ccab5924d6d9d04f1584270e"
+      }
+    ],
+    "ui": {
+      "ResetType": "KeybindAndProfile",
+      "SupportedEffects": [
+        "static",
+        "breathing",
+        "spectrum",
+        "reactive",
+        "audiometer"
+      ],
+      "IsOBMSupported": true,
+      "CanReset": true,
+      "ShowMainControl": true,
+      "InterDeviceOptions": [
+        "INTERDEVICE_OPTION_SWITCHPROFILE",
+        "INTERDEVICE_OPTION_SENSITIVITY"
+      ],
+      "DashboardBatteryType": "BATTERY_WITH_LEVEL",
+      "SupportDeviceBrightness": true,
+      "IsWDLSupportedDevice": true
+    },
+    "button_assignments": [
+      {
+        "key": "LeftClick",
+        "default": "Left Click"
+      },
+      {
+        "key": "RightClick",
+        "default": "Right Click"
+      },
+      {
+        "key": "ScrollClick",
+        "default": "Scroll Click"
+      },
+      {
+        "key": "ScrollUp",
+        "default": "Scroll Up"
+      },
+      {
+        "key": "ScrollDown",
+        "default": "Scroll Down"
+      },
+      {
+        "key": "Button6",
+        "default": "Repeat Scroll Up"
+      },
+      {
+        "key": "Button7",
+        "default": "Repeat Scroll Down"
+      },
+      {
+        "key": "SensitivityStageUp",
+        "default": "Sensitivity Stage Up"
+      },
+      {
+        "key": "SensitivityStageDown",
+        "default": "Sensitivity Stage Down"
+      },
+      {
+        "key": "OBMButton",
+        "default": "Cycle Up Profile"
+      },
+      {
+        "key": "MouseButton5",
+        "default": "Mouse Button 5"
+      },
+      {
+        "key": "MouseButton4",
+        "default": "Mouse Button 4"
+      },
+      {
+        "key": "DKM_RZR",
+        "default": "1"
+      },
+      {
+        "key": "DKM_GAME",
+        "default": "2"
+      },
+      {
+        "key": "DKM_MACRO",
+        "default": "3"
+      },
+      {
+        "key": "DKM_DISP_INT_EXT",
+        "default": "4"
+      },
+      {
+        "key": "DKM_DISP_BRIGHT_UP",
+        "default": "5"
+      },
+      {
+        "key": "DKM_DISP_BRIGHT_DOWN",
+        "default": "6"
+      },
+      {
+        "key": "1",
+        "default": "1"
+      },
+      {
+        "key": "2",
+        "default": "2"
+      },
+      {
+        "key": "3",
+        "default": "3"
+      },
+      {
+        "key": "4",
+        "default": "4"
+      },
+      {
+        "key": "5",
+        "default": "5"
+      },
+      {
+        "key": "6",
+        "default": "6"
+      },
+      {
+        "key": "7",
+        "default": "7"
+      },
+      {
+        "key": "8",
+        "default": "8"
+      },
+      {
+        "key": "9",
+        "default": "9"
+      },
+      {
+        "key": "0",
+        "default": "0"
+      },
+      {
+        "key": "-",
+        "default": "-"
+      },
+      {
+        "key": "=",
+        "default": "="
+      }
+    ],
+    "assignment_functions": [
+      "DEFAULT",
+      "DISABLE",
+      "INTER-DEVICE",
+      "KEYBOARD FUNCTION",
+      "LAUNCH PROGRAM",
+      "MACRO",
+      "MOUSE FUNCTION",
+      "MULTIMEDIA",
+      "RAZER HYPERSHIFT",
+      "SENSITIVITY",
+      "SWITCH LIGHTING",
+      "SWITCH PROFILE",
+      "TEXT FUNCTION",
+      "WINDOWS SHORTCUTS"
+    ],
+    "defaults": {
+      "PowerManagement.xml": [
+        {
+          "tag": "SleepModeInSeconds",
+          "text": "300"
+        },
+        {
+          "tag": "BlinkLedPercentage",
+          "text": "5"
+        }
+      ],
+      "PollingRate.xml": [
+        {
+          "tag": "Value",
+          "text": "1000"
+        }
+      ],
+      "DPIStages.xml": [
+        {
+          "tag": "X",
+          "text": "400"
+        },
+        {
+          "tag": "Y",
+          "text": "400"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "800"
+        },
+        {
+          "tag": "Y",
+          "text": "800"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "1600"
+        },
+        {
+          "tag": "Y",
+          "text": "1600"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "3200"
+        },
+        {
+          "tag": "Y",
+          "text": "3200"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "6400"
+        },
+        {
+          "tag": "Y",
+          "text": "6400"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "Active",
+          "text": "2"
+        }
+      ],
+      "DPI.xml": [
+        {
+          "tag": "X",
+          "text": "1600"
+        },
+        {
+          "tag": "Y",
+          "text": "1600"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        }
+      ],
+      "LedBrightness.xml": [
+        {
+          "tag": "State",
+          "text": "1"
+        },
+        {
+          "tag": "Brightness",
+          "text": "33"
+        }
+      ],
+      "LedPowerSettings.xml": [],
+      "SensorCalibration.xml": [
+        {
+          "tag": "SurfaceID",
+          "text": "Invicta_Speed"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Invicta_Control"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Goliathus_Chroma"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Goliathus_Speed"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Goliathus_Control"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Goliathus_Mobile"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Destructor2"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Megasoma2"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Manticor"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Kabuto"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Vespula_Speed"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Vespula_Control"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Sphex"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Firefly_Hard_Edition"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Firefly_Cloth_Edition"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Gigantus"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Firefly_HyperFlux_Hard"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Firefly_HyperFlux_Cloth"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "FireflyV2"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "GigantusV2"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Acari"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "SphexV3"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Strider"
+        },
+        {
+          "tag": "LiftOff",
+          "text": "3"
+        },
+        {
+          "tag": "Mode",
+          "text": "SmartTracking"
+        },
+        {
+          "tag": "IsHysteresis",
+          "text": "false"
+        },
+        {
+          "tag": "TrackingDistance",
+          "text": "2"
+        },
+        {
+          "tag": "LiftOffDistance",
+          "text": "2"
+        },
+        {
+          "tag": "LandingDistance",
+          "text": "1"
+        },
+        {
+          "tag": "MinRange",
+          "text": "1"
+        },
+        {
+          "tag": "MaxRange",
+          "text": "3"
+        },
+        {
+          "tag": "IsHysteresisSupport",
+          "text": "true"
+        },
+        {
+          "tag": "IsHysteresis",
+          "text": "false"
+        },
+        {
+          "tag": "SurfaceDistance",
+          "text": "5"
+        },
+        {
+          "tag": "LiftOffDistance",
+          "text": "5"
+        },
+        {
+          "tag": "LandingDistance",
+          "text": "3"
+        },
+        {
+          "tag": "MinRange",
+          "text": "1"
+        },
+        {
+          "tag": "MaxRange",
+          "text": "10"
+        },
+        {
+          "tag": "IsHysteresisSupport",
+          "text": "true"
+        }
+      ],
+      "ChargingForceChromaControl.xml": [
+        {
+          "tag": "Enabled",
+          "text": "1"
+        }
+      ],
+      "Acceleration.xml": [],
+      "LowPowerMode.xml": [
+        {
+          "tag": "BatteryLevel",
+          "text": "5"
+        }
+      ]
+    },
+    "manual": {
+      "model": "NagaPro",
+      "url": "https://dl.razerzone.com/master-guides/RazerSynapse3/NAGAPRO-00000143-en.pdf",
+      "sha256": "6585e22cbdb80e16e4b9593400ed4ae21092cd0a85345fc1fb27acc9a8a35e2d",
+      "retrieved": "2026-10-17",
+      "text_extraction": 0
+    },
+    "windows": [
+      "buttons",
+      "dpi",
+      "dpi-xy",
+      "polling",
+      "layers",
+      "software-macros",
+      "app-profiles",
+      "battery",
+      "pairing",
+      "calibration",
+      "setting:lod",
+      "setting:asymmetric-cutoff",
+      "setting:sleep",
+      "setting:low-power-threshold",
+      "reset",
+      "action:disabled",
+      "action:inter-device",
+      "action:key",
+      "action:fire",
+      "action:launch",
+      "action:macro",
+      "action:mouse",
+      "action:double-click",
+      "action:scroll",
+      "action:consumer",
+      "action:layer-shift",
+      "action:dpi",
+      "action:on-the-fly-sensitivity",
+      "action:lighting-cycle",
+      "action:profile",
+      "action:text",
+      "action:windows-shortcut",
+      "lighting",
+      "setting:lighting-brightness",
+      "setting:lighting-idle-timeout",
+      "setting:lighting-display-off",
+      "lighting:advanced",
+      "lighting:static",
+      "lighting:breathing",
+      "lighting:spectrum",
+      "lighting:reactive",
+      "lighting:audiometer",
+      "zone:logo",
+      "zone:side",
+      "profiles",
+      "firmware-update"
+    ],
+    "limitations": [
+      "Default XML presence alone is not a capability flag; generic scroll/haptic defaults are not offered on NagaV2HyperSpeed.",
+      "Generic SupportedEffects is ignored on unlit devices; model UI and LED configuration must agree.",
+      "Macro menu includes host macros; only explicit Basilisk stored-macro capability is counted as onboard macros.",
+      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic."
+    ],
+    "package": {
+      "model": "NagaPro",
+      "url": "https://cdn.razersynapse.com/17095082227nB9L24DRazer_143_0_Setup_v3.9.0331.030402.exe",
+      "sha256": "d034d674d0fad52e7a1dae9813317e22c39ca968de9c7d9e942b7a71838a1409",
+      "size": 13847448
+    },
+    "native_modules": [
+      {
+        "path": "middleware/RzCtl_008F.dll",
+        "sha256": "216060f0602ed21e7487685df3de1bc5eaef1728e8d2aafb87850f835ef0920a"
+      },
+      {
+        "path": "middleware/RzCtl_0090.dll",
+        "sha256": "70cf64113ef858bc7e81971bccfad41a6e9b3b7d178dbe39e464dba62d29a576"
+      }
+    ]
+  },
+  "razer-naga-v2-pro": {
+    "model": "NagaV2Pro",
+    "device_id": 167,
+    "status": "static host configuration audit; all live transactions pending proof",
+    "source_root": "/mnt/storage/qindamouse-re/evidence/razer/host/vendor/NagaV2Pro",
+    "files": [
+      {
+        "path": "WPFUI/Razer.167_0.UI/Defaults/167/DeviceInstance.json",
+        "sha256": "bfa95b7a2e068eabd88a3b0a89e681f8077e2169e4d587a24cf565102912324d"
+      },
+      {
+        "path": "WPFUI/Razer.167_0.UI/ButtonAssignmentList.txt",
+        "sha256": "5fd689825f2d5df3a94a0a915f80ebe3b6b124580f82b5e60b304b6fc764df15"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/Acceleration.xml",
+        "sha256": "c10acca9a6618a8522530a7019a057a85ddf211183225e39b8750d3f47654d47"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/DPI.xml",
+        "sha256": "8e60477a255c3f86085ad0482db3879a593170326e080fadacc0517d4d9a5d75"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/DPIStages.xml",
+        "sha256": "e6a6a3cce226092f0dc7e46f46a9532c0e2150b6d0cdee06eea1044afc84625b"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/DefaultMappings.xml",
+        "sha256": "4c71e278036303d5911cd26bffb1f52fadad5ab42458671088c3cc6d6b06865a"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/HighSpeedPollingRate.xml",
+        "sha256": "14afdeb050c9347b512f9af8e37d8a7f4a48b7bd591004363c2ea2c74c221b6c"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/LedBrightness.xml",
+        "sha256": "d915b6a49e8b1e01c5a6b9fc07696f4bfee8c37f4d2d575e33c72b77eeb5b09d"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/LedPowerSettings.xml",
+        "sha256": "52fabd79c288d2e07f2d144d1acbb5823151738e4e6e13db361b65e894d403ef"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/LowPowerMode.xml",
+        "sha256": "ca6feca63b145b51e1cee1f3a1652e1c23b3dd3422360f18f3b1b6d89656a113"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/Mappings.xml",
+        "sha256": "7cf2099fa2e8cb6f0807af5df9da006cca7455d7171a13295b948a0b743a7905"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/PollingRate.xml",
+        "sha256": "33ec7917a87a4fda73d0775a16b83fe83034fb2c243cc9f99902274cec9b54b1"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/PowerManagement.xml",
+        "sha256": "463a92512d3954f43ddcf74d31737716ebddadf1c3414e451f74dc4393493d2d"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/ScrollWheel.xml",
+        "sha256": "9eee360eabcd447236e82a74da7690cbae93f6a9175dae9e3990e3746fc22278"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/ScrollWheelStages.xml",
+        "sha256": "d4f6672de0da02c4931c75be08918f8d1873eb223539d03ab757728c14d11d1b"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/167/SensorCalibrationV2.xml",
+        "sha256": "917138a38202a7f6a605da14b0a31f417d903f11482ee7ab8eaa1ddd6e10ef5b"
+      }
+    ],
+    "ui": {
+      "ResetType": "KeybindAndProfile",
+      "SupportedEffects": [
+        "static",
+        "breathing",
+        "spectrum",
+        "reactive",
+        "audiometer"
+      ],
+      "IsOBMSupported": true,
+      "CanReset": true,
+      "ShowMainControl": true,
+      "InterDeviceOptions": [
+        "INTERDEVICE_OPTION_SWITCHPROFILE",
+        "INTERDEVICE_OPTION_SENSITIVITY"
+      ],
+      "DashboardBatteryType": "BATTERY_WITH_LEVEL",
+      "SupportDeviceBrightness": true,
+      "SmartCalibrationDefault": {
+        "MinRange": 1,
+        "MaxRange": 3,
+        "LiftOffMinRange": 2,
+        "LiftOffMaxRange": 26,
+        "LandingMinRange": 1,
+        "LandingMaxRange": 25
+      },
+      "CanShowNotificationInDashboard": true
+    },
+    "button_assignments": [
+      {
+        "key": "LeftClick",
+        "default": "Left Click"
+      },
+      {
+        "key": "RightClick",
+        "default": "Right Click"
+      },
+      {
+        "key": "ScrollClick",
+        "default": "Scroll Click"
+      },
+      {
+        "key": "ScrollUp",
+        "default": "Scroll Up"
+      },
+      {
+        "key": "ScrollDown",
+        "default": "Scroll Down"
+      },
+      {
+        "key": "Button6",
+        "default": "Repeat Scroll Left"
+      },
+      {
+        "key": "Button7",
+        "default": "Repeat Scroll Right"
+      },
+      {
+        "key": "ScrollWheelHaptics",
+        "default": "Cycle Up Scroll Wheel Stages"
+      },
+      {
+        "key": "SensitivityStageUp",
+        "default": "Cycle Up Sensitivity Stage"
+      },
+      {
+        "key": "OBMButton",
+        "default": "Cycle Up Profile"
+      },
+      {
+        "key": "MouseButton5",
+        "default": "Mouse Button 5"
+      },
+      {
+        "key": "MouseButton4",
+        "default": "Mouse Button 4"
+      },
+      {
+        "key": "DKM_RZR",
+        "default": "1"
+      },
+      {
+        "key": "DKM_GAME",
+        "default": "2"
+      },
+      {
+        "key": "DKM_MACRO",
+        "default": "3"
+      },
+      {
+        "key": "DKM_DISP_INT_EXT",
+        "default": "4"
+      },
+      {
+        "key": "DKM_DISP_BRIGHT_UP",
+        "default": "5"
+      },
+      {
+        "key": "DKM_DISP_BRIGHT_DOWN",
+        "default": "6"
+      },
+      {
+        "key": "1",
+        "default": "1"
+      },
+      {
+        "key": "2",
+        "default": "2"
+      },
+      {
+        "key": "3",
+        "default": "3"
+      },
+      {
+        "key": "4",
+        "default": "4"
+      },
+      {
+        "key": "5",
+        "default": "5"
+      },
+      {
+        "key": "6",
+        "default": "6"
+      },
+      {
+        "key": "7",
+        "default": "7"
+      },
+      {
+        "key": "8",
+        "default": "8"
+      },
+      {
+        "key": "9",
+        "default": "9"
+      },
+      {
+        "key": "0",
+        "default": "0"
+      },
+      {
+        "key": "-",
+        "default": "-"
+      },
+      {
+        "key": "=",
+        "default": "="
+      }
+    ],
+    "assignment_functions": [
+      "DEFAULT",
+      "DISABLE",
+      "INTER-DEVICE",
+      "KEYBOARD FUNCTION",
+      "LAUNCH PROGRAM",
+      "MACRO",
+      "MOUSE FUNCTION",
+      "MULTIMEDIA",
+      "RAZER HYPERSHIFT",
+      "SCROLLING",
+      "SENSITIVITY",
+      "SWITCH LIGHTING",
+      "SWITCH PROFILE",
+      "TEXT FUNCTION",
+      "WINDOWS SHORTCUTS"
+    ],
+    "defaults": {
+      "SensorCalibrationV2.xml": [
+        {
+          "tag": "State",
+          "text": "0"
+        },
+        {
+          "tag": "AdjustmentMode",
+          "text": "Standard"
+        },
+        {
+          "tag": "TrackingDistance",
+          "text": "2"
+        },
+        {
+          "tag": "MinRange",
+          "text": "1"
+        },
+        {
+          "tag": "MaxRange",
+          "text": "3"
+        },
+        {
+          "tag": "LiftOffDistance",
+          "text": "13"
+        },
+        {
+          "tag": "LandingDistance",
+          "text": "12"
+        },
+        {
+          "tag": "MinRange",
+          "text": "1"
+        },
+        {
+          "tag": "MaxRange",
+          "text": "26"
+        }
+      ],
+      "PowerManagement.xml": [
+        {
+          "tag": "SleepModeInSeconds",
+          "text": "300"
+        },
+        {
+          "tag": "BlinkLedPercentage",
+          "text": "5"
+        }
+      ],
+      "PollingRate.xml": [
+        {
+          "tag": "Value",
+          "text": "1000"
+        }
+      ],
+      "HighSpeedPollingRate.xml": [
+        {
+          "tag": "Value",
+          "text": "1000"
+        }
+      ],
+      "DPIStages.xml": [
+        {
+          "tag": "X",
+          "text": "400"
+        },
+        {
+          "tag": "Y",
+          "text": "400"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "800"
+        },
+        {
+          "tag": "Y",
+          "text": "800"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "1600"
+        },
+        {
+          "tag": "Y",
+          "text": "1600"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "3200"
+        },
+        {
+          "tag": "Y",
+          "text": "3200"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "6400"
+        },
+        {
+          "tag": "Y",
+          "text": "6400"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "Active",
+          "text": "2"
+        }
+      ],
+      "ScrollWheelStages.xml": [
+        {
+          "tag": "Mode",
+          "text": "Standard"
+        },
+        {
+          "tag": "Order",
+          "text": "1"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "Distinct"
+        },
+        {
+          "tag": "Order",
+          "text": "2"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "UltraFine"
+        },
+        {
+          "tag": "Order",
+          "text": "3"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "Adaptive"
+        },
+        {
+          "tag": "Order",
+          "text": "4"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "FreeScroll"
+        },
+        {
+          "tag": "Order",
+          "text": "5"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "Custom"
+        },
+        {
+          "tag": "Order",
+          "text": "6"
+        },
+        {
+          "tag": "IsActive",
+          "text": "0"
+        },
+        {
+          "tag": "ScrollTension",
+          "text": "11"
+        },
+        {
+          "tag": "ScrollSteps",
+          "text": "15"
+        },
+        {
+          "tag": "X",
+          "text": "0"
+        },
+        {
+          "tag": "Y",
+          "text": "0"
+        },
+        {
+          "tag": "X",
+          "text": "1"
+        },
+        {
+          "tag": "Y",
+          "text": "99"
+        },
+        {
+          "tag": "X",
+          "text": "50"
+        },
+        {
+          "tag": "Y",
+          "text": "100"
+        },
+        {
+          "tag": "X",
+          "text": "99"
+        },
+        {
+          "tag": "Y",
+          "text": "99"
+        },
+        {
+          "tag": "X",
+          "text": "100"
+        },
+        {
+          "tag": "Y",
+          "text": "0"
+        },
+        {
+          "tag": "X",
+          "text": "-1"
+        },
+        {
+          "tag": "Y",
+          "text": "-1"
+        },
+        {
+          "tag": "ScrollTension",
+          "text": "11"
+        },
+        {
+          "tag": "ScrollSteps",
+          "text": "15"
+        },
+        {
+          "tag": "X",
+          "text": "0"
+        },
+        {
+          "tag": "Y",
+          "text": "0"
+        },
+        {
+          "tag": "X",
+          "text": "1"
+        },
+        {
+          "tag": "Y",
+          "text": "99"
+        },
+        {
+          "tag": "X",
+          "text": "50"
+        },
+        {
+          "tag": "Y",
+          "text": "100"
+        },
+        {
+          "tag": "X",
+          "text": "99"
+        },
+        {
+          "tag": "Y",
+          "text": "99"
+        },
+        {
+          "tag": "X",
+          "text": "100"
+        },
+        {
+          "tag": "Y",
+          "text": "0"
+        },
+        {
+          "tag": "X",
+          "text": "-1"
+        },
+        {
+          "tag": "Y",
+          "text": "-1"
+        },
+        {
+          "tag": "AlternateCurrent",
+          "text": "true"
+        },
+        {
+          "tag": "DeadzoneReductionUp",
+          "text": "0"
+        },
+        {
+          "tag": "DeadzoneReductionDown",
+          "text": "0"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "Standard"
+        },
+        {
+          "tag": "Order",
+          "text": "1"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        }
+      ],
+      "DPI.xml": [
+        {
+          "tag": "X",
+          "text": "1600"
+        },
+        {
+          "tag": "Y",
+          "text": "1600"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        }
+      ],
+      "LedBrightness.xml": [
+        {
+          "tag": "State",
+          "text": "1"
+        },
+        {
+          "tag": "Brightness",
+          "text": "33"
+        }
+      ],
+      "LedPowerSettings.xml": [],
+      "ScrollWheel.xml": [
+        {
+          "tag": "Mode",
+          "text": "Notched"
+        },
+        {
+          "tag": "ScrollAcceleration",
+          "text": "0"
+        },
+        {
+          "tag": "ScrollSmartReel",
+          "text": "0"
+        },
+        {
+          "tag": "BrowsingModeState",
+          "text": "0"
+        },
+        {
+          "tag": "HighResolutionScrolling",
+          "text": "false"
+        }
+      ],
+      "Acceleration.xml": [],
+      "LowPowerMode.xml": [
+        {
+          "tag": "BatteryLevel",
+          "text": "5"
+        }
+      ]
+    },
+    "manual": {
+      "model": "NagaV2Pro",
+      "url": "https://dl.razerzone.com/master-guides/RazerSynapse3/NAGAV2PRO-00000167-en.pdf",
+      "sha256": "fda119c906fe8321d1c66450ea0c3bbb5b16d92cd904d8cb11ae571fc68b49a4",
+      "retrieved": "2026-10-17",
+      "text_extraction": 0
+    },
+    "windows": [
+      "buttons",
+      "dpi",
+      "dpi-xy",
+      "polling",
+      "layers",
+      "software-macros",
+      "app-profiles",
+      "battery",
+      "pairing",
+      "calibration",
+      "setting:lod",
+      "setting:asymmetric-cutoff",
+      "setting:sleep",
+      "setting:low-power-threshold",
+      "reset",
+      "action:disabled",
+      "action:inter-device",
+      "action:key",
+      "action:fire",
+      "action:launch",
+      "action:macro",
+      "action:mouse",
+      "action:double-click",
+      "action:scroll",
+      "action:consumer",
+      "action:layer-shift",
+      "action:scrolling",
+      "action:dpi",
+      "action:on-the-fly-sensitivity",
+      "action:lighting-cycle",
+      "action:profile",
+      "action:text",
+      "action:windows-shortcut",
+      "lighting",
+      "setting:lighting-brightness",
+      "setting:lighting-idle-timeout",
+      "setting:lighting-display-off",
+      "lighting:advanced",
+      "lighting:static",
+      "lighting:breathing",
+      "lighting:spectrum",
+      "lighting:reactive",
+      "lighting:audiometer",
+      "zone:logo",
+      "zone:side",
+      "profiles",
+      "setting:scroll-stages",
+      "setting:scroll-tension",
+      "setting:scroll-steps",
+      "setting:scroll-custom-curve",
+      "setting:scroll-acceleration",
+      "setting:browser-detection",
+      "setting:hires-wheel",
+      "firmware-update"
+    ],
+    "limitations": [
+      "Default XML presence alone is not a capability flag; generic scroll/haptic defaults are not offered on NagaV2HyperSpeed.",
+      "Generic SupportedEffects is ignored on unlit devices; model UI and LED configuration must agree.",
+      "Macro menu includes host macros; only explicit Basilisk stored-macro capability is counted as onboard macros.",
+      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic."
+    ],
+    "package": {
+      "model": "NagaV2Pro",
+      "url": "https://cdn.razersynapse.com/1709508222Kov7zCpDRazer_167_0_Setup_v3.9.0331.030402.exe",
+      "size": 22381576,
+      "sha256": "564279d02e021a3ab3df1824d192cfc3781ed917dadfc5661189dbf84ccf6c25",
+      "selected_configuration_files": 118
+    },
+    "native_modules": [
+      {
+        "path": "middleware/RzCtl_00A7.dll",
+        "sha256": "dc7dcf529731e95ce6f712e7ce5166423b80ea26087648061cf343e7594578d7"
+      },
+      {
+        "path": "middleware/RzCtl_00A8.dll",
+        "sha256": "1a9543ae2a71aa3b2e8ae028e2de10dfa3df44cfac907885a621e087680c9cc3"
+      },
+      {
+        "path": "middleware/RzCtl_00A9.dll",
+        "sha256": "cf15ffcc0683f0e43d7f47c853ebb6d5c3a58de4fc962f69f2198564351cabb2"
+      }
+    ]
+  },
+  "razer-naga-v2-hyperspeed": {
+    "model": "NagaV2Hyperspeed",
+    "device_id": 180,
+    "status": "static host configuration audit; all live transactions pending proof",
+    "source_root": "/mnt/storage/qindamouse-re/evidence/razer/host/vendor/NagaV2Hyperspeed",
+    "files": [
+      {
+        "path": "WPFUI/Razer.180_0.UI/Defaults/180/DeviceInstance.json",
+        "sha256": "b4393e3704412ec51697b171ef9b202ccd99ae86bc56e2b245c9687b2f6d5c5d"
+      },
+      {
+        "path": "WPFUI/Razer.180_0.UI/ButtonAssignmentList.txt",
+        "sha256": "bdd67eddb86429a58ef3583855e57aa5a7e32fb5e33f6934602088552bbeb8bc"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/Acceleration.xml",
+        "sha256": "c10acca9a6618a8522530a7019a057a85ddf211183225e39b8750d3f47654d47"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/DPI.xml",
+        "sha256": "8e60477a255c3f86085ad0482db3879a593170326e080fadacc0517d4d9a5d75"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/DPIStages.xml",
+        "sha256": "e6a6a3cce226092f0dc7e46f46a9532c0e2150b6d0cdee06eea1044afc84625b"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/DefaultMappings.xml",
+        "sha256": "cd92b25a97f645831c252194d9b7ceb26648feb563d93684822754e18cc02da2"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/LedPowerSettings.xml",
+        "sha256": "52fabd79c288d2e07f2d144d1acbb5823151738e4e6e13db361b65e894d403ef"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/LowPowerMode.xml",
+        "sha256": "ca6feca63b145b51e1cee1f3a1652e1c23b3dd3422360f18f3b1b6d89656a113"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/Mappings.xml",
+        "sha256": "4ce5c917436c21de9c2311e81cdf6fbf04d57e9b0f19b1079d33dd6fb4960b27"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/PollingRate.xml",
+        "sha256": "33ec7917a87a4fda73d0775a16b83fe83034fb2c243cc9f99902274cec9b54b1"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/PowerManagement.xml",
+        "sha256": "463a92512d3954f43ddcf74d31737716ebddadf1c3414e451f74dc4393493d2d"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/ScrollWheel.xml",
+        "sha256": "9eee360eabcd447236e82a74da7690cbae93f6a9175dae9e3990e3746fc22278"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/ScrollWheelStages.xml",
+        "sha256": "d4f6672de0da02c4931c75be08918f8d1873eb223539d03ab757728c14d11d1b"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/180/SensorCalibration.xml",
+        "sha256": "9d8dad0d1075fcabd6479d35d4bfcdc5c263ae28ccab5924d6d9d04f1584270e"
+      }
+    ],
+    "ui": {
+      "ResetType": "KeybindAndProfile",
+      "SupportedEffects": [
+        "static",
+        "breathing",
+        "spectrum",
+        "reactive",
+        "audiometer"
+      ],
+      "IsChromaEnabled": false,
+      "IsOBMSupported": false,
+      "ShowMainControl": true,
+      "InterDeviceOptions": [
+        "INTERDEVICE_OPTION_SWITCHPROFILE",
+        "INTERDEVICE_OPTION_SENSITIVITY"
+      ],
+      "EnableSensitivityColourIndicator": true,
+      "DashboardBatteryType": "BATTERY",
+      "SupportDeviceBrightness": true,
+      "SmartCalibrationDefault": {
+        "MinRange": 1,
+        "MaxRange": 3,
+        "LiftOffMinRange": 2,
+        "LiftOffMaxRange": 26,
+        "LandingMinRange": 1,
+        "LandingMaxRange": 25
+      }
+    },
+    "button_assignments": [
+      {
+        "key": "LeftClick",
+        "default": "Left Click"
+      },
+      {
+        "key": "RightClick",
+        "default": "Right Click"
+      },
+      {
+        "key": "ScrollClick",
+        "default": "Scroll Click"
+      },
+      {
+        "key": "ScrollUp",
+        "default": "Scroll Up"
+      },
+      {
+        "key": "ScrollDown",
+        "default": "Scroll Down"
+      },
+      {
+        "key": "Button6",
+        "default": "Repeat Scroll Left"
+      },
+      {
+        "key": "Button7",
+        "default": "Repeat Scroll Right"
+      },
+      {
+        "key": "SensitivityStageUp",
+        "default": "Sensitivity Stage Up"
+      },
+      {
+        "key": "SensitivityStageDown",
+        "default": "Sensitivity Stage Down"
+      },
+      {
+        "key": "1",
+        "default": "1"
+      },
+      {
+        "key": "2",
+        "default": "2"
+      },
+      {
+        "key": "3",
+        "default": "3"
+      },
+      {
+        "key": "4",
+        "default": "4"
+      },
+      {
+        "key": "5",
+        "default": "5"
+      },
+      {
+        "key": "6",
+        "default": "6"
+      },
+      {
+        "key": "7",
+        "default": "7"
+      },
+      {
+        "key": "8",
+        "default": "8"
+      },
+      {
+        "key": "9",
+        "default": "9"
+      },
+      {
+        "key": "0",
+        "default": "0"
+      },
+      {
+        "key": "-",
+        "default": "-"
+      },
+      {
+        "key": "=",
+        "default": "="
+      }
+    ],
+    "assignment_functions": [
+      "DEFAULT",
+      "DISABLE",
+      "INTER-DEVICE",
+      "KEYBOARD FUNCTION",
+      "LAUNCH PROGRAM",
+      "MACRO",
+      "MOUSE FUNCTION",
+      "MULTIMEDIA",
+      "RAZER HYPERSHIFT",
+      "SENSITIVITY",
+      "SWITCH PROFILE",
+      "TEXT FUNCTION",
+      "WINDOWS SHORTCUTS"
+    ],
+    "defaults": {
+      "PowerManagement.xml": [
+        {
+          "tag": "SleepModeInSeconds",
+          "text": "300"
+        },
+        {
+          "tag": "BlinkLedPercentage",
+          "text": "5"
+        }
+      ],
+      "PollingRate.xml": [
+        {
+          "tag": "Value",
+          "text": "1000"
+        }
+      ],
+      "DPIStages.xml": [
+        {
+          "tag": "X",
+          "text": "400"
+        },
+        {
+          "tag": "Y",
+          "text": "400"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "800"
+        },
+        {
+          "tag": "Y",
+          "text": "800"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "1600"
+        },
+        {
+          "tag": "Y",
+          "text": "1600"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "3200"
+        },
+        {
+          "tag": "Y",
+          "text": "3200"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "6400"
+        },
+        {
+          "tag": "Y",
+          "text": "6400"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "Active",
+          "text": "2"
+        }
+      ],
+      "ScrollWheelStages.xml": [
+        {
+          "tag": "Mode",
+          "text": "Standard"
+        },
+        {
+          "tag": "Order",
+          "text": "1"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "Distinct"
+        },
+        {
+          "tag": "Order",
+          "text": "2"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "UltraFine"
+        },
+        {
+          "tag": "Order",
+          "text": "3"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "Adaptive"
+        },
+        {
+          "tag": "Order",
+          "text": "4"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "FreeScroll"
+        },
+        {
+          "tag": "Order",
+          "text": "5"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "Custom"
+        },
+        {
+          "tag": "Order",
+          "text": "6"
+        },
+        {
+          "tag": "IsActive",
+          "text": "0"
+        },
+        {
+          "tag": "ScrollTension",
+          "text": "11"
+        },
+        {
+          "tag": "ScrollSteps",
+          "text": "15"
+        },
+        {
+          "tag": "X",
+          "text": "0"
+        },
+        {
+          "tag": "Y",
+          "text": "0"
+        },
+        {
+          "tag": "X",
+          "text": "1"
+        },
+        {
+          "tag": "Y",
+          "text": "99"
+        },
+        {
+          "tag": "X",
+          "text": "50"
+        },
+        {
+          "tag": "Y",
+          "text": "100"
+        },
+        {
+          "tag": "X",
+          "text": "99"
+        },
+        {
+          "tag": "Y",
+          "text": "99"
+        },
+        {
+          "tag": "X",
+          "text": "100"
+        },
+        {
+          "tag": "Y",
+          "text": "0"
+        },
+        {
+          "tag": "X",
+          "text": "-1"
+        },
+        {
+          "tag": "Y",
+          "text": "-1"
+        },
+        {
+          "tag": "ScrollTension",
+          "text": "11"
+        },
+        {
+          "tag": "ScrollSteps",
+          "text": "15"
+        },
+        {
+          "tag": "X",
+          "text": "0"
+        },
+        {
+          "tag": "Y",
+          "text": "0"
+        },
+        {
+          "tag": "X",
+          "text": "1"
+        },
+        {
+          "tag": "Y",
+          "text": "99"
+        },
+        {
+          "tag": "X",
+          "text": "50"
+        },
+        {
+          "tag": "Y",
+          "text": "100"
+        },
+        {
+          "tag": "X",
+          "text": "99"
+        },
+        {
+          "tag": "Y",
+          "text": "99"
+        },
+        {
+          "tag": "X",
+          "text": "100"
+        },
+        {
+          "tag": "Y",
+          "text": "0"
+        },
+        {
+          "tag": "X",
+          "text": "-1"
+        },
+        {
+          "tag": "Y",
+          "text": "-1"
+        },
+        {
+          "tag": "AlternateCurrent",
+          "text": "true"
+        },
+        {
+          "tag": "DeadzoneReductionUp",
+          "text": "0"
+        },
+        {
+          "tag": "DeadzoneReductionDown",
+          "text": "0"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        },
+        {
+          "tag": "Mode",
+          "text": "Standard"
+        },
+        {
+          "tag": "Order",
+          "text": "1"
+        },
+        {
+          "tag": "IsActive",
+          "text": "1"
+        },
+        {
+          "tag": "IsLink",
+          "text": "true"
+        }
+      ],
+      "DPI.xml": [
+        {
+          "tag": "X",
+          "text": "1600"
+        },
+        {
+          "tag": "Y",
+          "text": "1600"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        }
+      ],
+      "LedPowerSettings.xml": [],
+      "ScrollWheel.xml": [
+        {
+          "tag": "Mode",
+          "text": "Notched"
+        },
+        {
+          "tag": "ScrollAcceleration",
+          "text": "0"
+        },
+        {
+          "tag": "ScrollSmartReel",
+          "text": "0"
+        },
+        {
+          "tag": "BrowsingModeState",
+          "text": "0"
+        },
+        {
+          "tag": "HighResolutionScrolling",
+          "text": "false"
+        }
+      ],
+      "SensorCalibration.xml": [
+        {
+          "tag": "SurfaceID",
+          "text": "Invicta_Speed"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Invicta_Control"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Goliathus_Chroma"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Goliathus_Speed"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Goliathus_Control"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Goliathus_Mobile"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Destructor2"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Megasoma2"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Manticor"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Kabuto"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Vespula_Speed"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Vespula_Control"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Sphex"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Firefly_Hard_Edition"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Firefly_Cloth_Edition"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Gigantus"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Firefly_HyperFlux_Hard"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Firefly_HyperFlux_Cloth"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "FireflyV2"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "GigantusV2"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Acari"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "SphexV3"
+        },
+        {
+          "tag": "SurfaceID",
+          "text": "Strider"
+        },
+        {
+          "tag": "LiftOff",
+          "text": "3"
+        },
+        {
+          "tag": "Mode",
+          "text": "SmartTracking"
+        },
+        {
+          "tag": "IsHysteresis",
+          "text": "false"
+        },
+        {
+          "tag": "TrackingDistance",
+          "text": "2"
+        },
+        {
+          "tag": "LiftOffDistance",
+          "text": "2"
+        },
+        {
+          "tag": "LandingDistance",
+          "text": "1"
+        },
+        {
+          "tag": "MinRange",
+          "text": "1"
+        },
+        {
+          "tag": "MaxRange",
+          "text": "3"
+        },
+        {
+          "tag": "IsHysteresisSupport",
+          "text": "true"
+        },
+        {
+          "tag": "IsHysteresis",
+          "text": "false"
+        },
+        {
+          "tag": "SurfaceDistance",
+          "text": "5"
+        },
+        {
+          "tag": "LiftOffDistance",
+          "text": "5"
+        },
+        {
+          "tag": "LandingDistance",
+          "text": "3"
+        },
+        {
+          "tag": "MinRange",
+          "text": "1"
+        },
+        {
+          "tag": "MaxRange",
+          "text": "10"
+        },
+        {
+          "tag": "IsHysteresisSupport",
+          "text": "true"
+        }
+      ],
+      "Acceleration.xml": [],
+      "LowPowerMode.xml": [
+        {
+          "tag": "BatteryLevel",
+          "text": "5"
+        }
+      ]
+    },
+    "manual": {
+      "model": "NagaV2Hyperspeed",
+      "url": "https://dl.razerzone.com/master-guides/NagaV2%20HyperSpeed/NAGAV2HYPERSPEED-00000180-en.pdf",
+      "sha256": "97292649015bda458b658a3a5c1383f5a19346e9f9016d3548c23550d3c15a0b",
+      "retrieved": "2026-10-17",
+      "text_extraction": 0
+    },
+    "windows": [
+      "buttons",
+      "dpi",
+      "dpi-xy",
+      "polling",
+      "layers",
+      "software-macros",
+      "app-profiles",
+      "battery",
+      "pairing",
+      "calibration",
+      "setting:lod",
+      "setting:asymmetric-cutoff",
+      "setting:sleep",
+      "setting:low-power-threshold",
+      "reset",
+      "action:disabled",
+      "action:inter-device",
+      "action:key",
+      "action:fire",
+      "action:launch",
+      "action:macro",
+      "action:mouse",
+      "action:double-click",
+      "action:scroll",
+      "action:consumer",
+      "action:layer-shift",
+      "action:dpi",
+      "action:on-the-fly-sensitivity",
+      "action:profile",
+      "action:text",
+      "action:windows-shortcut",
+      "firmware-update"
+    ],
+    "limitations": [
+      "Default XML presence alone is not a capability flag; generic scroll/haptic defaults are not offered on NagaV2HyperSpeed.",
+      "Generic SupportedEffects is ignored on unlit devices; model UI and LED configuration must agree.",
+      "Macro menu includes host macros; only explicit Basilisk stored-macro capability is counted as onboard macros.",
+      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic."
+    ],
+    "package": {
+      "model": "NagaV2Hyperspeed",
+      "url": "https://cdn.razersynapse.com/1709508222NquWPPuZRazer_180_0Setup_v3.9.0331.030402.exe",
+      "size": 15926640,
+      "sha256": "3ebb2294e08382401c0f60081f60b54928483cf05958feeac66f77007ddccc2e",
+      "selected_configuration_files": 73
+    },
+    "native_modules": [
+      {
+        "path": "middleware/RzCtl_00B4.dll",
+        "sha256": "aea2772758ea375c448afe40a46618f8d117993858b96fecf42c67376940275d"
+      },
+      {
+        "path": "middleware/RzCtl_00B5.dll",
+        "sha256": "b4ead67f628e0033272eac4e91c39e2c08e5b2419dabb398d8d43155620ed2b8"
+      }
+    ]
+  },
+  "razer-deathadder-v3-pro": {
+    "model": "DeathAdderV3Pro",
+    "device_id": 182,
+    "status": "static host configuration audit; all live transactions pending proof",
+    "source_root": "/mnt/storage/qindamouse-re/evidence/razer/host/vendor/DeathAdderV3Pro",
+    "files": [
+      {
+        "path": "WPFUI/Razer.182_0.UI/Defaults/182/DeviceInstance.json",
+        "sha256": "a27ae8ee3ed33765bb01ec3178fbc833cfead3e24aeacde340c9867a2dbec007"
+      },
+      {
+        "path": "WPFUI/Razer.182_0.UI/ButtonAssignmentList.txt",
+        "sha256": "a54ef483ad53ae92260b7e09215cd40482b64c879c635306be95b03d6e21559f"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/Acceleration.xml",
+        "sha256": "c10acca9a6618a8522530a7019a057a85ddf211183225e39b8750d3f47654d47"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/DPI.xml",
+        "sha256": "8e60477a255c3f86085ad0482db3879a593170326e080fadacc0517d4d9a5d75"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/DPIStages.xml",
+        "sha256": "e6a6a3cce226092f0dc7e46f46a9532c0e2150b6d0cdee06eea1044afc84625b"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/DefaultMappings.xml",
+        "sha256": "2a16da98370fee72ff083e6e84a064633b036acb7fa03c0d11467b78504595e0"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/HighSpeedPollingRate.xml",
+        "sha256": "14afdeb050c9347b512f9af8e37d8a7f4a48b7bd591004363c2ea2c74c221b6c"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/LowPowerMode.xml",
+        "sha256": "03a10e6a08db45177b71bb308eb2019d165b6fffc5c5888dd680cdb433b4b9af"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/Mappings.xml",
+        "sha256": "0f32cdfb94f2f5d0156d0d4597cbde1fb25e36d912d605467daed6e51c4f79d8"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/PollingRate.xml",
+        "sha256": "33ec7917a87a4fda73d0775a16b83fe83034fb2c243cc9f99902274cec9b54b1"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/PowerManagement.xml",
+        "sha256": "463a92512d3954f43ddcf74d31737716ebddadf1c3414e451f74dc4393493d2d"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/182/SensorCalibrationV2.xml",
+        "sha256": "917138a38202a7f6a605da14b0a31f417d903f11482ee7ab8eaa1ddd6e10ef5b"
+      }
+    ],
+    "ui": {
+      "ResetType": "KeybindAndProfile",
+      "SupportedEffects": [
+        "static",
+        "breathing",
+        "spectrum",
+        "reactive",
+        "audiometer"
+      ],
+      "IsOBMSupported": false,
+      "EnableSensitivityColourIndicator": true,
+      "InterDeviceOptions": [
+        "INTERDEVICE_OPTION_SWITCHPROFILE",
+        "INTERDEVICE_OPTION_SENSITIVITY"
+      ],
+      "DashboardBatteryType": "BATTERY_WITH_LEVEL",
+      "SupportDeviceBrightness": true,
+      "SmartCalibrationDefault": {
+        "MinRange": 1,
+        "MaxRange": 3,
+        "LiftOffMinRange": 2,
+        "LiftOffMaxRange": 26,
+        "LandingMinRange": 1,
+        "LandingMaxRange": 25
+      },
+      "CanShowNotificationInDashboard": false
+    },
+    "button_assignments": [
+      {
+        "key": "LeftClick",
+        "default": "Left Click"
+      },
+      {
+        "key": "RightClick",
+        "default": "Right Click"
+      },
+      {
+        "key": "ScrollClick",
+        "default": "Scroll Click"
+      },
+      {
+        "key": "ScrollUp",
+        "default": "Scroll Up"
+      },
+      {
+        "key": "ScrollDown",
+        "default": "Scroll Down"
+      },
+      {
+        "key": "MouseButton4",
+        "default": "Mouse Button 4"
+      },
+      {
+        "key": "MouseButton5",
+        "default": "Mouse Button 5"
+      },
+      {
+        "key": "SensitivityStageUp",
+        "default": "SensitivityStageUp"
+      }
+    ],
+    "assignment_functions": [
+      "DEFAULT",
+      "DISABLE",
+      "INTER-DEVICE",
+      "KEYBOARD FUNCTION",
+      "LAUNCH PROGRAM",
+      "MACRO",
+      "MOUSE FUNCTION",
+      "MULTIMEDIA",
+      "RAZER HYPERSHIFT",
+      "SENSITIVITY",
+      "SWITCH PROFILE",
+      "TEXT FUNCTION",
+      "WINDOWS SHORTCUTS"
+    ],
+    "defaults": {
+      "SensorCalibrationV2.xml": [
+        {
+          "tag": "State",
+          "text": "0"
+        },
+        {
+          "tag": "AdjustmentMode",
+          "text": "Standard"
+        },
+        {
+          "tag": "TrackingDistance",
+          "text": "2"
+        },
+        {
+          "tag": "MinRange",
+          "text": "1"
+        },
+        {
+          "tag": "MaxRange",
+          "text": "3"
+        },
+        {
+          "tag": "LiftOffDistance",
+          "text": "13"
+        },
+        {
+          "tag": "LandingDistance",
+          "text": "12"
+        },
+        {
+          "tag": "MinRange",
+          "text": "1"
+        },
+        {
+          "tag": "MaxRange",
+          "text": "26"
+        }
+      ],
+      "PowerManagement.xml": [
+        {
+          "tag": "SleepModeInSeconds",
+          "text": "300"
+        },
+        {
+          "tag": "BlinkLedPercentage",
+          "text": "5"
+        }
+      ],
+      "PollingRate.xml": [
+        {
+          "tag": "Value",
+          "text": "1000"
+        }
+      ],
+      "HighSpeedPollingRate.xml": [
+        {
+          "tag": "Value",
+          "text": "1000"
+        }
+      ],
+      "DPIStages.xml": [
+        {
+          "tag": "X",
+          "text": "400"
+        },
+        {
+          "tag": "Y",
+          "text": "400"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "800"
+        },
+        {
+          "tag": "Y",
+          "text": "800"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "1600"
+        },
+        {
+          "tag": "Y",
+          "text": "1600"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "3200"
+        },
+        {
+          "tag": "Y",
+          "text": "3200"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "6400"
+        },
+        {
+          "tag": "Y",
+          "text": "6400"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "Active",
+          "text": "2"
+        }
+      ],
+      "DPI.xml": [
+        {
+          "tag": "X",
+          "text": "1600"
+        },
+        {
+          "tag": "Y",
+          "text": "1600"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        }
+      ],
+      "Acceleration.xml": [],
+      "LowPowerMode.xml": [
+        {
+          "tag": "BatteryLevel",
+          "text": "30"
+        }
+      ]
+    },
+    "manual": {
+      "model": "DeathAdderV3Pro",
+      "url": "https://dl.razerzone.com/master-guides/RazerSynapse3/DEATHADDERV3PRO-00000182-en.pdf",
+      "sha256": "2eb33a3fffe263135ae75494fcbb6b7f1c52555f40954284612add8baf135e31",
+      "retrieved": "2026-10-17",
+      "text_extraction": 0
+    },
+    "windows": [
+      "buttons",
+      "dpi",
+      "dpi-xy",
+      "polling",
+      "layers",
+      "software-macros",
+      "app-profiles",
+      "battery",
+      "pairing",
+      "calibration",
+      "setting:lod",
+      "setting:asymmetric-cutoff",
+      "setting:sleep",
+      "setting:low-power-threshold",
+      "reset",
+      "action:disabled",
+      "action:inter-device",
+      "action:key",
+      "action:fire",
+      "action:launch",
+      "action:macro",
+      "action:mouse",
+      "action:double-click",
+      "action:scroll",
+      "action:consumer",
+      "action:layer-shift",
+      "action:dpi",
+      "action:on-the-fly-sensitivity",
+      "action:profile",
+      "action:text",
+      "action:windows-shortcut",
+      "setting:onboard-memory",
+      "setting:high-speed-polling",
+      "firmware-update"
+    ],
+    "limitations": [
+      "Default XML presence alone is not a capability flag; generic scroll/haptic defaults are not offered on NagaV2HyperSpeed.",
+      "Generic SupportedEffects is ignored on unlit devices; model UI and LED configuration must agree.",
+      "Macro menu includes host macros; only explicit Basilisk stored-macro capability is counted as onboard macros.",
+      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic."
+    ],
+    "package": {
+      "model": "DeathAdderV3Pro",
+      "url": "https://cdn.razersynapse.com/1728899625Euq9w9FwRazer_182_0_Setup_v3.9.1130.101413.exe",
+      "size": 7785712,
+      "sha256": "d5ee1fb1b293e2c8f5a92357494f9c15874970dd89d30d9ff26e4699ecfaaa62",
+      "selected_configuration_files": 61
+    },
+    "native_modules": [
+      {
+        "path": "middleware/RzCtl_00B6.dll",
+        "sha256": "caffd8cf48986e3559aca551d9069a36563b77c01e3061373d8b5a4ee223c217"
+      },
+      {
+        "path": "middleware/RzCtl_00B7.dll",
+        "sha256": "a9eb216514f15d8b51db7ffeeffba28b905024d5522863353810a6ae559ceb28"
+      }
+    ]
+  },
+  "razer-basilisk-v3-pro": {
+    "model": "BasiliskV3Pro",
+    "device_id": 170,
+    "status": "static host configuration audit; all live transactions pending proof",
+    "source_root": "/mnt/storage/qindamouse-re/evidence/razer/host/vendor/BasiliskV3Pro",
+    "files": [
+      {
+        "path": "WPFUI/Razer.170_0.UI/Defaults/170/DeviceInstance.json",
+        "sha256": "418d2853e7e4d1ec1a6ca990093b9d82a9a5e6721f57ff176a7b6a82d143112c"
+      },
+      {
+        "path": "WPFUI/Razer.170_0.UI/ButtonAssignmentList.txt",
+        "sha256": "3c3522d3f94f8ab8d4761a94a674176b174a4c11e2922fb0c1e48bcd5696c88f"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/Acceleration.xml",
+        "sha256": "c10acca9a6618a8522530a7019a057a85ddf211183225e39b8750d3f47654d47"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/ChargingForceChromaControl.xml",
+        "sha256": "eb8bf027cc73910bd7b3c7c6e06f03d34679ce51a6db92a9b6ca4667158ed8bc"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/DPI.xml",
+        "sha256": "8e60477a255c3f86085ad0482db3879a593170326e080fadacc0517d4d9a5d75"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/DPIStages.xml",
+        "sha256": "e6a6a3cce226092f0dc7e46f46a9532c0e2150b6d0cdee06eea1044afc84625b"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/DefaultMappings.xml",
+        "sha256": "aa81f9052729a2b050c9825d3bc8bb05d8b53e1142cf41c047e8f09016353821"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/HighSpeedPollingRate.xml",
+        "sha256": "14afdeb050c9347b512f9af8e37d8a7f4a48b7bd591004363c2ea2c74c221b6c"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/LedBrightness.xml",
+        "sha256": "d915b6a49e8b1e01c5a6b9fc07696f4bfee8c37f4d2d575e33c72b77eeb5b09d"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/LedPowerSettings.xml",
+        "sha256": "52fabd79c288d2e07f2d144d1acbb5823151738e4e6e13db361b65e894d403ef"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/LowPowerMode.xml",
+        "sha256": "03a10e6a08db45177b71bb308eb2019d165b6fffc5c5888dd680cdb433b4b9af"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/Mappings.xml",
+        "sha256": "3aab956661eaba46a8ba6478c0bb55607f530c09b05258ed3ae6272204f478f9"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/PollingRate.xml",
+        "sha256": "33ec7917a87a4fda73d0775a16b83fe83034fb2c243cc9f99902274cec9b54b1"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/PowerManagement.xml",
+        "sha256": "463a92512d3954f43ddcf74d31737716ebddadf1c3414e451f74dc4393493d2d"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/QuickEffectsData.xml",
+        "sha256": "32f5219754d048effe54f833b33e4ec39904fd9a2ebb8b3ce38d39d57a54fe4d"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/ScrollWheel.xml",
+        "sha256": "f7abac800f3d9700969ace01581b1d77d9946b3cf4b9561b16a978a41cdc1337"
+      },
+      {
+        "path": "$APPDATA/Razer/Synapse3/Service/Staging/Devices/Defaults/170/SensorCalibrationV2.xml",
+        "sha256": "917138a38202a7f6a605da14b0a31f417d903f11482ee7ab8eaa1ddd6e10ef5b"
+      }
+    ],
+    "ui": {
+      "ResetType": "KeybindAndProfile",
+      "SupportedEffects": [
+        "static",
+        "breathing",
+        "spectrum",
+        "reactive",
+        "audiometer",
+        "starlight",
+        "fire",
+        "wave"
+      ],
+      "WaveDirection": "Circular",
+      "IsOBMSupported": true,
+      "IsCalibrationSupport": true,
+      "IsChromaEnabled": true,
+      "IsSupportsStoredMacroAndAvailableMemeory": true,
+      "IsProfileAndKeyBindsResetMenuShown": true,
+      "InterDeviceOptions": [
+        "INTERDEVICE_OPTION_SWITCHPROFILE",
+        "INTERDEVICE_OPTION_SENSITIVITY"
+      ],
+      "DashboardBatteryType": "BATTERY_WITH_LEVEL",
+      "SupportDeviceBrightness": true,
+      "SmartCalibrationDefault": {
+        "MinRange": 1,
+        "MaxRange": 3,
+        "LiftOffMinRange": 2,
+        "LiftOffMaxRange": 26,
+        "LandingMinRange": 1,
+        "LandingMaxRange": 25
+      },
+      "IsWDLSupportedDevice": true,
+      "CanShowNotificationInDashboard": false
+    },
+    "button_assignments": [
+      {
+        "key": "LeftClick",
+        "default": "Left Click"
+      },
+      {
+        "key": "RightClick",
+        "default": "Right Click"
+      },
+      {
+        "key": "ScrollClick",
+        "default": "Scroll Click"
+      },
+      {
+        "key": "ScrollUp",
+        "default": "Scroll Up"
+      },
+      {
+        "key": "ScrollDown",
+        "default": "Scroll Down"
+      },
+      {
+        "key": "MouseButton4",
+        "default": "Mouse Button 4"
+      },
+      {
+        "key": "MouseButton5",
+        "default": "Mouse Button 5"
+      },
+      {
+        "key": "ScrollModeSwitch",
+        "default": "Scroll Mode Toggle"
+      },
+      {
+        "key": "SensitivityStageUp",
+        "default": "Cycle Up Sensitivity Stage"
+      },
+      {
+        "key": "Button6",
+        "default": "Scroll Left"
+      },
+      {
+        "key": "Button7",
+        "default": "Scroll Right"
+      },
+      {
+        "key": "SensitivityClutch",
+        "default": "Sensitivity Clutch"
+      },
+      {
+        "key": "OBMButton",
+        "default": "Cycle Up Profile"
+      }
+    ],
+    "assignment_functions": [
+      "DEFAULT",
+      "DISABLE",
+      "INTER-DEVICE",
+      "KEYBOARD FUNCTION",
+      "LAUNCH PROGRAM",
+      "MACRO",
+      "MOUSE FUNCTION",
+      "MULTIMEDIA",
+      "RAZER HYPERSHIFT",
+      "SENSITIVITY",
+      "SWITCH LIGHTING",
+      "SWITCH PROFILE",
+      "TEXT FUNCTION",
+      "WINDOWS SHORTCUTS"
+    ],
+    "defaults": {
+      "SensorCalibrationV2.xml": [
+        {
+          "tag": "State",
+          "text": "0"
+        },
+        {
+          "tag": "AdjustmentMode",
+          "text": "Standard"
+        },
+        {
+          "tag": "TrackingDistance",
+          "text": "2"
+        },
+        {
+          "tag": "MinRange",
+          "text": "1"
+        },
+        {
+          "tag": "MaxRange",
+          "text": "3"
+        },
+        {
+          "tag": "LiftOffDistance",
+          "text": "13"
+        },
+        {
+          "tag": "LandingDistance",
+          "text": "12"
+        },
+        {
+          "tag": "MinRange",
+          "text": "1"
+        },
+        {
+          "tag": "MaxRange",
+          "text": "26"
+        }
+      ],
+      "PowerManagement.xml": [
+        {
+          "tag": "SleepModeInSeconds",
+          "text": "300"
+        },
+        {
+          "tag": "BlinkLedPercentage",
+          "text": "5"
+        }
+      ],
+      "PollingRate.xml": [
+        {
+          "tag": "Value",
+          "text": "1000"
+        }
+      ],
+      "HighSpeedPollingRate.xml": [
+        {
+          "tag": "Value",
+          "text": "1000"
+        }
+      ],
+      "DPIStages.xml": [
+        {
+          "tag": "X",
+          "text": "400"
+        },
+        {
+          "tag": "Y",
+          "text": "400"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "800"
+        },
+        {
+          "tag": "Y",
+          "text": "800"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "1600"
+        },
+        {
+          "tag": "Y",
+          "text": "1600"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "3200"
+        },
+        {
+          "tag": "Y",
+          "text": "3200"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "X",
+          "text": "6400"
+        },
+        {
+          "tag": "Y",
+          "text": "6400"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        },
+        {
+          "tag": "Active",
+          "text": "true"
+        },
+        {
+          "tag": "Active",
+          "text": "2"
+        }
+      ],
+      "DPI.xml": [
+        {
+          "tag": "X",
+          "text": "1600"
+        },
+        {
+          "tag": "Y",
+          "text": "1600"
+        },
+        {
+          "tag": "Independent",
+          "text": "false"
+        }
+      ],
+      "LedBrightness.xml": [
+        {
+          "tag": "State",
+          "text": "1"
+        },
+        {
+          "tag": "Brightness",
+          "text": "33"
+        }
+      ],
+      "QuickEffectsData.xml": [],
+      "LedPowerSettings.xml": [],
+      "ScrollWheel.xml": [
+        {
+          "tag": "Mode",
+          "text": "Notched"
+        },
+        {
+          "tag": "ScrollAcceleration",
+          "text": "0"
+        },
+        {
+          "tag": "ScrollSmartReel",
+          "text": "0"
+        }
+      ],
+      "ChargingForceChromaControl.xml": [
+        {
+          "tag": "Enabled",
+          "text": "1"
+        }
+      ],
+      "Acceleration.xml": [],
+      "LowPowerMode.xml": [
+        {
+          "tag": "BatteryLevel",
+          "text": "30"
+        }
+      ]
+    },
+    "manual": {
+      "model": "BasiliskV3Pro",
+      "url": "https://dl.razerzone.com/master-guides/RazerSynapse3/BASILISKV3PRO-00000170-en.pdf",
+      "sha256": "b175f9543f6e7a20f8e62754c40953d80dce761e8d6d99d0c583bcb67c014e57",
+      "retrieved": "2026-10-17",
+      "text_extraction": 0
+    },
+    "windows": [
+      "buttons",
+      "dpi",
+      "dpi-xy",
+      "polling",
+      "layers",
+      "software-macros",
+      "app-profiles",
+      "battery",
+      "pairing",
+      "calibration",
+      "setting:lod",
+      "setting:asymmetric-cutoff",
+      "setting:sleep",
+      "setting:low-power-threshold",
+      "reset",
+      "action:disabled",
+      "action:inter-device",
+      "action:key",
+      "action:fire",
+      "action:launch",
+      "action:macro",
+      "action:mouse",
+      "action:double-click",
+      "action:scroll",
+      "action:consumer",
+      "action:layer-shift",
+      "action:dpi",
+      "action:on-the-fly-sensitivity",
+      "action:lighting-cycle",
+      "action:profile",
+      "action:text",
+      "action:windows-shortcut",
+      "lighting",
+      "setting:lighting-brightness",
+      "setting:lighting-idle-timeout",
+      "setting:lighting-display-off",
+      "lighting:advanced",
+      "lighting:static",
+      "lighting:breathing",
+      "lighting:spectrum",
+      "lighting:reactive",
+      "lighting:audiometer",
+      "lighting:starlight",
+      "lighting:fire",
+      "lighting:wave",
+      "zone:logo",
+      "zone:wheel",
+      "zone:underglow",
+      "profiles",
+      "macros",
+      "setting:wheel-mode",
+      "setting:scroll-acceleration",
+      "setting:smart-reel",
+      "setting:high-speed-polling",
+      "firmware-update"
+    ],
+    "limitations": [
+      "Default XML presence alone is not a capability flag; generic scroll/haptic defaults are not offered on NagaV2HyperSpeed.",
+      "Generic SupportedEffects is ignored on unlit devices; model UI and LED configuration must agree.",
+      "Macro menu includes host macros; only explicit Basilisk stored-macro capability is counted as onboard macros.",
+      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic."
+    ],
+    "package": {
+      "model": "BasiliskV3Pro",
+      "url": "https://cdn.razersynapse.com/1728956444pB9YeDjHRazer_170_0_Setup_v3.9.1130.101506.exe",
+      "size": 9556528,
+      "sha256": "859006e67c95b591ee02d7901f57e9edb40a2f70af7617ccf21feeba8fc08087",
+      "selected_configuration_files": 115
+    },
+    "native_modules": [
+      {
+        "path": "middleware/RzCtl_00AA.dll",
+        "sha256": "0cb41a08fda842857a22bf6f5a9f46978ff8f3c59697250d317cb8fd865a4a4d"
+      },
+      {
+        "path": "middleware/RzCtl_00AB.dll",
+        "sha256": "4bfd4ac3921256d84e0094c263501bbf56f42e9860faae08810b61f2c20b4cf7"
+      },
+      {
+        "path": "middleware/RzCtl_00AC.dll",
+        "sha256": "fdbbb61f85e1a9c07b058c150be7261a9280f8f39ab585f2169aaf4f00ebb2cf"
+      }
+    ]
+  }
+}
