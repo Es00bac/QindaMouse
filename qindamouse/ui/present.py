@@ -351,6 +351,16 @@ def _allowed(spec: DeviceSpec | None, kind: str, param: str, values) -> list:
     return out
 
 
+def _dpi_lock_values(spec: DeviceSpec | None) -> list[int]:
+    """The DPI values a "dpi" lock binding may hold: the spec's choices, else its range."""
+    if spec is None or spec.dpi is None:
+        return []
+    limit = spec.limit("dpi", "dpi")
+    if "choices" in limit:
+        return list(limit["choices"])
+    return list(range(spec.dpi.min, spec.dpi.max + 1, spec.dpi.step))
+
+
 def options(spec: DeviceSpec | None = None) -> dict:
     """The tables the scene needs, limited to what ``spec``'s firmware can store."""
     mod_bits = [bit for bit, _ in act.MOD_NAMES]
@@ -367,6 +377,9 @@ def options(spec: DeviceSpec | None = None) -> dict:
         "repeatButtons": choices("button", _allowed(spec, "repeat", "button",
                                                      act.MOUSE_BUTTONS + ("key",))),
         "pollingOps": choices("op", _allowed(spec, "polling-step", "op", ("up", "down"))),
+        "chordModifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
+                           if bit in set(_allowed(spec, "chord", "mods", mod_bits))],
+        "dpiLockValues": [{"value": v, "text": f"{v} DPI"} for v in _dpi_lock_values(spec)],
         "modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
                       if bit in allowed_bits],
         "keys": [k for k in key_choices() if k["usage"] in keys_allowed],

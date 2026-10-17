@@ -314,6 +314,28 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(mouse.mem[0x100:0x108], bytes.fromhex("02811e00411e0055"))
 
 
+class FactoryTests(unittest.TestCase):
+    def test_restoring_factory_values_rebuilds_the_factory_records(self):
+        """The spec's factory values, written through the captured write paths, give
+        the records the firmware holds after its own reset (command 09, capture
+        usbcap/reset to default wireless.pcapng; artifacts/bin/default_after_reset.bin)."""
+        mouse = AresonMouse(GOOD)
+        driver = AresonDriver(SPEC, RecordingTransport(mouse))
+        config = driver.read()
+        factory = driver.factory_config()
+        factory.macros, factory.info = config.macros, config.info
+        driver.write(config, factory)
+        mem = bytes(mouse.mem)
+        for start, end in ((0x00, 0x04), (0x0C, 0x20), (0x54, 0x5A), (0x5C, 0x5E), (0x60, 0xA0)):
+            self.assertEqual(mem[start:end].hex(), FACTORY[start:end].hex(), hex(start))
+        for b in SPEC.buttons:
+            if b.default["kind"] == "key":
+                at = 0x100 + 0x20 * b.driver["index"]
+                self.assertEqual(mem[at:at + 8], FACTORY[at:at + 8], b.id)
+        self.assertEqual(AresonDriver(SPEC, RecordingTransport(mouse)).read().profile(),
+                         driver.factory_config().profile())
+
+
 class BackupTests(unittest.TestCase):
     def test_backup_restore_round_trip(self):
         mouse = AresonMouse(GOOD)

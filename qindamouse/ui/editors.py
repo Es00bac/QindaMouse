@@ -190,7 +190,7 @@ class ButtonEditor(QtCore.QObject):
     @QtCore.pyqtSlot(int)
     def toggleMod(self, bit: int) -> None:  # noqa: N802
         action = self._action()
-        if action["kind"] == "key":
+        if action["kind"] in ("key", "chord"):
             self.setParam("mods", action["mods"] ^ bit)
 
     @QtCore.pyqtSlot()

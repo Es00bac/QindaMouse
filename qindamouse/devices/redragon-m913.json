@@ -263,6 +263,7 @@
     "double-click",
     "fire",
     "key",
+    "chord",
     "consumer",
     "macro",
     "dpi",
@@ -313,7 +314,9 @@
     "config redragon-m913/unpacked/app/Cfg.ini: VID 25a7, PID fa08, PID2 fa07, MatchStr=0, no USBString; K1_1..K16_1 factory keys (same tuple per hardware index as the Venus Pro Cfg.ini), [SENSOR_2] 0x3335 DM=5 DPI=1000..16000, DR=0x125, ShowLogoEffect=1, ShowMainEffect=0, ShowProSw=0, MacProtocol=1",
     "config redragon-m913/unpacked/app/Text/en/text.xml: Times (0-3) and Speed (3-255) for the fire key; Steady/Respiration/Neon/OFF",
     "config redragon-m913/unpacked/app/skins/mouse_nr.png + Cfg.ini Mark13-16: 13 left, 14 right, 15 wheel, 16 the key on the left button's outer edge",
-    "inference: fire key factory default 20 ms x3 taken from the Venus Pro's factory EEPROM (artifacts/bin/default_after_reset.bin); the Cfg.ini tuple 0x08,0xA4,0x3A03 is the same in both tools"
+    "inference: fire key factory default 20 ms x3 taken from the Venus Pro's factory EEPROM (artifacts/bin/default_after_reset.bin); the Cfg.ini tuple 0x08,0xA4,0x3A03 is the same in both tools",
+    "binary redragon-m913/unpacked/app/OemDrv.exe: the key menu pushes the same item codes as the Venus Pro build's 0x40ea20 (0x1000017 Three click, 0x80000a7 RGB ON/OFF, 0x80000ac polling switch, 0x80000a4 fire, 0x20000a1 combination, 0x80000a2 disable, macro, DPI, media); no DPI lock (0x80000a6) item",
+    "inference: factory values as the Venus Pro's factory EEPROM (artifacts/bin/default_after_reset.bin), the same firmware behind the same USB ids and tool"
   ],
   "notes": "Same OemDrv tool, Lowerdev.dll and USB ids (25a7:fa07 receiver, 25a7:fa08 cable) as the UtechSmart Venus Pro, with identical records and factory keys. The vendor files hold no USB product string and the tool matches none (MatchStr=0, no USBString), so an M913 cannot be told apart from a Venus Pro: a connected M913 is listed as the Venus Pro, whose driver data is the same. Add the M913's real product string as \"product\" on 25a7:fa07/fa08 usb entries (interface 1) once an owner reports it; that entry then outranks the Venus Pro's.",
   "params": {
@@ -338,6 +341,68 @@
     "fire.count": {
       "min": 0,
       "max": 3
+    },
+    "chord.mods": {
+      "mask": 15
+    }
+  },
+  "windows": [
+    "buttons",
+    "action:mouse",
+    "action:fire",
+    "action:lighting-toggle",
+    "action:polling-cycle",
+    "action:key",
+    "action:chord",
+    "action:disabled",
+    "action:macro",
+    "action:dpi",
+    "action:consumer",
+    "macros",
+    "dpi",
+    "polling",
+    "lighting",
+    "zone:logo",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:neon",
+    "lighting:off",
+    "battery",
+    "reset"
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 1000
+        },
+        {
+          "x": 2000
+        },
+        {
+          "x": 4000
+        },
+        {
+          "x": 8000
+        },
+        {
+          "x": 16000
+        }
+      ],
+      "active": 0
+    },
+    "polling": 125,
+    "lighting": {
+      "logo": {
+        "mode": "neon",
+        "color": [
+          255,
+          0,
+          255
+        ],
+        "brightness": 43,
+        "speed": 50
+      }
     }
   }
 }

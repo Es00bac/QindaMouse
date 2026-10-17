@@ -197,6 +197,50 @@ Tk.Flex {
         }
     }
 
+    // ---- key chord (several keys together) ----
+    Tk.Flex {
+        objectName: "chordModifiers"
+        visible: params.kind === "chord"
+        direction: Tk.Flex.Row
+        wrap: Tk.Flex.Wrap
+        gap: Tk.Theme.space.xs
+        Repeater {
+            model: params.options.chordModifiers
+            Tk.Chip {
+                required property var modelData
+                small: true
+                text: modelData.text
+                active: ((params.action.mods || 0) & modelData.bit) !== 0
+                tooltip: "Hold " + modelData.text + " with the keys"
+                onClicked: params.editor.toggleMod(modelData.bit)
+            }
+        }
+    }
+    Repeater {
+        model: params.kind === "chord" ? ["usage", "usage2", "usage3"] : []
+        Tk.PropertyRow {
+            id: chordRow
+            required property string modelData
+            required property int index
+            label: "Key " + (index + 1)
+            readonly property var choices: index === 0 ? params.options.keys
+                : [{ "usage": 0, "text": "None" }].concat(params.options.keys)
+            Tk.ComboBox {
+                objectName: "chordKey" + (chordRow.index + 1)
+                model: chordRow.choices
+                textRole: "text"
+                currentIndex: {
+                    const wanted = params.action[chordRow.modelData] || 0
+                    for (let i = 0; i < chordRow.choices.length; ++i)
+                        if (chordRow.choices[i].usage === wanted) return i
+                    return -1
+                }
+                tooltip: "Key pressed together with the others"
+                onActivated: function(i) { params.editor.setParam(chordRow.modelData, chordRow.choices[i].usage) }
+            }
+        }
+    }
+
     // ---- media key ----
     Tk.Flex {
         objectName: "mediaKeys"
@@ -291,6 +335,19 @@ Tk.Flex {
             stepSize: params.spec.dpi ? params.spec.dpi.step : 100
             suffix: " DPI"
             onValueModified: function(v) { params.editor.setParam("dpi", v) }
+        }
+    }
+    Tk.PropertyRow {
+        visible: params.kind === "dpi" && params.action.op === "lock"
+        label: "Locked DPI"
+        hint: "Pressed, the button holds this DPI; pressed again, it goes back."
+        Tk.ComboBox {
+            objectName: "dpiLockChoice"
+            model: params.options.dpiLockValues
+            textRole: "text"
+            currentIndex: params.valueIndex(params.options.dpiLockValues, params.action.dpi)
+            tooltip: "DPI the button locks"
+            onActivated: function(i) { params.editor.setParam("dpi", params.options.dpiLockValues[i].value) }
         }
     }
     Tk.Segmented {
