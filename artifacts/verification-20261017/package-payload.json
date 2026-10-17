@@ -1,0 +1,19 @@
+{
+  "source_commit": "fad8004bded5dc5eb9d4000b89887abe599d3b21",
+  "image": "/var/tmp/qindamouse-finish-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r1/image",
+  "all_runtime_source_files_match": true,
+  "device_specs": 127,
+  "required_payload": [
+    "usr/bin/qindamouse",
+    "usr/bin/qindamouse-cli",
+    "usr/bin/qindamouse-service",
+    "usr/share/applications/io.github.qindamouse.desktop",
+    "usr/lib/systemd/user/qindamouse-service.service",
+    "usr/lib/modules-load.d/qindamouse.conf",
+    "lib/udev/rules.d/70-qindamouse.rules",
+    "lib/udev/rules.d/70-qindamouse-input.rules"
+  ],
+  "usbstrings_sha256": "cfbbc3f6a504d7a240b1fa04a556f21757a5657f7eff56a50104dce0c5c7f240",
+  "host_merged": false,
+  "service_started": false
+}

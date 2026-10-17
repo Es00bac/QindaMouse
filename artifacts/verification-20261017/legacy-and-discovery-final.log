@@ -1,0 +1,54 @@
+test_cleared_candidate_still_uses_normal_probe (tests.test_registry_transport_pending.RegistryTransportPendingTests.test_cleared_candidate_still_uses_normal_probe) ... ok
+test_pending_candidate_prevents_open_and_probe (tests.test_registry_transport_pending.RegistryTransportPendingTests.test_pending_candidate_prevents_open_and_probe) ... ok
+test_enumeration_selects_real_config_interface (tests.test_areson_protocol_offline.DeviceTests.test_enumeration_selects_real_config_interface) ... ok
+test_reliable_sequences_leave_the_captured_firmware_gap (tests.test_areson_protocol_offline.DeviceTests.test_reliable_sequences_leave_the_captured_firmware_gap) ... ok
+test_status_and_safe_unlock_alias (tests.test_areson_protocol_offline.DeviceTests.test_status_and_safe_unlock_alias) ... ok
+test_status_rejects_out_of_range_battery_steps (tests.test_areson_protocol_offline.DeviceTests.test_status_rejects_out_of_range_battery_steps) ... ok
+test_battery_led_gradient_uses_low_mixed_color_brightness (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_battery_led_gradient_uses_low_mixed_color_brightness) ... ok
+test_challenge_formula_matches_independent_captures (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_challenge_formula_matches_independent_captures) ... ok
+test_consumer_definition_is_16_bit (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_consumer_definition_is_16_bit) ... ok
+test_dpi_stage_count_record (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_dpi_stage_count_record) ... ok
+test_macro_modifier_codes_match_vendor_converter (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_macro_modifier_codes_match_vendor_converter) ... ok
+test_macro_mouse_events_and_checksum (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_macro_mouse_events_and_checksum) ... ok
+test_macro_slot_addresses_use_0x180_stride (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_macro_slot_addresses_use_0x180_stride) ... ok
+test_maximum_macro_image_stays_inside_its_slot (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_maximum_macro_image_stays_inside_its_slot) ... ok
+test_mouse_action_records_match_capture (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_mouse_action_records_match_capture) ... ok
+test_multi_modifier_definition_matches_capture (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_multi_modifier_definition_matches_capture) ... ok
+test_packet_checksum_invariant (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_packet_checksum_invariant) ... ok
+test_polling_codes (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_polling_codes) ... ok
+test_text_macro_random_delays_are_bounded_and_repeatable (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_text_macro_random_delays_are_bounded_and_repeatable) ... ok
+test_text_macro_rejects_unsupported_and_oversized_text (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_text_macro_rejects_unsupported_and_oversized_text) ... ok
+test_text_macro_uses_captured_shift_order_and_timing (tests.test_areson_protocol_offline.ProtocolBuilderTests.test_text_macro_uses_captured_shift_order_and_timing) ... ok
+test_double_click_and_extended_consumer_keys (tests.test_areson_protocol_offline.VendorTableTests.test_double_click_and_extended_consumer_keys) ... ok
+test_dpi_tables_match_captured_writes (tests.test_areson_protocol_offline.VendorTableTests.test_dpi_tables_match_captured_writes) ... ok
+test_descriptions (tests.test_session.ParserTests.test_descriptions) ... ok
+test_parser_decodes_every_button_type (tests.test_session.ParserTests.test_parser_decodes_every_button_type) ... ok
+test_real_dump_decodes_like_the_widgets_window (tests.test_session.ParserTests.test_real_dump_decodes_like_the_widgets_window) ... ok
+test_battery_led_updates_once_per_step_and_restores_manual_lighting (tests.test_session.SessionTests.test_battery_led_updates_once_per_step_and_restores_manual_lighting) ... ok
+test_commit_sends_every_staged_packet_in_order (tests.test_session.SessionTests.test_commit_sends_every_staged_packet_in_order) ... ok
+test_defaults_and_settings_round_trip (tests.test_session.SessionTests.test_defaults_and_settings_round_trip) ... ok
+test_demo_mode_refuses_hardware_access (tests.test_session.SessionTests.test_demo_mode_refuses_hardware_access) ... ok
+test_every_exposed_action_has_a_packet_path (tests.test_session.SessionTests.test_every_exposed_action_has_a_packet_path) ... ok
+test_failed_commit_keeps_staging_and_reports_partial_write (tests.test_session.SessionTests.test_failed_commit_keeps_staging_and_reports_partial_write) ... ok
+test_holtek_operations_that_are_not_supported_raise (tests.test_session.SessionTests.test_holtek_operations_that_are_not_supported_raise) ... ok
+test_keyboard_binding_packets_match_the_protocol_builders (tests.test_session.SessionTests.test_keyboard_binding_packets_match_the_protocol_builders) ... ok
+test_macro_load_reads_one_slot (tests.test_session.SessionTests.test_macro_load_reads_one_slot) ... ok
+test_macro_upload_builds_chunked_image_writes (tests.test_session.SessionTests.test_macro_upload_builds_chunked_image_writes) ... ok
+test_rgb_apply_sends_ready_then_lighting_records (tests.test_session.SessionTests.test_rgb_apply_sends_ready_then_lighting_records) ... ok
+test_send_reports_wraps_transport_errors (tests.test_session.SessionTests.test_send_reports_wraps_transport_errors) ... ok
+test_staging_skips_unchanged_bindings (tests.test_session.SessionTests.test_staging_skips_unchanged_bindings) ... ok
+test_capacity_is_enforced (tests.test_macro_draft.MacroDraftTests.test_capacity_is_enforced) ... ok
+test_fixed_text_generation_and_append (tests.test_macro_draft.MacroDraftTests.test_fixed_text_generation_and_append) ... ok
+test_manual_choices_expose_every_hardware_modifier (tests.test_macro_draft.MacroDraftTests.test_manual_choices_expose_every_hardware_modifier) ... ok
+test_modifier_combination_preview (tests.test_macro_draft.MacroDraftTests.test_modifier_combination_preview) ... ok
+test_mouse_tap_creates_matched_pair (tests.test_macro_draft.MacroDraftTests.test_mouse_tap_creates_matched_pair) ... ok
+test_press_only_warns_when_unreleased (tests.test_macro_draft.MacroDraftTests.test_press_only_warns_when_unreleased) ... ok
+test_random_text_timing_is_reproducible_with_rng (tests.test_macro_draft.MacroDraftTests.test_random_text_timing_is_reproducible_with_rng) ... ok
+test_row_editing_operations (tests.test_macro_draft.MacroDraftTests.test_row_editing_operations) ... ok
+test_slot_image_reports_bad_checksum_and_impossible_count (tests.test_macro_draft.MacroDraftTests.test_slot_image_reports_bad_checksum_and_impossible_count) ... ok
+test_slot_image_round_trip (tests.test_macro_draft.MacroDraftTests.test_slot_image_round_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 49 tests in 0.162s
+
+OK

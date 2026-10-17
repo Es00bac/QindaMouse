@@ -1,0 +1,6 @@
+qindamouse: /var/tmp/qindamouse-finish-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r1/image/usr/share/qindamouse/qindamouse/__init__.py
+qindamouse.usbstrings: /var/tmp/qindamouse-finish-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r1/image/usr/share/qindamouse/qindamouse/usbstrings.py
+Model coverage: {'full': 1, 'gaps': 126, 'unaudited': 0}
+utechsmart-venus-pro: missing Key chord bindings
+fantech-aria-xd7: full parity (29 features)
+PASS: staged imports, all specs and CLI parity return codes

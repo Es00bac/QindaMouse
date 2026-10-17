@@ -1,0 +1,8 @@
+Venus Pro: bindings: an object is needed
+cannot create the virtual input device: [Errno 13] Permission denied
+focus tracking stopped: focus gone
+device scan failed: temporary
+----------------------------------------------------------------------
+Ran 484 tests in 5.212s
+
+OK

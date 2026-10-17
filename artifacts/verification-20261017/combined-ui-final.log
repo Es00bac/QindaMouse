@@ -1,0 +1,27 @@
+test_binding_changes_are_staged_and_counted (tests.test_ui.WindowTests.test_binding_changes_are_staged_and_counted) ... ok
+test_clicking_a_button_shape_selects_it_by_its_outline (tests.test_ui.WindowTests.test_clicking_a_button_shape_selects_it_by_its_outline) ... ok
+test_clicking_a_callout_selects_its_button (tests.test_ui.WindowTests.test_clicking_a_callout_selects_its_button) ... ok
+test_decoded_spec_applies_without_hardware_opt_in (tests.test_ui.WindowTests.test_decoded_spec_applies_without_hardware_opt_in) ... ok
+test_driver_warnings_need_confirmation_before_apply (tests.test_ui.WindowTests.test_driver_warnings_need_confirmation_before_apply) ... ok
+test_every_spec_loads_in_demo (tests.test_ui.WindowTests.test_every_spec_loads_in_demo) ... ok
+test_layer_switch_edits_the_shift_bindings (tests.test_ui.WindowTests.test_layer_switch_edits_the_shift_bindings) ... ok
+test_logitech_profile_name_text_setting_stages (tests.test_ui.WindowTests.test_logitech_profile_name_text_setting_stages) ... ok
+test_pages_follow_the_spec (tests.test_ui.WindowTests.test_pages_follow_the_spec) ... ok
+test_partial_field_snapshot_disables_restore_and_never_calls_the_driver (tests.test_ui.WindowTests.test_partial_field_snapshot_disables_restore_and_never_calls_the_driver) ... ok
+test_pending_protocol_proof_has_no_experimental_opt_in_flow (tests.test_ui.WindowTests.test_pending_protocol_proof_has_no_experimental_opt_in_flow) ... ok
+test_read_only_mouse_explains_instead_of_offering_actions (tests.test_ui.WindowTests.test_read_only_mouse_explains_instead_of_offering_actions) ... ok
+test_settings_parity_and_factory_reset_on_the_pages (tests.test_ui.WindowTests.test_settings_parity_and_factory_reset_on_the_pages) ... ok
+test_application_management_and_service_diagnostics (tests.test_ui_software.SoftwareWindowTests.test_application_management_and_service_diagnostics) ... ok
+test_command_arguments_are_validated_inside_the_slot (tests.test_ui_software.SoftwareWindowTests.test_command_arguments_are_validated_inside_the_slot) ... ok
+test_command_field_tracks_scope_button_and_undo (tests.test_ui_software.SoftwareWindowTests.test_command_field_tracks_scope_button_and_undo) ... ok
+test_host_binding_scope_text_program_and_host_only_apply (tests.test_ui_software.SoftwareWindowTests.test_host_binding_scope_text_program_and_host_only_apply) ... ok
+test_host_bindings_do_not_overlay_or_edit_shift_layers (tests.test_ui_software.SoftwareWindowTests.test_host_bindings_do_not_overlay_or_edit_shift_layers) ... ok
+test_host_library_is_available_without_onboard_macros (tests.test_ui_software.SoftwareWindowTests.test_host_library_is_available_without_onboard_macros) ... ok
+test_host_macro_library_edits_events_and_assigns_modes (tests.test_ui_software.SoftwareWindowTests.test_host_macro_library_edits_events_and_assigns_modes) ... ok
+test_host_text_tracks_the_selected_button_before_editing (tests.test_ui_software.SoftwareWindowTests.test_host_text_tracks_the_selected_button_before_editing) ... ok
+test_invalid_kinds_and_numeric_values_stay_inside_the_slot (tests.test_ui_software.SoftwareWindowTests.test_invalid_kinds_and_numeric_values_stay_inside_the_slot) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 397.717s
+
+OK
