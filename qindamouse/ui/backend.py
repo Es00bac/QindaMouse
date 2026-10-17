@@ -127,7 +127,7 @@ class MouseBackend(QtCore.QObject):
     def macroEditor(self):  # noqa: N802
         return self.macros
 
-    @QtCore.pyqtProperty("QVariantMap", constant=True)
+    @QtCore.pyqtProperty("QVariantMap", notify=deviceChanged)
     def options(self):
         return self._options
 
@@ -228,6 +228,7 @@ class MouseBackend(QtCore.QObject):
 
     def _connected(self) -> None:
         spec = self.spec
+        self._options = present.options(spec)
         self._spec_map = present.spec_map(spec) if spec else {}
         self._views = []
         if spec is not None:

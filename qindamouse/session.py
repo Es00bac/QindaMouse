@@ -15,7 +15,8 @@ from . import actions as act
 from . import registry
 from .diff import Change, diff
 from .driver import Driver, HidNode, WriteGate, WriteStep, driver_class
-from .model import DeviceSpec, DpiConfig, Macro, MouseConfig, ZoneState, config_from_dict
+from .model import (DeviceSpec, DpiConfig, Macro, MouseConfig, ZoneState, check_action,
+                    config_from_dict)
 from .transport import HidTransport
 
 
@@ -150,8 +151,9 @@ class MouseSession:
     def set_binding(self, button_id: str, action: dict, profile: int | None = None) -> None:
         self.spec.button(button_id)            # KeyError for unknown buttons
         action = act.normalize(action)
-        if action["kind"] not in self.spec.actions and action["kind"] != "default":
-            raise SessionError(f"{self.spec.name} cannot bind {action['kind']!r}")
+        problem = check_action(self.spec, action)
+        if problem:
+            raise SessionError(problem)
         self._edit().profile(profile).buttons[button_id] = action
 
     def set_dpi(self, dpi: DpiConfig, profile: int | None = None) -> None:

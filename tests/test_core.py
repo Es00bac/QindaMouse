@@ -31,6 +31,29 @@ class SpecTests(unittest.TestCase):
         self.assertEqual([(s.id, n.interface) for s, n in found], [("utechsmart-venus-pro", 1)])
 
 
+class ParamLimitTests(unittest.TestCase):
+    def test_limits_are_enforced_by_the_session_and_specs(self):
+        from qindamouse.model import SpecError, check_action, spec_from_dict
+        mmo = registry.spec("utechsmart-venus-mmo")
+        self.assertIsNone(check_action(mmo, act.make("key", usage=4, mods=act.MOD_CTRL)))
+        self.assertIn("bits 0x20", check_action(mmo, act.make("key", usage=4, mods=act.MOD_RSHIFT)))
+        self.assertIsNotNone(check_action(mmo, act.make("dpi", op="cycle")))
+        self.assertIsNotNone(check_action(mmo, act.make("macro", slot=0)))
+        with tempfile.TemporaryDirectory() as tmp:
+            session = MouseSession(Path(tmp) / "c", Path(tmp) / "d")
+            session.connect(DeviceEntry(mmo, None))
+            with self.assertRaises(SessionError):
+                session.set_binding("side-1", act.make("key", usage=4, mods=act.MOD_RALT))
+        import json
+        data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-mmo.json").read_text())
+        data["params"]["dpi.op"] = {"choices": ["cycle"]}      # contradicts the dpi-up default
+        with self.assertRaises(SpecError):
+            spec_from_dict(data)
+        data["params"] = {"dpi.speed": {"min": 1}}
+        with self.assertRaises(SpecError):
+            spec_from_dict(data)
+
+
 class DriverContractTests(unittest.TestCase):
     def test_every_family_accepts_the_session_constructor(self):
         # MouseSession.connect builds drivers as (spec, transport, gate, node=...).

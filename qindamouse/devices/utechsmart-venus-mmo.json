@@ -319,5 +319,28 @@
     "hardware: holtek_protocol.DEFAULT_BUTTON_MAP, read from profiles 1-4 of a Venus MMO",
     "hardware: reads confirmed in issues #25/#26"
   ],
-  "notes": "Writes are not yet confirmed on hardware (PR #28). Every write session ends with a reset and the mouse reconnects. The active profile follows the profile button; writing it is not decoded. Lighting mode bytes 0-3 carry the old app's labels; brightness and speed are kept as read (firmware-defined scale)."
+  "notes": "Writes are not yet confirmed on hardware (PR #28). Every write session ends with a reset and the mouse reconnects. The active profile follows the profile button; writing it is not decoded. Lighting mode bytes 0-3 carry the old app's labels; brightness and speed are kept as read (firmware-defined scale).",
+  "params": {
+    "key.mods": {
+      "mask": 15
+    },
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down"
+      ]
+    },
+    "profile.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    },
+    "fire.interval_ms": {
+      "choices": [
+        40
+      ]
+    }
+  }
 }

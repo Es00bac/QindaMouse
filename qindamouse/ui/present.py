@@ -291,18 +291,41 @@ def media_choices() -> list[dict]:
             for u, n in keys.CONSUMER_NAMES.items()]
 
 
-def options() -> dict:
-    """Static tables the scene needs regardless of the connected mouse."""
+def _allowed(spec: DeviceSpec | None, kind: str, param: str, values) -> list:
+    """``values`` limited by the spec's ``params`` (order kept)."""
+    if spec is None:
+        return list(values)
+    limit = spec.limit(kind, param)
+    out = list(values)
+    if "choices" in limit:
+        out = [v for v in out if v in limit["choices"]]
+    if "min" in limit:
+        out = [v for v in out if v >= limit["min"]]
+    if "max" in limit:
+        out = [v for v in out if v <= limit["max"]]
+    if "mask" in limit:
+        out = [v for v in out if not v & ~limit["mask"]]
+    return out
+
+
+def options(spec: DeviceSpec | None = None) -> dict:
+    """The tables the scene needs, limited to what ``spec``'s firmware can store."""
+    mod_bits = [bit for bit, _ in act.MOD_NAMES]
+    allowed_bits = set(_allowed(spec, "key", "mods", mod_bits))
+    keys_allowed = set(_allowed(spec, "key", "usage", list(keys.KEY_NAMES)))
+    media_allowed = set(_allowed(spec, "consumer", "usage", list(keys.CONSUMER_NAMES)))
     return {
         "kinds": {k: kind_info(k) for k in act.ACTION_KINDS},
-        "mouseButtons": choices("button", act.MOUSE_BUTTONS),
-        "scrollDirs": choices("dir", act.SCROLL_DIRS),
-        "dpiOps": choices("op", act.DPI_OPS),
-        "profileOps": choices("op", act.PROFILE_OPS),
-        "macroModes": choices("mode", act.MACRO_MODES),
-        "modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES],
-        "keys": key_choices(),
-        "media": media_choices(),
+        "mouseButtons": choices("button", _allowed(spec, "mouse", "button", act.MOUSE_BUTTONS)),
+        "scrollDirs": choices("dir", _allowed(spec, "scroll", "dir", act.SCROLL_DIRS)),
+        "dpiOps": choices("op", _allowed(spec, "dpi", "op", act.DPI_OPS)),
+        "profileOps": choices("op", _allowed(spec, "profile", "op", act.PROFILE_OPS)),
+        "macroModes": choices("mode", _allowed(spec, "macro", "mode", act.MACRO_MODES)),
+        "modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
+                      if bit in allowed_bits],
+        "keys": [k for k in key_choices() if k["usage"] in keys_allowed],
+        "media": [m for m in media_choices() if m["usage"] in media_allowed],
+        "limits": dict(spec.params) if spec is not None else {},
         "modeLabels": MODE_LABELS, "modeIcons": MODE_ICONS,
         "animatedModes": list(ANIMATED_MODES),
         "mouseCodes": [{"code": c, "text": t} for c, t in MOUSE_CODES],

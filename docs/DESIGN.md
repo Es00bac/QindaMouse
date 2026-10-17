@@ -54,6 +54,7 @@ Qt-free and covered by offline tests. Only `ui/` imports PyQt6.
 | `lighting` | `{zones: [{id, label, modes, color, brightness, speed}]}` or absent |
 | `macros` | `{slots, max_events, delays, name_length}` or absent |
 | `actions` | action kinds the firmware can encode (see `actions.py`) |
+| `params` | per-parameter limits, `{"<kind>.<param>": {choices \| min/max \| mask}}`, e.g. `"key.mods": {"mask": 15}` when only left-hand modifiers fit |
 | `driver` | free-form, driver-private data (record addresses, index tables) |
 | `sources` | where each fact came from: `capture`, `binary <file> 0xaddr`, `hardware` |
 

@@ -328,5 +328,21 @@
     "hardware: artifacts/bin/default_after_reset.bin, the EEPROM after command 09",
     "hardware: maintainer's Venus Pro"
   ],
-  "notes": "Write in wired mode for reliable flash writes. DPI uses the PMW3335 table (every captured unit); PMW3325/PMW3330 builds have other ranges."
+  "notes": "Write in wired mode for reliable flash writes. DPI uses the PMW3335 table (every captured unit); PMW3325/PMW3330 builds have other ranges.",
+  "params": {
+    "key.mods": {
+      "mask": 15
+    },
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 253
+    }
+  }
 }

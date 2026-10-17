@@ -111,6 +111,11 @@ class DeviceSpec:
     driver: dict = field(default_factory=dict)
     sources: tuple[str, ...] = ()
     notes: str = ""
+    params: dict = field(default_factory=dict)   # "<kind>.<param>" -> limit
+
+    def limit(self, kind: str, param: str) -> dict:
+        """The spec's limit on one action parameter ({} when unrestricted)."""
+        return self.params.get(f"{kind}.{param}", {})
 
     def button(self, button_id: str) -> ButtonSpec:
         for b in self.buttons:
@@ -163,18 +168,76 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             zones.append(ZoneSpec(z["id"], z["label"], modes, z.get("color", True),
                                   z.get("brightness", True), z.get("speed", False)))
         macros = MacroSpec(**data["macros"]) if data.get("macros") else None
-        return DeviceSpec(
+        params = _parse_params(where, data.get("params", {}), kinds)
+        spec = DeviceSpec(
             id=data["id"], name=data["name"], vendor=data["vendor"],
             family=data["family"], support=support, usb=usb, art=data["art"],
             buttons=tuple(buttons), actions=kinds, dpi=dpi,
             polling=tuple(data.get("polling", ())),
             profiles=int(data.get("profiles", 1)), zones=tuple(zones),
             macros=macros, driver=dict(data.get("driver", {})),
-            sources=tuple(data.get("sources", ())), notes=data.get("notes", ""))
+            sources=tuple(data.get("sources", ())), notes=data.get("notes", ""),
+            params=params)
+        for b in spec.buttons:
+            problem = check_action(spec, b.default)
+            if problem:
+                raise SpecError(f"{where}: {b.id} default: {problem}")
+        return spec
     except KeyError as exc:
         raise SpecError(f"{where}: missing field {exc}") from None
     except TypeError as exc:
         raise SpecError(f"{where}: {exc}") from None
+
+
+def _parse_params(where: str, raw: dict, kinds: tuple[str, ...]) -> dict:
+    """Validate ``params``: {"<kind>.<param>": {"choices"|"min"/"max"|"mask"}}."""
+    out = {}
+    for key, limit in raw.items():
+        kind, _, name = key.partition(".")
+        spec = act.ACTION_KINDS.get(kind)
+        if spec is None or kind not in kinds:
+            raise SpecError(f"{where}: params {key!r}: {kind!r} is not in the spec's actions")
+        param = next((q for q in spec.params if q.name == name), None)
+        if param is None:
+            raise SpecError(f"{where}: params {key!r}: {kind} has no parameter {name!r}")
+        if not isinstance(limit, dict) or not set(limit) <= {"choices", "min", "max", "mask"} \
+                or not limit:
+            raise SpecError(f"{where}: params {key!r}: use choices, min/max or mask")
+        limit = dict(limit)
+        if "choices" in limit:
+            values = [int(v, 16) if isinstance(v, str) and param.type in ("int", "usage")
+                      else v for v in limit["choices"]]
+            for v in values:
+                try:
+                    act.validate({"kind": kind, name: v})
+                except act.ActionError as exc:
+                    raise SpecError(f"{where}: params {key!r}: {exc}") from None
+            limit["choices"] = values
+        out[key] = limit
+    return out
+
+
+def check_action(spec: "DeviceSpec", action: dict) -> str | None:
+    """Why ``spec``'s firmware cannot store ``action`` (None if it can)."""
+    kind = action.get("kind")
+    if kind == "default":
+        return None
+    if kind not in spec.actions:
+        return f"{spec.name} cannot bind {act.ACTION_KINDS[kind].label.lower()}"
+    for p in act.ACTION_KINDS[kind].params:
+        limit = spec.limit(kind, p.name)
+        if not limit or p.name not in action:
+            continue
+        value = action[p.name]
+        if "choices" in limit and value not in limit["choices"]:
+            return f"{spec.name} cannot store {kind} {p.name} {value!r}"
+        if "min" in limit and value < limit["min"]:
+            return f"{spec.name}: {kind} {p.name} must be at least {limit['min']}"
+        if "max" in limit and value > limit["max"]:
+            return f"{spec.name}: {kind} {p.name} must be at most {limit['max']}"
+        if "mask" in limit and value & ~limit["mask"]:
+            return f"{spec.name} cannot store {kind} {p.name} bits 0x{value & ~limit['mask']:x}"
+    return None
 
 
 # --- configs -------------------------------------------------------------
