@@ -402,6 +402,9 @@ def device_map(entry, config: MouseConfig | None, experimental: bool, writable: 
                 "supportInfo": {}, "parity": {}}
     spec = entry.spec
     verification_reason = "" if entry.demo else write_block_reason(spec)
+    support = support_info(spec.support)
+    if verification_reason:
+        support.update(summary="Protocol verification pending", detail=verification_reason)
     rows = [{"key": "Vendor", "value": spec.vendor}, {"key": "Model", "value": spec.name},
             {"key": "Driver family", "value": spec.family}]
     if not entry.demo:
@@ -415,7 +418,7 @@ def device_map(entry, config: MouseConfig | None, experimental: bool, writable: 
             rows.append({"key": str(name).replace("_", " ").capitalize(), "value": str(value)})
     return {"connected": True, "key": entry.key, "id": spec.id, "name": spec.name,
             "vendor": spec.vendor, "family": spec.family, "support": spec.support,
-            "supportInfo": support_info(spec.support), "demo": entry.demo,
+            "supportInfo": support, "demo": entry.demo,
             "needsOptIn": spec.writes_need_opt_in, "experimental": experimental,
             "verificationPending": bool(verification_reason),
             "verificationReason": verification_reason,
