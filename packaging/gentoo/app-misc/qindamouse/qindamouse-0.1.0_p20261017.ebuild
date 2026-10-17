@@ -10,8 +10,8 @@ HOMEPAGE="https://github.com/Es00bac/QindaMouse"
 EGIT_REPO_URI="file://~/git/QindaMouse.git
 	file://~/work_SPaC3/QindaMouse
 	file://~/work_space/QindaMouse"
-# Unreleased branch candidate; refresh to the reviewed package-source commit.
-EGIT_COMMIT="fdc8d73"
+# Immutable unreleased source candidate containing the complete package payload.
+EGIT_COMMIT="5e8d58e521a6c7d3877ae5bd1c801bd7329c07fa"
 
 LICENSE="MIT"
 SLOT="0"
@@ -74,7 +74,7 @@ pkg_postinst() {
 	xdg_pkg_postinst
 	udev_reload
 	if use input-service; then
-		elog "Reconnect the mouse and sign in again for input ACLs and uinput."
+		elog "Reconnect the mouse and reboot for input ACLs and the uinput module."
 		elog "Enable host bindings in your graphical session with:"
 		elog "systemctl --user enable --now qindamouse-service.service"
 	fi

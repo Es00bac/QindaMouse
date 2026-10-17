@@ -514,7 +514,7 @@ def can_switch_profile(driver, config: MouseConfig | None) -> bool:
 
 SERVICE_START = "systemctl --user enable --now qindamouse-service.service"
 UDEV_FIX = ("Install app-misc/qindamouse through Portage with USE=input-service, then "
-            "reconnect the mouse and sign in again so its packaged input permissions "
+            "reconnect the mouse and reboot so its packaged input permissions "
             "and uinput module configuration take effect.")
 
 

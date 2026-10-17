@@ -33,7 +33,7 @@ rules. All files are owned by Portage. Installing the package does not start
 the service or change a mouse.
 
 After installing that optional service component through the qindaqt overlay,
-reconnect the mouse and sign in again. Enable it in your graphical session:
+reconnect the mouse and reboot. Enable it in your graphical session:
 
 ```sh
 systemctl --user enable --now qindamouse-service.service
