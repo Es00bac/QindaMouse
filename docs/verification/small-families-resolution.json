@@ -1,0 +1,73 @@
+{
+  "date": "2026-10-17",
+  "kind": "source-audit-resolution",
+  "scope": "host configuration only; no native execution or device access",
+  "policy": "Hardware ownership, physical tests, complete native execution and external model review are not prerequisites; vendor analysis plus offline checks establish protocol. Specific unresolved transactions remain unsupported.",
+  "source_evidence": {
+    "areson": "docs/protocols/areson-oem.md and historical initial findings",
+    "sinowealth_mo": {
+      "sha256": "74d822f9cfd0b229b6612cd46cc8aeb26574311d27b05cc294cd39d66d5380c9",
+      "allocation": "0x415b40, 0x415650",
+      "apply": "0x417730"
+    },
+    "sinowealth_gxt": {
+      "sha256": "cb03ad030f514429b5a4107135a07877e247f3c499b4ebabfb41629d05d78769",
+      "allocation": "bounded static disassembly0x4157c0..0x415b4b, normal branch0x415840..0x415969",
+      "apply": "0x417710"
+    },
+    "holtek": {
+      "sha256": "7fae6f5b6f7f18fa95444a3b531f15de4750e77b44a87c204696af50463de88d",
+      "wrappers": "bounded static disassembly0x410830..0x4109c0",
+      "builders": [
+        "0x410230",
+        "0x410140",
+        "0x40fb00",
+        "0x40fc60",
+        "0x410070",
+        "0x40fe30"
+      ],
+      "macro_read_traversal": "0x412830 calls0x411f00 for slots0..19"
+    }
+  },
+  "resolutions": [
+    "Historical review recommendations requiring native execution/extra review/hardware have been superseded in current protocol docs and spec notes.",
+    "Areson defect fixes retained: reply status, early CID/MID rejection, exact sensor tables, exact DPI lookup, macro opacity/minimum delays/physical slot, indicator-off length, brightness table, model action domains and selector recovery.",
+    "Sinowealth normal macros use logical button traversal, unique sequential allocation and matrix-byte1 patching; shared references and sparse local slots are covered with literal buffers and model-specific timing tests.",
+    "Holtek standalone profile/polling/DPI/wheel/lighting wrapper sequences implemented; complete button Apply is a separate unsupported transaction.",
+    "Holtek invented wheel read removed; macro reader traverses20 source slots but exposes15 bindable slots; populated-slot and exact-request checks added.",
+    "Parity subtracts specific driver unavailable_features without introducing a write gate or changing support-label policy.",
+    "Venus battery indicator preserves established raw1e/37 brightness bytes by selecting vendor table level2 after the general brightness correction."
+  ],
+  "remaining_unsupported": {
+    "areson": [
+      "raw image restore across reserved ranges",
+      "command09 vendor reset",
+      "Venus/M913 key combination path",
+      "M913 model-specific factory reset defaults"
+    ],
+    "sinowealth": [
+      "button/macro readback and complete rollback",
+      "unbound macro device allocation",
+      "bullet/recoil macro encoding",
+      "lighting brightness/speed/palettes beyond represented edits",
+      "GXT PMW3327 full UI DPI range",
+      "LOD and full vendor reset"
+    ],
+    "holtek": [
+      "complete button Apply and macro state allocation",
+      "complete macro upload: last transmitted byte outside vendor clear",
+      "raw restore and full Windows reset",
+      "hardware record19 rebinding",
+      "flash speed, unlabelled lighting pairs, BreathState0 semantics",
+      "host pointer settings",
+      "extra macro read slots15..19 binding semantics"
+    ]
+  },
+  "verification": {
+    "offline_result": "181 tests passed in2.033s",
+    "command": "python3 -m unittest -q tests.test_core tests.test_hidraw tests.test_udev tests.test_art tests.test_driver_areson tests.test_driver_areson_oem tests.test_areson_protocol_offline tests.test_driver_sinowealth tests.test_driver_holtek tests.test_holtek_protocol_offline tests.test_driver_holtek_redragon tests.test_reference_trace",
+    "qt": "Requested full offscreen suite started twice; first interrupted during slow Qt event loop after source changes; verbose second passed first five UI tests and reached every-spec demo sweep before root requested stopping repeated full sweeps. Isolated clicking-callout test passed in3.374s with30-second faulthandler timer unused. Root owns combined-suite/UI validation.",
+    "provenance": "Saved native fixture provenance validated by tests.test_reference_trace. Static vectors are not relabelled native traces.",
+    "device_access": "No real HID/event/uinput nodes opened; no vendor native execution, installs, updater or firmware work."
+  }
+}

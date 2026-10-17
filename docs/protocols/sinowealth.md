@@ -10,8 +10,8 @@ the offline verification. Firmware/update paths remain excluded.
 The candidate can read the settings block and show static byte previews.
 `write()` performs a fresh settings read and applies only requested changes;
 immutable previews cannot supply that reply, so direct `execute(plan)` is
-refused before any report. Macro upload/bindings are unavailable until the
-vendor's binding-driven sequential allocation is reproduced. Existing button
+refused before any report. Normal macro upload and bindings follow the vendor's binding-driven sequential
+allocation, including shared references and sparse local library slots. Existing button
 and macro contents are not established by the decoded reader; settings
 backups are incomplete and cannot promise a rollback of those tables.
 
@@ -28,9 +28,10 @@ transport Lowerdev.dll has SHA256
 `f565b735a294bcf647efbb82566b8d3257c0539177495406cb2150a7295fe13f`.
 
 The configuration Cfg.ini files establish USB IDs, sensor/DPI tables and
-logical factory button slots. Existing physical side-plate placement and
-Trust text labels are not independently confirmed by this review's allowed
-sources. Additional Trust effect 10 therefore uses a neutral gap identifier.
+logical factory button slots. Physical side-plate placement is outside the
+current evidence. Trust text.xml confirms ordinary effect names and names
+`tc_ms2_led13` Response; ShowReaction=1 exposes effect 10, called Reaction
+in QindaMouse.
 
 ## Reports and reads
 
@@ -47,7 +48,7 @@ does not establish descriptor compatibility.
 | `05 11 00 00 00 00` | profile-1 settings request, then get-feature 04 |
 | `04 11 00 7b 00 00 00 00 <0x8c bytes>` | settings write, declared length 0x7b |
 | `04 12 00 50 00 00 00 00 <80 bytes>` | twenty button records |
-| `04 30 02 00 00 00 00 00 <id> <0x1fe bytes>` | macro builder, allocation/upload unavailable |
+| `04 30 02 00 00 00 00 00 <id> <0x1fe bytes>` | normal macro buffer, sequentially allocated through bindings |
 
 Outgoing data reports are zero padded to 520 bytes and add no checksum
 (MO 0x413f10/0x413fc0/0x414060). This does not prove every returned byte's
@@ -125,10 +126,13 @@ substitution. The candidate caps at 168 events. Literal examples are static
 transcriptions, never emulated vendor traces. In the Ctrl+A example with
 A-down delay 30 and A-up delay 300, the hold is 30 ms followed by a 300 ms pause.
 
-The vendor apply path discovers macros through bindings and assigns buffers
-sequentially starting at 1 (MO 0x415b40). An unbound or sparse slot+1 upload
-is not an established equivalent and is now refused, including bindings that
-would require that allocation. Bullet/recoil records are also unimplemented:
+The vendor apply path discovers macros through logical K1..K20 bindings and
+assigns each referenced library macro one buffer, sequentially starting at 1
+(MO 0x415b40; GXT 0x4157c0 disassembly 0x415840..0x415969). Shared references
+reuse the same buffer even with different playback modes. The hardware matrix
+slot receives the assigned buffer ID in byte 1. QindaMouse rebuilds this table
+and uploads the unique referenced macros before it, rather than using local
+slot+1. An unbound macro has no vendor wire allocation and is refused. Bullet/recoil records are also unimplemented:
 the provisional 60 record becomes 61,62,etc after sequential record-index
 post-processing, and its buffer ID is separately ORed with 0x80 into byte 1.
 
@@ -137,24 +141,23 @@ post-processing, and its buffer ID is separately ORed with 0x80 into byte 1.
 MO 0x417730 reads settings before applying table/settings changes. Its button
 and macro writes wait 22 ms afterward; settings wait 20 ms afterward. GXT
 0x417710 handles macro/table writes before its settings read/modify/write.
-Normal macro writes have 20 ms before and 38 ms after; macro upload remains
-unavailable. Buttons wait 38 ms afterward. Settings read and write calls have
+Normal macro writes have 20 ms before and 38 ms after. Buttons wait 38 ms afterward. Settings read and write calls have
 38 ms before them, in addition to the low-level 20 ms read wait; no equivalent
 post-settings sleep is claimed.
 
 `write()` validates the candidate before I/O, rereads at the relevant point,
 checks the sensor is unchanged, then merges only the requested settings into
 the fresh block. A change made externally after the first read is preserved.
-All these sequences are source-backed candidates only. Full reference
-execution, descriptor proof, allocation and complete rollback remain pending.
+These sequences are source-backed and checked offline. Native trace coverage
+and Linux descriptor captures remain provenance gaps; complete rollback is
+unavailable because button/macro readback is not established.
 
 ## Verification and remaining gaps
 
 Neither hardware tests nor complete native execution are prerequisites.
-Trust additionally names `lighting:effect-10` explicitly
-because ShowReaction=1 exposes that control even though its exact label is
-not established. Macro allocation, full button/macro backup, missing lighting
-controls, debounce, LOD, reset and other Windows gaps remain visible.
+Trust offers effect 10 as Reaction (ShowReaction=1 and text.xml
+`tc_ms2_led13` Response). Full button/macro backup, missing lighting controls, LOD, reset and other
+Windows gaps remain visible. Model O debounce uses command 1a.
 
 | Fact/path | Independent evidence | Current status |
 |---|---|---|
@@ -164,7 +167,7 @@ controls, debounce, LOD, reset and other Windows gaps remain visible.
 | one-colour breathing palette | GXT 0x415b50 | static; full 21-byte vector |
 | explicit XY/enable masks/unknown DPI | both fills | static; preservation regressions |
 | fresh settings RMW and distinct delays | MO 0x417730/GXT 0x417710 | static; behavioral transaction checks |
-| macro allocation/upload | MO 0x415b40 and Apply | unavailable pending reference execution |
+| normal macro allocation/upload | MO 0x415b40; GXT 0x4157c0/0x417710 | static; sparse/shared-reference and timing regressions |
 | Linux descriptor and complete sequences | no supplied capture | gap |
 
 The first Astra findings are preserved in

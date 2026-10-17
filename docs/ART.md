@@ -402,3 +402,37 @@ between them.
 | top | `btn-dpi` | DPI cycle behind the wheel |
 | left | `btn-forward` | front thumb button, above the thumb rest |
 | left | `btn-back` | rear thumb button |
+
+### `mmo-16-side`
+
+Redragon Legend and Legend2: sixteen side keys in four columns, with the
+shared top controls. RDCfg maps side keys 13–16 to button records 20–23.
+
+| View | Element | What it is |
+|---|---|---|
+| top | `btn-left` | left |
+| top | `btn-right` | right |
+| top | `btn-fire` | fire |
+| top | `btn-middle` | middle |
+| top | `btn-wheel-up` | wheel up |
+| top | `btn-wheel-down` | wheel down |
+| top | `btn-dpi-up` | dpi up |
+| top | `btn-dpi-down` | dpi down |
+| top | `btn-profile` | profile |
+| top | `zone-logo` | logo |
+| left | `btn-side-1` | side 1 |
+| left | `btn-side-2` | side 2 |
+| left | `btn-side-3` | side 3 |
+| left | `btn-side-4` | side 4 |
+| left | `btn-side-5` | side 5 |
+| left | `btn-side-6` | side 6 |
+| left | `btn-side-7` | side 7 |
+| left | `btn-side-8` | side 8 |
+| left | `btn-side-9` | side 9 |
+| left | `btn-side-10` | side 10 |
+| left | `btn-side-11` | side 11 |
+| left | `btn-side-12` | side 12 |
+| left | `btn-side-13` | side 13 |
+| left | `btn-side-14` | side 14 |
+| left | `btn-side-15` | side 15 |
+| left | `btn-side-16` | side 16 |

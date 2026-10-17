@@ -652,20 +652,22 @@ class RecordTests(unittest.TestCase):
 
 
 class GateTests(unittest.TestCase):
-    def test_registry_spec_refuses_unverified_io_even_with_opt_in(self):
+    def test_incorrect_universal_reads_are_refused_but_vendor_write_records_are_available(self):
         transport = RecordingTransport()
         driver = HoltekRedragonDriver(SPEC, transport, WriteGate({SPEC.id}))
-        for operation in (driver.read, driver.backup, driver.status, driver.factory_config):
+        for operation in (driver.read, driver.backup, driver.status):
             with self.assertRaises(NotSupported):
                 operation()
         old = default_config(SPEC)
         new = old.copy()
         new.profiles[0].buttons["side-1"] = act.make("disabled")
-        with self.assertRaises(WriteBlocked):
-            driver.write(old, new)
-        with self.assertRaises(WriteBlocked):
+        self.assertIsNotNone(driver.factory_config())
+        with self.assertRaises(NotSupported):
             driver.restore({"family": driver.family, "start": 0, "data": bytes(0x478).hex()})
         self.assertEqual(transport.sent, [])
+        driver.write(old, new)
+        self.assertIn(bytes.fromhex("02f39a00040000000000000000000000"), features(
+            driver.plan(old, new)))
 
     def test_fresh_type4_plan_refuses_unknown_effect_records(self):
         spec = registry.spec("redragon-2928")
@@ -724,13 +726,13 @@ class GateTests(unittest.TestCase):
 
     def test_vendor_derived_writes_do_not_require_hardware_opt_in(self):
         driver, config, mouse, transport = driver_for(gate=WriteGate())
-        before = bytes(mouse.mem)
         new = config.copy()
         new.profiles[0].buttons["side-1"] = act.make("disabled")
         new.macros[3] = Macro("", [MacroEvent("key", 4), MacroEvent("key", 4, False)])
         new.profiles[2].settings["scroll-speed"] = 9
         transport.sent.clear()
         driver.write(config, new)
+        self.assertTrue(transport.sent)
         self.assertEqual(driver.read().profiles[0].buttons["side-1"], act.make("disabled"))
         self.assertTrue(transport.sent)
 

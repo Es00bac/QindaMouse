@@ -93,20 +93,26 @@ class ReadTests(unittest.TestCase):
         with self.assertRaisesRegex(DriverError, "unknown active-profile"):
             driver_for(data)
 
-    def test_profile_settings_read_wheel_lines_and_host_defaults(self):
-        data = image()
-        data[0x20], data[0x24] = 3, 6          # hid.exe 0x410070's [lines, 0] pairs
-        driver, config, _ = driver_for(data)
-        self.assertEqual(config.profiles[0].settings["wheel-scroll-lines"], 3)
-        self.assertEqual(config.profiles[2].settings["wheel-scroll-lines"], 6)
-        self.assertEqual(config.profiles[1].settings["wheel-scroll-lines"], 1)  # unset byte
+    def test_wheel_lines_use_host_defaults_without_inventing_read_requests(self):
+        driver, config, transport = driver_for()
+        self.assertEqual(config.profile().settings["wheel-scroll-lines"], 1)
+        self.assertFalse(any(op == "feature" and data[1:5] == bytes.fromhex("f220000a")
+                             for op, data in transport.sent))
         for key, value in (("pointer-speed", 10), ("double-click-speed", 5),
                            ("pointer-acceleration", 1)):
-            self.assertEqual(config.profile().settings[key], value)  # RSProfile defaults
+            self.assertEqual(config.profile().settings[key], value)
+
+    def test_macro_reader_uses_vendor_twenty_slot_traversal(self):
         data = image()
-        data[0x20] = 0xFF                       # outside the vendor's 1-10 domain
-        _, config, _ = driver_for(data)
-        self.assertEqual(config.profiles[0].settings["wheel-scroll-lines"], 1)
+        data[0x478:0x478 + 9] = bytes.fromhex("840400060500040400")
+        driver, config, transport = driver_for(data)
+        self.assertEqual(config.macros[0].events,
+                         [MacroEvent("key", 4, True, 50), MacroEvent("key", 4, False)])
+        requests = [raw for op, raw in transport.sent if op == "feature" and raw[1] == 0xF2]
+        macro_requests = [raw for raw in requests if int.from_bytes(raw[2:4], "little") >= 0x478]
+        self.assertEqual(len(macro_requests), 80)
+        self.assertEqual(macro_requests[0], bytes.fromhex("03f2780432000000").ljust(64, b"\0"))
+        self.assertEqual(macro_requests[-1], bytes.fromhex("03f2e61332000000").ljust(64, b"\0"))
 
     def test_unknown_dpi_and_stage_values_are_read_errors(self):
         for offset, value in ((0x45, 0x81), (0x46, 9), (0x42, 255)):
@@ -213,26 +219,66 @@ class MacroTests(unittest.TestCase):
 
 
 class AvailabilityTests(unittest.TestCase):
-    def test_full_apply_and_restore_are_unavailable_even_for_synthetic_opt_in(self):
-        driver, config, transport = driver_for()
-        transport.sent.clear()
-        new = config.copy()
-        new.active_profile = 3
-        with self.assertRaisesRegex(NotSupported, "complete Holtek write transaction"):
-            driver.plan(config, new)
-        with self.assertRaises(NotSupported):
-            driver.write(config, new)
-        with self.assertRaises(NotSupported):
-            driver.restore({})
-        self.assertEqual(transport.sent, [])
-
-    def test_unimplemented_transaction_is_refused_without_a_hardware_gate(self):
+    def test_profile_switch_is_the_exact_standalone_vendor_wrapper(self):
         driver, config, transport = driver_for(spec=DEVICE_SPEC)
         new = config.copy()
         new.active_profile = 3
         transport.sent.clear()
+        driver.write(config, new)
         self.assertTrue(driver.gate.allowed(DEVICE_SPEC))
-        with self.assertRaisesRegex(NotSupported, "not implemented"):
+        self.assertEqual(transport.sent, [("feature", bytes.fromhex(raw).ljust(16, b"\0"))
+                                         for raw in ("02f32c00020000000300", "02f10201")])
+
+    def test_vendor_polling_wrapper_preserves_all_five_profiles(self):
+        driver, config, _ = driver_for()
+        config.profiles[4].polling = 125
+        driver.polling_codes[4] = 8
+        new = config.copy()
+        new.profiles[0].polling = 1000
+        self.assertEqual([s.data for s in driver.plan(config, new)], [
+            bytes.fromhex("02f33200060000000100010008000000"),
+            bytes.fromhex("02f33800040000000400080000000000"),
+            bytes.fromhex("02f10208").ljust(16, b"\0")])
+
+    def test_dpi_and_lighting_wrappers_write_all_profiles_with_correct_commits(self):
+        driver, config, _ = driver_for()
+        new = config.copy()
+        new.profiles[0].dpi.stages[1].x = 2400
+        reports = [s.data for s in driver.plan(config, new)]
+        self.assertEqual(len(reports), 6)
+        self.assertEqual(reports[0], bytes.fromhex("02f34a00050000000136000000000000"))
+        self.assertEqual(reports[-1], bytes.fromhex("02f10202").ljust(16, b"\0"))
+        new = config.copy()
+        new.profiles[0].lighting["logo"].color = (1, 2, 3)
+        reports = [s.data for s in driver.plan(config, new)]
+        self.assertEqual(len(reports), 12)
+        self.assertEqual(reports[0], bytes.fromhex("02f34604020000000000000000000000"))
+        self.assertEqual(reports[1], bytes.fromhex("02f34904060000000102030205010000"))
+        self.assertEqual(reports[-1], bytes.fromhex("02f10204").ljust(16, b"\0"))
+
+    def test_current_stage_and_wheel_wrappers_match_vendor_shapes(self):
+        driver, config, _ = driver_for()
+        new = config.copy()
+        new.profiles[0].dpi.active = 2
+        reports = [s.data for s in driver.plan(config, new)]
+        self.assertEqual(len(reports), 7)
+        self.assertEqual(reports[0], bytes.fromhex("02f34200020000000200000000000000"))
+        self.assertEqual(reports[-2:], [bytes.fromhex(raw).ljust(16, b"\0")
+                                        for raw in ("02f10202", "02f10210")])
+        new = config.copy()
+        new.profiles[2].settings["wheel-scroll-lines"] = 5
+        self.assertEqual([s.data for s in driver.plan(config, new)], [
+            bytes.fromhex("03f320000a00000001000100050001000100").ljust(64, b"\0")])
+        self.assertIn("buttons", parity.gaps(DEVICE_SPEC))
+        self.assertNotIn("dpi", parity.gaps(DEVICE_SPEC))
+        self.assertNotIn("setting:wheel-scroll-lines", parity.gaps(DEVICE_SPEC))
+
+    def test_unresolved_operations_are_narrow_and_refused_before_io(self):
+        driver, config, transport = driver_for(spec=DEVICE_SPEC)
+        transport.sent.clear()
+        new = config.copy()
+        new.profiles[0].buttons["left"] = act.make("disabled")
+        with self.assertRaisesRegex(NotSupported, "button Apply"):
             driver.write(config, new)
         with self.assertRaises(NotSupported):
             driver.restore({})

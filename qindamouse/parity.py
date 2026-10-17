@@ -51,6 +51,10 @@ def provided(spec: DeviceSpec, features=frozenset()) -> set[str]:
     have.add("software-macros")
     have.add("app-profiles")
     have |= {f"action:{kind}" for kind in act.ACTION_KINDS if act.host_only(kind)}
+    try:
+        have -= getattr(driver_class(spec.family), "unavailable_features", frozenset())
+    except NotSupported:
+        pass
     return have
 
 

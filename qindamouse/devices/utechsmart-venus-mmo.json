@@ -359,9 +359,10 @@
     "trace lab/cases/holtek.json: SHA-bound Ghidra execution of hid.exe 0x410140, profile 3 with and without its commit; full transaction remains pending",
     "binary hid.exe 0x47d470 function table (51 rows): ui 0x1f-0x25 are the browser records [8e 01 ff 1f..25], in the ADVANCED menu order home/back/forward/stop/refresh/search/favorites (images/*/strings/general.ini 7-13, French/German/Spanish/Italian agree); ui 0x26 is mail and stays opaque",
     "binary hid.exe 0x410070: Apply writes the five [wheel lines,0] pairs at 0x20 (report 3, count 10); 0x4109d0 applies pointer speed/acceleration to Windows (SPI 0x71/4), 0x40edd0 SetDoubleClickTime(900-70*level)",
-    "config userdocs RSProfile1-5.pfd defaults: MouseSpeedX/Y=10, WheelScrollLines=1, DoubleClickLevel=5, Acceleration=1"
+    "config userdocs RSProfile1-5.pfd defaults: MouseSpeedX/Y=10, WheelScrollLines=1, DoubleClickLevel=5, Acceleration=1",
+    "binary hid.exe0x410830-0x4109c0 static wrapper disassembly: polling/profile/stage/active-stage/wheel/lighting transactions; no F5 session in standalone wrappers"
   ],
-  "notes": "Historical hardware reads retain their original provenance. Host record encoders are static evidence; complete Apply, macro upload and raw restore are unavailable until independently reproduced. Windows default side keys differ from the older captured keypad bindings. The vendor default fire record99810300 has no supported zero-interval action representation. Browser bindings are decoded below; mail and microphone functions remain host-side gaps. The read-verified label applied to the historical implementation, so the revised host-reader spec is decoded. Spectrum/wave semantic assignments and the complete macro capacity remain gaps.",
+  "notes": "Vendor standalone wrappers enable profile selection, polling, DPI, wheel lines and supported lighting without hardware opt-in. Complete button Apply, macro upload, raw restore and full Windows reset remain unimplemented for specific transaction defects. Unknown button records remain opaque. Windows default side keys differ from historical keypad defaults; vendor default fire99810300 has no zero-interval action representation. Other lighting semantics and host pointer settings remain gaps.",
   "params": {
     "key.mods": {
       "mask": 15
