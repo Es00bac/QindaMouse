@@ -276,6 +276,10 @@
         "lighting:gradient"
       ],
       "reason": "Corsair host report builders have static evidence but no complete emulated reference traces for these write paths; Bragi framing assumptions and hardware-profile serialization remain unresolved."
+    },
+    "read_verification": {
+      "pending": true,
+      "reason": "Live reads await model-specific host transport traces: NXP protocol-version selection and Bragi report length, codec, report ID and receiver routing are not independently proved. No settings or battery are read."
     }
   },
   "sources": [
@@ -284,7 +288,7 @@
     "binary modules/LegacyProtocols.dll: framing 0x180065560/0x18005d580, device info 0x18006c3e0, polling 0x18009e120",
     "config modules/scimitar_pro_rgb.dll embedded host manifest: Windows features from SupportsActions, SupportedLightingTypes, Layouts, DPI/polling, profile, sensor, power and pairing capabilities; docs/verification/corsair-windows-audit.json records per-model facts. Update availability is a host UI flag only; updater paths excluded."
   ],
-  "notes": "This mouse keeps DPI, lighting and buttons in hardware-profile files on the mouse, whose format is not decoded yet: QindaMouse only reads its firmware version and sets the polling rate (which the mouse does not report).",
+  "notes": "Host configuration audit complete; protocol proof pending. Live reads, battery queries and receiver identification are paused until model-specific transport is proved. Hardware writes remain blocked even with experimental opt-in. Offline codecs and manifest facts are documented in docs/protocols/corsair.md.",
   "windows": [
     "buttons",
     "software-macros",

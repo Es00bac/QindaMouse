@@ -1,7 +1,9 @@
 """Corsair driver: the NXP ("Nxp2000") and Bragi mice of iCUE 4.33.
 
-The protocols, with the vendor-software addresses behind every fact, are in
-docs/protocols/corsair.md. In short:
+The protocols and vendor-software addresses are in docs/protocols/corsair.md.
+All registry models currently suppress live reads, status and receiver probes
+until model-specific transport is independently proved, and block every write.
+The codecs below are available for offline plans and synthetic simulations.
 
 NXP mice (iCUE's LegacyProtocols.dll) take 64-byte messages on the vendor
 collection (usage page 0xffc2), sent as unnumbered HID reports (report id 0,
@@ -14,8 +16,9 @@ the stored LED colours with storage byte 01 ("permanent") and keeps its own
 copy. ``read`` therefore reports the model's factory DPI stages
 from the iCUE device manifest (``info["assumed"]`` says so) and no polling
 rate, and ``plan`` rewrites every DPI record, the enabled-stage mask and the
-current stage whenever any of them changes, so the mouse ends up exactly as
-staged. NXP mice with hardware profiles keep DPI, lighting and buttons in
+current stage whenever any of them changes, but only with authoritative hidden
+sniper and axis-independence state; production reads cannot supply it. Unread
+lighting is unknown. NXP mice with hardware profiles keep DPI, lighting and buttons in
 profile files that are not decoded; their specs offer the polling rate only.
 
 Bragi mice (iCUE.dll ``bragiprotocol``) take 64-byte messages on usage page
@@ -73,7 +76,7 @@ def nxp_report(kind: int, command: int, payload: bytes | list = b"") -> bytes:
 BRAGI_LEN = 64                    # assumed: iCUE takes the size from the HID caps
 BRAGI_REPLY = 0x08                # header bit 3: "reply expected" (writer 0x181537e90)
 BRAGI_SET, BRAGI_GET = 0x01, 0x02  # bragiprotocol::CommandId SetProperty / GetProperty
-BRAGI_TIMEOUT_MS = 750            # ReportOptions 0x2ee in every property call
+BRAGI_TIMEOUT_MS = 750            # QindaMouse conservative timeout policy; vendor options vary
 P_POLLING = 0x01                  # bragiprotocol::PropertyId
 P_BATTERY_LEVEL = 0x0F            # per mille
 P_USB_PID = 0x12
@@ -185,7 +188,7 @@ def _hex_rgb(text: str) -> tuple[int, int, int]:
 @register
 class CorsairDriver(Driver):
     family = "corsair"
-    features = frozenset({"battery"})
+    features = frozenset()  # Live transport is pending independent model-level proof.
     timeout_ms = 500
 
     def __init__(self, spec, transport, gate=None, node=None):
@@ -198,6 +201,8 @@ class CorsairDriver(Driver):
     @classmethod
     def probe(cls, node, transport, candidates):
         """Bragi receivers: ConnectedSubdevicesBitmap, then each subdevice's UsbPid."""
+        if any(s.driver.get("read_verification", {}).get("pending") for s in candidates):
+            return []  # Do not identify a receiver using an unproved framing assumption.
         pids = set(subdevice_pids(transport).values())
         return [s for s in candidates
                 if any(u.pid in pids for u in s.usb if not u.receiver)]
@@ -261,35 +266,49 @@ class CorsairDriver(Driver):
     def _try_get(self, prop: int) -> bytes | None:
         try:
             return self._get(prop)
-        except BragiStatus:
-            return None
+        except BragiStatus as exc:
+            if exc.status == 5:  # PropertyNotSupported, not hardware/state/argument errors.
+                self.stored.pop(prop, None)
+                return None
+            raise
 
     def _bragi_step(self, prop: int, value: int | bytes, label: str) -> WriteStep:
         if self.address is None:
             raise DriverError(f"{self.spec.name}: read the mouse before planning a write")
+        if prop not in self.stored:
+            raise NotSupported(f"{self.spec.name}: property 0x{prop:02x} was not successfully read")
         raw = value.to_bytes(4, "little") if isinstance(value, int) else bytes(value)
         return WriteStep("output", bragi_set(self.address, prop, raw), label,
                          args=(prop, raw))
 
     # Reading -------------------------------------------------------------------
     def read(self) -> MouseConfig:
+        proof = self.spec.driver.get("read_verification", {})
+        if proof.get("pending"):
+            buttons = {b.id: {"kind": "default"} for b in self.spec.buttons}
+            return MouseConfig([ProfileConfig(buttons)], 0, {},
+                               {"unavailable": proof["reason"]})
         if self.protocol == "bragi":
             return self._bragi_read()
         if self.protocol != "nxp":
             raise NotSupported(f"{self.spec.name}: unknown protocol {self.protocol!r}")
         info = {}
         reply = self._nxp_get(CMD_GET_DEVICE_INFO)
-        firmware = int.from_bytes(reply[8:10], "little") or int.from_bytes(reply[6:8], "little")
+        first = int.from_bytes(reply[8:10], "little")
+        second = int.from_bytes(reply[10:12], "little")
+        # LegacyProtocols.dll0x18006c3e0: the sole nonzero version is the
+        # second result; offset6 is used only if both primary words are zero.
+        firmware = first if first and second else 0
+        bootloader = second if first and second else first or second or int.from_bytes(
+            reply[6:8], "little")
         if firmware:
             info["firmware"] = nxp_version(firmware)
-        bootloader = int.from_bytes(reply[10:12], "little")
         if bootloader:
             info["bootloader"] = nxp_version(bootloader)
-        assumed = [name for name, have in (("DPI", self.spec.dpi),
-                                           ("lighting", self.spec.zones)) if have]
-        if assumed:
-            info["assumed"] = (" and ".join(assumed) + ": factory settings; polling rate "
-                               "unknown (NXP mice do not report their settings)")
+        if self.spec.dpi:
+            info["assumed"] = ("DPI: factory presets from the host manifest; current DPI, "
+                               "sniper enable state, axis independence, lighting and polling "
+                               "are unknown (NXP does not read stored settings)")
         return MouseConfig([self._factory_profile()], 0, {}, info)
 
     def _factory_profile(self) -> ProfileConfig:
@@ -299,9 +318,8 @@ class CorsairDriver(Driver):
             stages = [DpiStage(x, None if y == x else y, _hex_rgb(c) if c else None, on)
                       for x, y, c, on in d["dpi"]][:self.spec.dpi.stages]
             dpi = DpiConfig(stages, min(d.get("dpi_active", 0), len(stages) - 1))
-        lighting = {z.id: ZoneState("steady", (255, 255, 255), 100, 50) for z in self.spec.zones}
         buttons = {b.id: act.normalize(b.default) for b in self.spec.buttons}
-        return ProfileConfig(buttons, dpi, None, lighting)     # polling: unknown
+        return ProfileConfig(buttons, dpi, None, {})  # Unread lighting is unknown.
 
     def _bragi_read(self) -> MouseConfig:
         self.stored.clear()
@@ -329,7 +347,9 @@ class CorsairDriver(Driver):
                                        (colour[2], colour[1], colour[0]) if colour else None,
                                        bool(mask >> n & 1)))
             current = self._get(P_CURRENT_STAGE)[0]
-            dpi = DpiConfig(stages, current if current < len(stages) else 0)
+            if current >= len(stages):
+                raise DriverError(f"{self.spec.name}: invalid current DPI stage {current}")
+            dpi = DpiConfig(stages, current)
         polling = None
         if self.spec.polling:
             index = self._get(P_POLLING)[0]
@@ -348,29 +368,46 @@ class CorsairDriver(Driver):
         return {"battery": min(100, int.from_bytes(level[:2], "little") // 10)}
 
     # Planning --------------------------------------------------------------------
-    def _nxp_dpi_steps(self, dpi: DpiConfig) -> list[WriteStep]:
+    def _nxp_dpi_steps(self, dpi: DpiConfig, state: dict) -> list[WriteStep]:
         """Every stage record, the enabled mask and the current stage (CommitDpis order).
 
-        The sniper stage (record d0, mask bit 0) is not offered; its bit stays set as
-        shipped and its record is left alone.
+        Sniper enable and independent-XY flags cannot be read by this path.
+        Callers must supply their authoritative state; factory presets do not
+        establish current state. Production reads therefore cannot plan this.
         """
         slots = self.spec.dpi.stages
         enabled = [i for i, s in enumerate(dpi.stages) if s.enabled]
         if not 1 <= len(dpi.stages) <= slots or not enabled:
             raise DriverError(f"{self.spec.name} stores 1-{slots} DPI stages")
-        steps, mask = [], 0x01
+        if isinstance(dpi.active, bool) or not isinstance(dpi.active, int) or dpi.active not in enabled:
+            raise DriverError("the active DPI stage must exist and be enabled")
+        sniper = state.get("sniper_enabled")
+        independent = state.get("independent_xy")
+        if not isinstance(sniper, bool) or not isinstance(independent, list) or \
+                len(independent) < len(dpi.stages) or \
+                any(not isinstance(v, bool) for v in independent):
+            raise NotSupported(f"{self.spec.name}: current sniper enable and axis independence "
+                               "must be known before rewriting DPI stages")
+        steps, mask = [], int(sniper)
         for slot, stage in enumerate(dpi.stages):
             x = stage.x
             y = stage.y if stage.y is not None else x
+            d = self.spec.dpi
+            if any(isinstance(v, bool) or not isinstance(v, int) or not d.min <= v <= d.max or
+                   (v - d.min) % d.step for v in (x, y)):
+                raise DriverError(f"DPI must be {d.min}-{d.max} in steps of {d.step}")
+            if (x != y or independent[slot]) and not d.per_axis:
+                raise NotSupported(f"{self.spec.name} stores one DPI value for both axes")
             colour = stage.color or (0, 0, 0)
             steps.append(self._nxp_step(
-                CMD_MOUSE, [DPI_SUBS[slot], PERMANENT, int(x != y), x & 0xFF, x >> 8,
+                CMD_MOUSE, [DPI_SUBS[slot], PERMANENT, int(independent[slot] or x != y),
+                            x & 0xFF, x >> 8,
                             y & 0xFF, y >> 8, *colour], f"DPI stage {slot + 1}: {x}"))
             if stage.enabled:
                 mask |= 1 << (slot + 1)
         steps.append(self._nxp_step(CMD_MOUSE, [SUB_ENABLED_DPI, PERMANENT, mask],
                                     f"DPI stages enabled 0x{mask:02x}"))
-        active = dpi.active if dpi.active in enabled else enabled[0]
+        active = dpi.active
         steps.append(self._nxp_step(CMD_MOUSE, [SUB_CURRENT_DPI, PERMANENT, DPI_INDEX[active]],
                                     f"DPI stage {active + 1} active"))
         return steps
@@ -398,6 +435,8 @@ class CorsairDriver(Driver):
         enabled = [i for i, s in enumerate(new.stages) if s.enabled]
         if not 1 <= len(new.stages) <= d.stages or not enabled:
             raise DriverError(f"{self.spec.name} stores 1-{d.stages} DPI stages")
+        if isinstance(new.active, bool) or not isinstance(new.active, int) or new.active not in enabled:
+            raise DriverError("the active DPI stage must exist and be enabled")
         if P_ENABLED_STAGES not in self.stored:
             raise DriverError(f"{self.spec.name}: read the mouse before planning a write")
         xy = self.spec.driver.get("xy_properties", False)
@@ -431,7 +470,7 @@ class CorsairDriver(Driver):
             mask |= 1 << n
         if mask != stored:
             steps.append(self._bragi_step(P_ENABLED_STAGES, mask, f"DPI stages enabled 0x{mask:x}"))
-        active = new.active if new.active in enabled else enabled[0]
+        active = new.active
         if old is None or old.active != active:
             steps.append(self._bragi_step(P_CURRENT_STAGE, active,
                                           f"DPI stage {active + 1} active"))
@@ -442,7 +481,7 @@ class CorsairDriver(Driver):
         for c in diff(old, new):
             if c.kind == "dpi":
                 steps += (self._bragi_dpi_steps(c.old, c.new) if self.protocol == "bragi"
-                          else self._nxp_dpi_steps(c.new))
+                          else self._nxp_dpi_steps(c.new, old.info.get("nxp_dpi_state", {})))
             elif c.kind == "polling":
                 if c.new not in self.spec.polling:
                     raise NotSupported(f"{self.spec.name} cannot poll at {c.new} Hz")
@@ -462,6 +501,13 @@ class CorsairDriver(Driver):
                 raise NotSupported(f"{self.spec.name}: onboard macros are not decoded")
             elif c.kind == "active-profile":
                 raise NotSupported(f"{self.spec.name}: profile switching is not decoded")
+            else:
+                raise NotSupported(f"{self.spec.name}: {c.kind} is not decoded")
+        if self.protocol == "nxp":
+            # ReportOptions interval10 in host builders; waiting the full
+            # interval after each command is conservative versus its elapsed clock.
+            return [item for step in steps for item in
+                    (step, WriteStep("delay", ms=10, label="NXP command interval"))]
         return steps
 
     def warnings(self, old: MouseConfig, new: MouseConfig) -> list[str]:
@@ -512,9 +558,10 @@ class CorsairDriver(Driver):
             for n in range(self.spec.dpi.stages):
                 single, px, py, pc = stage_props(n)
                 props |= {px, py, pc} if self.spec.driver.get("xy_properties") else {single, pc}
-        return props
+        return props & self.stored.keys()
 
     def restore(self, image: dict) -> None:
+        self.gate.check(self.spec)  # Before receiver discovery or any other I/O.
         if self.protocol != "bragi" or image.get("protocol") != "bragi":
             raise NotSupported(f"{self.family}: this backup cannot be restored")
         writable = self._writable()
@@ -532,11 +579,15 @@ class CorsairDriver(Driver):
 
     # Live information ----------------------------------------------------------------
     def status(self) -> dict:
+        if self.spec.driver.get("read_verification", {}).get("pending"):
+            return {}
         if self.protocol != "bragi":
             return {}
         out = self._battery()
         if self.spec.dpi:
             stage = self._try_get(P_CURRENT_STAGE)
             if stage is not None:
+                if stage[0] >= self.spec.dpi.stages:
+                    raise DriverError(f"{self.spec.name}: invalid current DPI stage {stage[0]}")
                 out["dpi_stage"] = stage[0]
         return out

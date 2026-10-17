@@ -529,7 +529,9 @@
         "MouseDpiIndicator5"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "DpiBrightnessAvailable": true,
+      "SupportsNxpButtonResponseOptimization": true
     },
     "windows": [
       "buttons",
@@ -560,7 +562,9 @@
       "lighting:static-custom",
       "lighting:solid",
       "lighting:gradient",
-      "firmware-update"
+      "firmware-update",
+      "setting:dpi-brightness",
+      "setting:button-response-optimization"
     ]
   },
   "corsair-harpoon-rgb-pro": {
@@ -2059,7 +2063,18 @@
         "MouseLogoLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "AmbidextrousCapabilities": {
+        "ambidexKeysMirrorMap": {
+          "Mouse1": "Mouse2",
+          "Mouse4": "MouseRightBack",
+          "Mouse5": "MouseRightForward"
+        },
+        "disabledKeys": {
+          "Mouse4": "MouseRightBack",
+          "Mouse5": "MouseRightForward"
+        }
+      }
     },
     "windows": [
       "buttons",
@@ -2083,7 +2098,8 @@
       "lighting:static-custom",
       "lighting:solid",
       "lighting:gradient",
-      "firmware-update"
+      "firmware-update",
+      "setting:handedness"
     ]
   },
   "corsair-m65-pro-rgb": {
@@ -2329,7 +2345,13 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "SupportsDebounceAlgorithmFromVersion": {
+        "build": -1,
+        "major": 3,
+        "minor": 41
+      },
+      "SupportsNxpButtonResponseOptimization": true
     },
     "windows": [
       "buttons",
@@ -2360,7 +2382,9 @@
       "lighting:solid",
       "lighting:gradient",
       "firmware-update",
-      "action:dpi"
+      "action:dpi",
+      "setting:debounce",
+      "setting:button-response-optimization"
     ]
   },
   "corsair-m65-rgb-elite": {
@@ -2465,7 +2489,13 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "SupportsDebounceAlgorithmFromVersion": {
+        "build": 8,
+        "major": 3,
+        "minor": 40
+      },
+      "SupportsNxpButtonResponseOptimization": true
     },
     "windows": [
       "buttons",
@@ -2496,7 +2526,9 @@
       "lighting:solid",
       "lighting:gradient",
       "firmware-update",
-      "action:dpi"
+      "action:dpi",
+      "setting:debounce",
+      "setting:button-response-optimization"
     ]
   },
   "corsair-m65-rgb-ultra-wireless-white": {
@@ -3196,7 +3228,42 @@
         "MouseDpiIndicator3"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "WeightTuningCapabilities": {
+        "centerMass2xImage": ":/nightsword_rgb/center_of_mass/center_of_mass_@2x.png",
+        "centerMassImage": ":/nightsword_rgb/center_of_mass/center_of_mass.png",
+        "deviceMass": 120,
+        "mainImage": ":/nightsword_rgb/masks/weight_tuning/bottom.jpg",
+        "mainMask": ":/nightsword_rgb/masks/weight_tuning/bottom_mask.png",
+        "sensorImageHeavy": ":/nightsword_rgb/masks/weight_tuning/weight_45.png",
+        "sensorImageLight": ":/nightsword_rgb/masks/weight_tuning/weight_28.png",
+        "topLeftPoints": {
+          "Sensor0": {
+            "x": 987,
+            "y": 710
+          },
+          "Sensor1": {
+            "x": 1126,
+            "y": 993
+          },
+          "Sensor2": {
+            "x": 1499,
+            "y": 995
+          },
+          "Sensor3": {
+            "x": 1658,
+            "y": 723
+          },
+          "Sensor4": {
+            "x": 1493,
+            "y": 420
+          },
+          "Sensor5": {
+            "x": 1146,
+            "y": 414
+          }
+        }
+      }
     },
     "windows": [
       "buttons",
@@ -3229,7 +3296,8 @@
       "lighting:solid",
       "lighting:gradient",
       "firmware-update",
-      "action:dpi"
+      "action:dpi",
+      "setting:weight-tuning"
     ]
   },
   "corsair-sabre-pro": {

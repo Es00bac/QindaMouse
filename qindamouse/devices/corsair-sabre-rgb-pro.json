@@ -140,6 +140,10 @@
         "lighting:gradient"
       ],
       "reason": "Corsair host report builders have static evidence but no complete emulated reference traces for these write paths; Bragi framing assumptions and hardware-profile serialization remain unresolved."
+    },
+    "read_verification": {
+      "pending": true,
+      "reason": "Live reads await model-specific host transport traces: NXP protocol-version selection and Bragi report length, codec, report ID and receiver routing are not independently proved. No settings or battery are read."
     }
   },
   "sources": [
@@ -148,7 +152,7 @@
     "binary iCUE.dll: DPI read 0x180c23bb0, commit 0x180c23620/0x180c23410, current stage 0x180c21940 (property 1e), stage table 0x1828a9a98, polling 0x180c10f70 case 0x1d",
     "config modules/sabre_rgb_pro.dll embedded host manifest: Windows features from SupportsActions, SupportedLightingTypes, Layouts, DPI/polling, profile, sensor, power and pairing capabilities; docs/verification/corsair-windows-audit.json records per-model facts. Update availability is a host UI flag only; updater paths excluded."
   ],
-  "notes": "DPI stages, their colours and the polling rate are read from the mouse and only changed values are written. Buttons and lighting live in hardware-profile files QindaMouse cannot decode yet.",
+  "notes": "Host configuration audit complete; protocol proof pending. Live reads, battery queries and receiver identification are paused until model-specific transport is proved. Hardware writes remain blocked even with experimental opt-in. Offline codecs and manifest facts are documented in docs/protocols/corsair.md.",
   "windows": [
     "buttons",
     "software-macros",
