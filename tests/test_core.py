@@ -343,6 +343,31 @@ class ParityContractTests(unittest.TestCase):
             with self.assertRaises(SpecError):
                 _mmo_with(windows=bad)
 
+    def test_layer_bindings_live_beside_the_base_bindings(self):
+        from qindamouse import parity
+        from qindamouse.model import SpecError
+        import json
+        data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-mmo.json").read_text())
+        data["buttons"][3]["layer_defaults"] = {"shift": {"kind": "disabled"}}
+        spec = _mmo_with(layers=[{"id": "shift", "label": "Shift"}], buttons=data["buttons"],
+                         windows=["buttons", "layers"])
+        side = data["buttons"][3]["id"]
+        s = self.session
+        s.connect(DeviceEntry(spec, None))
+        buttons = s.staged.profile().buttons
+        self.assertEqual(buttons[f"{side}@shift"], {"kind": "disabled"})
+        self.assertEqual(len(buttons), 2 * len(spec.buttons))
+        s.set_binding(f"{side}@shift", act.make("key", usage=0x05))
+        with self.assertRaises(KeyError):
+            s.set_binding(f"{side}@fn", act.make("key", usage=0x05))
+        change = s.changes()[0]
+        self.assertEqual(change.key, f"{side}@shift")
+        self.assertIn(spec.binding_label(f"{side}@shift"), change.describe(spec))
+        self.assertTrue(spec.binding_label(f"{side}@shift").endswith(" (Shift)"))
+        self.assertEqual(parity.gaps(spec), [])
+        with self.assertRaises(SpecError):
+            _mmo_with(layers=[{"id": "a@b", "label": "Bad"}])
+
     def test_factory_values_drive_defaults_and_reset(self):
         from qindamouse.model import SpecError
         factory = {"dpi": {"stages": [{"x": 800}, {"x": 1600}], "active": 1}, "polling": 500,

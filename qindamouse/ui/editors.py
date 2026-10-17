@@ -75,6 +75,7 @@ class ButtonEditor(QtCore.QObject):
         self._b = backend
         self._bindings: dict = {}
         self._selected = ""
+        self._layer = ""                     # "" base bindings, else a spec layer id
         self._view = ""
         self._capturing = False
         self._capture_host = False         # the capture edits the software binding
@@ -85,22 +86,28 @@ class ButtonEditor(QtCore.QObject):
         self.endCapture()
         first = spec.buttons[0] if spec and spec.buttons else None
         self._selected = first.id if first else ""
+        self._layer = ""
         names = [v["name"] for v in self._b.views]
         self._view = first.view if first and first.view in names else (names[0] if names else "")
 
     def refresh(self, pulse: str = "") -> None:
         s, spec = self._b.session, self._b.spec
         self._bindings = (present.binding_map(spec, s.staged, s.device_config, self._b.edit_profile,
-                                              s.software, s.software_saved,
-                                              self._b.software.scope)
+                                              self._layer, software=s.software,
+                                              saved=s.software_saved, scope=self._b.software.scope)
                           if spec is not None and s.staged is not None else {})
         self.changed.emit()
         if pulse:
             self.pulsed.emit(pulse)
 
+    def _key(self, button_id: str | None = None) -> str:
+        """The binding key of a button in the layer being edited."""
+        button_id = button_id or self._selected
+        return f"{button_id}@{self._layer}" if self._layer else button_id
+
     def _action(self, button_id: str | None = None) -> dict:
         staged = self._b.session.staged
-        action = staged.profile(self._b.edit_profile).buttons.get(button_id or self._selected)
+        action = staged.profile(self._b.edit_profile).buttons.get(self._key(button_id))
         return act.normalize(action or {"kind": "default"})
 
     # -- QML -----------------------------------------------------------------
@@ -122,6 +129,20 @@ class ButtonEditor(QtCore.QObject):
     @QtCore.pyqtProperty(str, notify=changed)
     def view(self):
         return self._view
+
+    @QtCore.pyqtProperty(str, notify=changed)
+    def layer(self):
+        return self._layer
+
+    @QtCore.pyqtSlot(str)
+    def setLayer(self, layer: str) -> None:  # noqa: N802
+        spec = self._b.spec
+        if layer == self._layer or spec is None or (
+                layer and layer not in {l.id for l in spec.layers}):
+            return
+        self.endCapture()
+        self._layer = layer
+        self.refresh()
 
     @QtCore.pyqtProperty(bool, notify=captureChanged)
     def capturing(self):
@@ -148,7 +169,7 @@ class ButtonEditor(QtCore.QObject):
     def setKind(self, kind: str) -> None:  # noqa: N802
         if not self._selected or self._action()["kind"] == kind:
             return
-        default = self._b.spec.button(self._selected).default
+        default = self._b.spec.binding_default(self._key())
         if default["kind"] == kind:
             action = dict(default)
         elif kind == "macro":
@@ -177,7 +198,7 @@ class ButtonEditor(QtCore.QObject):
     @QtCore.pyqtSlot()
     def reset(self) -> None:
         if self._selected:
-            self._stage(dict(self._b.spec.button(self._selected).default))
+            self._stage(dict(self._b.spec.binding_default(self._key())))
 
     @QtCore.pyqtSlot(str, int, str)
     def assignMacro(self, button_id: str, slot: int, mode: str) -> None:  # noqa: N802
@@ -190,7 +211,7 @@ class ButtonEditor(QtCore.QObject):
             new = act.normalize(action)
             if new == self._action(button_id):
                 return
-            session.set_binding(button_id, new, self._b.edit_profile)
+            session.set_binding(self._key(button_id), new, self._b.edit_profile)
         except Exception as exc:  # SessionError / ActionError: not encodable here
             self._b.report("Binding", exc)
             return

@@ -24,8 +24,8 @@ restoring factory settings. Features the Windows software performs itself
 spec's `windows` list records what the vendor's software offers for that
 model; `parity.gaps()` and the *Windows parity* column of `docs/DEVICES.md`
 show what is still missing. A mouse counts as supported only when nothing
-is. Firmware updates are tracked like any other feature but are not
-implemented yet.
+is. Firmware updates are the exception: they are listed where the vendor
+offers them, but QindaMouse does not implement them (`docs/VERIFICATION.md`).
 
 ```
 qindamouse/
@@ -68,9 +68,10 @@ Qt-free and covered by offline tests. Only `ui/` imports PyQt6.
 | `macros` | `{slots, max_events, delays, name_length}` or absent |
 | `actions` | action kinds the firmware can encode (see `actions.py`) |
 | `params` | per-parameter limits, `{"<kind>.<param>": {choices \| min/max \| mask}}`, e.g. `"key.mods": {"mask": 15}` when only left-hand modifiers fit |
+| `layers` | second sets of bindings, `[{id, label}]` (Logitech G-shift, Razer Hypershift): active while a button bound to `layer-shift` is held. A layer binding is stored in `ProfileConfig.buttons` under `"<button id>@<layer id>"`; a button's `layer_defaults: {<layer id>: action}` gives its factory binding there (default `{"kind": "default"}`). `spec.binding(key)`, `binding_default(key)` and `binding_label(key)` resolve such keys |
 | `settings` | stored settings besides the above, see below |
 | `factory` | factory values: `{dpi?, polling?, lighting?, active_profile?, profiles?: [{dpi?, polling?, lighting?}]}` in config form; button defaults come from `buttons`, setting defaults from `settings`. With it, the Device page offers *Restore factory settings* |
-| `windows` | every feature the vendor's Windows software offers for this model: `model.WINDOWS_FEATURES` names (`buttons`, `macros`, `dpi`, `dpi-xy`, `dpi-colors`, `polling`, `lighting`, `profiles`, `battery`, `pairing`, `calibration`, `reset`, `firmware-update`, `software-macros`, `app-profiles`) and items `action:<kind>`, `setting:<id>`, `lighting:<mode>`, `zone:<id>`. An item may name something QindaMouse lacks; that is how a gap is recorded |
+| `windows` | every feature the vendor's Windows software offers for this model: `model.WINDOWS_FEATURES` names (`buttons`, `macros`, `dpi`, `dpi-xy`, `dpi-colors`, `polling`, `lighting`, `profiles`, `battery`, `pairing`, `calibration`, `reset`, `firmware-update`, `software-macros`, `app-profiles`, `layers`) and items `action:<kind>`, `setting:<id>`, `lighting:<mode>`, `zone:<id>`. An item may name something QindaMouse lacks; that is how a gap is recorded |
 | `driver` | free-form, driver-private data (record addresses, index tables) |
 | `sources` | where each fact came from: `capture`, `binary <file> 0xaddr`, `hardware` |
 

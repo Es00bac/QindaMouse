@@ -35,6 +35,8 @@ def provided(spec: DeviceSpec, features=frozenset()) -> set[str]:
         have |= {f"lighting:{mode}" for z in spec.zones for mode in z.modes}
     if spec.profiles > 1:
         have.add("profiles")
+    if spec.layers:
+        have.add("layers")
     have |= {f"setting:{s.id}" for s in spec.settings}
     if spec.factory:
         have.add("reset")

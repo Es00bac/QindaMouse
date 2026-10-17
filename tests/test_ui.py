@@ -57,7 +57,8 @@ class WindowTests(unittest.TestCase):
         from qindamouse.model import spec_from_dict
         data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-pro.json").read_text())
         data.update(id="test-parity-pro", name="Parity Pro", windows=[
-            "buttons", "setting:lod", "pairing", "battery"], settings=[
+            "buttons", "setting:lod", "pairing", "battery"], layers=[
+            {"id": "shift", "label": "Shift"}], settings=[
             {"id": "lod", "label": "Lift-off distance", "type": "choice",
              "choices": [[1, "1 mm"], [2, "2 mm"]], "default": 1},
             {"id": "sleep", "label": "Sleep after", "type": "range", "min": 1, "max": 30,
@@ -261,6 +262,23 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(self.backend.staging["count"], 0)
         self.assertEqual(self.backend.session.driver.read().profile().buttons["side-3"]["kind"],
                          "disabled")
+
+    def test_layer_switch_edits_the_shift_bindings(self):
+        self.connect(self.parity.id)
+        button = self.parity.buttons[3].id
+        self.backend.buttons.select(button)
+        self.spin()
+        switch = self.item("layerSwitch")
+        self.assertEqual(switch.property("currentIndex"), 0)
+        self.backend.buttons.setLayer("shift")
+        self.backend.buttons.setKind("disabled")
+        self.spin()
+        self.assertEqual(self.backend.session.staged.profile().buttons[f"{button}@shift"],
+                         {"kind": "disabled"})
+        self.assertNotEqual(self.backend.session.staged.profile().buttons[button],
+                            {"kind": "disabled"})
+        self.assertIn("(Shift)", self.backend.staging["changes"][0]["text"])
+        self.assertEqual(switch.property("currentIndex"), 1)
 
     def test_settings_parity_and_factory_reset_on_the_pages(self):
         self.connect(self.parity.id)

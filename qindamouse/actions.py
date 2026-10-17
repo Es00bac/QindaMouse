@@ -67,6 +67,7 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
     ActionKind("polling-cycle", "Cycle polling rate", "Performance"),
     ActionKind("lighting-toggle", "Toggle lighting", "Lighting"),
     ActionKind("lighting-cycle", "Cycle lighting effect", "Lighting"),
+    ActionKind("layer-shift", "Shift layer", "Performance"),   # hold: the spec's layer
 )}
 
 CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")

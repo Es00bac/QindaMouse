@@ -29,7 +29,8 @@ KIND_ICONS = {
     "double-click": "mouse-pointer", "scroll": "move-vertical", "fire": "crosshair",
     "key": "keyboard", "consumer": "music", "macro": "list-ordered", "dpi": "gauge",
     "profile": "layers", "polling-cycle": "activity", "lighting-toggle": "sun",
-    "lighting-cycle": "palette", "host-macro": "wand-sparkles", "text": "type",
+    "lighting-cycle": "palette", "layer-shift": "arrow-big-up",
+    "host-macro": "wand-sparkles", "text": "type",
     "command": "terminal",
 }
 KIND_HINTS = {
@@ -42,6 +43,7 @@ KIND_HINTS = {
     "host-macro": "Plays a macro from QindaMouse's own library: no length limit.",
     "text": "Types the text (US keyboard layout).",
     "command": "Starts a program with its arguments, without a shell.",
+    "layer-shift": "While held, the other buttons use their shift-layer bindings.",
 }
 HOST_NOTE = ("Run by QindaMouse: these work while the QindaMouse input service runs "
              "(Device page).")
@@ -213,6 +215,7 @@ def spec_map(spec: DeviceSpec) -> dict:
             "min": d.min, "max": d.max, "step": d.step, "stages": d.stages,
             "perAxis": d.per_axis, "stageColors": d.stage_colors},
         "polling": list(spec.polling), "profiles": spec.profiles,
+        "layers": [{"id": l.id, "label": l.label} for l in spec.layers],
         "zones": [{"id": z.id, "label": z.label} for z in spec.zones],
         "settings": [{"id": s.id, "label": s.label, "type": s.type, "group": s.group}
                      for s in spec.settings],
@@ -259,7 +262,8 @@ def art_views(spec: DeviceSpec, bounds) -> list[dict]:
 
 
 def binding_map(spec: DeviceSpec, staged: MouseConfig, device: MouseConfig,
-                profile: int, software=None, saved=None, scope: str = "") -> dict:
+                profile: int, layer: str = "", *, software=None, saved=None,
+                scope: str = "") -> dict:
     """Button id -> what the callouts, the art and the inspector show. A software
     binding (``software``, for the application ``scope`` or all applications)
     is shown instead of the firmware binding it rides on."""
@@ -269,8 +273,10 @@ def binding_map(spec: DeviceSpec, staged: MouseConfig, device: MouseConfig,
     host_before = _host_bindings(saved, scope)
     out = {}
     for b in spec.buttons:
-        action = now.get(b.id) or {"kind": "default"}
-        old = before.get(b.id) or {"kind": "default"}
+        key = f"{b.id}@{layer}" if layer else b.id
+        default = spec.binding_default(key)
+        action = now.get(key) or {"kind": "default"}
+        old = before.get(key) or {"kind": "default"}
         info = kind_info(action["kind"])
         out[b.id] = {
             "id": b.id, "label": b.label, "view": b.view, "group": b.group,
@@ -278,9 +284,9 @@ def binding_map(spec: DeviceSpec, staged: MouseConfig, device: MouseConfig,
             "icon": info["icon"], "category": info["category"],
             "keys": action_keys(action),
             "changed": act.normalize(action) != act.normalize(old),
-            "isDefault": act.normalize(action) == act.normalize(b.default)
+            "isDefault": act.normalize(action) == act.normalize(default)
                          or action["kind"] == "default",
-            "defaultText": action_text(b.default),
+            "defaultText": action_text(default),
             "host": False,
         }
         host = host_now.get(b.id)
@@ -309,11 +315,7 @@ def _host_bindings(software, scope: str) -> dict:
 def change_row(change: Change, spec: DeviceSpec) -> dict:
     if change.kind == "button":
         where = f"Profile {change.profile + 1}: " if spec.profiles > 1 else ""
-        try:
-            label = spec.button(change.key).label
-        except KeyError:
-            label = change.key
-        text = f"{where}{label} → {action_text(change.new)}"
+        text = f"{where}{spec.binding_label(change.key)} → {action_text(change.new)}"
     elif change.kind == "zone":
         where = f"Profile {change.profile + 1}: " if spec.profiles > 1 else ""
         label = next((z.label for z in spec.zones if z.id == change.key), change.key)
