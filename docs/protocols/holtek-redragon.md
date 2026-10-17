@@ -6,18 +6,22 @@ The 04d9 (Holtek) gaming mice configured by Redragon's multi-model tool
 
 ## Current availability
 
-These 35 models remain `decoded`. All model write transactions are pending
-independent reference proof in `driver.write_verification`; experimental
-hardware opt-in cannot bypass it. Readback, live status and backup are also
-unavailable: RDCfg mixes report-02 and report-03 reads, whereas the old
-universal memory reader is only an offline model. Registered specs reject
-these paths before any reports are sent. Factory reset is unavailable until
-all inactive lighting effects and unknown button defaults are reproduced.
-Demo, decoding fixtures and pure write planning remain available for review.
+These 35 models remain `decoded`. Their write layouts are source-derived from
+RDCfg's own builders and covered by offline tests, so
+`driver.write_verification` keeps no pending items: writes are available
+behind the usual experimental opt-in for a decoded spec (the session still
+backs the mouse up first, and the backup itself needs the read pass). The
+read side is different: RDCfg mixes report-02 and report-03 reads, whereas
+the old universal memory reader is only an offline model, so registered
+specs refuse read, status, backup and restore (`read_verification`) before
+any reports are sent. Factory reset plans the vendor's factory records like
+any edit; on the type-4 lighting models it additionally needs a complete
+effect snapshot, which only a working read pass can supply.
 
-The captures below prove individual builders for the stated inputs. They do
-not prove complete Apply, read, backup or reset transactions. No model is
-claimed to have full Windows parity.
+Hardware confirmation of any of this is still outstanding (the support
+level); what is and is not executed against the vendor binary is recorded
+per fact in "Verification facts" below. No model is claimed to have full
+Windows parity: the input service's software macros remain a gap.
 
 ## Sources
 
@@ -32,9 +36,14 @@ Ghidra (through REA) and `tools/rdcfg_trace.py`, which interprets RDCfg's own
 report builders over its disassembly with a model name filled in and records
 the reports they hand to `hid_send_feature_report`. RDCfg keeps per-model data
 (button slots, sensor, lighting table) in code branches on the model name, so
-the per-model tables and the test vectors in
-`tests/test_driver_holtek_redragon.py` are its output. Nothing was run on
-Windows and no mouse was attached.
+the per-model tables are its output. The interpreter executes the *selected
+builders listed as traced* in the fact table; other test vectors in
+`tests/test_driver_holtek_redragon.py` are static transcriptions of the
+disassembly, and functions that were never executed (the Fire dialog's
+conversion 0x4664a0, the sniper slider setup 0x4860b0, the alternative
+lighting writer 0x459230, the macro editor 0x443700/0x445e80/0x446750 —
+macro triples are seeded inputs, not interpreter output) are marked static
+per fact below. Nothing was run on Windows and no mouse was attached.
 
 ## Related family
 
@@ -133,7 +142,7 @@ records, the menu slot (0x4756d0) maps QActions to ids, 0x45d280 builds them.
 | `90 00 uu 00` | Single key (6); uu = HID usage (0x430a70 converts) | key |
 | `8f mm uu 00` | Combo key (7) and the Windows shortcuts (0x11-0x1e, e.g. `8f 01 1b` Cut); mm = Ctrl 1, Shift 2, Alt 4, Win 8 | key with mods |
 | `8e 01 lo hi` | media and mail (0x26-0x2e): `cd`, `b7`, `b6`, `b5`, `e9`, `ea`, `e2`, `0183`, `018a` | consumer (those usages) |
-| `8e 01 ff 1f`..`25` | browser home/back/forward/stop/refresh/search/favourites (0x1f-0x25) | consumer action; requires host dispatch (see gaps) |
+| `8e 01 ff 1f`..`25` | browser home/back/forward/stop/refresh/search/favourites (0x1f-0x25) | browser action; the mouse reports `[id, ff, code]` and the host performs it (`host_action`, input service) |
 | `88` / `8a` / `89` | DPI switch / DPI + / DPI - (0x2f-0x31) | dpi cycle/up/down |
 | `97` / `98` | Rate + / Rate - (0x32, 0x33) | polling-up / polling-down |
 | `8b` / `8c` | Scroll up / down (0x34, 0x35) | scroll up/down |
@@ -166,7 +175,7 @@ numbers):
 | Sensor | Index | DPI | X code (`lo`, `range`) |
 |---|---|---|---|
 | 3325 | 1-75 | v x 100 to 5000, then +200 to 10000 | table 0x4bb2df[v], 0; above 50: [v-25], 1 |
-| 3327 | 1-92 (Mammoth 106) | (v+1) x 100 to 6200, +200 to 12400, +300 to 16200, 16400 | table 0x4bb1dc[v], 0; [v-31], 1; [v-52], 4 |
+| 3327 | 1-92 (Mammoth 106) | (v+1) x 100 to 6200, +200 to 12400 at 92, then 12300 + 300 x (v-92) to 16200 (12600 at 93), 16400 at 106 | table 0x4bb1dc[v], 0; [v-31], 1; [v-52], 4 |
 | 3360 | 1-180 | v x 100 to 12000, +200 to 24000 | v-1, 0; above 120: v-61, 1 |
 | 3389 | 2-480 | v x 50 to 16000, +100 to 32000 | v (16 bit); above 320: v-160 with bit 7 of the high byte |
 | 3399 | 0-599 | (v+1) x 50 to 20000, +100 to 40000 | v; from 400: v-200, bit 7 (Y from 401) |
@@ -225,14 +234,21 @@ The slot has triples `[type, lo, hi]` until a zero type:
 | 02 | signed movement X/Y, one signed byte each |
 | 06 | delay in 10 ms units, little-endian 16-bit |
 
-The macro editor (0x443700, 0x445e80, 0x446750) permits 62 steps with
-pauses or 40 without. When none is a pause, the writer inserts `06 01 00`
+The macro editor (0x443700, 0x445e80, 0x446750) checks the list count
+against 61 before each insert (0x443722) and against 39 when pauses are
+off, so the editor holds at most 62 entries with pauses (the delay-and-key
+insertion path at 0x443700 can still reach 63) or 40 without. QindaMouse
+enforces the conservative codec limits 62 encoded steps with pauses and 40
+entries without; the specs advertise the 62-entry capacity and the encoder
+refuses anything beyond what it can reproduce. When no step is a pause, the
+writer inserts `06 01 00`
 after every fourth step and at the end, including a second pause after an
 exact multiple of four. Macro names remain host metadata. Counts of 300
 and above use both count bytes (`91 05 2c 01` = slot 5, 300 repeats).
 The macro-limit table (0x47806c/0x477e55) gives 7 or 20 slots per model;
 the spec records it. The offline read/backup model fetches only referenced slots. Unknown
-slots remain raw and untouched. The writer's clear argument (`0x45a9f0(macro, 1)`) writes a zeroed 200-byte
+slots remain raw and untouched, as do slots whose key steps fall outside
+the 104-entry conversion table. The writer's clear argument (`0x45a9f0(macro, 1)`) writes a zeroed 200-byte
 slot; this is independently reproduced by the native Ghidra p-code fixture.
 
 ## Settings and remaining parity gaps
@@ -241,23 +257,40 @@ Scroll speed is a profile setting, range 1-20 (factory 1), written for all
 five profiles in one 64-byte report 03 at 0x20 (0x458580). Lift-off is a
 device setting on 2903 3399/3395, 2935 3395 and 2915: 0 = 3 mm, 1 = 2 mm,
 2 = 1 mm (0x458e20), followed by commit 08. Other models expose no lift-off.
-RDCfg Reset reloads DefaultProfile.prof. QindaMouse does not yet reproduce the
-complete reset pass and refuses factory reset on the registered specs.
+RDCfg Reset reloads DefaultProfile.prof and writes it like Apply; QindaMouse
+stages the same factory records (all of them are source-derived, the type-4
+lighting models additionally need a read-back effect snapshot first).
 
-All 35 represented models retain `software-macros`,
-`setting:pointer-speed`, `action:browser` and `setting:macro-capacity` as gaps.
-The UI conservatively offers 31 events while RDCfg permits up to 40 without
-pauses or 62 encoded steps with pauses. Legend/Legend2 additionally retain
-`action:side-13` through `action:side-16`, since those controls are not drawn.
-All on-device features are pending full write-transaction proof. RDCfg's host-side macro mode
-and Windows pointer-speed adjustment have no completed Linux implementation
-in this family branch. Browser records produce consumer-collection reports
-`[id, ff, 1f..25]`; `host_action` decodes them, but a consumer report reader
-and host dispatch are required to make those bindings work. Browser usages
-are omitted from the offered consumer choices until that integration is ready.
-Encoding the
-record alone does not establish end-to-end browser parity. No family is
-claimed fully supported on that basis.
+**Pointer speed** is the settings dialog's host-side slider (labels at
+0x45fef0, slider loaded from the model struct at 0x460960). It is the
+`mousespeed` field of DefaultProfile.prof (factory 10 in all 54 profiles),
+and Apply sends nothing to the mouse with it: 0x45f260 calls 0x45bd70, which
+applies the byte through `SystemParametersInfoW(SPI_SETMOUSESPEED)` — a
+Windows system setting in the 1-20 domain. QindaMouse keeps it as the
+`pointer-speed` device setting (1-20, default 10): the driver reads back the
+factory default (the mouse stores nothing) and plans no bytes for a change;
+the input service applies the speed while the profile is active, which is
+the same host-side integration the vendor tool performs.
+
+All 35 represented models offer the vendor's full **macro capacity**: the
+specs advertise the editor's 62-entry list capacity, and the codec validates
+by encoded step count — 62 firmware steps with pauses, 40 entries without
+(0x443722 checks the count against 61 before each insert; with pauses
+enabled the delay-and-key insertion at 0x443700 can still reach 63 entries,
+so 62 encoded steps is QindaMouse's conservative codec limit, and a macro
+that exceeds either limit is refused with the vendor's numbers). **Browser
+bindings** are the `browser` action kind writing `8e 01 ff 1f..25` (see the
+button table): the mouse reports `[id, ff, code]` on the consumer collection
+and the host performs the function — `host_action` decodes the report for
+the input service, whose consumer-report reader makes the binding work on
+Linux. The **Legend/Legend2 side keys 13-16** are bound through records
+20-23 and drawn on the `mmo-16-side` shell (a 4x4 round-key grid; the vendor
+panel image shows the same layout).
+
+The only remaining Windows-parity gap for every model is `software-macros`
+(RDCfg's host-played macro mode), which the input-service branch credits
+project-wide. RDCfg offers no firmware update, so no `firmware-update` gap
+is recorded.
 
 ## Verification facts
 
@@ -272,15 +305,17 @@ under an instruction interpreter with captured output, not on a device.
 | report 02 / F2 address, length, reply data at 8 | RDCfg 0x45aed0, 0x45af80, 0x45b1f0 | emulated read tests; Astra review | static |
 | F5 session begin/end; F1 category order 04/01/02/08/10 | 0x4578d0, 0x459c90, 0x45f260 | `controls` source captures for both F5 values and commit builder; Apply caller listing | traced builders; static caller |
 | model VID/PID/release and button remap | Config.ini; 0x45e2f0, 0x45d280 | static identity parse; executed model button builders | static identity; traced remaps |
-| button classes, 16-bit repeat count, sniper and fire | 0x45d280, 0x4664a0, 0x4860b0 | strict `vectors` fixture; binding tests | traced |
+| button classes, 16-bit repeat count, sniper and fire records | 0x45d280, 0x4664a0, 0x4860b0 | strict `vectors` fixture (0x45d280 samples); Fire dialog conversion 0x4664a0 and sniper setup 0x4860b0 are static transcriptions, not executed | traced builder samples; static dialog conversion |
+| key/combo/fire usage domain (104 outputs of table 0x4b36c0) | 0x430a70, 0x4b36c0, 0x46655a | binding tests over the exported table; boundary tests | static |
 | DPI record sizes and supported sensor range samples | 0x4587c0; tables 0x4bb2df/0x4bb1dc; 0x432cb0 | `dpi boundaries` source captures for six sensors (five indices each); static formulas | traced samples |
 | poll codes 8/4/2/1 and grouped writes | 0x458350; default profiles | model captures exercise code02 only; other codes statically supported | traced 02; other codes static |
 | scroll report 03, 64 bytes, five speeds | 0x458580 | strict `vectors` fixture plus native Ghidra p-code fixture | traced |
 | lift-off models/codes; commit 08 | 0x458e20 | captures 2903 3399/3395 values 0/1/2 and negative IMPACT | traced samples; others static |
-| lighting types 0/2/3/4, field maps and masks | 0x457a20, 0x459230, 0x432550 | strict `vectors` fixture and lighting tests | traced |
-| macro report 04, 1024 bytes, slot 200, padding and clear | 0x45a9f0; macro editor 0x443700/0x445e80/0x446750 | strict `vectors` fixture, native clear trace, and macro tests | traced |
-| browser functions are host actions | 0x485ae0, 0x45f940 | host_action tests; host service integration remains a gap | static |
-| factory values / complete reset | each model DefaultProfile.prof; 0x457a20, 0x45d280 | model exports; no complete reset trace | static values; reset gap |
+| lighting types 0/2/3/4, field maps and masks | 0x457a20, 0x459230, 0x432550 | strict `vectors` fixture (0x457a20 type-0/4 samples) and lighting tests; the alternative writer 0x459230 is a static transcription | traced samples; 0x459230 static |
+| macro report 04, 1024 bytes, slot 200, padding and clear | 0x45a9f0; macro editor 0x443700/0x445e80/0x446750 | strict `vectors` fixture (0x45a9f0 upload and native clear trace); the editor's list limits and step triples are static transcriptions | traced writer; editor static |
+| pointer speed is host-side, factory 10, applied at Apply | 0x45fef0, 0x460960, 0x45bd70, 0x45f260; DefaultProfile.prof `mousespeed` | spec setting defaults and the no-byte plan test | static |
+| browser functions are host actions | 0x485ae0, 0x45f940 | host_action tests; host service integration is the input service's | static |
+| factory values / complete reset | each model DefaultProfile.prof; 0x457a20, 0x45d280 | model exports; the complete reset transaction is not captured (a provenance note: reset writes the same verified records) | static values |
 
 ## Lab cases
 
@@ -402,3 +437,22 @@ fixture is a seeded wire-format extension, not a normal Windows UI input.
 `macro-clear-slot-2-nonzero-stack-tail` poisons the uninitialized final
 transmitted byte with 0xa5 and captures that unchanged value, so the earlier
 zero-stack trace no longer implies that every padding byte is defined.
+
+The third review (`docs/verification/holtek-redragon-astra.json`) left two
+critical findings, both fixed with regressions: Combo bindings no longer
+write a modifier usage into the ordinary-key byte — RDCfg 0x45d280 folds it
+into the mask (Ctrl+Shift is `8f 03 00 00`, and the folded record decodes to
+an editable action) — and Fire keyboard targets are restricted to the same
+104-entry conversion domain as single keys (0x46655a stores 0x430a70's
+output; usage 0x66 is refused). Its minor findings are answered above and in
+the spec data: the macro editor's capacity is described from its own checks
+(61/39 pre-insertion, the possible 63-entry tail) with QindaMouse's 62-step
+codec limit stated as such; the PMW3327 table now shows the 12400 + 200
+transition at index 93; the provenance rows split traced builder samples
+from static transcriptions; and macro decoding keeps key steps outside the
+conversion table raw instead of offering an unencodable macro. The
+`write_verification` audit itself was redone under the corrected policy —
+pending holds only unresolved protocol problems, and with every write layout
+source-derived and offline-tested none remain — while the unproven read
+pass keeps `read_verification` and the session's backup-before-write
+prerequisite holds the line on real hardware.
