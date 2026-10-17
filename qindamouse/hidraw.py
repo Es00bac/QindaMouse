@@ -105,6 +105,51 @@ def report_ids(descriptor: bytes) -> list[int]:
     return ids
 
 
+def report_sizes(descriptor: bytes) -> dict[str, dict[int, int]]:
+    """Descriptor report body sizes in bytes, by type and ID (0 unnumbered).
+
+    Sum all main-item fields, including constant padding; preserve global
+    Push/Pop. API buffers add a report-ID byte separately. No device is opened.
+    """
+    state = {7: 0, 8: 0, 9: 0}  # global report size, ID, count
+    stack = []
+    bits = {8: {}, 9: {}, 11: {}}  # Input / Output / Feature main items
+    at = 0
+    while at < len(descriptor):
+        prefix = descriptor[at]
+        if prefix == 0xFE:
+            if at + 2 >= len(descriptor) or at + 3 + descriptor[at + 1] > len(descriptor):
+                raise ValueError("truncated HID long item")
+            at += 3 + descriptor[at + 1]
+            continue
+        size = (0, 1, 2, 4)[prefix & 3]
+        if at + 1 + size > len(descriptor):
+            raise ValueError("truncated HID report descriptor")
+        kind, tag = (prefix >> 2) & 3, prefix >> 4
+        value = int.from_bytes(descriptor[at + 1:at + 1 + size], "little")
+        at += 1 + size
+        if kind == 1:
+            if tag == 10:
+                stack.append(dict(state))
+            elif tag == 11:
+                if not stack:
+                    raise ValueError("unbalanced HID global pop")
+                state = stack.pop()
+            elif tag in state:
+                if tag == 8 and not 1 <= value <= 255:
+                    raise ValueError("invalid HID report ID")
+                state[tag] = value
+        elif kind == 0 and tag in bits:
+            if state[7] <= 0 or state[9] <= 0 or state[7] * state[9] > 65535 * 8:
+                raise ValueError("invalid HID report size/count")
+            rid = state[8]
+            bits[tag][rid] = bits[tag].get(rid, 0) + state[7] * state[9]
+    if stack:
+        raise ValueError("unbalanced HID global push")
+    return {name: {rid: (count + 7) // 8 for rid, count in bits[tag].items()}
+            for name, tag in (("input", 8), ("output", 9), ("feature", 11))}
+
+
 # --- enumeration -----------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -121,6 +166,7 @@ class HidrawInfo:
     serial: str
     phys: str
     release: int | None = None        # USB bcdDevice, e.g. 0x0101
+    report_descriptor: bytes = b""
 
 
 def _read(path: Path) -> str:
@@ -177,7 +223,7 @@ def describe_node(entry: Path) -> HidrawInfo | None:
         interface=interface, usages=tuple(top_level_usages(descriptor)),
         report_ids=tuple(report_ids(descriptor)), product=product,
         manufacturer=manufacturer, serial=uevent.get("HID_UNIQ", ""),
-        phys=uevent.get("HID_PHYS", ""), release=release)
+        phys=uevent.get("HID_PHYS", ""), release=release, report_descriptor=descriptor)
 
 
 def enumerate_hidraw(root: Path = SYSFS_HIDRAW) -> list[HidrawInfo]:
