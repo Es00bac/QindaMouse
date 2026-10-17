@@ -30,6 +30,10 @@ def _hex(value) -> str:
 def cmd_nodes(args) -> int:
     for n in registry.enumerate_nodes():
         usages = " ".join(f"{p:04x}:{u:04x}" for p, u in n.usages) or "-"
+        if (n.vid, n.pid) in registry.BOOTLOADERS:
+            print(f"{n.path.decode()}  {n.vid:04x}:{n.pid:04x}  BOOTLOADER "
+                  f"({registry.BOOTLOADERS[(n.vid, n.pid)]}); QindaMouse will not touch it")
+            continue
         print(f"{n.path.decode()}  {n.vid:04x}:{n.pid:04x}  bus {n.bus:02x}  "
               f"if {'-' if n.interface is None else n.interface}  usages {usages}  "
               f"ids {list(n.report_ids) or '-'}  {n.manufacturer} {n.product}".rstrip())

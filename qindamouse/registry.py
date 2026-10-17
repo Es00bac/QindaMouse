@@ -10,6 +10,15 @@ from .model import DeviceSpec, SpecError, spec_from_dict
 
 DEVICES_DIR = Path(__file__).resolve().parent / "devices"
 
+# AGENT-GUARD: USB ids a mouse takes on in bootloader/firmware-update mode.
+# QindaMouse never matches, opens or probes these; a spec listing one fails to
+# load. Talking to a bootloader can erase or brick a mouse. Add any new
+# bootloader id a protocol agent finds, with its source.
+BOOTLOADERS: dict[tuple[int, int], str] = {
+    (0x1532, 0x110E): "Razer USB bootloader (firmware updater BLVID/BLPID)",
+    (0x0C45, 0x7900): "SONiX bootloader (ROG Armoury II device list)",
+}
+
 
 @lru_cache(maxsize=None)
 def load_specs(directory: Path = DEVICES_DIR) -> dict[str, DeviceSpec]:
@@ -22,6 +31,10 @@ def load_specs(directory: Path = DEVICES_DIR) -> dict[str, DeviceSpec]:
         spec = spec_from_dict(data)
         if spec.id != path.stem:
             raise SpecError(f"{path.name}: id {spec.id!r} does not match the file name")
+        for usb in spec.usb:
+            if (usb.vid, usb.pid) in BOOTLOADERS:
+                raise SpecError(f"{path.name}: {usb.vid:04x}:{usb.pid:04x} is a bootloader "
+                                f"({BOOTLOADERS[(usb.vid, usb.pid)]}); never match it")
         specs[spec.id] = spec
     return specs
 
@@ -64,6 +77,7 @@ def match(nodes: list[HidNode] | None = None,
     its candidates, so connecting reports the real problem.
     """
     nodes = enumerate_nodes() if nodes is None else nodes
+    nodes = [n for n in nodes if (n.vid, n.pid) not in BOOTLOADERS]
     specs = load_specs() if specs is None else specs
     found: list[tuple[DeviceSpec, HidNode]] = []
     receivers: dict[tuple[bytes, str], tuple[HidNode, list[DeviceSpec]]] = {}

@@ -20,6 +20,21 @@ class SpecTests(unittest.TestCase):
             with self.subTest(spec=spec.id):
                 self.assertEqual(art.check_spec_art(spec), [])
 
+    def test_bootloaders_are_never_matched_or_listed(self):
+        import json
+        from qindamouse.model import SpecError, spec_from_dict
+        spec = registry.spec("utechsmart-venus-pro")
+        boot = HidNode(b"/dev/hidraw8", 0x1532, 0x110E)
+        data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-pro.json").read_text())
+        data["usb"] = [{"vid": "1532", "pid": "110e"}]
+        rogue = spec_from_dict(data)
+        self.assertEqual(registry.match([boot], {rogue.id: rogue}), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, f"{rogue.id}.json").write_text(json.dumps(data))
+            with self.assertRaises(SpecError):
+                registry.load_specs(Path(tmp))
+        self.assertTrue(spec.usb)
+
     def test_match_pairs_nodes_with_specs(self):
         node = HidNode(b"/dev/hidraw9", 0x04D9, 0xFC55, interface=2)
         found = registry.match([node])
