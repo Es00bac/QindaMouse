@@ -52,10 +52,9 @@ DPI_RAW = (4, 6, 9, 11, 13, 15, 18, 20, 22, 24, 27, 29, 31, 33, 36, 38, 40, 43, 
 # Lighting: ldcfg.exe's six effect buttons (0x40e030) and the (m1, m2) bytes
 # hid.exe 0x40fe30 writes for them; LedState brightness steps and BreathState
 # speed steps (0x40e030, 0x40f2e0).
-LED_MODES = {"breathing": (2, 1), "steady": (1, 1), "cycle": (2, 3), "wave": (3, 1),
-             "flash": (4, 1), "off": (0, 0)}
+LED_MODES = {"breathing": (2, 1), "steady": (1, 1), "off": (0, 0)}
 LED_NAMES = {codes: name for name, codes in LED_MODES.items()}
-ANIMATED = ("breathing", "cycle", "wave", "flash")
+ANIMATED = ("breathing",)
 BRIGHTNESS = (0, 33, 67, 100)                # LedState 0 off, 1 low, 2 medium, 3 high
 SPEEDS = ((8, 0), (5, 50), (2, 100))         # BreathState slow, medium, fast
 
@@ -74,7 +73,9 @@ DPI_VALUES = {dpi_of_index(i): i for i in range(1, 107)}
 
 def encode_stage(dpi: int) -> tuple[int, int]:
     """(raw, range) for a DPI value, as hid.exe 0x40fb00 encodes its index."""
-    index = DPI_VALUES[nearest_dpi(dpi)]
+    if dpi not in DPI_VALUES:
+        raise NotSupported("the DPI value is outside the nonuniform vendor ladder")
+    index = DPI_VALUES[dpi]
     if index < 0x3E:
         return DPI_RAW[index - 1], 0
     if index < 0x5D:
@@ -322,8 +323,18 @@ class HoltekDriver(Driver):
         self.polling_codes: list[int] | None = None   # raw codes at 0x32 + 2p, as read
         self._index = {b.id: int(b.driver["index"]) for b in spec.buttons}
 
+    def _require_read_proof(self) -> None:
+        reason = self.spec.driver.get("read_pending")
+        if reason:
+            raise NotSupported(str(reason))
+
+    def open(self) -> None:
+        self._require_read_proof()
+        super().open()
+
     # Reading -------------------------------------------------------------------
     def read(self) -> MouseConfig:
+        self._require_read_proof()
         memory = _Memory(self.transport)
         zone = self.spec.zones[0].id if self.spec.zones else None
         self.unknown.clear()
@@ -494,6 +505,7 @@ class HoltekDriver(Driver):
 
     # Backups and live status ---------------------------------------------------------
     def backup(self) -> dict:
+        self._require_read_proof()
         memory = _Memory(self.transport)
         memory.session(False)
         try:
@@ -510,7 +522,11 @@ class HoltekDriver(Driver):
                            "complete vendor transactions still need reference proof")
 
     def status(self) -> dict:
+        self._require_read_proof()
         memory = _Memory(self.transport)
         active = self._read_active(memory)
         base = hp.PROFILE_BASE_ADDRS[active]
-        return {"active_profile": active, "dpi_stage": memory.read(base + 2, 1)[0]}
+        stage = memory.read(base + 2, 1)[0]
+        if stage >= STAGES:
+            raise DriverError("Venus MMO: unknown active DPI stage")
+        return {"active_profile": active, "dpi_stage": stage}

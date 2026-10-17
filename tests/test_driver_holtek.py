@@ -22,7 +22,7 @@ from qindamouse.transport import RecordingTransport
 ROOT = Path(__file__).resolve().parents[1]
 DEVICE_SPEC = registry.spec("utechsmart-venus-mmo")
 SPEC = dataclasses.replace(DEVICE_SPEC, driver={k: v for k, v in DEVICE_SPEC.driver.items()
-                                               if k != "write_verification"})
+                                               if k not in ("write_verification", "read_pending")})
 BASES = (0x40, 0x100, 0x1B0, 0x260, 0x310)  # hid.exe table0x47e5bc
 BEGIN, END = (bytes.fromhex(s).ljust(16, b"\0") for s in ("02f500", "02f501"))
 
@@ -208,8 +208,18 @@ class AvailabilityTests(unittest.TestCase):
             driver.restore({})
         self.assertEqual(transport.sent, [])
 
+    def test_unproved_live_read_paths_refuse_before_traffic(self):
+        transport = RecordingTransport()
+        driver = HoltekDriver(DEVICE_SPEC, transport, WriteGate({DEVICE_SPEC.id}))
+        for operation in (driver.open, driver.read, driver.backup, driver.status):
+            with self.subTest(operation=operation.__name__), self.assertRaises(NotSupported):
+                operation()
+        self.assertEqual(transport.sent, [])
+
     def test_real_spec_proof_gate_cannot_be_overridden(self):
-        driver, config, transport = driver_for(spec=DEVICE_SPEC)
+        _, config, _ = driver_for()
+        transport = RecordingTransport()
+        driver = HoltekDriver(DEVICE_SPEC, transport, WriteGate({DEVICE_SPEC.id}))
         new = config.copy()
         new.active_profile = 3
         transport.sent.clear()
