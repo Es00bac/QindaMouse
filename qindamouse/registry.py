@@ -38,6 +38,11 @@ BOOTLOADERS: dict[tuple[int, int], str] = {
     (0x046D, 0xAABE): "Logitech DFU id the G403 updater waits for (G403Update.exe 0x412880)",
     (0x0603, 0x1021): "Sinowealth update mode (Glorious Model O FM 1-0-9 updater, 0x48cb3a)",
 }
+# CompX mice in firmware-recovery mode (usage page ff02): ATK HUB 3.2.28
+# static/filter-B6RHekbD.js CompxRecoveryFilter, the boot filters of its upgrade dialog.
+BOOTLOADERS.update({(0x3554, pid): "CompX firmware recovery (ATK HUB CompxRecoveryFilter)"
+                    for pid in (0xF2FF, 0xF400, 0xF401, 0xF402, 0xF403, 0xF404, 0xF405, 0xF406,
+                                0xF408, 0xF40A, 0xF40C, 0xF40D, 0xF40E, 0xF40F, 0xF410)})
 
 
 @lru_cache(maxsize=None)

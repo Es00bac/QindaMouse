@@ -1,0 +1,358 @@
+"""Offline checks of the CompX driver against an emulated mouse.
+
+The expected frames are the vendor's own: ATK HUB 3.2.28's CompX controller
+(static/filter-B6RHekbD.js, class Wt) run under node against a fake WebHID
+device that echoed every write, for the edits named in ATK below (see
+docs/protocols/compx.md, "Test vectors"). Polling and DPI-count writes are the
+2-byte field writes of the Delux HIDUsb.dll (ProtocolDataUpdate).
+"""
+from __future__ import annotations
+
+import json
+import unittest
+from collections import deque
+from unittest import mock
+
+from qindamouse import actions as act
+from qindamouse import registry
+from qindamouse.driver import HidNode, WriteBlocked, WriteGate
+from qindamouse.drivers import compx as cx
+from qindamouse.drivers.compx import CompxDriver
+from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState
+from qindamouse.transport import RecordingTransport
+
+ATK = {
+    # setKey: back->DPI+, right->disable, middle->wheel up, forward->tilt right,
+    # DPI->onboard profile 2, left->fire 40 ms x3, DPI->profile cycle
+    "keys": ["080700006c040202005100000000000081", "0807000064040100005400000000000089",
+             "0807000068040b01004900000000000085", "080700007004030200500000000000007d",
+             "08070000740409a200aa00000000000079", "080700006004042803260000000000008d",
+             "08070000740409ff004d00000000000079"],
+    # setKey: back->macro 3 "hold", forward->macro 1 "until pressed again", DPI->macro 6 x7
+    "macro_keys": ["080700006c040602fe4f00000000000081", "0807000070040600fd520000000000007d",
+                   "0807000074040605074300000000000079"],
+    # setKey + setShortcutAction (SpecialKey combination encoder): back -> Ctrl+Shift+A
+    "shortcut_combo": ["080700006c040500005000000000000081", "08070001600a068001008002008104004d",
+                       "080700016a0a400100400200410400ff0a"],
+    "shortcut_key": ["080700007004050000500000000000007d",         # forward -> B
+                     "08070001800a0281050041050087000066"],
+    "shortcut_media": ["0807000074040500005000000000000079",       # DPI -> Volume Up
+                       "08070001a00a0282e90042e900bd000046"],
+    "shortcut_modifier": ["08070001200a028002004002008f0000c6"],   # right -> Left Shift
+    # setMouseDpiValues per sensor
+    "dpi_3395": ["080700000c08070700470f0f0037000088", "0807000014081f3f00f7070788bf000080"],
+    "dpi_3950": ["080700000c08070700475757881f000088", "08070000140867675532000000000000d5"],
+    "dpi_ultra": ["080700000c082727000700002233000088", "0807000014083f3f6671dbdb336c000080"],
+    "dpi_se": ["080700000c080909004376760069000088", "080700001408ebeb007fd3d3228d000080"],
+    "colors": ["080700002c08ff00005600ff0056000068", "0807000034080000ff56000000000000b5"],
+    "rate": ["08070000000a025303520154000000003d"],                  # 500 Hz, 3 stages, stage 2
+    "light_breathing": ["080700004c080253ff560550015400009e"],      # high, fast
+    "light_steady": ["080700004c08015410450154015400009e"],         # low, slow
+    "light_off": ["080700004c08000080d5035200550000f3"],            # medium, medium
+    "macro": ["08070003000a080202020202020202ff22", "080700030a0affffffffffffffffffff39",
+              "08070003140affffffffffffffffffff2f", "080700031e0aff088002000014810400f9",
+              "08070003280a0023410400005a4002000d", "08070003320a0001840100000f4401002d",
+              "080700033c0a012c82cd00000542cd006d", "08070003460a0001c3000000000000002f"],
+    "macro_reset": ["08070003000a080202020202020202ff22", "080700030a0affffffffffffffffffff39",
+                    "08070003140affffffffffffffffffff2f", "080700031e0aff0000000000000000001c"],
+}
+FRAMES = {k: [bytes.fromhex(f) for f in v] for k, v in ATK.items()}
+# ATK HUB Kt.buttonKeysValue: left, right, middle, back, forward, DPI cycle
+DEFAULTS = [(1, 1, 0), (1, 2, 0), (1, 4, 0), (1, 8, 0), (1, 16, 0), (2, 1, 0)]
+
+
+def factory_image(sensor: str = "PAW3395", stages=(400, 800, 1600, 3200, 6400, 12800, 1000, 2000),
+                  count: int = 4) -> bytearray:
+    codec = cx.SENSOR_CODECS[sensor]
+    mem = bytearray(b"\xff" * cx.IMAGE_END)
+    mem[0x00:0x06] = cx.field(0x01) + cx.field(count) + cx.field(1)       # 1000 Hz, stage 2
+    for slot, dpi in enumerate(stages):
+        mem[0x0C + 4 * slot:0x10 + 4 * slot] = cx.encode_stage(codec, dpi, dpi)
+        mem[0x2C + 4 * slot:0x30 + 4 * slot] = cx.record(255 * (slot % 2), 0, 255 * (slot % 3 == 0))
+    mem[0x4C:0x54] = cx.field(1) + cx.field(128) + cx.field(3) + cx.field(1)
+    for index, rec in enumerate(DEFAULTS):
+        mem[0x60 + 4 * index:0x64 + 4 * index] = cx.record(*rec)
+    for slot in range(16):                    # ATK HUB _resetMacro: name field, count 0
+        base = 0x300 + 0x180 * slot
+        mem[base:base + 32] = cx.MACRO_HEADER + b"\0"
+    return mem
+
+
+class CompxMouse:
+    """A CompX mouse behind its hidraw node: output report 08 in, input report 08 out."""
+
+    def __init__(self, image: bytes, cid: int = 2, mid: int = 11, link: int = 0, answer=True):
+        self.mem = bytearray(image)
+        self.cid, self.mid, self.link, self.answer = cid, mid, link, answer
+        self.pending: deque[bytes] = deque()
+        self.writes: list[bytes] = []
+
+    def __call__(self, op, arg, length):
+        if op == "read":
+            return self.pending.popleft() if self.pending else b""
+        if op != "output":
+            return b""
+        req = bytes(arg)
+        assert len(req) == 17 and req[0] == 0x08 and sum(req) & 0xFF == 0x55, req.hex()
+        reply = bytearray(req)
+        command, address, count = req[1], req[3] << 8 | req[4], req[5]
+        if command == cx.IDENTIFY:
+            if not self.answer:
+                return b""
+            reply[10:13] = (self.cid, self.mid, self.link)
+        elif command == cx.READ:
+            reply[6:6 + count] = self.mem[address:address + count]
+        elif command == cx.WRITE:
+            self.mem[address:address + count] = req[6:6 + count]
+            self.writes.append(req)
+        elif command == cx.BATTERY:
+            reply[5:10] = (4, 87, 0, 0x0F, 0xD2)
+        elif command == cx.VERSION:
+            reply[5:8] = (2, 0x01, 0x14)
+        elif command == cx.GET_PROFILE:
+            reply[5:7] = (1, 0)
+        reply[16] = cx.check(reply[:16])
+        self.pending.append(cx.frame(0x0A, data=b"\x01", length=1))   # a status report first
+        self.pending.append(bytes(reply))
+        return b""
+
+
+def connect(spec_id="vxe-r1", image=None, gate=None, **kw):
+    spec = registry.spec(spec_id)
+    mouse = CompxMouse(factory_image() if image is None else image, **kw)
+    driver = CompxDriver(spec, RecordingTransport(mouse), gate or WriteGate({spec.id}))
+    return driver, driver.read(), mouse
+
+
+def planned(driver, old, edit) -> list[bytes]:
+    new = old.copy()
+    edit(new)
+    return [s.data for s in driver.plan(old, new) if s.op == "output"]
+
+
+class ReadTests(unittest.TestCase):
+    def test_factory_image_reads_as_the_spec_defaults(self):
+        driver, config, _ = connect()
+        profile = config.profile()
+        self.assertEqual(profile.buttons,
+                         {b.id: act.normalize(b.default) for b in driver.spec.buttons})
+        self.assertEqual([(s.x, s.enabled) for s in profile.dpi.stages[:5]],
+                         [(400, True), (800, True), (1600, True), (3200, True), (6400, False)])
+        self.assertEqual((profile.dpi.active, profile.polling), (1, 1000))
+        self.assertEqual(profile.dpi.stages[0].color, (0, 0, 255))
+        self.assertEqual(profile.lighting["logo"], ZoneState("steady", (255, 255, 255), 50, 50))
+        self.assertEqual(config.macros, {})
+        self.assertEqual(config.info, {"model": "R1", "cid_mid": "2,11", "link": "1K receiver",
+                                       "firmware": "1.14", "onboard_profile": 1,
+                                       "battery": 87, "charging": False})
+
+    def test_the_cid_mid_selects_the_sensor_encoding(self):
+        image = factory_image("PAW3395SE", stages=(400, 5050, 10000, 18000) * 2)
+        _, config, _ = connect("vxe-r1-se", image, cid=2, mid=29)
+        self.assertEqual([s.x for s in config.profile().dpi.stages[:4]], [400, 5050, 10000, 18000])
+        self.assertEqual(config.info["model"], "R1SE")
+        # A CID/MID the spec does not list reads, but its DPI encoding is not guessed.
+        driver, config, _ = connect("vxe-r1", cid=2, mid=99)
+        with self.assertRaises(cx.NotSupported):
+            planned(driver, config, lambda c: setattr(c.profile().dpi, "active", 2))
+
+    def test_codecs_decode_the_vendor_records(self):
+        for key, sensor, values in (("dpi_3395", "PAW3395", [400, 800, (1600, 3200), 26000]),
+                                    ("dpi_3950", "PAW3950", [400, 30000, 36000]),
+                                    ("dpi_ultra", "PAW3950Ultra", [400, 10050, 26000, 42000]),
+                                    ("dpi_se", "PAW3395SE", [400, 5050, 10000, 18000])):
+            records = b"".join(f[6:14] for f in FRAMES[key])
+            codec = cx.SENSOR_CODECS[sensor]
+            for slot, value in enumerate(values):
+                x, y = value if isinstance(value, tuple) else (value, value)
+                with self.subTest(sensor=sensor, dpi=value):
+                    self.assertEqual(cx.decode_stage(codec, records[4 * slot:4 * slot + 4]), (x, y))
+                    self.assertEqual(cx.encode_stage(codec, x, y), records[4 * slot:4 * slot + 4])
+
+
+class PlanTests(unittest.TestCase):
+    """Each plan writes the bytes ATK HUB (or Delux) writes for the same edit."""
+
+    def setUp(self):
+        self.driver, self.config, self.mouse = connect()
+
+    def test_button_records(self):
+        def edit(c):
+            b = c.profile().buttons
+            b.update(back=act.make("dpi", op="up"), right=act.make("disabled"),
+                     middle=act.make("scroll", dir="up"), forward=act.make("scroll", dir="right"),
+                     dpi=act.make("profile", op="select", profile=1),
+                     left=act.make("fire", interval_ms=40, count=3))
+        self.assertEqual(sorted(planned(self.driver, self.config, edit)),
+                         sorted(FRAMES["keys"][:6]))
+        cycle = planned(self.driver, self.config,
+                        lambda c: c.profile().buttons.update(dpi=act.make("profile", op="cycle")))
+        self.assertEqual(cycle, FRAMES["keys"][6:])
+
+    def test_macro_bindings(self):
+        def edit(c):
+            c.profile().buttons.update(back=act.make("macro", slot=2, mode="hold"),
+                                       forward=act.make("macro", slot=0, mode="toggle"),
+                                       dpi=act.make("macro", slot=5, mode="count", count=7))
+        self.assertEqual(sorted(planned(self.driver, self.config, edit)),
+                         sorted(FRAMES["macro_keys"]))
+
+    def test_keys_and_media_keys_write_the_shortcut_block_first(self):
+        for button, action, key in (
+                ("back", act.make("key", usage=0x04, mods=act.MOD_CTRL | act.MOD_SHIFT),
+                 "shortcut_combo"),
+                ("forward", act.make("key", usage=0x05, mods=0), "shortcut_key"),
+                ("dpi", act.make("consumer", usage=0xE9), "shortcut_media")):
+            with self.subTest(key=key):
+                record, *block = FRAMES[key]
+                frames = planned(self.driver, self.config,
+                                 lambda c: c.profile().buttons.update({button: action}))
+                self.assertEqual(frames, [*block, record])
+        frames = planned(self.driver, self.config, lambda c: c.profile().buttons.update(
+            right=act.make("key", usage=0xE1, mods=0)))
+        self.assertEqual(frames[:-1], FRAMES["shortcut_modifier"])
+
+    def test_dpi_stages_colours_count_and_stage(self):
+        stages = [DpiStage(400, color=(255, 0, 0)), DpiStage(800, color=(0, 255, 0)),
+                  DpiStage(1600, 3200, color=(0, 0, 255)), DpiStage(26000, enabled=False)]
+        frames = planned(self.driver, self.config,
+                         lambda c: setattr(c.profile(), "dpi", DpiConfig(stages, 0)))
+        writes = {f[3] << 8 | f[4]: f[6:6 + f[5]] for f in frames}
+        atk_dpi = b"".join(f[6:14] for f in FRAMES["dpi_3395"])
+        atk_colours = b"".join(f[6:14] for f in FRAMES["colors"])
+        # Records whose values changed, as ATK HUB encodes them.
+        self.assertEqual(writes[0x14], atk_dpi[8:12])                       # 1600 x 3200
+        for slot in range(3):
+            self.assertEqual(writes[0x2C + 4 * slot], atk_colours[4 * slot:4 * slot + 4])
+        # Stage count and current stage: Delux HIDUsb 2-byte field writes.
+        self.assertEqual(writes[0x02], bytes.fromhex("0352"))
+        self.assertEqual(writes[0x04], bytes.fromhex("0055"))
+        self.assertEqual(set(writes), {0x14, 0x2C, 0x30, 0x34, 0x02, 0x04})
+
+    def test_polling_and_link_limits(self):
+        frames = planned(self.driver, self.config, lambda c: setattr(c.profile(), "polling", 500))
+        self.assertEqual(frames, [bytes.fromhex("08070000000202530000000000000000ef")])
+        self.assertEqual(frames[0][6:8], FRAMES["rate"][0][6:8])
+        with self.assertRaisesRegex(cx.NotSupported, "1K receiver"):
+            planned(self.driver, self.config, lambda c: setattr(c.profile(), "polling", 8000))
+        driver, config, _ = connect(link=5)                                 # 8K receiver
+        self.assertEqual(len(planned(driver, config,
+                                     lambda c: setattr(c.profile(), "polling", 8000))), 1)
+
+    def test_dpi_indicator(self):
+        for state, key in ((ZoneState("breathing", (255, 255, 255), 100, 100), "light_breathing"),
+                           (ZoneState("steady", (255, 255, 255), 6, 0), "light_steady"),
+                           (ZoneState("off", (255, 255, 255), 50, 50), "light_off")):
+            with self.subTest(mode=state.mode):
+                frames = planned(self.driver, self.config,
+                                 lambda c: c.profile().lighting.update(logo=state))
+                self.assertEqual(frames, FRAMES[key])
+
+    def test_macro_and_clearing_a_slot(self):
+        events = [MacroEvent("key", 0xE1, True, 20), MacroEvent("key", 0x04, True, 35),
+                  MacroEvent("key", 0x04, False, 40), MacroEvent("delay", delay_ms=50),
+                  MacroEvent("key", 0xE1, False, 0), MacroEvent("mouse", 0x01, True, 15),
+                  MacroEvent("mouse", 0x01, False, 300), MacroEvent("consumer", 0xCD, True, 5),
+                  MacroEvent("consumer", 0xCD, False, 0)]
+        frames = planned(self.driver, self.config,
+                         lambda c: c.macros.update({0: Macro("", events)}))
+        self.assertEqual(frames, FRAMES["macro"])
+        self.driver.execute(self.driver.plan(self.config, self._with_macro(events)))
+        config = self.driver.read()
+        self.assertEqual(config.macros[0].events[2], MacroEvent("key", 0x04, False, 90))
+        cleared = planned(self.driver, config, lambda c: c.macros.pop(0))
+        self.assertEqual(cleared, FRAMES["macro_reset"])
+
+    def _with_macro(self, events):
+        new = self.config.copy()
+        new.macros[0] = Macro("", events)
+        return new
+
+
+class RecordTests(unittest.TestCase):
+    def test_unknown_records_round_trip_unchanged(self):
+        image = factory_image()
+        image[0x6C:0x70] = cx.record(0x0A, 0x01, 0x00)           # back: DPI lock, not decoded
+        image[0x70:0x74] = cx.record(0x05, 0, 0)                 # forward: shortcut with 3 events
+        block = bytes([3, 0x81, 0x04, 0, 0x81, 0x05, 0, 0x41, 0x04, 0])
+        image[0x180:0x18B] = block + bytes((cx.check(block),))
+        driver, config, mouse = connect(image=image)
+        buttons = config.profile().buttons
+        self.assertEqual((buttons["back"], buttons["forward"]),
+                         ({"kind": "default"}, {"kind": "default"}))
+
+        edited = config.copy()
+        edited.profile().buttons["left"] = act.make("mouse", button="right")
+        edited.profile().polling = 250
+        driver.write(config, edited)
+        self.assertEqual(mouse.mem[0x6C:0x74], image[0x6C:0x74])
+        self.assertEqual(mouse.mem[0x180:0x1A0], image[0x180:0x1A0])
+        self.assertEqual(mouse.mem[0x60:0x64], cx.record(1, 2, 0))
+
+        # "default" planned over a button read as unknown writes the read bytes back.
+        claimed = edited.copy()
+        for button in ("back", "forward"):
+            claimed.profile().buttons[button] = act.make("disabled")
+        sent = [s.data for s in driver.plan(claimed, edited) if s.op == "output"]
+        self.assertIn(cx.frame(cx.WRITE, 0x6C, image[0x6C:0x70]), sent)
+        self.assertIn(cx.frame(cx.WRITE, 0x70, image[0x70:0x74]), sent)
+        self.assertIn(cx.frame(cx.WRITE, 0x180, image[0x180:0x18A]), sent)
+
+    def test_a_record_with_a_bad_check_reads_as_unknown(self):
+        image = factory_image()
+        image[0x63] ^= 0xFF                                      # left record's check byte
+        _, config, _ = connect(image=image)
+        self.assertEqual(config.profile().buttons["left"], {"kind": "default"})
+
+
+class ProbeTests(unittest.TestCase):
+    def match(self, node, **kw):
+        found = registry.match([node], opener=lambda n: RecordingTransport(
+            CompxMouse(factory_image(), **kw)))
+        return sorted(s.id for s, _ in found)
+
+    def test_a_shared_wired_id_is_told_apart_by_cid_mid(self):
+        node = HidNode(b"/dev/hidraw4", 0x3554, 0xF58F, usages=((0xFF04, 2),))
+        self.assertEqual(self.match(node, cid=2, mid=11), ["vxe-r1"])
+        self.assertEqual(self.match(node, cid=2, mid=31), ["vxe-r1-se"])
+
+    def test_a_receiver_shows_the_paired_mouse_only(self):
+        node = HidNode(b"/dev/hidraw5", 0x373B, 0x101B, usages=((0xFF04, 2),))
+        self.assertEqual(self.match(node, cid=2, mid=36), ["atk-f1-pro"])
+        pulsar = HidNode(b"/dev/hidraw6", 0x3710, 0x5406, interface=1)
+        self.assertEqual(self.match(pulsar, cid=87, mid=17), ["pulsar-xlite-crazylight"])
+
+    def test_a_silent_receiver_keeps_every_candidate(self):
+        node = HidNode(b"/dev/hidraw5", 0x373B, 0x101B, usages=((0xFF04, 2),))
+        with mock.patch.object(CompxDriver, "timeout_ms", 5):
+            self.assertGreater(len(self.match(node, answer=False)), 10)
+
+
+class GateAndBackupTests(unittest.TestCase):
+    def test_decoded_specs_need_the_opt_in(self):
+        driver, config, mouse = connect(gate=WriteGate())
+        edited = config.copy()
+        edited.profile().polling = 500
+        with self.assertRaises(WriteBlocked):
+            driver.write(config, edited)
+        self.assertEqual(mouse.writes, [])
+
+    def test_backup_restore_round_trip(self):
+        driver, config, mouse = connect()
+        original = bytes(mouse.mem)
+        image = json.loads(json.dumps(driver.backup()))
+        self.assertEqual(bytes.fromhex(image["data"]), original)
+        edited = config.copy()
+        edited.profile().buttons["left"] = act.make("key", usage=0x04, mods=act.MOD_CTRL)
+        edited.profile().dpi = DpiConfig([DpiStage(1200), DpiStage(2400)], 1)
+        edited.macros[3] = Macro("x", [MacroEvent("key", 0x1B, True, 3),
+                                       MacroEvent("key", 0x1B, False, 3)])
+        driver.write(config, edited)
+        self.assertNotEqual(bytes(mouse.mem), original)
+        driver.restore(image)
+        self.assertEqual(bytes(mouse.mem), original)
+        self.assertEqual(driver.read(), config)
+
+
+if __name__ == "__main__":
+    unittest.main()

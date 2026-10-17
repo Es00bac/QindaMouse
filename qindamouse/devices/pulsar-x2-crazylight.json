@@ -1,0 +1,688 @@
+{
+  "id": "pulsar-x2-crazylight",
+  "name": "X2 CrazyLight",
+  "vendor": "Pulsar",
+  "family": "compx",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "3710",
+      "pid": "3415",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3501",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3502",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3503",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3504",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3505",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3506",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3507",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3508",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3509",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3510",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3511",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3512",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3513",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3514",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3515",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3516",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3517",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3518",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3519",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7505",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3414",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7501",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7503",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7504",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "5502",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "5501",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7506",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3524",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3525",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3527",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3526",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3528",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3529",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "9502",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7509",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7510",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7508",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "5407",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7502",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7507",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "5504",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7602",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "9503",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7601",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "9601",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7603",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3603",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "5601",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "7604",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "3601",
+      "interface": 1,
+      "receiver": true,
+      "label": "wired (identified by CID/MID)"
+    },
+    {
+      "vid": "3710",
+      "pid": "5406",
+      "interface": 1,
+      "receiver": true,
+      "label": "4K/8K receiver (identified by CID/MID)"
+    }
+  ],
+  "art": "ultralight-honeycomb",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "index": 0,
+        "record": "0x0060"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "index": 1,
+        "record": "0x0064"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "index": 2,
+        "record": "0x0068"
+      }
+    },
+    {
+      "id": "back",
+      "label": "Rear side button",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "back"
+      },
+      "driver": {
+        "index": 3,
+        "record": "0x006c"
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Front side button",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "forward"
+      },
+      "driver": {
+        "index": 4,
+        "record": "0x0070"
+      }
+    },
+    {
+      "id": "dpi",
+      "label": "DPI button (underside)",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "cycle"
+      },
+      "driver": {
+        "index": 5,
+        "record": "0x0074"
+      }
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "key",
+    "consumer",
+    "fire",
+    "macro",
+    "dpi",
+    "scroll",
+    "profile",
+    "polling-cycle",
+    "lighting-toggle"
+  ],
+  "dpi": {
+    "min": 50,
+    "max": 32000,
+    "step": 50,
+    "stages": 6,
+    "per_axis": true,
+    "stage_colors": false
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000,
+    2000,
+    4000,
+    8000
+  ],
+  "profiles": 1,
+  "macros": {
+    "slots": 16,
+    "max_events": 70,
+    "delays": true,
+    "name_length": 15
+  },
+  "params": {
+    "key.mods": {
+      "mask": 15
+    },
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    },
+    "macro.slot": {
+      "max": 15
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 252
+    },
+    "profile.op": {
+      "choices": [
+        "cycle"
+      ]
+    }
+  },
+  "driver": {
+    "sensor": "PULSAR XS1",
+    "models": {
+      "87,1": {
+        "name": "X2 CL",
+        "sensor": "PULSAR XS1"
+      },
+      "87,2": {
+        "name": "X2 CL",
+        "sensor": "PULSAR XS1"
+      },
+      "87,3": {
+        "name": "X2 CL",
+        "sensor": "PULSAR XS1"
+      },
+      "87,4": {
+        "name": "X2 CL",
+        "sensor": "PULSAR XS1"
+      },
+      "87,5": {
+        "name": "X2 CL",
+        "sensor": "PULSAR XS1"
+      },
+      "87,6": {
+        "name": "X2 CrazyLight",
+        "sensor": "PULSAR XS1"
+      },
+      "87,9": {
+        "name": "X2 CrazyLight",
+        "sensor": "PULSAR XS1"
+      },
+      "87,10": {
+        "name": "X2 CrazyLight",
+        "sensor": "PULSAR XS1"
+      },
+      "87,12": {
+        "name": "X2 CrazyLight T1 Edition(Red)",
+        "sensor": "PULSAR XS1"
+      },
+      "87,13": {
+        "name": "X2 CrazyLight T1 Edition(Black)",
+        "sensor": "PULSAR XS1"
+      },
+      "87,14": {
+        "name": "X2 CrazyLight PRX Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,15": {
+        "name": "X2 CrazyLight Boardzy Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,16": {
+        "name": "X2 CrazyLight Randomfrankp Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,27": {
+        "name": "X2 CrazyLight Medium",
+        "sensor": "PULSAR XS1"
+      },
+      "87,28": {
+        "name": "X2 Mini Pulsar By You XS-1",
+        "sensor": "PULSAR XS1"
+      },
+      "87,41": {
+        "name": "X2 CrazyLight 5th Anniversary Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,42": {
+        "name": "X2 CrazyLight Wild Scape Desert Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,43": {
+        "name": "X2 CrazyLight Forest",
+        "sensor": "PULSAR XS1"
+      },
+      "87,44": {
+        "name": "X2 CrazyLight Wild Scape Ocean Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,70": {
+        "name": "X2 CrazyLight Medium(White)",
+        "sensor": "PULSAR XS1"
+      },
+      "87,79": {
+        "name": "X2 CrazyLight The Finals Edition Red (Medium)",
+        "sensor": "PULSAR XS1"
+      },
+      "87,80": {
+        "name": "X2 CrazyLightThe Finals Edition Black (Medium)",
+        "sensor": "PULSAR XS1"
+      },
+      "87,81": {
+        "name": "X2 CrazyLight Medium Bruce Lee 85th ED",
+        "sensor": "PULSAR XS1"
+      },
+      "87,82": {
+        "name": "X2 CrazyLight Bruce Lee 85th ED",
+        "sensor": "PULSAR XS1"
+      },
+      "87,83": {
+        "name": "X2 CrazyLight Medium PRX Pacific Gold ED",
+        "sensor": "PULSAR XS1"
+      },
+      "87,84": {
+        "name": "X2 CrazyLight Pokemon Edition Pikachu (Medium)",
+        "sensor": "PULSAR XS1"
+      },
+      "87,85": {
+        "name": "X2 CrazyLight Pokemon Edition Pikachu (Mini)",
+        "sensor": "PULSAR XS1"
+      },
+      "87,86": {
+        "name": "X2 CrazyLight Medium Pokemon FF Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,87": {
+        "name": "X2 CrazyLight Medium Blue Archive Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,88": {
+        "name": "X2 CrazyLight Medium Blue Archive Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,89": {
+        "name": "X2 CrazyLight Medium Blue Archive Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,90": {
+        "name": "X2 CrazyLight Medium Blue Archive Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,95": {
+        "name": "X2 CrazyLight Pokemon Mew-Two FF Edtion (mini)",
+        "sensor": "PULSAR XS1"
+      },
+      "87,96": {
+        "name": "X2 CrazyLight PRX Pacific Gold Edition (mini)",
+        "sensor": "PULSAR XS1"
+      },
+      "87,109": {
+        "name": "X2 CrazyLight Medium Forest",
+        "sensor": "PULSAR XS1"
+      },
+      "87,130": {
+        "name": "X2 CrazyLight Mini Stellive Tenko Shibuki Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,131": {
+        "name": "X2 CrazyLight Mini Stellive Ayatsuno Yuni Edition",
+        "sensor": "PULSAR XS1"
+      },
+      "87,132": {
+        "name": "X2 CrazyLight Mini Stellive Neneko Mashiro Edition",
+        "sensor": "PULSAR XS1"
+      }
+    },
+    "disabled": [
+      0,
+      0,
+      0
+    ],
+    "profile_cycle": 0,
+    "double_above": 30000
+  },
+  "sources": [
+    "config pulsar-hub 1.32r2 setup.d/app/Sys64 usersetting/Config.ini: VID, USB_PID, Wireless*_PID, InterfaceId, CID, [DriveN] MID/Sensor/KeyNumber/DPIRange/DPIMaxGrade",
+    "binary pulsar-hub Pulsar.exe 0x14000e115: model names by MID (cmp r8d chain)",
+    "binary pulsar-hub HIDUsb.dll 1.0.0.47: UsbServer_ReadAllFlashData 0x180012420 (08 08 reads), same frames as Delux",
+    "binary delux-gaming-driver HIDUsb.dll: ProtocolDataParser 0x1800074a0, MouseConfigParser 0x180007060, BufferToShortcutKey 0x180009790, MacroKeyToBuffer 0x180009890, UsbServer_ReadFalshData 0x18000fe50",
+    "binary delux-gaming-driver buttoninterface.obj (FunctionSet::SetKeyFunction calls: disable 00 00 00, profile switch 09 00 00, polling switch 07 00 00, lighting 08 00 00, scroll 0b/03)",
+    "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: record formats and DPI encodings shared with the CompX firmware"
+  ],
+  "notes": "Decoded from Pulsar Hub; not yet confirmed on hardware. Every Pulsar id in the tool is shared by all its models, so each one is probed for the CID/MID. PULSAR XS1 sensor: 10-DPI steps to 10000, 50s to 30000, 100s (doubled) to 32000."
+}
