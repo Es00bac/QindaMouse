@@ -32,6 +32,9 @@ class SoftwareEditor(QtCore.QObject):
         self._b = backend
         self._scope = ""
         self._macro_id = -1
+        # Host properties also depend on ButtonEditor selection and layer.
+        # Forward its notification without staging an edit or rebuilding models.
+        self._b.buttons.changed.connect(self.changed.emit)
         self.events_model = DictListModel(
             ["row", "kind", "code", "down", "delay", "label", "icon"], self)
         self._service: dict = {}
@@ -342,6 +345,10 @@ class SoftwareEditor(QtCore.QObject):
     def commandLine(self) -> str:  # noqa: N802
         current = self._current()
         return shlex.join(current["argv"]) if current and current["kind"] == "command" else ""
+
+    @QtCore.pyqtProperty(str, notify=changed)
+    def commandText(self):  # noqa: N802
+        return self.commandLine()
 
     # -- QML: application profiles ----------------------------------------------------------
     @QtCore.pyqtProperty("QVariantList", notify=changed)

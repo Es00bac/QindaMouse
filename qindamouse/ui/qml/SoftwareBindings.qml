@@ -112,7 +112,7 @@ Tk.Flex {
     Tk.TextField {
         objectName: "hostCommand"
         visible: panel.kind === "command"
-        text: panel.kind === "command" ? panel.editor.commandLine() : ""
+        text: panel.kind === "command" ? panel.editor.commandText : ""
         placeholderText: "Program and arguments, for example: firefox https://example.com"
         tooltip: "Program and arguments; quote paths with spaces. Shell operators are not interpreted."
         onEditingFinished: panel.editor.setCommand(text)

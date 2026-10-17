@@ -11,6 +11,7 @@ from qindamouse.driver import HidNode
 from qindamouse.model import MacroEvent
 from qindamouse.session import DeviceEntry
 from qindamouse import software as sw
+from qindamouse import actions as act
 
 
 @unittest.skipIf(ui.QtCore is None, "PyQt6 QtQuick is not installed")
@@ -128,6 +129,57 @@ class SoftwareWindowTests(unittest.TestCase):
         self.item("hostLibrarySelection")
         self.assertEqual(editor.macroState["id"], macro_id)
         self.assertFalse(self.item("deleteHostMacro").isEnabled())
+
+    def test_host_text_tracks_the_selected_button_before_editing(self):
+        editor = self.backend.software
+        for button, text in (("side-1", "FIRST"), ("side-2", "SECOND")):
+            self.backend.buttons.select(button)
+            editor.setKind("text")
+            editor.setText(text)
+        self.backend.buttons.select("side-1")
+        self.activate("bindingTarget", 1)
+        self.assertEqual(self.item("hostText").property("text"), "FIRST")
+        self.backend.buttons.select("side-2")
+        self.spin()
+        field = self.item("hostText")
+        self.assertEqual(field.property("text"), "SECOND")
+        field.forceActiveFocus()
+        field.setProperty("text", "SECOND edited")
+        self.spin()
+        self.assertEqual(self.backend.session.software.bindings["side-1"]["text"], "FIRST")
+        self.assertEqual(self.backend.session.software.bindings["side-2"]["text"], "SECOND edited")
+        self.backend.buttons.select("side-1")
+        self.spin()
+        self.assertEqual(self.item("hostText").property("text"), "FIRST")
+
+    def test_command_field_tracks_scope_button_and_undo(self):
+        editor = self.backend.software
+        self.backend.buttons.select("side-1")
+        editor._set(act.make("command", argv=["first-program", "--one"]))
+        editor.addApp("org.example.Commands", "Commands")
+        editor._set(act.make("command", argv=["second-program", "two words"]))
+        self.activate("bindingTarget", 1)
+        self.assertEqual(self.item("hostCommand").property("text"), "second-program 'two words'")
+        editor.setScope("")
+        self.spin()
+        field = self.item("hostCommand")
+        self.assertEqual(field.property("text"), "first-program --one")
+        field.setProperty("text", "first-program --edited")
+        self.invoke("hostCommand", "editingFinished")
+        self.backend.undo()
+        self.spin()
+        self.assertEqual(self.item("hostCommand").property("text"), "first-program --one")
+        editor.setScope("org.example.Commands")
+        self.spin()
+        self.assertEqual(self.item("hostCommand").property("text"), "second-program 'two words'")
+        editor.setScope("")
+        self.backend.buttons.select("side-2")
+        editor._set(act.make("command", argv=["third-program"]))
+        self.spin()
+        self.assertEqual(self.item("hostCommand").property("text"), "third-program")
+        self.backend.buttons.select("side-1")
+        self.spin()
+        self.assertEqual(self.item("hostCommand").property("text"), "first-program --one")
 
     def test_host_library_is_available_without_onboard_macros(self):
         self.connect("asus-rog-gladius-ii-core")
