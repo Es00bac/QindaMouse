@@ -662,10 +662,6 @@
     ],
     "led": 3,
     "records": 24,
-    "read_verification": {
-      "status": "pending",
-      "reason": "Vendor mixed report-02/report-03 reads and macro readback are not independently reproduced."
-    },
     "write_verification": {
       "pending": []
     },
@@ -697,7 +693,8 @@
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x458580, 0x460020: scroll speed 1-20 per profile (report 03)",
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45bd70, 0x485b00: pointer speed (SystemParametersInfo) and browser functions run on the host",
     "config REDRAGON Gaming Mouse/2710-G/Profile/DefaultProfile.prof: factory DPI, polling, lighting, scroll speed",
-    "config REDRAGON Gaming Mouse/2710-G/Profile/DefaultProfile.prof: mousespeed 10, the factory POINTER SPEED (RDCfg 0x460960 loads it, 0x45f260 applies it host-side via 0x45bd70)"
+    "config REDRAGON Gaming Mouse/2710-G/Profile/DefaultProfile.prof: mousespeed 10, the factory POINTER SPEED (RDCfg 0x460960 loads it, 0x45f260 applies it host-side via 0x45bd70)",
+    "binary RDCfg.exe field readers0x45aed0/45af80/45b1f0/45b3a0/45b960 and caller0x45f6d0: mixed request/reply IDs and sizes, exact typed partial snapshot; see docs/verification/redragon-field-read-resolution.json"
   ],
-  "notes": "Configuration record layouts are derived from RDCfg and verified offline. Live reads currently refuse the old incorrect universal reader; mixed report-02/report-03 readers are required. RDCfg model 2710-G. Layout of the M711 Cobra; the LED key is drawn as the profile key. Writes are not yet confirmed on hardware."
+  "notes": "Configuration record layouts are derived from RDCfg and verified offline. Live reads use the vendor mixed field requests. Backups are partial typed snapshots; macro bodies, scroll, lift-off, profiles4-5 polling and type4 selector/header bytes are not fabricated. Raw/partial restore is unsupported. RDCfg model 2710-G. Layout of the M711 Cobra; the LED key is drawn as the profile key. Writes are not yet confirmed on hardware."
 }

@@ -6,22 +6,21 @@ The 04d9 (Holtek) gaming mice configured by Redragon's multi-model tool
 
 ## Current availability
 
-These 35 models remain `decoded`. Their write layouts are source-derived from
-RDCfg's own builders and covered by offline tests, so
-`driver.write_verification` keeps no pending items: writes are available
-behind the usual experimental opt-in for a decoded spec (the session still
-backs the mouse up first, and the backup itself needs the read pass). The
-read side is different: RDCfg mixes report-02 and report-03 reads, whereas
-the old universal memory reader is only an offline model, so registered
-specs refuse read, status, backup and restore (`read_verification`) before
-any reports are sent. Factory reset plans the vendor's factory records like
-any edit; on the type-4 lighting models it additionally needs a complete
-effect snapshot, which only a working read pass can supply.
+These 35 models remain `decoded`. Vendor source analysis and offline checks
+establish their configuration paths without hardware confirmation, native
+execution or another model review. The incorrect universal memory reader
+has been replaced by the exact mixed report-02/report-03 field readers.
+Read, status and typed partial backup are available on registered specs;
+the session can save that snapshot before a source-backed setting write.
 
-Hardware confirmation of any of this is still outstanding (the support
-level); what is and is not executed against the vendor binary is recorded
-per fact in "Verification facts" below. No model is claimed to have full
-Windows parity: the input service's software macros remain a gap.
+The snapshot contains only fields actually returned by vendor-shaped reads.
+It explicitly omits macro bodies, scroll speed, lift-off, polling for profiles
+4–5, and type-4 lighting selector/header bytes. Missing fields are not
+zero-filled or inferred from factory defaults. Raw and partial-snapshot restore
+are separately refused because a complete field-specific restore transaction
+is not implemented. Unknown buttons/effects and unread macros survive unrelated
+edits. Source-backed button, DPI, ordinary lighting and profile changes remain
+usable; grouped polling and scroll writes require five explicitly known values.
 
 ## Sources
 
@@ -184,14 +183,18 @@ numbers):
 
 The Y code uses the same rule; the 3399/3395 writers switch Y to the high
 range one index later than X, and the driver reproduces that. A requested
-DPI snaps to the nearest table value. Undecodable codes read as the nearest
-value and are rewritten only if that stage is edited.
+DPI snaps to the nearest table value. Undecodable codes make that profile's DPI opaque (`None`), retaining the
+exact block in its field snapshot; unrelated settings never rewrite it.
 
 ## Polling
 
 Code per profile at 0x0032 + 2p: `08` 125 Hz, `04` 250, `02` 500, `01` 1000
 (RDCfg's refresh 0x461420). RDCfg writes profiles 1-3 (6 bytes at 0x32) and
-4-5 (4 bytes at 0x38), then commit 08.
+4-5 (4 bytes at 0x38), then commit 08. The reader `0x45b1f0` has a concrete
+bug: it sends `02 f2 32 00 05 ...` twice, assigning the repeated response to
+profiles4–5 rather than requesting0x38. QindaMouse uses the first reply for
+profiles1–3 and reports the other two as unknown. A polling edit must supply
+all five rates explicitly; no unknown profile is silently reset to a default.
 
 ## Lighting
 
@@ -217,7 +220,12 @@ Lighting type 4 (2928, 2931-A V1) keeps one record per effect at 0x448..0x46f
 and selects it with a bit mask at 0x0446. The driver supports breathing,
 cycle, steady, flash and off there. One lighting state is shared across all
 five profiles; conflicting edits are refused. Inactive effect records are
-preserved. The 2850 has its own branch and remains outside these specs.
+preserved when an exact complete host snapshot is supplied. The established
+reader fetches only seven bytes from0x449+8p; it does not establish reads of
+selector0x446 or record-header bytes0x448+8i. Type-4 live lighting therefore
+reads as custom and edits requiring those unknown bytes are refused. Other
+fields on these models remain usable. The2850 has its own branch and remains
+outside these specs.
 
 ## Macros
 
@@ -246,17 +254,22 @@ after every fourth step and at the end, including a second pause after an
 exact multiple of four. Macro names remain host metadata. Counts of 300
 and above use both count bytes (`91 05 2c 01` = slot 5, 300 repeats).
 The macro-limit table (0x47806c/0x477e55) gives 7 or 20 slots per model;
-the spec records it. The offline read/backup model fetches only referenced slots. Unknown
-slots remain raw and untouched, as do slots whose key steps fall outside
-the 104-entry conversion table. The writer's clear argument (`0x45a9f0(macro, 1)`) writes a zeroed 200-byte
+the spec records it. No source macro-slot reader is established. QindaMouse keeps existing
+bindings but does not invent F2 macro requests; macro bodies are absent from
+the returned editable library and partial backup. Unrelated edits leave the
+stored slots untouched. The isolated codec also rejects key steps outside
+the104-entry conversion table. The writer's clear argument (`0x45a9f0(macro, 1)`) writes a zeroed 200-byte
 slot; this is independently reproduced by the native Ghidra p-code fixture.
 
 ## Settings and remaining parity gaps
 
 Scroll speed is a profile setting, range 1-20 (factory 1), written for all
 five profiles in one 64-byte report 03 at 0x20 (0x458580). Lift-off is a
-device setting on 2903 3399/3395, 2935 3395 and 2915: 0 = 3 mm, 1 = 2 mm,
-2 = 1 mm (0x458e20), followed by commit 08. Other models expose no lift-off.
+device setting on2903 3399/3395,2935 3395 and2915:0=3mm,1=2mm,
+2=1mm(0x458e20), followed by commit08. Neither field has an established device
+reader in the inspected caller/wrappers, so read configs omit them. A scroll
+write requires all five values explicitly supplied; a lift-off edit writes
+its independently established two-byte field. Other models expose no lift-off.
 RDCfg Reset reloads DefaultProfile.prof and writes it like Apply; QindaMouse
 stages the same factory records (all of them are source-derived, the type-4
 lighting models additionally need a read-back effect snapshot first).
@@ -287,9 +300,10 @@ Linux. The **Legend/Legend2 side keys 13-16** are bound through records
 20-23 and drawn on the `mmo-16-side` shell (a 4x4 round-key grid; the vendor
 panel image shows the same layout).
 
-The only remaining Windows-parity gap for every model is `software-macros`
-(RDCfg's host-played macro mode), which the input-service branch credits
-project-wide. RDCfg offers no firmware update, so no `firmware-update` gap
+The input-service branch supplies software macros and host functions.
+Readback limitations and the type-4 complete-snapshot requirement above remain
+specific protocol implementation gaps; a populated UI spec is not a claim of
+complete device readback or rollback. RDCfg offers no firmware update, so no `firmware-update` gap
 is recorded.
 
 ## Verification facts
@@ -302,7 +316,9 @@ under an instruction interpreter with captured output, not on a device.
 
 | Fact | Vendor evidence | Independent check | Status |
 |---|---|---|---|
-| report 02 / F2 address, length, reply data at 8 | RDCfg 0x45aed0, 0x45af80, 0x45b1f0 | emulated read tests; Astra review | static |
+| mixed field requests and replies, payload at8 |0x45aed0 active02/16;0x45af80 lighting02/16;0x45b1f0 polling02/16;0x45b3a0 DPI03/request16/reply64;0x45b960 buttons02/request16/03reply64 | literal vectors and strict field responder | static source/offline |
+| actual read call order and F5 brackets |0x45f6d0 and0x4578d0 | session/failure tests | static source/offline |
+| partial field backup, no universal memory/macro read | same bounded builders | snapshot key/range assertions; no-read macro preservation | driver behavior |
 | F5 session begin/end; F1 category order 04/01/02/08/10 | 0x4578d0, 0x459c90, 0x45f260 | `controls` source captures for both F5 values and commit builder; Apply caller listing | traced builders; static caller |
 | model VID/PID/release and button remap | Config.ini; 0x45e2f0, 0x45d280 | static identity parse; executed model button builders | static identity; traced remaps |
 | button classes, 16-bit repeat count, sniper and fire records | 0x45d280, 0x4664a0, 0x4860b0 | strict `vectors` fixture (0x45d280 samples); Fire dialog conversion 0x4664a0 and sniper setup 0x4860b0 are static transcriptions, not executed | traced builder samples; static dialog conversion |
@@ -418,12 +434,13 @@ and lift-off builders write zero companion bytes; restore rejects nonzero
 companions. Source captures now include session, commit, active-profile and
 sensor range samples, while missing full transactions remain gaps.
 
-The unsupported universal reader and raw backup assumptions are unavailable
-on registered specs. Reset is unavailable pending all effect/default-record
-proof. The native macro-clear trace proves 0x45a9f0's clear branch, and reset
+The unsupported universal reader and raw-image assumptions have been removed.
+The current reader and partial field snapshots are described above. Factory
+staging uses source-derived values; type-4 lighting still requires its complete
+known effect snapshot. The native macro-clear trace proves 0x45a9f0's clear branch, and reset
 from a synthetic configuration with macros no longer fails during encoding.
-Browser code 0x24 returns Ctrl+F rather than a consumer Search key; this
-helper still has no consumer-reader integration and remains a Windows gap.
+Browser code0x24 returns Ctrl+F rather than a consumer Search key; the
+input-service consumer reader supplies that host integration.
 
 The first review is preserved as `docs/verification/holtek-redragon-astra-first.json`.
 No hardware confirmation or full family parity is claimed.
@@ -453,6 +470,22 @@ from static transcriptions; and macro decoding keeps key steps outside the
 conversion table raw instead of offering an unencodable macro. The
 `write_verification` audit itself was redone under the corrected policy —
 pending holds only unresolved protocol problems, and with every write layout
-source-derived and offline-tested none remain — while the unproven read
-pass keeps `read_verification` and the session's backup-before-write
-prerequisite holds the line on real hardware.
+source-derived and offline-tested none remain. The source-established mixed
+read pass now removes `read_verification`; backup-before-write saves an honest
+partial field snapshot and does not claim an implemented complete rollback.
+
+## Field reader continuation — 2026-10-17
+
+`docs/verification/redragon-field-read-resolution.json` records exact request
+forms, source identity, source defects and tests. The first five fields read
+by the vendor caller are active profile, ordinary lighting, polling and DPI
+(the fifth call is host-side setup). Per-button requests use the separate
+`0x45b960` builder and only the model's explicit writable record set. No
+record holes, macro range, raw-memory sweep, scroll or lift-off read is sent.
+
+`backup()` returns format `rdcfg-fields-v1`, a map of actual address/payload
+replies plus the partial decoded config and an explicit unread-field list.
+`restore_supported` is false. Invalid/short replies and invalid active
+selectors raise errors; failed full reads still close their F5 session.
+`status()` uses active-profile count1 and the complete ID03/count32 DPI field,
+not a guessed one-byte current-stage read.

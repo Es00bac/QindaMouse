@@ -3,9 +3,9 @@
 Fixtures record only the builders named by each case in
 rdcfg-vectors.json and the separate native Ghidra fixtures. Other literal
 vectors are static transcription checks. The responder deliberately models
-hypothetical universal memory reads for state/codec tests; it is not evidence
-for real-device readback. Registered specs are tested separately to reject
-all unverified I/O even after experimental opt-in.
+only the exact field read shapes established by RDCfg disassembly. Literal
+request/reply vectors check the mixed report IDs and sizes independently.
+Registered specs use the same source-backed field reader without a hardware gate.
 """
 from __future__ import annotations
 
@@ -75,15 +75,24 @@ class RedragonMouse:
 
     def __call__(self, op, arg, length):
         if op == "get-feature":
+            assert self.reply and arg == self.reply[0], (arg, self.reply[:8].hex())
+            assert length == (64 if arg == 3 else 16), length
             return self.reply.ljust(length, b"\x00")
         if op != "feature":
             return b""
-        assert len(arg) == self.LENGTHS.get(arg[0]), arg[:8].hex()
+        expected_len = 16 if arg[1] == 0xF2 else self.LENGTHS.get(arg[0])
+        assert len(arg) == expected_len, arg[:8].hex()
         self.reports.append(bytes(arg))
         address, count = arg[2] | arg[3] << 8, arg[4]
         if arg[1] == 0xF2:
-            assert arg[0] == 0x02 and 1 <= count <= 8
-            self.reply = bytes(arg[:8]) + bytes(self.mem[address:address + count])
+            short = (address == 0x2c and count == 1 or address == 0x32 and count == 5 or
+                     address in [0x449 + 8 * p for p in range(5)] and count == 7)
+            dpi = address in [base + 2 for base in BASES] and count == 0x20
+            button = count == 4 and any(address == base + 0x42 + 4 * r
+                                        for base in BASES for r in range(26))
+            assert (short or button) and arg[0] == 2 or dpi and arg[0] == 3, arg.hex()
+            reply_id = 3 if dpi or button else 2
+            self.reply = bytes((reply_id, *arg[1:8])) + bytes(self.mem[address:address + count])
         elif arg[1] == 0xF3:
             self.mem[address:address + count] = arg[8:8 + count]
         elif arg[1] == 0xF1:
@@ -123,8 +132,8 @@ def factory_2928() -> bytearray:
 
 
 def driver_for(spec=SPEC, memory=None, gate=None):
-    # The responder deliberately models a hypothetical universal memory reader.
-    # It is useful for codec/state tests, never evidence that real mice support it.
+    # A strict field responder; expected request shapes come from bounded asm,
+    # with no generic memory/macro/scroll/type4-selector read path.
     spec = dataclasses.replace(spec, driver={k: v for k, v in spec.driver.items()
                                           if k not in ("read_verification", "write_verification")})
     mouse = RedragonMouse(factory() if memory is None else memory)
@@ -174,14 +183,14 @@ class ReadTests(unittest.TestCase):
         self.assertEqual(mouse.sessions, [0, 1])          # RDCfg 0x45f6d0 brackets its reads
         sent = [d for op, d in transport.sent if op == "feature"]
         self.assertEqual((sent[0], sent[-1]), tuple(b(SESSION)))
-        for profile in config.profiles:
+        for index, profile in enumerate(config.profiles):
             self.assertEqual(profile.buttons, factory_buttons())
             self.assertEqual(profile.dpi, DpiConfig(
                 [DpiStage(500), DpiStage(1000), DpiStage(2000), DpiStage(3000),
                  DpiStage(6200)], 0))
-            self.assertEqual(profile.polling, 500)
+            self.assertEqual(profile.polling, 500 if index < 3 else None)
             self.assertEqual(profile.lighting["logo"], ZoneState("wave", (255, 0, 0), 67, 62))
-            self.assertEqual(profile.settings, {"scroll-speed": 1})
+            self.assertEqual(profile.settings, {})
         self.assertEqual(config.macros, {})
         # the fire key's factory record is kept: 99 81 03 00 has a 0 ms delay
         self.assertEqual(driver.unknown[(2, "fire")], bytes.fromhex("99810300"))
@@ -193,7 +202,13 @@ class ReadTests(unittest.TestCase):
                              (registry.spec("redragon-2928"), factory_2928())):
             with self.subTest(spec=spec.id):
                 driver, config, _, _ = driver_for(spec, memory)
-                self.assertEqual(config, driver.factory_config())
+                expected = driver.factory_config()
+                for actual, default in zip(config.profiles, expected.profiles):
+                    self.assertEqual(actual.buttons, default.buttons)
+                    self.assertEqual(actual.dpi, default.dpi)
+                self.assertTrue(config.info["partial_read"])
+                if driver.led_type == 4:
+                    self.assertIsNone(driver.type4_raw)
 
     def test_sensor_tables_match_rdcfg(self):
         """DPI records RDCfg writes for other sensors decode to RDCfg's DPI labels."""
@@ -240,11 +255,105 @@ class ReadTests(unittest.TestCase):
         driver, config, mouse, transport = driver_for(memory=memory)
         self.assertEqual(config.profiles[0].buttons["side-1"],
                          act.make("macro", slot=2, mode="count", count=3))
-        self.assertEqual(config.macros, {2: Macro("", [MacroEvent("key", 4, True, 30),
-                                                       MacroEvent("key", 4, False, 50)])})
+        self.assertEqual(config.macros, {})
+        self.assertEqual(driver.macro_raw, {})
         reads = [d for op, d in transport.sent if op == "feature" and d[1] == 0xF2]
-        self.assertIn(bytes.fromhex("02f20806080000000000000000000000"), reads)
-        self.assertFalse([r for r in reads if 0x478 + 1000 <= (r[2] | r[3] << 8) < 0x478 + 1200])
+        self.assertFalse([r for r in reads if r[2] | r[3] << 8 >= 0x478])
+        self.assertEqual(bytes(mouse.mem[slot:slot + 12]), bytes.fromhex("840400060300040400060500"))
+
+
+
+class MixedFieldReadTests(unittest.TestCase):
+    def test_all_registered_models_use_only_their_source_button_record_set(self):
+        specs = [spec for spec in registry.load_specs().values() if spec.family == "holtek-redragon"]
+        self.assertEqual(len(specs), 35)
+        for spec in specs:
+            with self.subTest(model=spec.id):
+                mouse = RedragonMouse(factory())
+                driver = HoltekRedragonDriver(spec, RecordingTransport(mouse), WriteGate())
+                config = driver.read()
+                self.assertEqual(len(config.profiles), 5)
+                expected = {(p, r) for p in range(5) for r in spec.driver["writable_records"]}
+                self.assertEqual(set(driver._button_raw), expected)
+
+    def test_literal_requests_and_mixed_get_report_sizes(self):
+        driver, config, mouse, transport = driver_for()
+        sent = transport.sent
+        active = bytes.fromhex("02f22c00010000000000000000000000")
+        light = bytes.fromhex("02f24904070000000000000000000000")
+        polling = bytes.fromhex("02f23200050000000000000000000000")
+        dpi = bytes.fromhex("03f24200200000000000000000000000")
+        button = bytes.fromhex("02f28200040000000000000000000000")
+        delay = ("delay", (10).to_bytes(4, "little"))
+        self.assertEqual(sent[:7], [("feature", b(SESSION)[0]), delay,
+                                    ("feature", active), ("get-feature", b"\x02"),
+                                    ("feature", light), delay, ("get-feature", b"\x02")])
+        for request, reply in ((polling, 2), (dpi, 3), (button, 3)):
+            index = sent.index(("feature", request))
+            self.assertEqual(sent[index:index + 3],
+                             [("feature", request), delay, ("get-feature", bytes((reply,)))])
+        # The strict responder asserts get lengths16/64 independently; no macro F2 exists.
+        self.assertTrue(config.info["partial_read"])
+        self.assertEqual(driver.macro_raw, {})
+
+    def test_status_uses_active_byte_and_complete_dpi_block(self):
+        driver, _, mouse, transport = driver_for()
+        mouse.mem[0x2c] = 2
+        mouse.mem[0x1b2] = 3
+        transport.sent.clear()
+        self.assertEqual(driver.status(), {"active_profile": 2, "dpi_stage": 3})
+        self.assertEqual([data for op, data in transport.sent if op == "feature"], b([
+            "02f22c00010000000000000000000000", "03f2b201200000000000000000000000"]))
+        mouse.mem[0x1b2] = 255
+        with self.assertRaisesRegex(DriverError, "DPI stage"):
+            driver.status()
+
+    def test_duplicate_vendor_polling_read_does_not_invent_profiles_four_and_five(self):
+        memory = factory()
+        memory[0x32:0x3c:2] = bytes((8, 4, 2, 1, 8))
+        driver, old, _, transport = driver_for(memory=memory)
+        self.assertEqual([p.polling for p in old.profiles], [125, 250, 500, None, None])
+        transport.sent.clear()
+        new = old.copy()
+        new.profiles[0].polling = 1000
+        with self.assertRaisesRegex(NotSupported, "all five rates"):
+            driver.write(old, new)
+        self.assertEqual(transport.sent, [])
+        new = old.copy()
+        new.profiles[0].settings["scroll-speed"] = 3
+        with self.assertRaisesRegex(NotSupported, "all five values"):
+            driver.write(old, new)
+        self.assertEqual(transport.sent, [])
+
+    def test_failed_read_closes_session_and_unknown_dpi_stays_opaque(self):
+        mouse = RedragonMouse(factory())
+        def short_dpi(op, arg, length):
+            if op == "get-feature" and arg == 3:
+                return bytes((3, 0xf2))
+            return mouse(op, arg, length)
+        driver = HoltekRedragonDriver(SPEC, RecordingTransport(short_dpi))
+        with self.assertRaisesRegex(DriverError, "short or wrong-report"):
+            driver.read()
+        self.assertEqual(mouse.sessions, [0, 1])
+        memory = factory()
+        memory[0x45:0x47] = bytes.fromhex("ffff")
+        driver, config, _, _ = driver_for(memory=memory)
+        self.assertIsNone(config.profiles[0].dpi)
+        self.assertEqual(driver.read_fields[0x42][3:5], bytes.fromhex("ffff"))
+
+    def test_type_four_read_keeps_effect_headers_and_selector_unknown(self):
+        spec = registry.spec("redragon-2928")
+        driver, old, _, transport = driver_for(spec, factory_2928())
+        self.assertTrue(all(p.lighting["logo"].mode == "custom" for p in old.profiles))
+        self.assertIsNone(driver.type4_raw)
+        self.assertNotIn(0x446, driver.read_fields)
+        self.assertNotIn(0x448, driver.read_fields)
+        new = old.copy()
+        new.profiles[0].lighting["logo"] = ZoneState("cycle")
+        transport.sent.clear()
+        with self.assertRaisesRegex(NotSupported, "effect snapshot"):
+            driver.write(old, new)
+        self.assertEqual(transport.sent, [])
 
 
 class PlanTests(unittest.TestCase):
@@ -466,6 +575,7 @@ class PlanTests(unittest.TestCase):
         driver, old, _, _ = driver_for()
         new = old.copy()
         new.profiles[1].polling = 1000
+        new.profiles[3].polling = new.profiles[4].polling = 500  # explicit host input
         sent = features(driver.plan(old, new))
         self.assertEqual(sent[1:3], b(["02f33200060000000200010002000000",
                                        "02f33800040000000200020000000000"]))
@@ -480,8 +590,8 @@ class PlanTests(unittest.TestCase):
         rdcfg = bytes.fromhex("03f320000a000000010005000a000f001400").ljust(64, b"\0")
         self.assertEqual(sent, b(SESSION[:1]) + [rdcfg] + b(COMMIT_ALL) + b(SESSION[1:]))
         driver.write(old, new)
-        self.assertEqual([p.settings["scroll-speed"] for p in driver.read().profiles],
-                         [1, 5, 10, 15, 20])
+        self.assertEqual(mouse.mem[0x20:0x2a:2], bytes((1, 5, 10, 15, 20)))
+        self.assertTrue(all("scroll-speed" not in p.settings for p in driver.read().profiles))
 
     def test_lift_off_distance(self):
         """0x458e20 on the 2903 3399: [v, 00] at 0x2a, then its own commit 08."""
@@ -489,7 +599,7 @@ class PlanTests(unittest.TestCase):
         memory = bytearray(MEMORY)
         memory[0x2A] = 2                                   # Config.ini LiftHigh=2: 1 mm
         driver, old, mouse, _ = driver_for(spec, memory)
-        self.assertEqual(old.settings, {"lod": 2, "pointer-speed": 10})
+        self.assertEqual(old.settings, {"pointer-speed": 10})  # no established LOD read
         new = old.copy()
         new.settings["lod"] = 1
         sent = features(driver.plan(old, new))
@@ -544,6 +654,11 @@ class PlanTests(unittest.TestCase):
         apply(memory, b(["02f34804080000008100223302070101", "02f35004080000008111223303070001",
                          "02f35804080000008122223301070101", "02f36004080000008166223304070101"]))
         driver, old, mouse, _ = driver_for(spec, memory)
+        self.assertEqual(old.profiles[3].lighting["logo"].mode, "custom")
+        # Codec-only fixture: supply the exact known host effect snapshot.
+        driver.type4_raw = bytes(memory[0x446:0x470])
+        for profile in old.profiles:
+            profile.lighting["logo"] = driver._decode_type4()
         self.assertEqual(old.profiles[3].lighting["logo"], ZoneState("breathing", (0, 0x22, 0x33),
                                                                      33, 25))
         new = old.copy()
@@ -556,8 +671,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(driver.warnings(old, new),
                          [f"{spec.name} keeps one lighting setting for all profiles."])
         driver.write(old, new)
-        self.assertEqual([p.lighting["logo"] for p in driver.read().profiles],
-                         [new.profiles[2].lighting["logo"]] * 5)
+        self.assertEqual(driver._decode_type4(), new.profiles[2].lighting["logo"])
         # flash and off: the mask follows RDCfg's (08, 10)
         for state, mask in ((ZoneState("flash", (1, 2, 3), 100, 50), "08"),
                             (ZoneState("off", (0, 0, 0), 100, 50), "10")):
@@ -648,26 +762,21 @@ class RecordTests(unittest.TestCase):
         driver, config, _, _ = driver_for(memory=memory)
         self.assertEqual(config.profiles[0].buttons["side-2"], act.make("recoil", mode="hold"))
         self.assertEqual(config.macros, {})
-        self.assertEqual(driver.macro_raw[0][:3], bytes.fromhex("770101"))
+        self.assertEqual(driver.macro_raw, {})  # unread slot is not fabricated
 
 
 class GateTests(unittest.TestCase):
-    def test_incorrect_universal_reads_are_refused_but_vendor_write_records_are_available(self):
-        transport = RecordingTransport()
-        driver = HoltekRedragonDriver(SPEC, transport, WriteGate({SPEC.id}))
-        for operation in (driver.read, driver.backup, driver.status):
-            with self.assertRaises(NotSupported):
-                operation()
-        old = default_config(SPEC)
+    def test_registered_specs_read_and_write_source_fields_without_hardware_opt_in(self):
+        mouse = RedragonMouse(factory())
+        transport = RecordingTransport(mouse)
+        driver = HoltekRedragonDriver(SPEC, transport, WriteGate())
+        old = driver.read()
+        self.assertEqual(driver.status(), {"active_profile": 0, "dpi_stage": 0})
+        self.assertEqual(driver.backup()["format"], "rdcfg-fields-v1")
         new = old.copy()
         new.profiles[0].buttons["side-1"] = act.make("disabled")
-        self.assertIsNotNone(driver.factory_config())
-        with self.assertRaises(NotSupported):
-            driver.restore({"family": driver.family, "start": 0, "data": bytes(0x478).hex()})
-        self.assertEqual(transport.sent, [])
         driver.write(old, new)
-        self.assertIn(bytes.fromhex("02f39a00040000000000000000000000"), features(
-            driver.plan(old, new)))
+        self.assertEqual(driver.read().profiles[0].buttons["side-1"], act.make("disabled"))
 
     def test_fresh_type4_plan_refuses_unknown_effect_records(self):
         spec = registry.spec("redragon-2928")
@@ -717,6 +826,7 @@ class GateTests(unittest.TestCase):
         driver.active_raw = bytes((0, 0xa5))
         new = old.copy()
         new.profiles[0].polling = 1000
+        new.profiles[3].polling = new.profiles[4].polling = 500
         new.active_profile = 3
         sent = features(driver.plan(old, new))
         for report in sent:
@@ -729,6 +839,8 @@ class GateTests(unittest.TestCase):
         new = config.copy()
         new.profiles[0].buttons["side-1"] = act.make("disabled")
         new.macros[3] = Macro("", [MacroEvent("key", 4), MacroEvent("key", 4, False)])
+        for profile in new.profiles:
+            profile.settings["scroll-speed"] = 1  # explicit host settings for complete write
         new.profiles[2].settings["scroll-speed"] = 9
         transport.sent.clear()
         driver.write(config, new)
@@ -738,51 +850,45 @@ class GateTests(unittest.TestCase):
 
 
 class BackupTests(unittest.TestCase):
-    def test_restore_rejects_invalid_macro_addresses_before_io(self):
-        driver, _, _, transport = driver_for()
-        image = driver.backup()
-        image["macros"] = {"-1": bytes(200).hex()}
-        before = list(transport.sent)
-        with self.assertRaisesRegex(DriverError, "invalid macro backup"):
-            driver.restore(image)
-        self.assertEqual(transport.sent, before)
+    def test_snapshot_records_only_source_fields_and_identifies_missing_ranges(self):
+        driver, _, mouse, _ = driver_for()
+        image = json.loads(json.dumps(driver.backup()))
+        self.assertEqual(image["format"], "rdcfg-fields-v1")
+        self.assertTrue(image["partial"])
+        self.assertFalse(image["restore_supported"])
+        self.assertNotIn("data", image)
+        self.assertNotIn("macros", image)
+        fields = {int(at, 16): bytes.fromhex(raw) for at, raw in image["fields"].items()}
+        self.assertEqual(fields[0x2c], bytes(mouse.mem[0x2c:0x2d]))
+        self.assertEqual(fields[0x32], bytes(mouse.mem[0x32:0x37]))
+        self.assertEqual(fields[0x42], bytes(mouse.mem[0x42:0x62]))
+        self.assertEqual(fields[0x82], bytes.fromhex("81000000"))
+        self.assertNotIn(0x20, fields)
+        self.assertNotIn(0x38, fields)
+        self.assertTrue(all(at < 0x478 for at in fields))
 
-    def test_restore_preserves_unwritten_lighting_header_and_record_holes(self):
+    def test_partial_and_legacy_raw_restore_refuse_before_io(self):
+        driver, _, _, transport = driver_for()
+        for image in (driver.backup(), {"family": driver.family, "start": 0,
+                                       "data": bytes(0x478).hex(), "macros": {"-1": "00"}}):
+            transport.sent.clear()
+            with self.assertRaisesRegex(NotSupported, "field-specific restore"):
+                driver.restore(image)
+            self.assertEqual(transport.sent, [])
+
+    def test_unread_macro_and_record_holes_survive_unrelated_field_writes(self):
         spec = registry.spec("redragon-m990-legend")
-        driver, _, mouse, _ = driver_for(spec)
-        image = driver.backup()
-        mouse.mem[0x448] = 0xA5
+        driver, old, mouse, _ = driver_for(spec)
+        mouse.mem[0x448] = 0xa5
         hole = 0x40 + 0x42 + 4 * 7
         mouse.mem[hole:hole + 4] = bytes.fromhex("deadbeef")
-        driver.restore(image)
-        self.assertEqual(mouse.mem[0x448], 0xA5)
+        mouse.mem[0x478:0x478 + 4] = bytes.fromhex("77010203")
+        new = old.copy()
+        new.active_profile = 3
+        driver.write(old, new)
+        self.assertEqual(mouse.mem[0x448], 0xa5)
         self.assertEqual(mouse.mem[hole:hole + 4], bytes.fromhex("deadbeef"))
-
-    def test_backup_restore_round_trip(self):
-        memory = factory()
-        rec = 0x100 + 0x42 + 4 * 8                          # profile 1, side-3 plays slot 6
-        memory[rec:rec + 4] = bytes.fromhex("91060100")
-        memory[0x478 + 1200:0x478 + 1209] = bytes.fromhex("842c00062c01042c00")
-        driver, config, mouse, _ = driver_for(memory=memory)
-        original = bytes(mouse.mem)
-        backup = json.loads(json.dumps(driver.backup()))
-        self.assertEqual(bytes.fromhex(backup["data"]), original[:0x478])
-        self.assertEqual(backup["macros"], {"6": original[0x478 + 1200:0x478 + 1400].hex()})
-        new = config.copy()
-        new.profiles[2].buttons["side-7"] = act.make("mouse", button="back")
-        new.profiles[0].dpi = DpiConfig([DpiStage(1600), DpiStage(3200), *config.profiles[0].dpi.stages[2:]], 1)
-        new.profiles[4].lighting["logo"] = ZoneState("steady", (1, 2, 3), 100, 50)
-        new.profiles[3].polling = 125
-        new.profiles[1].settings["scroll-speed"] = 7
-        new.macros[6] = Macro("", [MacroEvent("key", 5), MacroEvent("key", 5, False)])
-        new.active_profile = 4
-        driver.write(config, new)
-        self.assertNotEqual(bytes(mouse.mem), original)
-        mouse.commits.clear()
-        driver.restore(backup)
-        self.assertEqual(bytes(mouse.mem), original)
-        self.assertEqual(mouse.commits, [0x04, 0x01, 0x02, 0x08, 0x10])
-        self.assertEqual(driver.read(), config)
+        self.assertEqual(mouse.mem[0x478:0x478 + 4], bytes.fromhex("77010203"))
 
 
 class R3ReviewFixes(unittest.TestCase):
@@ -841,7 +947,7 @@ class R3ReviewFixes(unittest.TestCase):
         mouse.mem[0x478 + 200 * 2:0x478 + 200 * 3] = raw
         config = driver.read()
         self.assertNotIn(2, config.macros)                # stays raw, never rewritten
-        self.assertIn(2, driver.macro_raw)
+        self.assertEqual(driver.macro_raw, {})  # source has no slot reader
 
 
 class ParityFeatureTests(unittest.TestCase):
