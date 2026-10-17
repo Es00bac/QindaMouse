@@ -9,6 +9,8 @@ experimental switch, and a backup is saved first.
 
 | Vendor | Mouse | USB ids | Buttons | DPI | Lighting | Macros | Support |
 |---|---|---|---|---|---|---|---|
+| Fantech | Aria XD7 | 25a7:fa7b, 25a7:fa7c | 6 | 50–26000 | – | 16 | Decoded |
+| Glorious | Model O / O- (wired, v1) | 258a:0036 | 6 | 400–12000 | RGB | 10 | Decoded |
 | Logitech | G203 / G102 | 046d:c084, 046d:c092, 046d:c09d | 6 | 200–8000 | Lighting | – | Decoded |
 | Logitech | G305 / G304 LIGHTSPEED | 046d:c539 | 6 | 200–12000 | – | – | Decoded |
 | Logitech | G403 | 046d:c082, 046d:c083, 046d:c08f, 046d:c539 | 6 | 100–25600 | G logo | – | Decoded |
@@ -27,7 +29,9 @@ experimental switch, and a backup is saved first.
 | Razer | Naga Pro | 1532:008f, 1532:0090 | 15 | – | – | – | Decoded |
 | Razer | Naga V2 HyperSpeed | 1532:00b4 | 15 | – | – | – | Decoded |
 | Razer | Naga V2 Pro | 1532:00a7, 1532:00a8 | 15 | – | – | – | Decoded |
+| Redragon | M913 Impact Elite |  | 16 | 100–16000 | Logo | 16 | Decoded |
+| Trust | GXT 970 Morfix | 145f:02b9 | 14 | 200–10000 | Logo and underglow | 10 | Decoded |
 | UtechSmart | Venus MMO (wired) | 04d9:fc55 | 19 | 200–16400 | Lighting | – | Read verified |
 | UtechSmart | Venus Pro | 25a7:fa07, 25a7:fa08 | 16 | 100–16000 | Logo and wheel | 16 | Verified |
 
-20 models.
+24 models.
