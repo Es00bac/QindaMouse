@@ -72,6 +72,13 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
         Param("usage2", "usage", maximum=0xFF, default=0),
         Param("usage3", "usage", maximum=0xFF, default=0),
         Param("mods", "mods", maximum=0xFF, default=0))),
+    ActionKind("repeat", "Repeated press", "Mouse", (     # fire on any button or a key
+        Param("button", "choice", MOUSE_BUTTONS + ("key",), default="right"),
+        Param("usage", "usage", maximum=0xFF, default=0x04),
+        Param("interval_ms", "int", minimum=1, maximum=255, default=40),
+        Param("count", "int", minimum=0, maximum=255, default=3))),
+    ActionKind("polling-step", "Step polling rate", "Performance", (
+        Param("op", "choice", ("up", "down"), default="up"),)),
 )}
 
 CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")
@@ -172,4 +179,12 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
         mods = [n for bit, n in MOD_NAMES if action.get("mods", 0) & bit]
         usages = [u for u in (action.get(p, 0) for p in ("usage", "usage2", "usage3")) if u]
         return "+".join(mods + [key_name(u) if key_name else f"0x{u:02X}" for u in usages])
+    if kind == "repeat":
+        button = action.get("button", "right")
+        usage = action.get("usage", 0)
+        what = (key_name(usage) if key_name else f"0x{usage:02X}") if button == "key" \
+            else f"{button.capitalize()} click"
+        return f"{what} x{action.get('count', 3)}"
+    if kind == "polling-step":
+        return f"Polling rate {action.get('op', 'up')}"
     return spec.label

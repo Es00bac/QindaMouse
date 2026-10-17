@@ -31,6 +31,7 @@ KIND_ICONS = {
     "profile": "layers", "polling-cycle": "activity", "lighting-toggle": "sun",
     "lighting-cycle": "palette", "layer-shift": "arrow-big-up",
     "chord": "keyboard",
+    "repeat": "repeat", "polling-step": "arrow-up-down",
 }
 KIND_HINTS = {
     "default": "Whatever the firmware does with this button out of the box.",
@@ -41,6 +42,8 @@ KIND_HINTS = {
     "lighting-cycle": "Each press steps to the next lighting effect.",
     "layer-shift": "While held, the other buttons use their shift-layer bindings.",
     "chord": "Several keys pressed together, with modifiers.",
+    "repeat": "One press repeats a mouse button or a key several times.",
+    "polling-step": "Each press raises or lowers the polling rate one step.",
 }
 CHOICE_LABELS = {
     "left": "Left", "right": "Right", "middle": "Middle", "back": "Back",
@@ -48,6 +51,7 @@ CHOICE_LABELS = {
     "shift": "Sniper", "stage": "Stage", "select": "Select", "once": "Once",
     "count": "Repeat", "hold": "While held", "toggle": "Toggle",
     "lock": "Lock",
+    "key": "Key",
 }
 MODE_LABELS = {
     "off": "Off", "steady": "Steady", "breathing": "Breathing", "cycle": "Spectrum",
@@ -360,6 +364,9 @@ def options(spec: DeviceSpec | None = None) -> dict:
         "dpiOps": choices("op", _allowed(spec, "dpi", "op", act.DPI_OPS)),
         "profileOps": choices("op", _allowed(spec, "profile", "op", act.PROFILE_OPS)),
         "macroModes": choices("mode", _allowed(spec, "macro", "mode", act.MACRO_MODES)),
+        "repeatButtons": choices("button", _allowed(spec, "repeat", "button",
+                                                     act.MOUSE_BUTTONS + ("key",))),
+        "pollingOps": choices("op", _allowed(spec, "polling-step", "op", ("up", "down"))),
         "modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
                       if bit in allowed_bits],
         "keys": [k for k in key_choices() if k["usage"] in keys_allowed],
