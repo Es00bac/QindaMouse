@@ -52,6 +52,19 @@ Item {
                     onActivated: function(i) { page.editor.select(page.buttons[i].id) }
                 }
             }
+            Tk.Segmented {
+                objectName: "layerSwitch"
+                visible: page.sel.id !== "" && (page.spec.layers || []).length > 0
+                stretch: true
+                tooltip: "Edit the normal bindings, or what each button does while the shift button is held"
+                model: [{ "text": "Normal", "value": "" }].concat((page.spec.layers || []).map(function(l) { return { "text": l.label, "value": l.id } }))
+                currentIndex: {
+                    const layers = page.spec.layers || []
+                    for (let i = 0; i < layers.length; ++i) if (layers[i].id === page.editor.layer) return i + 1
+                    return 0
+                }
+                onActivated: function(i) { page.editor.setLayer(i === 0 ? "" : page.spec.layers[i - 1].id) }
+            }
 
             // ---- the binding ----
             Tk.Card {
