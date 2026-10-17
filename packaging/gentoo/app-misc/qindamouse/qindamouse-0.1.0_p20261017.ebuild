@@ -6,7 +6,7 @@ PYTHON_COMPAT=( python3_{12..14} )
 inherit desktop git-r3 python-single-r1 systemd udev xdg
 
 DESCRIPTION="Gaming mouse configuration and optional host bindings with QindaTK"
-HOMEPAGE="https://github.com/Es00bac/QindaMouse"
+HOMEPAGE="https://github.com/Es00bac"
 EGIT_REPO_URI="file://~/git/QindaMouse.git
 	file://~/work_SPaC3/QindaMouse
 	file://~/work_space/QindaMouse"
@@ -47,6 +47,9 @@ src_install() {
 		insinto "/usr/share/${PN}/$(dirname "${path}")"
 		doins "${path}"
 	done < <(find qindamouse -type d -name __pycache__ -prune -o -type f -print0)
+	# The Areson and original Holtek adapters still share these legacy codecs.
+	insinto "/usr/share/${PN}"
+	doins venus_protocol.py holtek_protocol.py
 	python_optimize "${ED}/usr/share/${PN}"
 	for launcher in qindamouse-cli; do
 		sed "s|@PYTHON@|${EPYTHON}|g" "packaging/linux/${launcher}" > "${T}/${launcher}" || die
