@@ -316,15 +316,428 @@
           "steady",
           "breathing",
           "cycle",
+          "reactive",
           "wave",
-          "reactive"
+          "comet",
+          "comet-random"
         ],
         "color": true,
         "brightness": true,
-        "speed": true
+        "speed": true,
+        "directions": [
+          "clockwise",
+          "counterclockwise"
+        ],
+        "mode_colors": {
+          "comet-random": 0
+        }
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "reactive",
+          "wave",
+          "comet",
+          "comet-random"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true,
+        "directions": [
+          "clockwise",
+          "counterclockwise"
+        ],
+        "mode_colors": {
+          "comet-random": 0
+        }
+      },
+      {
+        "id": "base",
+        "label": "Base",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "reactive",
+          "wave",
+          "comet",
+          "comet-random"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true,
+        "directions": [
+          "clockwise",
+          "counterclockwise"
+        ],
+        "mode_colors": {
+          "comet-random": 0
+        }
       }
     ]
   },
+  "settings": [
+    {
+      "id": "debounce",
+      "label": "Button response",
+      "type": "range",
+      "min": 12,
+      "max": 32,
+      "step": 4,
+      "unit": "ms",
+      "default": 12,
+      "scope": "profile",
+      "group": "Buttons",
+      "hint": "How long a click must last before it counts",
+      "driver": {
+        "item": 3,
+        "scale": 4,
+        "offset": 4
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 4
+      }
+    },
+    {
+      "id": "acceleration",
+      "label": "Acceleration",
+      "type": "range",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 5
+      }
+    },
+    {
+      "id": "deceleration",
+      "label": "Deceleration",
+      "type": "range",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 6
+      }
+    },
+    {
+      "id": "surface",
+      "label": "Surface calibration",
+      "type": "choice",
+      "choices": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "balteus-qi",
+          "ROG Balteus Qi"
+        ],
+        [
+          "balteus",
+          "ROG Balteus"
+        ],
+        [
+          "scabbard",
+          "ROG Scabbard"
+        ],
+        [
+          "strix-edge",
+          "ROG Strix Edge"
+        ],
+        [
+          "whetstone",
+          "ROG Whetstone"
+        ],
+        [
+          "sheath",
+          "ROG Sheath"
+        ],
+        [
+          "cloth",
+          "Cloth mousepad"
+        ],
+        [
+          "plastic",
+          "Plastic mousepad"
+        ],
+        [
+          "glass",
+          "Glass mousepad"
+        ],
+        [
+          "metal",
+          "Metal mousepad"
+        ],
+        [
+          "manual",
+          "Manual calibration"
+        ]
+      ],
+      "default": "off",
+      "scope": "profile",
+      "group": "Sensor",
+      "hint": "Tunes the sensor to the surface; Manual calibration is run from the Device page",
+      "driver": {
+        "calibration": "surface",
+        "raw": [
+          [
+            "balteus-qi",
+            9
+          ],
+          [
+            "balteus",
+            10
+          ],
+          [
+            "scabbard",
+            7
+          ],
+          [
+            "strix-edge",
+            8
+          ],
+          [
+            "whetstone",
+            0
+          ],
+          [
+            "sheath",
+            1
+          ],
+          [
+            "cloth",
+            2
+          ],
+          [
+            "plastic",
+            3
+          ],
+          [
+            "glass",
+            4
+          ],
+          [
+            "metal",
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "lod",
+      "label": "Lift-off distance",
+      "type": "choice",
+      "choices": [
+        [
+          "low",
+          "Low"
+        ],
+        [
+          "middle",
+          "Middle"
+        ],
+        [
+          "high",
+          "High"
+        ]
+      ],
+      "default": "low",
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "calibration": "distance",
+        "raw": [
+          [
+            "low",
+            1
+          ],
+          [
+            "middle",
+            2
+          ],
+          [
+            "high",
+            3
+          ]
+        ]
+      }
+    }
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 1600
+        },
+        {
+          "x": 400
+        }
+      ],
+      "active": 0
+    },
+    "polling": 500,
+    "profiles": [
+      {
+        "lighting": {
+          "logo": {
+            "mode": "wave",
+            "color": [
+              0,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "wheel": {
+            "mode": "wave",
+            "color": [
+              0,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "base": {
+            "mode": "wave",
+            "color": [
+              0,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "cycle",
+            "color": [
+              0,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "wheel": {
+            "mode": "cycle",
+            "color": [
+              0,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "base": {
+            "mode": "cycle",
+            "color": [
+              0,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "comet",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50,
+            "direction": "clockwise"
+          },
+          "wheel": {
+            "mode": "comet",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50,
+            "direction": "clockwise"
+          },
+          "base": {
+            "mode": "comet",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50,
+            "direction": "clockwise"
+          }
+        }
+      }
+    ]
+  },
+  "windows": [
+    "buttons",
+    "action:mouse",
+    "action:double-click",
+    "action:scroll",
+    "action:key",
+    "action:consumer",
+    "action:dpi",
+    "action:disabled",
+    "software-macros",
+    "dpi",
+    "polling",
+    "lighting",
+    "zone:logo",
+    "zone:wheel",
+    "zone:base",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:reactive",
+    "lighting:wave",
+    "lighting:comet",
+    "lighting:comet-random",
+    "profiles",
+    "setting:debounce",
+    "setting:angle-snapping",
+    "setting:acceleration",
+    "setting:deceleration",
+    "setting:surface",
+    "setting:lod",
+    "calibration",
+    "reset",
+    "firmware-update",
+    "app-profiles"
+  ],
   "driver": {
     "protocol": "rog64",
     "codes": {
@@ -359,7 +772,9 @@
     },
     "lighting": {
       "zones": {
-        "logo": 0
+        "logo": 0,
+        "wheel": 1,
+        "base": 2
       },
       "all_area": 3,
       "effects": {
@@ -367,18 +782,72 @@
         "breathing": 1,
         "cycle": 2,
         "wave": 3,
-        "reactive": 4
+        "reactive": 4,
+        "comet": 5,
+        "comet-random": 5
       },
       "group": [
-        "0x03",
-        "0x05"
+        "wave",
+        "comet",
+        "comet-random"
       ],
-      "tail": true,
-      "wave_speeds": [
-        "0x8c",
-        "0x78",
-        "0x64"
-      ]
+      "speeds": [
+        140,
+        120,
+        100
+      ],
+      "fixed_colors": {
+        "cycle": [
+          [
+            255,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            255
+          ]
+        ],
+        "wave": [
+          [
+            255,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            255
+          ]
+        ]
+      }
+    },
+    "keystate": {
+      "left": 4,
+      "right": 5,
+      "middle": 6,
+      "back": 7,
+      "forward": 8,
+      "dpi": 9,
+      "back-right": 12,
+      "forward-right": 13,
+      "wheel": 11
+    },
+    "calibration": {
+      "form": "surface",
+      "off_distance": 1,
+      "manual": true
     }
   },
   "sources": [
@@ -386,7 +855,13 @@
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
     "binary Upgrade_Pugio/App/P503_APP_V0149.hex 0x1b8b8: interface 2 is the 0xFF01/1 collection, 64-byte reports without report ID; device descriptor 0b05:1846",
     "config Mouse/ROG Pugio/config.ini: 0b05:1846, bootloader 0b05:1851",
-    "binary Pugio.dll performance.baml: DPI sliders 0-143 (DPI = value x 50 + 50); buttons.baml: 0x1e4/0x1e5 on the left side, 0x1e1/0x1e2 on the right"
+    "binary Pugio.dll performance.baml: DPI sliders 0-143 (DPI = value x 50 + 50); buttons.baml: 0x1e4/0x1e5 on the left side, 0x1e1/0x1e2 on the right",
+    "binary Pugio.dll Performance.SaveChanged/LoadDefault/LoadDefaultUI: 51 31 items 3 (button response, UI 0-5 stored +2), 4 (angle snapping 0 curve / 1 straight), 5-6 (acceleration, deceleration 0-9); performance.baml slider ranges; Resource_GladiusII/Slider/slider_bg_4_32.png labels 12-32 ms",
+    "binary Pugio.dll Protocol.SetCalibration (rva 0x12cd0: 51 35 type 00 surface distance, 20 s wait), GetCalibrationInfo_CBFunc (rva 0x12358: 12 06 bytes 4-7), Calibration.SaveChanged/LoadSettings/.cctor (surface codes, distances, off = ff ff 01), SetCalibrationThreadProc (manual calibration 51 35 01 00 ff dd + save)",
+    "binary Pugio.dll Lighting.SetEffect (rva 0xd1c8), LoadDefault/LoadDefaultUI, CreateAreaEffect, Sync_Checked (wave and comet only with every area), Define (areas, effects, speeds); lighting.baml (zones, comet random/colour, wave and comet direction)",
+    "binary Pugio.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x11744: 12 01 key-state layout), TriggerButton (rva 0x11cb8: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0x3b7c)",
+    "binary Pugio.dll MainPage, LinkProgram (program linked to a profile), Update (firmware update), config Mouse/ROG Gladius II/config.ini [Support Function]",
+    "binary Pugio.dll Calibration.LoadSettings/SaveChanged: lift-off distance stored 1 low, 2 middle, 3 high; surface codes 9 (Balteus Qi), 0x0a (Balteus), 7, 8, 0-5; Performance.LoadUIDefault (DPI 1600/400)"
   ],
-  "notes": "Ambidextrous: the two right-side buttons have their own codes (0x1e1, 0x1e2) that act as back and forward. Two DPI presets switched by the DPI key. Wheel up and down are bindable too but not drawn. Only the logo zone is offered; wheel and base are kept as read, except that wave lights every zone and leaving wave or comet darkens the other zones first. Comet reads as custom."
+  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Two DPI presets switched by the DPI key. Three lighting areas (logo, scroll wheel, base); wave and comet light every area together. Surface calibration and lift-off distance per profile; with calibration off the lift-off distance is fixed at Low. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
 }

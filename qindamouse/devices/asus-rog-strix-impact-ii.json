@@ -279,9 +279,247 @@
         "color": true,
         "brightness": true,
         "speed": false
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "reactive"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": false
+      },
+      {
+        "id": "base",
+        "label": "Front",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "reactive"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": false
       }
     ]
   },
+  "settings": [
+    {
+      "id": "debounce",
+      "label": "Button response",
+      "type": "range",
+      "min": 12,
+      "max": 32,
+      "step": 4,
+      "unit": "ms",
+      "default": 12,
+      "scope": "profile",
+      "group": "Buttons",
+      "hint": "How long a click must last before it counts",
+      "driver": {
+        "item": 5,
+        "scale": 4,
+        "offset": 4
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 6
+      }
+    },
+    {
+      "id": "acceleration",
+      "label": "Acceleration",
+      "type": "range",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 7
+      }
+    },
+    {
+      "id": "deceleration",
+      "label": "Deceleration",
+      "type": "range",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 8
+      }
+    }
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 400
+        },
+        {
+          "x": 800
+        },
+        {
+          "x": 1600
+        },
+        {
+          "x": 3200
+        }
+      ],
+      "active": 0
+    },
+    "polling": 1000,
+    "profiles": [
+      {
+        "lighting": {
+          "logo": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "wheel": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "base": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "breathing",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "wheel": {
+            "mode": "breathing",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "base": {
+            "mode": "breathing",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "reactive",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "wheel": {
+            "mode": "reactive",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "base": {
+            "mode": "reactive",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      }
+    ]
+  },
+  "windows": [
+    "buttons",
+    "action:mouse",
+    "action:double-click",
+    "action:scroll",
+    "action:key",
+    "action:consumer",
+    "action:dpi",
+    "action:disabled",
+    "software-macros",
+    "dpi",
+    "polling",
+    "lighting",
+    "zone:logo",
+    "zone:wheel",
+    "zone:base",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:reactive",
+    "profiles",
+    "setting:debounce",
+    "setting:angle-snapping",
+    "setting:acceleration",
+    "setting:deceleration",
+    "reset",
+    "firmware-update",
+    "app-profiles"
+  ],
   "driver": {
     "protocol": "rog64",
     "codes": {
@@ -318,7 +556,9 @@
     },
     "lighting": {
       "zones": {
-        "logo": 0
+        "logo": 0,
+        "wheel": 1,
+        "base": 2
       },
       "all_area": 3,
       "effects": {
@@ -328,14 +568,41 @@
         "reactive": 3
       },
       "group": [],
-      "tail": false
+      "fixed_colors": {
+        "cycle": [
+          [
+            255,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            255
+          ]
+        ]
+      }
+    },
+    "keystate": {
+      "left": 4,
+      "right": 5,
+      "middle": 6,
+      "back": 7,
+      "forward": 8,
+      "wheel": 10
     }
   },
   "sources": [
     "binary P506.dll (ROG Armoury II 3.00.44, Mouse/ROG STRIX IMPACT II): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
     "config Mouse/ROG STRIX IMPACT II/config.ini: 0b05:18e1, bootloader 0b05:18e2; Config_P506 config1.ini: seven buttons (no DPI key)",
-    "binary P506.dll performance.baml: DPI sliders 0-61, DPI = value x 100 + 100"
+    "binary P506.dll performance.baml: DPI sliders 0-61, DPI = value x 100 + 100",
+    "binary P506.dll Performance.SaveChanged/LoadDefault (51 31 items 0-3 DPI, 4 polling, 5 response, 6 snap, 7-8 acceleration), Lighting.SetEffect/LoadDefault (logo, wheel, front), Protocol.InterruptTransfer_Read_CBFunc (12 01 layout), TriggerButton, LinkProgram, Update"
   ],
-  "notes": "Four DPI presets; the DPI key is not remappable in the vendor tool. Wheel up and down are bindable but not drawn. Only the logo zone is offered; the wheel and front zones are kept as read."
+  "notes": "Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas (logo, scroll wheel, front light). Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
 }

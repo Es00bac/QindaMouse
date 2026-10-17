@@ -313,6 +313,97 @@
       }
     ]
   },
+  "settings": [
+    {
+      "id": "debounce",
+      "label": "Button response",
+      "type": "range",
+      "min": 12,
+      "max": 32,
+      "step": 4,
+      "unit": "ms",
+      "default": 12,
+      "scope": "profile",
+      "group": "Buttons",
+      "hint": "How long a click must last before it counts",
+      "driver": {
+        "item": 5,
+        "scale": 4,
+        "offset": 4
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 6
+      }
+    }
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 400
+        },
+        {
+          "x": 800
+        },
+        {
+          "x": 1600
+        },
+        {
+          "x": 3200
+        }
+      ],
+      "active": 0
+    },
+    "polling": 500,
+    "profiles": [
+      {
+        "lighting": {
+          "logo": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      }
+    ]
+  },
+  "windows": [
+    "buttons",
+    "action:mouse",
+    "action:double-click",
+    "action:scroll",
+    "action:key",
+    "action:consumer",
+    "action:dpi",
+    "action:disabled",
+    "software-macros",
+    "dpi",
+    "polling",
+    "lighting",
+    "zone:logo",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:reactive",
+    "setting:debounce",
+    "setting:angle-snapping",
+    "reset",
+    "firmware-update",
+    "app-profiles"
+  ],
   "driver": {
     "protocol": "rog64",
     "codes": {
@@ -402,7 +493,6 @@
       "zones": {
         "logo": 0
       },
-      "all_area": 3,
       "effects": {
         "steady": 0,
         "breathing": 1,
@@ -410,14 +500,33 @@
         "reactive": 3
       },
       "group": [],
-      "tail": false
+      "fixed_colors": {
+        "cycle": [
+          [
+            255,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "keystate": {
+      "left": 4,
+      "right": 5,
+      "middle": 6,
+      "back": 7,
+      "forward": 8,
+      "dpi-up": 9,
+      "dpi-down": 10,
+      "wheel": 11
     }
   },
   "sources": [
     "binary P305.dll (ROG Armoury II 3.00.44, Mouse/TUF GAMING M3): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
     "binary P305.dll Define/KeyTable: 0x1e6 'DPI up', 0x1e7 'DPI down'; Protocol.GetDeviceInfo_CBFunc and Performance: DPI = value x 100 + 200 up to 48 (5000), then 6000 and 7000 (sliders 0-50)",
-    "config Mouse/TUF GAMING M3/config.ini: 0b05:1910, bootloader 0b05:1911; Config_P305 config1.ini only: one profile"
+    "config Mouse/TUF GAMING M3/config.ini: 0b05:1910, bootloader 0b05:1911; Config_P305 config1.ini only: one profile",
+    "binary P305.dll Performance.SaveChanged/LoadDefault (51 31 items 0-3 DPI table, 4 polling, 5 response 12-32 ms, 6 snap; no acceleration), Protocol.SetEffct (one area: 51 28 00 00 effect brightness r g b), Lighting.LoadDefaultUI (colour cycle), InterruptTransfer_Read_CBFunc (12 01 layout), TriggerButton, LinkProgram, Update"
   ],
-  "notes": "Four DPI presets stepped by DPI up and down; 5100-5900 DPI cannot be stored. Wheel up and down are bindable but not drawn. One lighting zone, one profile."
+  "notes": "One profile with four DPI presets stepped by the DPI up and down keys. One lighting zone. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
 }

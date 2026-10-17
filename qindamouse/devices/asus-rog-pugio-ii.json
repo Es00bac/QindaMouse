@@ -317,15 +317,450 @@
           "steady",
           "breathing",
           "cycle",
+          "reactive",
           "wave",
-          "reactive"
+          "comet",
+          "comet-random",
+          "battery"
         ],
         "color": true,
         "brightness": true,
-        "speed": true
+        "speed": true,
+        "directions": [
+          "clockwise",
+          "counterclockwise"
+        ],
+        "mode_colors": {
+          "comet-random": 0,
+          "battery": 0
+        }
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "reactive",
+          "wave",
+          "comet",
+          "comet-random",
+          "battery"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true,
+        "directions": [
+          "clockwise",
+          "counterclockwise"
+        ],
+        "mode_colors": {
+          "comet-random": 0,
+          "battery": 0
+        }
+      },
+      {
+        "id": "base",
+        "label": "Base",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "reactive",
+          "wave",
+          "comet",
+          "comet-random",
+          "battery"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true,
+        "directions": [
+          "clockwise",
+          "counterclockwise"
+        ],
+        "mode_colors": {
+          "comet-random": 0,
+          "battery": 0
+        }
       }
     ]
   },
+  "settings": [
+    {
+      "id": "debounce",
+      "label": "Button response",
+      "type": "range",
+      "min": 12,
+      "max": 32,
+      "step": 4,
+      "unit": "ms",
+      "default": 12,
+      "scope": "profile",
+      "group": "Buttons",
+      "hint": "How long a click must last before it counts",
+      "driver": {
+        "item": 5,
+        "scale": 4,
+        "offset": 4
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 6
+      }
+    },
+    {
+      "id": "acceleration",
+      "label": "Acceleration",
+      "type": "range",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 7
+      }
+    },
+    {
+      "id": "deceleration",
+      "label": "Deceleration",
+      "type": "range",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 8
+      }
+    },
+    {
+      "id": "lod",
+      "label": "Lift-off distance",
+      "type": "choice",
+      "choices": [
+        [
+          "low",
+          "Low"
+        ],
+        [
+          "high",
+          "High"
+        ]
+      ],
+      "default": "low",
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "calibration": "distance",
+        "raw": [
+          [
+            "low",
+            0
+          ],
+          [
+            "high",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "sleep",
+      "label": "Sleep after",
+      "type": "choice",
+      "choices": [
+        [
+          1,
+          "1 min"
+        ],
+        [
+          2,
+          "2 min"
+        ],
+        [
+          3,
+          "3 min"
+        ],
+        [
+          5,
+          "5 min"
+        ],
+        [
+          10,
+          "10 min"
+        ],
+        [
+          0,
+          "Never"
+        ]
+      ],
+      "default": 3,
+      "scope": "profile",
+      "group": "Power",
+      "hint": "Idle time before the mouse sleeps in wireless mode",
+      "driver": {
+        "power": "sleep",
+        "raw": [
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            0,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "id": "battery-alert",
+      "label": "Low battery warning",
+      "type": "choice",
+      "choices": [
+        [
+          0,
+          "0 %"
+        ],
+        [
+          25,
+          "25 %"
+        ],
+        [
+          50,
+          "50 %"
+        ],
+        [
+          75,
+          "75 %"
+        ],
+        [
+          100,
+          "100 %"
+        ]
+      ],
+      "default": 25,
+      "scope": "profile",
+      "group": "Power",
+      "hint": "The lights blink when the battery runs down to this level",
+      "driver": {
+        "power": "alert",
+        "raw": [
+          [
+            0,
+            0
+          ],
+          [
+            25,
+            1
+          ],
+          [
+            50,
+            2
+          ],
+          [
+            75,
+            3
+          ],
+          [
+            100,
+            4
+          ]
+        ]
+      }
+    }
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 400
+        },
+        {
+          "x": 800
+        },
+        {
+          "x": 1600
+        },
+        {
+          "x": 3200
+        }
+      ],
+      "active": 0
+    },
+    "polling": 1000,
+    "profiles": [
+      {
+        "lighting": {
+          "logo": {
+            "mode": "wave",
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "wheel": {
+            "mode": "wave",
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "base": {
+            "mode": "wave",
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "wheel": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "base": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "comet",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50,
+            "direction": "clockwise"
+          },
+          "wheel": {
+            "mode": "comet",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50,
+            "direction": "clockwise"
+          },
+          "base": {
+            "mode": "comet",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50,
+            "direction": "clockwise"
+          }
+        }
+      }
+    ]
+  },
+  "windows": [
+    "buttons",
+    "action:mouse",
+    "action:double-click",
+    "action:scroll",
+    "action:key",
+    "action:consumer",
+    "action:dpi",
+    "action:disabled",
+    "software-macros",
+    "dpi",
+    "polling",
+    "lighting",
+    "zone:logo",
+    "zone:wheel",
+    "zone:base",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:reactive",
+    "lighting:wave",
+    "lighting:comet",
+    "lighting:comet-random",
+    "lighting:battery",
+    "profiles",
+    "setting:debounce",
+    "setting:angle-snapping",
+    "setting:acceleration",
+    "setting:deceleration",
+    "setting:lod",
+    "setting:sleep",
+    "setting:battery-alert",
+    "battery",
+    "reset",
+    "firmware-update",
+    "app-profiles"
+  ],
   "driver": {
     "protocol": "rog64",
     "codes": {
@@ -363,7 +798,9 @@
     },
     "lighting": {
       "zones": {
-        "logo": 0
+        "logo": 0,
+        "wheel": 1,
+        "base": 2
       },
       "all_area": 3,
       "effects": {
@@ -371,20 +808,92 @@
         "breathing": 1,
         "cycle": 2,
         "wave": 3,
-        "reactive": 4
+        "reactive": 4,
+        "comet": 5,
+        "comet-random": 5,
+        "battery": 6
       },
       "group": [
-        "0x03",
-        "0x05"
+        "wave",
+        "comet",
+        "comet-random"
       ],
-      "tail": true,
-      "wave_speeds": [
-        "0x09",
-        "0x07",
-        "0x05"
-      ]
+      "speeds": [
+        9,
+        7,
+        5
+      ],
+      "fixed_colors": {
+        "cycle": [
+          [
+            255,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            255
+          ]
+        ],
+        "wave": [
+          [
+            255,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            255
+          ]
+        ],
+        "battery": [
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      }
     },
-    "battery_notices": true
+    "battery_notices": true,
+    "keystate": {
+      "left": 4,
+      "right": 5,
+      "middle": 6,
+      "back": 7,
+      "forward": 8,
+      "wheel": 10,
+      "back-right": 11,
+      "forward-right": 12
+    },
+    "calibration": {
+      "form": "distance"
+    },
+    "power": {
+      "set": [
+        "sleep",
+        0,
+        "alert"
+      ],
+      "get": {
+        "sleep": 5,
+        "alert": 6
+      },
+      "battery": 4,
+      "battery_mod": 5
+    }
   },
   "sources": [
     "binary ROG PUGIO II.dll (ROG Armoury II 3.00.44, Mouse/ROG PUGIO II): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
@@ -392,7 +901,14 @@
     "binary Upgrade_Pugio_II/Dongle/P705_DONGLE_V01_00_20.bin 0x2c8a: receiver interface 0 is the 0xFF01/1 collection, 64-byte reports without report ID; device descriptor 0b05:1908",
     "binary ROG PUGIO II.dll Protocol.GetKeyInfo: 12 05 00 and 12 05 01 pages, the reply's byte 2 names the page (right side buttons on page 1)",
     "config Mouse/ROG PUGIO II/config.ini: 1906 wired, 1908 wireless, bootloader 1907 (wireless bootloader 1909 in Define and the dongle image)",
-    "binary Lighting.SetEffect: wave speed bytes 9 (slow), 7, 5 (fast)"
+    "binary Lighting.SetEffect: wave speed bytes 9 (slow), 7, 5 (fast)",
+    "binary ROG PUGIO II.dll Performance.SaveChanged/LoadDefault/LoadDefaultUI: 51 31 items 3 (button response, UI 0-5 stored +2), 4 (angle snapping 0 curve / 1 straight), 5-6 (acceleration, deceleration 0-9); performance.baml slider ranges; Resource_GladiusII/Slider/slider_bg_4_32.png labels 12-32 ms",
+    "binary ROG PUGIO II.dll Lighting.SetEffect (rva 0xd1c8), LoadDefault/LoadDefaultUI, CreateAreaEffect, Sync_Checked (wave and comet only with every area), Define (areas, effects, speeds); lighting.baml (zones, comet random/colour, wave and comet direction)",
+    "binary ROG PUGIO II.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x11744: 12 01 key-state layout), TriggerButton (rva 0x11cb8: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0x3b7c)",
+    "binary ROG PUGIO II.dll MainPage, LinkProgram (program linked to a profile), Update (firmware update), config Mouse/ROG Gladius II/config.ini [Support Function]",
+    "binary ROG PUGIO II.dll Protocol.SetCalibration (51 35 00 00 distance), GetCalibrationInfo_CBFunc (12 06 byte 4), Calibration page (low/high)",
+    "binary ROG PUGIO II.dll Protocol.SetPower (51 37 00 00 sleep saving blink), GetPower_WirelessInfo_CBFunc (12 07: 4 battery, 5 sleep, 6 blink), Power page (power.baml: sleep 1/2/3/5/10 min/never, blinking at 0-100 %; dongle pairing and power saving controls hidden), power_WirelessProc (battery level = byte 4 mod 5)",
+    "binary ROG PUGIO II.dll Performance (performance.baml: button response 4 and 8 ms hidden, 12-32 ms stored 2-7; DPI 0-159)"
   ],
-  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Four DPI presets; the DPI key is not remappable in the vendor tool. Wheel up and down are bindable but not drawn. Only the logo zone is offered; wave lights every zone, and leaving wave or comet darkens the other zones first. Comet and battery mode read as custom."
+  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas; wave and comet light every area together; battery mode shows the charge. Lift-off distance, sleep timer and the low-battery warning are stored per profile. Pairing is a button combination on the mouse (left button and DPI key for 3 s); the vendor tool's pairing control is hidden. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
 }

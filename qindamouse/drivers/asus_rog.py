@@ -9,21 +9,23 @@
             (as the vendor tool does when a profile tab is clicked).
 ``spatha``  the ROG Spatha (2015): feature report 0x0C carries 8-byte commands
             that read or write a byte-addressed memory holding six 256-byte
-            profiles at 0x0100-0x06ff; reads come back through feature report
-            0x10, and the first byte of a reply is its status (0xB0 = done).
+            profiles at 0x0100-0x06ff and per-button macros above 0x0800;
+            reads come back through feature report 0x10, and the first byte of
+            a reply is its status (0xB0 = done).
 
 ``spec.driver["protocol"]`` picks the protocol; the rest of the spec's driver
 data holds the per-model tables (button codes and reply slots, DPI and polling
-encodings, lighting areas and effect codes). docs/protocols/asus-rog.md
-describes both protocols and where each fact comes from.
+encodings, lighting areas and effect codes, key-state layout, calibration and
+power layouts). Settings carry their own storage in ``SettingSpec.driver``.
+docs/protocols/asus-rog.md describes both protocols and where each fact
+comes from.
 
 Unknown firmware records. A button code (rog64) or record (spatha) that does
 not encode an action exactly reads as ``{"kind": "default"}`` and is kept in
 ``self.unknown[(profile, button_id)]``; plan writes only buttons whose action
 changed, and a ``default`` written over such a button puts the read value back.
 Lighting the driver cannot express reads as mode ``custom`` and is kept the
-same way. Settings QindaMouse does not model (button response, angle snapping,
-acceleration, lift-off, sleep timers) are never written.
+same way.
 """
 from __future__ import annotations
 
@@ -31,8 +33,9 @@ import time
 
 from .. import actions as act
 from ..diff import diff
-from ..driver import Driver, DriverError, NotSupported, WriteStep, register
-from ..model import DpiConfig, DpiStage, MouseConfig, ProfileConfig, ZoneState
+from ..driver import Driver, DriverError, NotSupported, Operation, WriteStep, register
+from ..model import (DpiConfig, DpiStage, Macro, MacroEvent, MouseConfig, ProfileConfig,
+                     ZoneState)
 
 
 def _int(value) -> int:
@@ -44,6 +47,43 @@ def _level(percent: int) -> int:
     return max(0, min(4, round(percent / 25)))
 
 
+def setting_raw(setting, value) -> int:
+    """The stored number for a setting value (``SettingSpec.driver`` says how:
+    ``raw`` [[value, raw], ...], or ``scale``/``offset`` for a range)."""
+    d = setting.driver
+    if "raw" in d:
+        for v, raw in d["raw"]:
+            if v == value:
+                return int(raw)
+        raise NotSupported(f"{setting.label} cannot be {value!r}")
+    if setting.type == "bool":
+        return 1 if value else 0
+    if setting.type == "range":
+        raw, rest = divmod(int(value) - int(d.get("offset", 0)), int(d.get("scale", 1)))
+        if rest:
+            raise NotSupported(f"{setting.label} cannot be {value!r}")
+        return raw
+    return int(value)
+
+
+def setting_value(setting, raw: int):
+    """The setting value of a stored number (inverse of ``setting_raw``); a
+    number no table names is returned as it is."""
+    d = setting.driver
+    if d.get("signed") and raw & 0x8000:
+        raw -= 0x10000
+    if "raw" in d:
+        for v, r in d["raw"]:
+            if r == raw:
+                return v
+        return raw
+    if setting.type == "bool":
+        return bool(raw)
+    if setting.type == "range":
+        return raw * int(d.get("scale", 1)) + int(d.get("offset", 0))
+    return raw
+
+
 # Keyboard usages the vendor's key tables offer (Define.KeyTable.KEY_CODE, the same
 # 16 x 8 table in every Armoury II mouse module): 0x04-0x65 and the modifiers but
 # Right GUI.
@@ -51,6 +91,7 @@ ROG_KEY_USAGES = frozenset(range(0x04, 0x66)) | frozenset(range(0xE0, 0xE7))
 # Consumer usages the key tables offer, with their rog64 codes (KeyTable.MULTIMEDIA;
 # SPATHALib Functions.GetButtonFWKeyCode turns the same codes into these usages).
 ROG_MEDIA = {0xE9: 0xF6, 0xEA: 0xF5, 0xE2: 0xF4, 0xCD: 0xF0, 0xB6: 0xF2, 0xB5: 0xF3, 0xB7: 0xF1}
+DIRECTIONS = ("clockwise", "counterclockwise")      # Define.DIRECTION_CLOCKWISE = 0
 
 
 @register
@@ -58,7 +99,7 @@ class AsusRogDriver(Driver):
     """Family entry point; ``spec.driver["protocol"]`` selects the implementation."""
 
     family = "asus-rog"
-    features = frozenset({"battery"})
+    features = frozenset({"battery", "calibration"})
 
     def __new__(cls, spec, *args, **kwargs):
         if cls is AsusRogDriver:
@@ -73,6 +114,7 @@ class AsusRogDriver(Driver):
         super().__init__(spec, transport, gate, node)
         self.unknown: dict[tuple[int, str], object] = {}
         self.unknown_zones: dict[tuple[int, str], object] = {}
+        self.settings = {s.id: s for s in spec.settings}
 
     def write(self, old, new, progress=None):
         steps = super().write(old, new, progress)
@@ -84,16 +126,32 @@ class AsusRogDriver(Driver):
     def _profiles(self) -> int:
         return max(1, self.spec.profiles)
 
+    def _check_settings(self, old: MouseConfig, new: MouseConfig) -> None:
+        """Settings the plan would write must be ones the spec can store."""
+        for a, b in zip(old.profiles, new.profiles):
+            for key, value in b.settings.items():
+                if a.settings.get(key) == value:
+                    continue
+                s = self.settings.get(key)
+                problem = s.problem(value) if s else f"{self.spec.name} has no setting {key!r}"
+                if problem:
+                    raise NotSupported(problem)
+        if any(old.settings.get(k) != v for k, v in new.settings.items()):
+            raise NotSupported(f"{self.spec.name} keeps every setting per profile")
+
 
 # --- rog64 -----------------------------------------------------------------
 
 REPORT_LEN = 64
 GET, PROFILE, SET = 0x12, 0x50, 0x51
-GET_DEVICE, GET_EFFECT, GET_PERFORMANCE, GET_KEYS = 0x00, 0x03, 0x04, 0x05
+GET_DEVICE, GET_KEYSTATE, GET_EFFECT, GET_PERFORMANCE, GET_KEYS = 0x00, 0x01, 0x03, 0x04, 0x05
+GET_CALIBRATION, GET_POWER = 0x06, 0x07
 PROFILE_SELECT, PROFILE_SAVE = 0x02, 0x03
 SET_KEY, SET_EFFECT, SET_PERFORMANCE = 0x21, 0x28, 0x31
+SET_CALIBRATION, SET_KEYLOG, SET_POWER = 0x35, 0x36, 0x37
+CAL_PRESET, CAL_MANUAL, CAL_OFF = 0x00, 0x01, 0xFF   # Define.Calibration
 # Never sent (docs/protocols/asus-rog.md): 51 00 enters the bootloader,
-# 50 00 / 50 01 restore factory profiles, 51 35 calibrates the sensor.
+# 50 00 / 50 01 restore factory profiles.
 
 
 def rog_packet(*head: int, payload: bytes = b"") -> bytes:
@@ -102,6 +160,7 @@ def rog_packet(*head: int, payload: bytes = b"") -> bytes:
 
 class Rog64Driver(AsusRogDriver):
     timeout_ms = 3000          # the vendor waits 3 s for every reply (TIME_OUT)
+    calibration_ms = 20000     # ... and 20 s for 51 35 (Protocol.SetCalibration)
     resend_ms = 250            # wireless links drop requests; the vendor resends
 
     def __init__(self, spec, transport, gate=None, node=None):
@@ -114,27 +173,33 @@ class Rog64Driver(AsusRogDriver):
         self.polling = d.get("polling", {})
         self.light = d.get("lighting", {})
         self.effects = {mode: _int(v) for mode, v in self.light.get("effects", {}).items()}
-        # Wave speed bytes for slow, normal, fast (each Lighting page's radio buttons).
-        self.wave_speeds = dict(zip((_int(v) for v in self.light.get("wave_speeds", ())),
-                                    (0, 50, 100)))
+        self.group = set(self.light.get("group", ()))     # modes that light every zone
+        self.speeds = [_int(v) for v in self.light.get("speeds", ())]   # slow ... fast
+        self.keystate = d.get("keystate", {})
+        self.calib = d.get("calibration", {})
+        self.power = d.get("power", {})
         self.button_ids = {b.id: b for b in spec.buttons}
-        self.effect_tail: dict[int, bytes] = {}     # profile -> effect info bytes 0x13-0x16
-        self.zone_effects: dict[tuple[int, str], int] = {}   # effect codes as read/written
+        self.perf_settings = [s for s in spec.settings if "item" in s.driver]
+        self.cal_settings = [s for s in spec.settings if "calibration" in s.driver]
+        self.power_settings = [s for s in spec.settings if "power" in s.driver]
+        self.zone_effects: dict[tuple[int, str], str] = {}   # modes as read/written
 
     # Transport ---------------------------------------------------------------
     def _frame(self, packet: bytes) -> bytes:
         return bytes([self.report_id]) + packet
 
-    def _request(self, packet: bytes, page: int | None = None) -> bytes:
+    def _request(self, packet: bytes, page: int | None = None,
+                 timeout_ms: int | None = None) -> bytes:
         """Send one request; return the input report that answers it."""
         t = self.transport
         t.drain()
         t.write(self._frame(packet))
         start = time.monotonic()
         last_send = start
+        limit = (timeout_ms or self.timeout_ms) / 1000
         while True:
             now = time.monotonic()
-            left = self.timeout_ms / 1000 - (now - start)
+            left = limit - (now - start)
             if left <= 0:
                 raise DriverError(f"{self.spec.name}: no answer to "
                                   f"{packet[0]:02x} {packet[1]:02x}")
@@ -192,8 +257,9 @@ class Rog64Driver(AsusRogDriver):
                 self.unknown[(profile, b.id)] = code
                 action = {"kind": "default"}
             buttons[b.id] = action
+        settings = {}
         dpi = polling = None
-        if self.dpi or self.polling:
+        if self.dpi or self.polling or self.perf_settings:
             perf = self._request(rog_packet(GET, GET_PERFORMANCE))
 
             def value(kind: int) -> int:
@@ -205,24 +271,25 @@ class Rog64Driver(AsusRogDriver):
                 raw = value(self.polling["type"])
                 rates = self.polling["rates"]
                 polling = rates[raw] if raw < len(rates) else None
+            for s in self.perf_settings:
+                settings[s.id] = setting_value(s, value(int(s.driver["item"])))
         if dpi is not None and len(dpi.stages) > 1:
             for button_id, action in buttons.items():   # DPI shift holds preset 2
                 if action.get("kind") == "dpi" and action.get("op") == "shift":
                     buttons[button_id] = dict(action, dpi=dpi.stages[1].x)
+        if self.cal_settings:
+            settings.update(self._decode_calibration(
+                self._request(rog_packet(GET, GET_CALIBRATION))))
+        if self.power_settings:
+            reply = self._request(rog_packet(GET, GET_POWER))
+            for s in self.power_settings:
+                settings[s.id] = setting_value(s, reply[int(self.power["get"][s.driver["power"]])])
         lighting = {}
         if self.spec.zones:
             effect = self._request(rog_packet(GET, GET_EFFECT))
-            self.effect_tail[profile] = bytes(effect[0x13:0x17])
             for zone in self.spec.zones:
-                area = int(self.light["zones"][zone.id])
-                raw = bytes(effect[4 + 5 * area:9 + 5 * area])
-                self.zone_effects[(profile, zone.id)] = raw[0]
-                state = self._decode_zone(raw, effect[0x16])
-                if state is None:
-                    self.unknown_zones[(profile, zone.id)] = raw
-                    state = ZoneState("custom", (raw[2], raw[3], raw[4]), raw[1] * 25, 50)
-                lighting[zone.id] = state
-        return ProfileConfig(buttons, dpi, polling, lighting)
+                lighting[zone.id] = self._decode_zone(profile, zone, effect)
+        return ProfileConfig(buttons, dpi, polling, lighting, settings)
 
     def _dpi_value(self, raw: int) -> int:
         """DPI for a stored value: a table (TUF M3) or value x scale + offset."""
@@ -303,32 +370,148 @@ class Rog64Driver(AsusRogDriver):
         except DriverError:
             return None
 
+    # Settings --------------------------------------------------------------------
+    def _decode_calibration(self, r: bytes) -> dict:
+        """12 06: 4 enabled, 5 type, 6 surface, 7 distance (GetCalibrationInfo_CBFunc);
+        the distance-only form (Pugio II) answers the distance in byte 4."""
+        out = {}
+        for s in self.cal_settings:
+            field = s.driver["calibration"]
+            if self.calib.get("form") == "distance":
+                out[s.id] = setting_value(s, r[4])
+            elif field == "distance":
+                out[s.id] = setting_value(s, r[7])
+            elif not r[4]:
+                out[s.id] = "off"
+            elif r[5] == CAL_MANUAL:
+                out[s.id] = "manual"
+            else:
+                out[s.id] = setting_value(s, r[6])
+        return out
+
+    def _calibration_packet(self, profile: int, new: dict) -> tuple[bytes, str]:
+        """51 35 for the profile's surface and lift-off distance, as
+        Calibration.SaveChanged builds it."""
+        where = f"profile {profile + 1}"
+        lod = next((s for s in self.cal_settings if s.driver["calibration"] == "distance"), None)
+        surface = next((s for s in self.cal_settings if s.driver["calibration"] == "surface"),
+                       None)
+        distance = setting_raw(lod, new[lod.id]) if lod else 0
+        if self.calib.get("form") == "distance":
+            return (rog_packet(SET, SET_CALIBRATION, payload=bytes((distance,))),
+                    f"{where} lift-off distance: {lod.text(new[lod.id])}")
+        value = new.get(surface.id, "off") if surface else "off"
+        if value == "manual":
+            raise NotSupported(f"{self.spec.name}: manual calibration runs from the Surface "
+                               "calibration operation (Device page), not as a setting")
+        if value == "off":
+            off = int(self.calib.get("off_distance", 0))
+            if lod is not None and distance != off:
+                raise NotSupported(f"{self.spec.name}: the lift-off distance applies with a "
+                                   "calibration surface; choose a surface first (with surface "
+                                   f"calibration off the mouse uses "
+                                   f"{lod.text(setting_value(lod, off))})")
+            return (rog_packet(SET, SET_CALIBRATION, CAL_OFF, payload=bytes((0xFF, off))),
+                    f"{where} surface calibration off")
+        return (rog_packet(SET, SET_CALIBRATION, CAL_PRESET,
+                           payload=bytes((setting_raw(surface, value), distance))),
+                f"{where} surface {surface.text(value)}, lift-off "
+                f"{lod.text(new[lod.id]) if lod else '-'}")
+
+    def _power_packet(self, profile: int, new: dict) -> tuple[bytes, str]:
+        """51 37 with the profile's power settings in the model's byte layout
+        (Protocol.SetPower); unnamed bytes are the vendor's constants."""
+        by_field = {s.driver["power"]: s for s in self.power_settings}
+        payload = []
+        for item in self.power["set"]:
+            if isinstance(item, str):
+                s = by_field[item]
+                payload.append(setting_raw(s, new[s.id]))
+            else:
+                payload.append(int(item))
+        return (rog_packet(SET, SET_POWER, payload=bytes(payload)),
+                f"profile {profile + 1} power settings")
+
+    def _setting_packets(self, profile: int, old: dict, new: dict) -> list[tuple[bytes, str]]:
+        changed = {k for k, v in new.items() if old.get(k) != v}
+        out = []
+        for s in self.perf_settings:
+            if s.id in changed:
+                raw = setting_raw(s, new[s.id]) & 0xFFFF
+                out.append((rog_packet(SET, SET_PERFORMANCE, int(s.driver["item"]),
+                                       payload=raw.to_bytes(2, "little")),
+                            f"profile {profile + 1} {s.label}: {s.text(new[s.id])}"))
+        if any(s.id in changed for s in self.cal_settings):
+            out.append(self._calibration_packet(profile, new))
+        if any(s.id in changed for s in self.power_settings):
+            out.append(self._power_packet(profile, new))
+        return out
+
     # Lighting -------------------------------------------------------------------
-    def _decode_zone(self, raw: bytes, speed: int) -> ZoneState | None:
-        effect, brightness = raw[0], raw[1]
-        mode = next((m for m, code in self.effects.items() if code == effect), None)
+    def _wide(self) -> bool:
+        """The PNK LTD layout: 9-byte areas with a second breathing colour."""
+        return self.light.get("format") == "pnk"
+
+    def _decode_zone(self, profile: int, zone, r: bytes) -> ZoneState:
+        area = int(self.light["zones"][zone.id])
+        wide = self._wide()
+        at = 4 + (9 if wide else 5) * area
+        tail = 0x20 if wide else 0x14
+        effect, brightness = r[at], r[at + 1]
+        color = tuple(r[at + 3:at + 6] if wide else r[at + 2:at + 5])
+        colors = ()
+        if wide and r[at + 2]:
+            colors = (tuple(r[at + 6:at + 9]),)
+        direction, random, speed = r[tail], r[tail + 1], r[tail + 2]
+        modes = [m for m, code in self.effects.items() if code == effect]
+        mode = None
+        if modes:
+            mode = modes[0]
+            if "comet-random" in modes and "comet" in modes:
+                mode = "comet-random" if random == 1 else "comet"
         if mode is None or brightness > 4:
-            return None
+            self.unknown_zones[(profile, zone.id)] = bytes(r[at:at + (9 if wide else 5)])
+            self.zone_effects[(profile, zone.id)] = "custom"
+            return ZoneState("custom", color, min(brightness, 4) * 25, 50)
+        self.zone_effects[(profile, zone.id)] = mode
         if mode == "steady" and brightness == 0:
             mode = "off"
-        return ZoneState(mode, (raw[2], raw[3], raw[4]), brightness * 25,
-                         self.wave_speeds.get(speed, 50) if mode == "wave" else 50)
+        state = ZoneState(mode, color, brightness * 25, 50, colors)
+        if mode == "wave" and len(self.speeds) > 1 and speed in self.speeds:
+            state.speed = round(100 * self.speeds.index(speed) / (len(self.speeds) - 1))
+        if mode in ("wave", "comet", "comet-random") and zone.directions:
+            state.direction = DIRECTIONS[1] if direction == 1 else DIRECTIONS[0]
+        return state
 
-    def _zone_packet(self, profile: int, area: int, state: ZoneState) -> bytes:
+    def _area_packet(self, profile: int, area: int, state: ZoneState) -> bytes:
+        """51 28 for one area (Protocol.SetEffct): effect, brightness, colour(s),
+        then direction, random and speed."""
         mode = "steady" if state.mode == "off" else state.mode
         if mode not in self.effects:
             raise NotSupported(f"{self.spec.name} has no {state.mode!r} lighting")
         brightness = 0 if state.mode == "off" else _level(state.brightness)
-        tail = b""
-        if self.light.get("tail"):
-            direction = self.effect_tail.get(profile, b"\x00" * 4)[1]
-            speed = 0
-            if mode == "wave" and self.wave_speeds:
-                speed = min(self.wave_speeds,
-                            key=lambda raw: abs(self.wave_speeds[raw] - state.speed))
-            tail = bytes((direction if mode == "wave" else 0, 0, speed))
-        return rog_packet(SET, SET_EFFECT, area, payload=bytes((self.effects[mode], brightness,
-                                                                 *state.color)) + tail)
+        color = tuple(state.color)
+        fixed = self.light.get("fixed_colors", {}).get(mode)
+        if fixed:                                  # cycle and wave use per-profile constants
+            color = tuple(fixed[profile % len(fixed)])
+        direction = random = speed = 0
+        if mode in ("wave", "comet", "comet-random"):
+            direction = DIRECTIONS.index(state.direction) if state.direction in DIRECTIONS \
+                else 0
+        if mode == "comet-random":
+            random = 1
+        if mode == "wave" and self.speeds:
+            step = 100 / max(1, len(self.speeds) - 1)
+            speed = self.speeds[min(len(self.speeds) - 1, max(0, round(state.speed / step)))]
+        if self._wide():
+            double = mode == "breathing" and bool(state.colors) and \
+                tuple(state.colors[0]) != color
+            second = tuple(state.colors[0]) if double else (0, 0, 0)
+            body = (self.effects[mode], brightness, int(double), *color, *second,
+                    direction, random, speed)
+        else:
+            body = (self.effects[mode], brightness, *color, direction, random, speed)
+        return rog_packet(SET, SET_EFFECT, area, payload=bytes(body))
 
     def _light_packets(self, profile: int, old: dict, new: dict) -> list[tuple[bytes, str]]:
         """Effect packets for one profile's lighting changes.
@@ -345,31 +528,27 @@ class Rog64Driver(AsusRogDriver):
             if new[z.id].mode == "custom":
                 raise NotSupported(f"{self.spec.name}: {z.label} uses an effect QindaMouse "
                                    "cannot write; pick another effect")
-        group = {_int(code) for code in self.light.get("group", ())}
-        every = int(self.light["all_area"])
         where = f"profile {profile + 1}"
-
-        def effect(state: ZoneState) -> int:
-            mode = "steady" if state.mode == "off" else state.mode
-            if mode not in self.effects:
-                raise NotSupported(f"{self.spec.name} has no {state.mode!r} lighting")
-            return self.effects[mode]
-
+        every = self.light.get("all_area")
         first = new[self.spec.zones[0].id]
-        whole = [new[z.id].mode for z in self.spec.zones if effect(new[z.id]) in group]
+        whole = [new[z.id].mode for z in self.spec.zones if new[z.id].mode in self.group]
         if whole:
             if any(new[z.id] != first for z in self.spec.zones):
                 raise NotSupported(f"{self.spec.name}: {whole[0]} lights every zone together; "
                                    "set them all the same")
-            return [(self._zone_packet(profile, every, first),
+            area = int(every) if every is not None else \
+                int(self.light["zones"][self.spec.zones[0].id])
+            return [(self._area_packet(profile, area, first),
                      f"{where} lighting: {first.mode} on every zone")]
         packets = []
-        if any(self.zone_effects.get((profile, z.id)) in group for z in self.spec.zones):
-            packets.append((rog_packet(SET, SET_EFFECT, every, payload=bytes(
-                (self.effects["steady"], 0, *first.color))),
-                f"{where} lighting: every zone dark before leaving the whole-mouse effect"))
+        if every is not None and any(self.zone_effects.get((profile, z.id)) in self.group
+                                     for z in self.spec.zones):
+            dark = ZoneState("steady", first.color, 0)
+            packets.append((self._area_packet(profile, int(every), dark),
+                            f"{where} lighting: every zone dark before leaving the "
+                            "whole-mouse effect"))
             changed = list(self.spec.zones)
-        return packets + [(self._zone_packet(profile, int(self.light["zones"][z.id]), new[z.id]),
+        return packets + [(self._area_packet(profile, int(self.light["zones"][z.id]), new[z.id]),
                            f"{where} {z.label}: {new[z.id].mode}") for z in changed]
 
     # Planning --------------------------------------------------------------------
@@ -390,12 +569,13 @@ class Rog64Driver(AsusRogDriver):
         return out
 
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
+        self._check_settings(old, new)
         per_profile: dict[int, list[tuple[bytes, str]]] = {}
         for c in diff(old, new):
             if c.kind == "macro":
                 raise NotSupported(f"{self.spec.name} macros run in the vendor software; the "
                                    "mouse cannot store them")
-            if c.kind in ("active-profile", "zone"):
+            if c.kind in ("active-profile", "zone", "setting"):
                 continue
             packets = per_profile.setdefault(c.profile, [])
             if c.kind == "button":
@@ -421,9 +601,10 @@ class Rog64Driver(AsusRogDriver):
                                            payload=rates.index(c.new).to_bytes(2, "little")),
                                 f"profile {c.profile + 1} polling {c.new} Hz"))
         for index, (a, b) in enumerate(zip(old.profiles, new.profiles)):
-            light = self._light_packets(index, a.lighting, b.lighting)
-            if light:
-                per_profile.setdefault(index, []).extend(light)
+            extra = self._setting_packets(index, a.settings, b.settings) + \
+                self._light_packets(index, a.lighting, b.lighting)
+            if extra:
+                per_profile.setdefault(index, []).extend(extra)
         steps: list[WriteStep] = []
         current = old.active_profile
         for profile in sorted(per_profile):
@@ -454,8 +635,10 @@ class Rog64Driver(AsusRogDriver):
             if step.op != "output":
                 self._send(step)
                 continue
+            packet = step.data[1:]
+            slow = packet[0] == SET and packet[1] == SET_CALIBRATION
             try:
-                self._request(step.data[1:])
+                self._request(packet, timeout_ms=self.calibration_ms if slow else None)
             except DriverError as exc:
                 if index:
                     raise DriverError(f"{exc}. Earlier changes are applied but the profile may "
@@ -469,12 +652,87 @@ class Rog64Driver(AsusRogDriver):
             for zone_id, state in profile.lighting.items():
                 mode = "steady" if state.mode == "off" else state.mode
                 if mode in self.effects:
-                    self.zone_effects[(index, zone_id)] = self.effects[mode]
+                    self.zone_effects[(index, zone_id)] = mode
         return steps
+
+    # Operations --------------------------------------------------------------------
+    def operations(self) -> list[Operation]:
+        if not self.calib.get("manual"):
+            return []
+        return [Operation(
+            "calibrate", "Surface calibration",
+            "Tunes the sensor to the surface it is on (Armoury's manual calibration) and "
+            "keeps the result in the active profile.",
+            "Put the mouse on your mouse pad and keep moving it in circles until the "
+            "calibration finishes (up to 20 seconds). The active profile switches to the "
+            "manual calibration and keeps its lift-off distance.", "crosshair")]
+
+    def run_operation(self, op_id: str, progress=None) -> str:
+        """Calibration.SetCalibrationThreadProc: 51 35 01 00 ff <distance>, then
+        save; the mouse answers when calibration is done (up to 20 s)."""
+        if op_id != "calibrate" or not self.calib.get("manual"):
+            raise NotSupported(f"{self.spec.name} has no operation {op_id!r}")
+        self.gate.check(self.spec)
+        if progress:
+            progress(0, 2, "Surface calibration")
+        current = self._request(rog_packet(GET, GET_CALIBRATION))
+        distance = current[7] if current[4] else int(self.calib.get("off_distance", 0))
+        self._request(rog_packet(SET, SET_CALIBRATION, CAL_MANUAL, payload=bytes((0xFF,
+                                                                                  distance))),
+                      timeout_ms=self.calibration_ms)
+        if progress:
+            progress(1, 2, "save profile")
+        self._request(rog_packet(PROFILE, PROFILE_SAVE))
+        return "Surface calibration: done"
+
+    # Host mode (the input service) ----------------------------------------------------
+    def software_steps(self, enable: bool) -> list[WriteStep]:
+        """51 36 00 00 01 00 turns the key-state reports (12 01) on, as
+        Protocol.LoadMacroSetting does through SetKeyLog(0, 1) when Armoury
+        starts. Armoury never turns them off again, so leaving host mode sends
+        nothing. Buttons whose actions the host plays are bound to 0x01ff
+        (disabled), as Buttons.SaveChanged does for macros and shortcuts."""
+        if not self.keystate:
+            raise NotSupported(f"{self.spec.name}: no key-state reports")
+        if not enable:
+            return []
+        return [WriteStep("output", self._frame(rog_packet(SET, SET_KEYLOG,
+                                                           payload=bytes((1, 0)))),
+                          "key-state reports on")]
+
+    def parse_input(self, report: bytes) -> dict[str, bool] | None:
+        """A 12 01 key-state report (Protocol.InterruptTransfer_Read_CBFunc): one
+        byte per button (1 = held) in the spec's ``keystate`` layout, and the
+        wheel byte (1 = up, 2 = down)."""
+        data = bytes(report)
+        if self.report_id and data[:1] == bytes([self.report_id]):
+            data = data[1:]
+        if len(data) < 8 or data[0] != GET or data[1] != GET_KEYSTATE or not self.keystate:
+            return None
+        out = {}
+        for button_id, at in self.keystate.items():
+            if button_id == "wheel":
+                continue
+            out[button_id] = int(at) < len(data) and data[int(at)] == 1
+        if "wheel" in self.keystate:
+            wheel = data[int(self.keystate["wheel"])]
+            out["wheel-up"], out["wheel-down"] = wheel == 1, wheel == 2
+        return out
 
     def status(self) -> dict:
         info = self.device_info()
-        return {"active_profile": info["active_profile"], "dpi_stage": info["dpi_stage"]}
+        out = {"active_profile": info["active_profile"], "dpi_stage": info["dpi_stage"]}
+        if "battery" in self.power:
+            try:
+                r = self._request(rog_packet(GET, GET_POWER))
+            except DriverError:
+                return out
+            level = r[int(self.power["battery"])]
+            if self.power.get("battery_mod"):
+                level %= int(self.power["battery_mod"])
+            if level <= 4:
+                out["battery"] = level * 25
+        return out
 
 
 # --- spatha ------------------------------------------------------------------
@@ -488,12 +746,16 @@ SP_BASE, SP_SIZE, SP_PROFILES, SP_CHUNK = 0x0100, 0x0100, 6, 20
 SP_IMAGE_END = SP_BASE + SP_SIZE * SP_PROFILES
 SP_BOOTLOADER_RELEASE = 0xD000          # bcdDevice of a Spatha in its bootloader
 # Profile record offsets (SPATHALib.Functions.GetbyteXxxInfo, Lib.WriteData).
-SP_POLL_WIRED, SP_DPI_STAGE, SP_DPI, SP_LOGO, SP_KEYS, SP_POLL_WIRELESS = \
-    0x00, 0x03, 0x04, 0x5D, 0x83, 0xCC
+SP_POLL_WIRED, SP_ANGLE, SP_LOD, SP_DPI_STAGE, SP_DPI = 0x00, 0x01, 0x02, 0x03, 0x04
+SP_ACCEL, SP_KEYS, SP_RESPONSE, SP_SLEEP, SP_ALERT = 0x0C, 0x83, 0xC9, 0xCA, 0xCB
+SP_POLL_WIRELESS, SP_SURFACE = 0xCC, 0xD0
 SP_ZONE_LEN = 38                        # effect, brightness, 36 colour bytes
+SP_ZONES = {"side": 0x11, "wheel": 0x37, "logo": 0x5D}
 SP_WIRED_RATES = {0x08: 125, 0x04: 250, 0x02: 500, 0x01: 1000, 0x10: 1500, 0x00: 2000}
 SP_WIRELESS_RATES = {0x08: 125, 0x04: 250, 0x02: 500, 0x01: 1000}
-SP_EFFECTS = {"steady": 0x01, "breathing": 0x0A, "cycle": 0x05, "reactive": 0x0C}
+SP_EFFECTS = {"steady": 0x01, "breathing": 0x0A, "cycle": 0x05, "random": 0x06,
+              "reactive": 0x0C, "battery": 0x0B}
+SP_COLORS = {"steady": 1, "breathing": 2, "cycle": 12, "reactive": 1}
 SP_NIBBLES = (0, 3, 7, 10, 14)          # brightness 0-4 as stored (level x 3.5)
 SP_MOUSE = {"left": 0x01, "right": 0x02, "middle": 0x04, "back": 0x08, "forward": 0x10}
 # Keys Functions.GetButtonFWKeyCode stores in a keyboard record (modifiers as bits).
@@ -502,6 +764,16 @@ SP_MEDIA = {0xCD, 0xB7, 0xB6, 0xB5, 0xE2, 0xEA, 0xE9}
 # The vendor's colour-cycle palette (Spatha.Lighting.ColorCycleDefaultSetting).
 SP_CYCLE = bytes.fromhex("ff0000ff009fe100ff4c00ff0022ff00caff00ffc500ff2f3dff00dbff00"
                          "ffaa00ff0600")
+# Lift-off level n as stored: 0x89 + 3n, except 8 (Lib.WriteData case 0x50).
+SP_LOD_STEPS = (0, 3, 6, 9, 12, 15, 18, 21, 22)
+# Macros (Lib.setMacro, Functions.loadmacrofile): one 0x200-byte area per button
+# record, a 40-byte header (count, length, the name "Macro") and one byte per
+# key event (usage, | 0x80 released), 01 lo hi per delay.
+SP_MACRO_BASE, SP_MACRO_PROFILE, SP_MACRO_RECORD = 0x0800, 0x1800, 0x200
+SP_MACRO_HEADER, SP_MACRO_NAME = 40, "Macro"
+SP_MACRO_SPACE = SP_MACRO_RECORD - SP_MACRO_HEADER
+SP_MACRO_MOUSE = {0x01: 0x78, 0x02: 0x79, 0x04: 0x7A, 0x08: 0x7B, 0x10: 0x7C}
+SP_MACRO_TOGGLE = 0xFF
 
 
 def sp_command(*body: int) -> bytes:
@@ -514,15 +786,85 @@ def sp_level(nibble: int) -> int:
         3 if nibble <= 11 else 4
 
 
+def sp_macro_address(profile: int, record: int) -> int:
+    return SP_MACRO_BASE + SP_MACRO_PROFILE * profile + SP_MACRO_RECORD * record
+
+
+def sp_macro_image(macro: Macro, repeat: int) -> bytes:
+    """The bytes Lib.setMacro writes for a macro: header and events."""
+    body = bytearray()
+    for e in macro.events:
+        if e.kind == "delay":
+            pass
+        elif e.kind == "key" and 0xE0 <= e.code <= 0xE7:
+            body.append((0x70 + e.code - 0xE0) | (0 if e.down else 0x80))
+        elif e.kind == "key" and 0x04 <= e.code <= 0x65:
+            body.append(e.code | (0 if e.down else 0x80))
+        elif e.kind == "mouse" and e.code in SP_MACRO_MOUSE:
+            body.append(SP_MACRO_MOUSE[e.code] | (0 if e.down else 0x80))
+        else:
+            raise NotSupported(f"Spatha macros cannot hold {e.kind} 0x{e.code:x}")
+        if e.delay_ms:
+            if e.delay_ms > 0xFFFF:
+                raise NotSupported("Spatha macro delays are at most 65535 ms")
+            body += bytes((0x01, e.delay_ms & 0xFF, e.delay_ms >> 8))
+    if len(body) > SP_MACRO_SPACE:
+        raise NotSupported(f"a Spatha macro holds at most {SP_MACRO_SPACE} bytes of events")
+    name = SP_MACRO_NAME.encode("utf-16-le")
+    header = bytes((0, repeat, 0)) + len(body).to_bytes(2, "little") + bytes((len(name),)) + \
+        name.ljust(0x22, b"\x00")
+    return header + bytes(body)
+
+
+def sp_decode_macro(data: bytes) -> tuple[Macro, int] | None:
+    """(macro, repeat byte) from a macro area, or None if it holds anything the
+    macro editor cannot show (wheel events, broken lengths)."""
+    if len(data) < SP_MACRO_HEADER or data[0] != 0 or data[2] != 0:
+        return None
+    length = data[3] | data[4] << 8
+    if length > SP_MACRO_SPACE or len(data) < SP_MACRO_HEADER + length:
+        return None
+    body = data[SP_MACRO_HEADER:SP_MACRO_HEADER + length]
+    mouse = {v: k for k, v in SP_MACRO_MOUSE.items()}
+    events: list[MacroEvent] = []
+    i = 0
+    while i < len(body):
+        b = body[i]
+        if b == 0x01:
+            if i + 2 >= len(body):
+                return None
+            delay = body[i + 1] | body[i + 2] << 8
+            if events:
+                last = events[-1]
+                events[-1] = MacroEvent(last.kind, last.code, last.down, last.delay_ms + delay)
+            else:
+                events.append(MacroEvent("delay", 0, True, delay))
+            i += 3
+            continue
+        code, down = b & 0x7F, not b & 0x80
+        if 0x04 <= code <= 0x65:
+            events.append(MacroEvent("key", code, down))
+        elif 0x70 <= code <= 0x77:
+            events.append(MacroEvent("key", 0xE0 + code - 0x70, down))
+        elif code in mouse:
+            events.append(MacroEvent("mouse", mouse[code], down))
+        else:
+            return None                          # 7e/fe: wheel events
+        i += 1
+    return Macro("", events), data[1]
+
+
 class SpathaDriver(AsusRogDriver):
     attempts = 10
     poll_ms = 30               # SPATHALib waits 30 ms between a command and its status
+    calibration_ms = 7000      # Lib.Cal_Tick ends manual calibration after 7 s
 
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)
         self.wireless = spec.driver.get("connection") == "wireless"
         self.records = {b.id: int(b.driver["record"]) for b in spec.buttons}
         self.image = b""
+        self.macro_data: dict[tuple[int, int], bytes] = {}   # (profile, record) -> area bytes
 
     # Transport ---------------------------------------------------------------
     def _check_mode(self) -> None:
@@ -575,22 +917,37 @@ class SpathaDriver(AsusRogDriver):
         self.image = image
         return image
 
+    def _read_macro(self, profile: int, record: int) -> bytes:
+        """A button's macro area: the header, then as many event bytes as it says."""
+        address = sp_macro_address(profile, record)
+        head = self._read(address, SP_MACRO_HEADER)
+        length = min(head[3] | head[4] << 8, SP_MACRO_SPACE)
+        return head + (self._read(address + SP_MACRO_HEADER, length) if length else b"")
+
     # Reading -------------------------------------------------------------------
     def read(self) -> MouseConfig:
         image = self._load()
         self.unknown.clear()
         self.unknown_zones.clear()
-        profiles = [self._decode_profile(p, image[p * SP_SIZE:(p + 1) * SP_SIZE])
-                    for p in range(self._profiles())]
+        self.macro_data.clear()
+        macros: dict[int, Macro] = {}
+        slots: dict[tuple, int] = {}
+        profiles = []
+        for p in range(self._profiles()):
+            block = image[p * SP_SIZE:(p + 1) * SP_SIZE]
+            profiles.append(self._decode_profile(p, block, macros, slots))
         active = self.active if self.active < len(profiles) else 0
-        return MouseConfig(profiles, active, {}, {})
+        return MouseConfig(profiles, active, macros, {})
 
-    def _decode_profile(self, profile: int, block: bytes) -> ProfileConfig:
+    def _decode_profile(self, profile: int, block: bytes, macros: dict,
+                        slots: dict) -> ProfileConfig:
         buttons = {}
         for b in self.spec.buttons:
             at = SP_KEYS + 5 * self.records[b.id]
             record = block[at:at + 5]
             action = self._decode_record(record)
+            if action is None and record[0] == 0x06 and self.spec.macros:
+                action = self._decode_macro_button(profile, self.records[b.id], macros, slots)
             if action is None:
                 self.unknown[(profile, b.id)] = record
                 action = {"kind": "default"}
@@ -604,41 +961,104 @@ class SpathaDriver(AsusRogDriver):
             SP_WIRED_RATES.get(block[SP_POLL_WIRED] & 0x1F)
         lighting = {}
         for zone in self.spec.zones:
-            raw = block[SP_LOGO:SP_LOGO + SP_ZONE_LEN]
-            lighting[zone.id] = self._decode_zone(profile, zone.id, raw)
-        return ProfileConfig(buttons, dpi, polling, lighting)
+            at = SP_ZONES[zone.id]
+            lighting[zone.id] = self._decode_zone(profile, zone.id,
+                                                  block[at:at + SP_ZONE_LEN])
+        return ProfileConfig(buttons, dpi, polling, lighting, self._decode_settings(block))
+
+    def _decode_macro_button(self, profile: int, record: int, macros: dict,
+                             slots: dict) -> dict | None:
+        data = self._read_macro(profile, record)
+        self.macro_data[(profile, record)] = data
+        decoded = sp_decode_macro(data)
+        if decoded is None:
+            return None
+        macro, repeat = decoded
+        key = tuple((e.kind, e.code, e.down, e.delay_ms) for e in macro.events)
+        if key not in slots:
+            if len(slots) >= self.spec.macros.slots:
+                return None
+            slots[key] = len(slots)
+            macros[slots[key]] = Macro(f"Macro {slots[key] + 1}", macro.events)
+        if repeat == SP_MACRO_TOGGLE:
+            return act.make("macro", slot=slots[key], mode="toggle")
+        if repeat == 0:
+            return act.make("macro", slot=slots[key], mode="once")
+        return act.make("macro", slot=slots[key], mode="count", count=repeat + 1)
+
+    def _decode_settings(self, block: bytes) -> dict:
+        out = {}
+        for s in self.spec.settings:
+            field = s.driver.get("field")
+            if field == "angle-snapping":
+                out[s.id] = block[SP_ANGLE] & 0x0F
+            elif field == "lod":
+                step = (block[SP_LOD] - 0x89) & 0xFF
+                out[s.id] = SP_LOD_STEPS.index(step) if step in SP_LOD_STEPS else \
+                    min(8, -(-step // 3))           # the vendor rounds up (GetbyteCalibrationInfo)
+            elif field == "surface":
+                raw = block[SP_SURFACE]
+                out[s.id] = "off" if raw == 0xFF else "manual" if raw == 0 else \
+                    setting_value(s, raw - 2)
+            elif field == "debounce":
+                out[s.id] = block[SP_RESPONSE] // 2
+            elif field == "acceleration":
+                out[s.id] = block[SP_ACCEL] & 0x0F
+            elif field == "deceleration":
+                out[s.id] = block[SP_ACCEL] >> 4
+            elif field == "sleep":
+                out[s.id] = setting_value(s, block[SP_SLEEP])
+            elif field == "alert":                  # GetbytePowerInfo rounds up to 10-30 %
+                raw = block[SP_ALERT]
+                out[s.id] = next((v for v in (10, 15, 20, 25, 30) if raw <= v), raw)
+        return out
 
     @staticmethod
     def _decode_record(record: bytes) -> dict | None:
+        """The action a button record encodes, or None. Bytes a record kind does
+        not use are ignored: Lib.WriteData leaves them as they were (the factory
+        wheel-down record is 00 01 27 00 00)."""
         kind, a, b = record[0], record[1], record[2]
+        used = 5
         candidate = None
         if kind == 0x01:
             name = next((n for n, m in SP_MOUSE.items() if m == a), None)
             candidate = name and act.make("mouse", button=name)
+            used = 2
         elif kind == 0x02:
-            if b:
+            keys = [k for k in record[2:5] if k]
+            if len(keys) > 1:
+                candidate = act.make("chord", usage=record[2], usage2=record[3],
+                                     usage3=record[4], mods=a)
+            elif b:
                 candidate = act.make("key", usage=b, mods=a)
-            elif a:
+            elif a and not keys:
                 low = (a & -a).bit_length() - 1
                 candidate = act.make("key", usage=0xE0 + low, mods=a & ~(1 << low))
         elif kind == 0x03:
             candidate = act.make("consumer", usage=a)
+            used = 2
         elif kind == 0x04:
             candidate = act.make("double-click")
         elif kind == 0x0B:
             candidate = act.make("dpi", op="cycle")
+            used = 1
         elif kind == 0x00:
             candidate = act.make("scroll", dir="down" if a else "up")
+            used = 2
         elif kind in (0x07, 0x08):
             candidate = act.make("scroll", dir="left" if kind == 0x07 else "right")
+            used = 1
         elif kind == 0xFF:
             candidate = act.make("disabled")
+            used = 1
         if not candidate:
             return None
         try:
-            return candidate if SpathaDriver._encode_record(candidate) == bytes(record) else None
+            encoded = SpathaDriver._encode_record(candidate)
         except DriverError:
             return None
+        return candidate if encoded[:used] == bytes(record[:used]) else None
 
     @staticmethod
     def _encode_record(action: dict) -> bytes:
@@ -655,6 +1075,10 @@ class SpathaDriver(AsusRogDriver):
                 record = (0x02, mods | 1 << (usage - 0xE0))
             elif usage in SP_KEY_USAGES:
                 record = (0x02, mods, usage)
+        elif kind == "chord":
+            keys = [action["usage"], action["usage2"], action["usage3"]]
+            if all(k in SP_KEY_USAGES or k == 0 for k in keys) and keys[0]:
+                record = (0x02, action["mods"], *keys)
         elif kind == "consumer" and action["usage"] in SP_MEDIA:
             record = (0x03, action["usage"])
         elif kind == "double-click":
@@ -680,7 +1104,9 @@ class SpathaDriver(AsusRogDriver):
         percent = sp_level(nibble) * 25
         if mode == "steady" and not nibble:
             mode = "off"
-        return ZoneState(mode, (raw[2], raw[3], raw[4]), percent, 50)
+        count = SP_COLORS.get(mode, 1)
+        colors = tuple(tuple(raw[2 + 3 * i:5 + 3 * i]) for i in range(1, count))
+        return ZoneState(mode, (raw[2], raw[3], raw[4]), percent, 50, colors)
 
     def _encode_zone(self, state: ZoneState, raw: bytes) -> bytes:
         block = bytearray(raw)
@@ -691,17 +1117,58 @@ class SpathaDriver(AsusRogDriver):
         block[0] = SP_EFFECTS[mode]
         block[1] = (block[1] & 0x0F) | nibble << 4 if self.wireless else \
             (block[1] & 0xF0) | nibble
-        if mode == "cycle":
-            if raw[0] != SP_EFFECTS["cycle"]:
-                block[2:38] = SP_CYCLE
-        elif mode == "breathing":
-            block[2:8] = bytes(state.color) * 2       # one colour: both breathing colours
-        else:
-            block[2:5] = bytes(state.color)
+        count = SP_COLORS.get(mode, 0)
+        if count:
+            colors = [tuple(state.color)] + [tuple(c) for c in state.colors[:count - 1]]
+            if mode == "cycle" and raw[0] != SP_EFFECTS["cycle"] and not state.colors:
+                block[2:38] = SP_CYCLE          # entering colour cycle: the vendor palette
+            else:
+                while len(colors) < count:      # breathing with one colour: both the same
+                    colors.append(colors[-1])
+                block[2:2 + 3 * count] = bytes(v for c in colors for v in c)
         return bytes(block)
 
     # Planning --------------------------------------------------------------------
-    def _profile_bytes(self, profile: int, old_block: bytes, changes) -> bytearray:
+    def _settings_bytes(self, profile: int, block: bytearray, old: dict, new: dict) -> None:
+        changed = {k for k, v in new.items() if old.get(k) != v}
+        if not changed:
+            return
+        fields = {s.driver.get("field"): s for s in self.spec.settings}
+        for field, s in fields.items():
+            if s.id not in changed:
+                continue
+            value = new[s.id]
+            if field == "angle-snapping":
+                block[SP_ANGLE] = 0x80 + int(value)
+            elif field == "debounce":
+                block[SP_RESPONSE] = 2 * int(value)
+            elif field == "acceleration":
+                block[SP_ACCEL] = (block[SP_ACCEL] & 0xF0) | int(value)
+            elif field == "deceleration":
+                block[SP_ACCEL] = (block[SP_ACCEL] & 0x0F) | int(value) << 4
+            elif field == "sleep":
+                block[SP_SLEEP] = setting_raw(s, value)
+            elif field == "alert":
+                block[SP_ALERT] = int(value)
+        surface, lod = fields.get("surface"), fields.get("lod")
+        if (surface and surface.id in changed) or (lod and lod.id in changed):
+            # Lib.WriteData case 0x50: the surface and the lift-off byte together
+            value = new.get(surface.id, "off") if surface else "off"
+            level = int(new.get(lod.id, 0)) if lod else 0
+            if value == "manual":
+                raise NotSupported(f"{self.spec.name}: manual calibration runs from the "
+                                   "Surface calibration operation (Device page), not as a "
+                                   "setting")
+            if value == "off":
+                if level:
+                    raise NotSupported(f"{self.spec.name}: the lift-off distance applies with "
+                                       "a calibration surface; choose a surface first")
+                block[SP_SURFACE] = 0xFF
+            else:
+                block[SP_SURFACE] = setting_raw(surface, value) + 2
+            block[SP_LOD] = 0x89 + SP_LOD_STEPS[level]
+
+    def _profile_bytes(self, profile: int, old_block: bytes, changes, old_p, new_p) -> bytearray:
         block = bytearray(old_block)
         for c in changes:
             if c.kind == "button":
@@ -710,6 +1177,8 @@ class SpathaDriver(AsusRogDriver):
                 if action["kind"] == "default":
                     record = self.unknown.get((profile, c.key)) or \
                         self._encode_record(self.spec.button(c.key).default)
+                elif action["kind"] == "macro":
+                    record = bytes((0x06, 0, 0, 0, block[at + 4]))      # Lib.setMacro
                 else:
                     record = self._encode_record(action)
                 block[at:at + 5] = record
@@ -732,33 +1201,77 @@ class SpathaDriver(AsusRogDriver):
                 block[SP_POLL_WIRELESS if self.wireless else SP_POLL_WIRED] = code
             elif c.kind == "zone":
                 if c.new.mode == "custom":
-                    raise NotSupported(f"{self.spec.name}: the logo uses an effect QindaMouse "
+                    raise NotSupported(f"{self.spec.name}: {c.key} uses an effect QindaMouse "
                                        "cannot write; pick another effect")
-                block[SP_LOGO:SP_LOGO + SP_ZONE_LEN] = self._encode_zone(
-                    c.new, bytes(block[SP_LOGO:SP_LOGO + SP_ZONE_LEN]))
+                at = SP_ZONES[c.key]
+                block[at:at + SP_ZONE_LEN] = self._encode_zone(c.new,
+                                                               bytes(block[at:at + SP_ZONE_LEN]))
+        self._settings_bytes(profile, block, old_p.settings, new_p.settings)
         return block
+
+    def _macro_steps(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
+        """Macro areas of the buttons that play a macro whose binding or events
+        changed (Lib.setMacro writes them byte by byte, before the records)."""
+        steps = []
+        for p, (a, b) in enumerate(zip(old.profiles, new.profiles)):
+            for button_id, action in b.buttons.items():
+                action = act.normalize(action)
+                if action["kind"] != "macro":
+                    continue
+                before = act.normalize(a.buttons.get(button_id, {"kind": "default"}))
+                slot = action["slot"]
+                if before == action and old.macros.get(slot) == new.macros.get(slot):
+                    continue
+                macro = new.macros.get(slot)
+                if macro is None or not macro.events:
+                    raise NotSupported(f"{self.spec.name}: macro {slot + 1} is empty")
+                repeat = {"once": 0, "toggle": SP_MACRO_TOGGLE}.get(action["mode"])
+                if action["mode"] == "count":
+                    if not 1 <= action["count"] <= 254:
+                        raise NotSupported("a Spatha macro plays 1-254 times")
+                    repeat = action["count"] - 1
+                if repeat is None:
+                    raise NotSupported(f"{self.spec.name} macros play once, a number of times "
+                                       "or until pressed again")
+                record = self.records[button_id]
+                image = sp_macro_image(macro, repeat)
+                start = sp_macro_address(p, record)
+                known = self.macro_data.get((p, record), b"")
+                for i, value in enumerate(image):
+                    if i < len(known) and known[i] == value:
+                        continue
+                    at = start + i
+                    steps.append(WriteStep("feature", sp_command(SP_WRITE, at & 0xFF, at >> 8,
+                                                                 value),
+                                           f"profile {p + 1} macro {slot + 1} byte {i}"))
+        return steps
 
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
         if not self.image:
             raise DriverError(f"{self.spec.name}: read the mouse before planning a write")
+        self._check_settings(old, new)
         changes = diff(old, new)
         steps: list[WriteStep] = []
+        if any(c.kind == "macro" for c in changes) or any(
+                act.normalize(c.new).get("kind") == "macro" for c in changes
+                if c.kind == "button"):
+            if not self.spec.macros:
+                raise NotSupported(f"{self.spec.name} cannot store macros")
+            steps += self._macro_steps(old, new)
         for profile in range(self._profiles()):
             mine = [c for c in changes if c.profile == profile]
             if not mine:
                 continue
             start = profile * SP_SIZE
             before = self.image[start:start + SP_SIZE]
-            after = self._profile_bytes(profile, before, mine)
+            after = self._profile_bytes(profile, before, mine, old.profiles[profile],
+                                        new.profiles[profile])
             for offset in range(SP_SIZE):
                 if after[offset] != before[offset]:
                     at = SP_BASE + start + offset
                     steps.append(WriteStep("feature", sp_command(SP_WRITE, at & 0xFF, at >> 8,
                                                                  after[offset]),
                                            f"profile {profile + 1} byte 0x{offset:02x}"))
-        for c in changes:
-            if c.kind == "macro":
-                raise NotSupported(f"{self.spec.name} macros are not decoded yet")
         if steps:
             steps += self._apply_steps()
         if old.active_profile != new.active_profile:
@@ -802,6 +1315,51 @@ class SpathaDriver(AsusRogDriver):
             else:
                 self._send(step)
         self.image = bytes(image)
+
+    def write(self, old, new, progress=None):
+        steps = super().write(old, new, progress)
+        for p, profile in enumerate(new.profiles):        # macro areas as written
+            for button_id, action in profile.buttons.items():
+                action = act.normalize(action)
+                if action["kind"] == "macro" and action["slot"] in new.macros:
+                    repeat = {"once": 0, "toggle": SP_MACRO_TOGGLE}.get(
+                        action["mode"], action["count"] - 1)
+                    self.macro_data[(p, self.records[button_id])] = sp_macro_image(
+                        new.macros[action["slot"]], repeat)
+        return steps
+
+    # Operations ----------------------------------------------------------------------
+    def operations(self) -> list[Operation]:
+        return [Operation(
+            "calibrate", "Surface calibration",
+            "Tunes the sensor to the surface it is on (Armoury's manual calibration) for "
+            "the active profile.",
+            "Put the mouse on your mouse pad and keep moving it in circles for about seven "
+            "seconds until the calibration ends. The active profile switches to the manual "
+            "calibration with the lowest lift-off distance, as in Armoury.", "crosshair")]
+
+    def operation_steps(self, op_id: str) -> list[WriteStep]:
+        """Calibration.SaveChanged with manual calibration (Lib.WriteData case 0x50,
+        then 0x72): C4 04 00 starts calibrating, the profile's surface byte becomes
+        00 and its lift-off byte 0x89, the settings are applied, and Lib.Cal_Tick
+        sends C4 04 01 seven seconds later."""
+        if op_id != "calibrate":
+            raise NotSupported(f"{self.spec.name} has no operation {op_id!r}")
+        if not self.image:
+            raise DriverError(f"{self.spec.name}: read the mouse before calibrating")
+        p = getattr(self, "active", 0)
+        steps = [WriteStep("feature", sp_command(SP_CONTROL, 0x04, 0x00, 0x00, 0x00),
+                           "start manual calibration")]
+        for offset, value in ((SP_SURFACE, 0x00), (SP_LOD, 0x89)):
+            at = SP_BASE + p * SP_SIZE + offset
+            if self.image[at - SP_BASE] != value:
+                steps.append(WriteStep("feature", sp_command(SP_WRITE, at & 0xFF, at >> 8,
+                                                             value),
+                                       f"profile {p + 1} byte 0x{offset:02x}"))
+        return steps + self._apply_steps() + [
+            WriteStep("delay", ms=self.calibration_ms - 600),
+            WriteStep("feature", sp_command(SP_CONTROL, 0x04, 0x01, 0x00, 0x00),
+                      "end manual calibration")]
 
     # Backups and live status ---------------------------------------------------------
     def backup(self) -> dict:
