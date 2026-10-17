@@ -30,6 +30,16 @@ def _hex16(value, where: str) -> int:
     return number
 
 
+def _release(value, where: str) -> tuple[int, int]:
+    """A bcdDevice range ["0100", "01ff"]: models sharing one PID differ by revision."""
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise SpecError(f"{where}: release must be [min, max]")
+    low, high = (_hex16(v, where) for v in value)
+    if low > high:
+        raise SpecError(f"{where}: release range {value!r} is empty")
+    return low, high
+
+
 @dataclass(frozen=True)
 class UsbMatch:
     vid: int
@@ -40,6 +50,7 @@ class UsbMatch:
     label: str = ""
     receiver: bool = False        # a receiver PID several models share: probed
     product: str = ""             # case-insensitive substring of the USB product string
+    release: tuple[int, int] | None = None   # bcdDevice range (inclusive) of this model
 
     def matches(self, node) -> bool:
         if (node.vid, node.pid) != (self.vid, self.pid):
@@ -49,6 +60,10 @@ class UsbMatch:
             return False
         if self.product and self.product.casefold() not in \
                 (getattr(node, "product", "") or "").casefold():
+            return False
+        bcd = getattr(node, "release", None)
+        if self.release is not None and bcd is not None and \
+                not self.release[0] <= bcd <= self.release[1]:
             return False
         if self.usage_page is None and self.usage is None:
             return True
@@ -149,7 +164,9 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             usage_page=_hex16(u["usage_page"], where) if "usage_page" in u else None,
             usage=_hex16(u["usage"], where) if "usage" in u else None,
             label=u.get("label", ""), receiver=bool(u.get("receiver", False)),
-            product=u.get("product", "")) for u in data["usb"])
+            product=u.get("product", ""),
+            release=_release(u["release"], where) if "release" in u else None)
+            for u in data["usb"])
         buttons = []
         seen = set()
         for b in data["buttons"]:

@@ -57,6 +57,8 @@ BOOTLOADERS: dict[tuple[int, int], str] = {
     (0x0B05, 0x18E6): "ROG Chakram receiver bootloader (config.ini; P704 dongle image)",
     (0x0B05, 0x1911): "TUF Gaming M3 bootloader (config.ini)",
     (0x0B05, 0x189A): "TUF Gaming M5 bootloader (Define; SM9320 image descriptor)",
+    (0x04D9, 0x8022): "Holtek USB ISP bootloader (Holtek ISPDLL ConnectToBootloader, "
+                      "Sharkoon SGM1 and Havit MS735 firmware updaters)",
 }
 # CompX mice in firmware-recovery mode (usage page ff02): ATK HUB 3.2.28
 # static/filter-B6RHekbD.js CompxRecoveryFilter, the boot filters of its upgrade dialog.

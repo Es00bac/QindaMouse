@@ -44,8 +44,58 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c539", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c547", TAG+="uaccess", MODE="0660"
 # PRO X SUPERLIGHT 2
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c54d", TAG+="uaccess", MODE="0660"
+# Tiger
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc2a", TAG+="uaccess", MODE="0660"
+# 2710-H, M711 Cobra, M711 Cobra FPS, M711 Cobra FPS (rev. 2)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc30", TAG+="uaccess", MODE="0660"
+# M715
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc39", TAG+="uaccess", MODE="0660"
+# M716
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc3a", TAG+="uaccess", MODE="0660"
+# 2732 3327
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc3b", TAG+="uaccess", MODE="0660"
+# Lavawolf
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc3e", TAG+="uaccess", MODE="0660"
+# Perdition, Perdition 3
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc40", TAG+="uaccess", MODE="0660"
+# Legend 2, M990 Legend
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc41", TAG+="uaccess", MODE="0660"
+# M910 Ranger
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc49", TAG+="uaccess", MODE="0660"
+# Emperor
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc4c", TAG+="uaccess", MODE="0660"
+# M908 Impact
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc4d", TAG+="uaccess", MODE="0660"
+# 2776 3327, M719 Invader
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc4f", TAG+="uaccess", MODE="0660"
 # Venus MMO (wired)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc55", TAG+="uaccess", MODE="0660"
+# 2819, M721-RGB
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc5c", TAG+="uaccess", MODE="0660"
+# M720-RGB
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc5d", TAG+="uaccess", MODE="0660"
+# 2858
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc5e", TAG+="uaccess", MODE="0660"
+# M808-RGB, M998-RGB
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc5f", TAG+="uaccess", MODE="0660"
+# 2866 3327
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc60", TAG+="uaccess", MODE="0660"
+# 2710-G
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc62", TAG+="uaccess", MODE="0660"
+# 2890
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc65", TAG+="uaccess", MODE="0660"
+# 2903-1
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc69", TAG+="uaccess", MODE="0660"
+# 2903 3389, 2903 3395, 2903 3399
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc6b", TAG+="uaccess", MODE="0660"
+# 2928
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc6e", TAG+="uaccess", MODE="0660"
+# 2931-A V1
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc70", TAG+="uaccess", MODE="0660"
+# 2935 3395
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc71", TAG+="uaccess", MODE="0660"
+# 2915
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="fc75", TAG+="uaccess", MODE="0660"
 # ROG Spatha (wired)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0b05", ATTRS{idProduct}=="181c", TAG+="uaccess", MODE="0660"
 # ROG Spatha (wireless)

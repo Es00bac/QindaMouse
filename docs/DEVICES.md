@@ -56,7 +56,42 @@ experimental switch, and a backup is saved first.
 | Razer | Naga Pro | 1532:008f, 1532:0090 | 15 | – | – | – | Decoded |
 | Razer | Naga V2 HyperSpeed | 1532:00b4 | 15 | – | – | – | Decoded |
 | Razer | Naga V2 Pro | 1532:00a7, 1532:00a8 | 15 | – | – | – | Decoded |
+| Redragon | 2710-G | 04d9:fc62 | 10 | 100–32000 | Lighting | – | Decoded |
+| Redragon | 2710-H | 04d9:fc30 | 10 | 200–12400 | Lighting | – | Decoded |
+| Redragon | 2732 3327 | 04d9:fc3b | 9 | 200–12400 | Lighting | – | Decoded |
+| Redragon | 2776 3327 | 04d9:fc4f | 8 | 200–12400 | Lighting | – | Decoded |
+| Redragon | 2819 | 04d9:fc5c | 10 | 200–12400 | Lighting | – | Decoded |
+| Redragon | 2858 | 04d9:fc5e | 21 | 200–12400 | Lighting | – | Decoded |
+| Redragon | 2866 3327 | 04d9:fc60 | 9 | 200–12400 | Lighting | – | Decoded |
+| Redragon | 2890 | 04d9:fc65 | 10 | 50–40000 | Lighting | – | Decoded |
+| Redragon | 2903 3389 | 04d9:fc6b | 8 | 100–32000 | Lighting | – | Decoded |
+| Redragon | 2903 3395 | 04d9:fc6b | 8 | 50–52000 | Lighting | – | Decoded |
+| Redragon | 2903 3399 | 04d9:fc6b | 8 | 50–40000 | Lighting | – | Decoded |
+| Redragon | 2903-1 | 04d9:fc69 | 8 | 200–12400 | Lighting | – | Decoded |
+| Redragon | 2915 | 04d9:fc75 | 9 | 200–12400 | Lighting | – | Decoded |
+| Redragon | 2928 | 04d9:fc6e | 8 | 200–12400 | – | – | Decoded |
+| Redragon | 2931-A V1 | 04d9:fc70 | 8 | 200–12400 | – | – | Decoded |
+| Redragon | 2935 3395 | 04d9:fc71 | 8 | 50–52000 | Lighting | – | Decoded |
+| Redragon | Emperor | 04d9:fc4c | 9 | 200–12400 | Lighting | – | Decoded |
+| Redragon | Lavawolf | 04d9:fc3e | 8 | 100–10000 | Lighting | – | Decoded |
+| Redragon | Legend 2 | 04d9:fc41 | 21 | 100–32000 | Lighting | – | Decoded |
+| Redragon | M711 Cobra | 04d9:fc30 | 10 | 100–10000 | Lighting | – | Decoded |
+| Redragon | M711 Cobra FPS | 04d9:fc30 | 10 | 100–24000 | Lighting | – | Decoded |
+| Redragon | M711 Cobra FPS (rev. 2) | 04d9:fc30 | 10 | 100–32000 | Lighting | – | Decoded |
+| Redragon | M715 | 04d9:fc39 | 8 | 100–10000 | Lighting | – | Decoded |
+| Redragon | M716 | 04d9:fc3a | 9 | 100–10000 | Lighting | – | Decoded |
+| Redragon | M719 Invader | 04d9:fc4f | 8 | 100–10000 | Lighting | – | Decoded |
+| Redragon | M720-RGB | 04d9:fc5d | 9 | 100–10000 | Lighting | – | Decoded |
+| Redragon | M721-RGB | 04d9:fc5c | 10 | 100–10000 | Lighting | – | Decoded |
+| Redragon | M808-RGB | 04d9:fc5f | 10 | 200–12400 | Lighting | – | Decoded |
+| Redragon | M908 Impact | 04d9:fc4d | 20 | 200–12400 | Lighting | – | Decoded |
+| Redragon | M910 Ranger | 04d9:fc49 | 10 | 200–12400 | Lighting | – | Decoded |
 | Redragon | M913 Impact Elite | – | 16 | 100–16000 | Logo | 16 | Decoded |
+| Redragon | M990 Legend | 04d9:fc41 | 21 | 100–24000 | Lighting | – | Decoded |
+| Redragon | M998-RGB | 04d9:fc5f | 10 | 100–32000 | Lighting | – | Decoded |
+| Redragon | Perdition | 04d9:fc40 | 20 | 100–24000 | Lighting | – | Decoded |
+| Redragon | Perdition 3 | 04d9:fc40 | 20 | 200–12400 | Lighting | – | Decoded |
+| Redragon | Tiger | 04d9:fc2a | 8 | 100–10000 | Lighting | – | Decoded |
 | Trust | GXT 970 Morfix | 145f:02b9 | 14 | 200–10000 | Logo and underglow | 10 | Decoded |
 | UtechSmart | Venus MMO (wired) | 04d9:fc55 | 19 | 200–16400 | Lighting | – | Read verified |
 | UtechSmart | Venus Pro | 25a7:fa07, 25a7:fa08 | 16 | 100–16000 | Logo and wheel | 16 | Verified |
@@ -66,4 +101,4 @@ experimental switch, and a backup is saved first.
 | VXE | R1 SE / R1 SE+ | 373b:12bf, 37 shared receivers | 6 | 200–18000 | DPI indicator | 12 | Decoded |
 | VXE | R1 Ultra | 373b:11d2, 373b:11f9, 36 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded |
 
-56 models.
+91 models.

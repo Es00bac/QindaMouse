@@ -45,7 +45,7 @@ Qt-free and covered by offline tests. Only `ui/` imports PyQt6.
 | `name`, `vendor` | shown in the UI |
 | `family` | driver id (`areson`, `holtek`, `logitech-hidpp`, ...) |
 | `support` | `verified`, `read-verified`, `decoded` (see below) |
-| `usb` | list of `{vid, pid, interface?, usage_page?, usage?, receiver?, product?, label?}`; hex strings. `receiver: true` marks a wireless receiver PID several models share: the family's `Driver.probe` confirms which model is paired. `product` is a case-insensitive substring of the USB product string; an entry with one outranks entries matching the same mouse by ids only (rebrands sharing a controller's ids). Bootloader ids (`registry.BOOTLOADERS`) are never allowed |
+| `usb` | list of `{vid, pid, interface?, usage_page?, usage?, receiver?, product?, release?, label?}`; hex strings. `receiver: true` marks a wireless receiver PID several models share: the family's `Driver.probe` confirms which model is paired. `product` is a case-insensitive substring of the USB product string; an entry with one outranks entries matching the same mouse by ids only (rebrands sharing a controller's ids). `release: [min, max]` limits an entry to a bcdDevice range (models sharing a PID that differ by revision). Bootloader ids (`registry.BOOTLOADERS`) are never allowed |
 | `art` | SVG file id in `qindamouse/art/` |
 | `buttons` | list of `{id, label, view, group?, default, driver?}` |
 | `dpi` | `{min, max, step, stages, per_axis, stage_colors}` or absent |

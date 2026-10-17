@@ -1,0 +1,270 @@
+{
+  "id": "redragon-2915",
+  "name": "2915",
+  "vendor": "Redragon",
+  "family": "holtek-redragon",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "04d9",
+      "pid": "fc75",
+      "interface": 2,
+      "usage_page": "ffa0",
+      "release": [
+        "0100",
+        "01ff"
+      ]
+    }
+  ],
+  "art": "ergo-7",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "record": 0
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "record": 1
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "record": 2
+      }
+    },
+    {
+      "id": "wheel-up",
+      "label": "Wheel up",
+      "view": "top",
+      "default": {
+        "kind": "scroll",
+        "dir": "up"
+      },
+      "driver": {
+        "record": 22
+      }
+    },
+    {
+      "id": "wheel-down",
+      "label": "Wheel down",
+      "view": "top",
+      "default": {
+        "kind": "scroll",
+        "dir": "down"
+      },
+      "driver": {
+        "record": 23
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI up",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "up",
+        "stage": 0,
+        "dpi": 400
+      },
+      "driver": {
+        "record": 5
+      }
+    },
+    {
+      "id": "dpi-down",
+      "label": "DPI down",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "down",
+        "stage": 0,
+        "dpi": 400
+      },
+      "driver": {
+        "record": 6
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Forward",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "forward"
+      },
+      "driver": {
+        "record": 3
+      }
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "back"
+      },
+      "driver": {
+        "record": 4
+      }
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "key",
+    "consumer",
+    "dpi",
+    "profile",
+    "fire",
+    "scroll"
+  ],
+  "dpi": {
+    "min": 200,
+    "max": 12400,
+    "step": 100,
+    "stages": 5,
+    "per_axis": true,
+    "stage_colors": false
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 5,
+  "lighting": {
+    "zones": [
+      {
+        "id": "logo",
+        "label": "Lighting",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "wave",
+          "reactive",
+          "flash"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true
+      }
+    ]
+  },
+  "params": {
+    "key.mods": {
+      "mask": 15
+    },
+    "consumer.usage": {
+      "choices": [
+        "00cd",
+        "00b7",
+        "00b6",
+        "00b5",
+        "00e9",
+        "00ea",
+        "00e2",
+        "0183",
+        "018a"
+      ]
+    },
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    },
+    "profile.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    },
+    "fire.interval_ms": {
+      "choices": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200,
+        210,
+        220,
+        230,
+        240,
+        250
+      ]
+    },
+    "fire.count": {
+      "min": 1,
+      "max": 255
+    },
+    "scroll.dir": {
+      "choices": [
+        "up",
+        "down"
+      ]
+    }
+  },
+  "driver": {
+    "rdcfg": "2915",
+    "sensor": 3327,
+    "dpi_index": [
+      1,
+      92
+    ],
+    "led": 3,
+    "records": 24
+  },
+  "sources": [
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...): protocol (docs/protocols/holtek-redragon.md)",
+    "config REDRAGON Gaming Mouse/Config.ini [Mouse_List] #51: 04d9:fc75, usage pages 000c and ffa0, bcdDevice 0100-01ff",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45e2f0 and 0x45d280: button slots and record indices (run in an emulator, see docs/protocols/holtek-redragon.md)",
+    "config REDRAGON Gaming Mouse/2915/Profile/DefaultProfile.prof: factory button functions, encoded by RDCfg 0x45d280",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x431fd0: sensor 3327; 0x437960: DPI index 1-92; 0x432cb0: index to DPI",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x432550: lighting type 3 (writer table B, effect menu: breathing, rainbow, full lighted, wave, go without trace, reactive, flash, off)",
+    "vendor images app/skin/mouse/2915.png and _Side.png: button positions"
+  ],
+  "notes": "RDCfg model 2915. DPI up and down behind the wheel, two thumb buttons; RDCfg also offers a lift-off distance (0x002a), not decoded here. Writes are not yet confirmed on hardware. Macros, sniper, LED-switch and browser-key records read as factory default and are preserved."
+}
