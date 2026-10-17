@@ -129,6 +129,34 @@ class WindowTests(unittest.TestCase):
         return next(v for v in self.backend.views if v["name"] == name)
 
     # -- tests -------------------------------------------------------------------
+    def test_pending_protocol_proof_has_no_experimental_opt_in_flow(self):
+        from qindamouse.driver import HidNode
+        from qindamouse.session import DeviceEntry
+        self.connect("test-decoded-mmo")
+        session = self.backend.session
+        pending = dataclasses.replace(self.decoded, windows=("buttons",), driver={
+            **self.decoded.driver, "write_verification": {
+                "pending": ["buttons"], "reason": "Host reference traces are missing."}})
+        # Keep the in-memory demo driver; only the entry is synthetic hardware.
+        # Any attempted driver write would therefore still be device-free.
+        session.entry = DeviceEntry(pending, HidNode(b"/synthetic/hidraw", 0x04D9, 0xFC55))
+        session.gate.experimental.add(pending.id)
+        session.set_binding("side-1", {"kind": "key", "usage": 4, "mods": 0})
+        requested, messages = [], []
+        self.backend.gateRequested.connect(lambda: requested.append(True))
+        self.backend.message.connect(lambda *args: messages.append(args))
+        self.backend.after_edit()
+        self.assertFalse(self.backend._gate_allows())
+        self.backend.apply()
+        self.assertEqual(requested, [])
+        self.assertTrue(any("protocol verification" in str(m).lower() for m in messages))
+        self.window.setProperty("currentPage", "device")
+        self.backend.deviceChanged.emit()
+        self.spin()
+        self.assertIn("reference traces", self.item("protocolVerificationNotice").property("text"))
+        self.assertFalse(any(i.objectName() == "experimentalSwitch" and i.isVisible()
+                             for i in self.items()))
+
     def test_every_spec_loads_in_demo(self):
         for spec in list(registry.load_specs().values()) + [self.decoded]:
             with self.subTest(spec=spec.id):
