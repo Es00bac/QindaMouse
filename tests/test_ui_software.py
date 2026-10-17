@@ -87,6 +87,27 @@ class SoftwareWindowTests(unittest.TestCase):
         self.assertNotIn("side-1", session.software.apps[0].bindings)
         self.assertTrue(self.backend.software.selection["inherited"])
 
+    def test_command_arguments_are_validated_inside_the_slot(self):
+        editor = self.backend.software
+        self.backend.buttons.select("side-1")
+        editor._set(act.make("command", argv=["program"]))
+        reports = []
+
+        def report(title, exc):
+            reports.append((title, str(exc)))
+
+        with mock.patch.object(self.backend, "report", report), \
+                mock.patch("sys.excepthook", lambda *args: reports.append(("excepthook", args))):
+            for line in ("program " + " ".join(f"arg{i}" for i in range(65)),
+                         "program bad\0argument"):
+                ui.QtCore.QMetaObject.invokeMethod(editor, "setCommand",
+                                                   ui.QtCore.Q_ARG(str, line))
+                self.spin()
+        self.assertEqual(self.backend.session.software.bindings["side-1"],
+                         {"kind": "command", "argv": ["program"]})   # unchanged
+        self.assertEqual([title for title, _ in reports], ["Software binding"] * 2)
+        self.assertIn("command.argv", reports[0][1])                  # a real message
+
     def test_host_macro_library_edits_events_and_assigns_modes(self):
         self.window.setProperty("currentPage", "macros")
         self.spin()

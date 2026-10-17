@@ -268,12 +268,19 @@ class SoftwareEditor(QtCore.QObject):
             self._stage_macro([])
 
     # -- QML: editing ---------------------------------------------------------------------
-    def _set(self, action: dict | None) -> bool:
+    def _set(self, action) -> bool:
+        """Stage ``action`` for the selected button. It may be a callable that
+        builds it, so a validation error (a program with too many arguments,
+        a NUL) is reported by the staging error handling instead of escaping
+        the Qt slot."""
         button = self._b.buttons.selected
         if self._b.buttons.layer:
             return False
-        return bool(button) and self._stage(lambda: self._session.set_software_binding(
-            button, action, self._scope or None))
+        if not button:
+            return False
+        build = action if callable(action) else (lambda: action)
+        return self._stage(lambda: self._session.set_software_binding(
+            button, build(), self._scope or None))
 
     @QtCore.pyqtSlot(str)
     def setKind(self, kind: str) -> None:  # noqa: N802
@@ -331,7 +338,7 @@ class SoftwareEditor(QtCore.QObject):
             self.changed.emit()
             return
         if current is not None and current["kind"] == "command" and argv != current["argv"]:
-            self._set(act.make("command", argv=argv))
+            self._set(lambda: act.make("command", argv=argv))
 
     def stage_key(self, usage: int, mods: int) -> None:
         self._set(act.make("key", usage=usage, mods=mods))
