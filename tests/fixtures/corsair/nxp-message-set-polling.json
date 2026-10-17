@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "oracle": {
+    "kind": "ghidra-pcode-host",
+    "ghidra_version": "12.1.4",
+    "language": "x86:LE:64:default",
+    "source": {
+      "binary": "/mnt/storage/qindamouse-vendor/corsair-icue4/unpacked/Corsair/CORSAIR iCUE 4 Software/modules/LegacyProtocols.dll",
+      "sha256": "903cdc5e434f812220a161bc7fe816f436101761d2ba1c02c6711543f4850ede",
+      "description": "CORSAIR iCUE4.33.138 host LegacyProtocols DLL; isolated NxpMessage constructor only, no update paths"
+    },
+    "case_id": "nxp-message-set-polling",
+    "case_sha256": "10c32652362e8de7cb4c425a85576ea8f7f46f74173a492028cce4e8705607cc",
+    "entry": "0x1800ff0c0",
+    "stop": "0x30000000",
+    "inputs": {
+      "message_kind": 7,
+      "command": 10,
+      "initial_buffer": "aa repeated64; constructor must zero the payload"
+    },
+    "instructions": 12,
+    "dispatches": 12,
+    "unspecified_registers": "zero",
+    "stub_calls": []
+  },
+  "reports": [],
+  "observations": [
+    {
+      "id": "initialized-nxp-message",
+      "kind": "record",
+      "address": "0x11000000",
+      "data": "070a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}
