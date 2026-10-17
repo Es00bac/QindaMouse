@@ -33,7 +33,6 @@ from .. import actions as act
 from ..diff import diff
 from ..driver import Driver, DriverError, NotSupported, WriteStep, register
 from ..model import DpiConfig, DpiStage, MouseConfig, ProfileConfig, ZoneState
-from ..transport import TransportError
 
 
 def _int(value) -> int:
@@ -205,6 +204,10 @@ class Rog64Driver(AsusRogDriver):
                 raw = value(self.polling["type"])
                 rates = self.polling["rates"]
                 polling = rates[raw] if raw < len(rates) else None
+        if dpi is not None and len(dpi.stages) > 1:
+            for button_id, action in buttons.items():   # DPI shift holds preset 2
+                if action.get("kind") == "dpi" and action.get("op") == "shift":
+                    buttons[button_id] = dict(action, dpi=dpi.stages[1].x)
         lighting = {}
         if self.spec.zones:
             effect = self._request(rog_packet(GET, GET_EFFECT))
@@ -352,10 +355,11 @@ class Rog64Driver(AsusRogDriver):
             return self.effects[mode]
 
         first = new[self.spec.zones[0].id]
-        if any(effect(new[z.id]) in group for z in self.spec.zones):
+        whole = [new[z.id].mode for z in self.spec.zones if effect(new[z.id]) in group]
+        if whole:
             if any(new[z.id] != first for z in self.spec.zones):
-                raise NotSupported(f"{self.spec.name}: {first.mode if effect(first) in group else 'that effect'} "
-                                   "lights every zone together; set them all the same")
+                raise NotSupported(f"{self.spec.name}: {whole[0]} lights every zone together; "
+                                   "set them all the same")
             return [(self._zone_packet(profile, every, first),
                      f"{where} lighting: {first.mode} on every zone")]
         packets = []
@@ -396,6 +400,11 @@ class Rog64Driver(AsusRogDriver):
             if c.kind == "button":
                 action = act.normalize(c.new)
                 button = self.button_ids[c.key]
+                presets = new.profiles[c.profile].dpi
+                if action["kind"] == "dpi" and action["op"] == "shift" and presets and \
+                        len(presets.stages) > 1 and action["dpi"] != presets.stages[1].x:
+                    raise NotSupported(f"{self.spec.name}: DPI shift uses DPI preset 2 "
+                                       f"({presets.stages[1].x} DPI); change preset 2 instead")
                 code = self._encode(button, action, c.profile)
                 packets.append((rog_packet(SET, SET_KEY, payload=_int(button.driver["code"])
                                            .to_bytes(2, "little") + code.to_bytes(2, "little")),
@@ -553,15 +562,16 @@ class SpathaDriver(AsusRogDriver):
         self.transport.sleep(300)
 
     def _load(self) -> bytes:
+        """The vendor's load (Lib.LoadDataProgress): session, 77 reads, session end,
+        then the profile register (LoadProfileNum)."""
         self._check_mode()
         self._session(0x02, 0x00)
         try:
-            register = self._register(SP_PROFILE_REGISTER)
             image = self._read(SP_BASE, SP_IMAGE_END - SP_BASE)
         finally:
             self._session(0x01, 0x01)
+        self.active = self._register(SP_PROFILE_REGISTER) & 0x0F
         self.image = image
-        self.active = register & 0x0F
         return image
 
     # Reading -------------------------------------------------------------------

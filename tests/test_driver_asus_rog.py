@@ -182,6 +182,12 @@ class Rog64PlanTests(unittest.TestCase):
         driver.write(config, new)
         self.assertEqual(mouse.active, 0)
         self.assertEqual(driver.read(), new)
+        shift = config.copy()
+        shift.profiles[0].buttons["back"] = act.make("dpi", op="shift", dpi=400)   # = DPI 2
+        self.assertIn("51 21 00 00 e4 01 e7 01 00 00 00", packets(driver.plan(config, shift)))
+        shift.profiles[0].buttons["back"] = act.make("dpi", op="shift", dpi=800)
+        with self.assertRaisesRegex(NotSupported, "preset 2"):
+            driver.plan(config, shift)
         with self.assertRaisesRegex(NotSupported, "without modifiers"):
             bad = config.copy()
             bad.profiles[0].buttons["back"] = act.make("key", usage=0x04, mods=act.MOD_CTRL)
@@ -257,6 +263,9 @@ class Rog64ModelTests(unittest.TestCase):
                 driver, config, _ = rog_driver(spec, mouse)
                 self.assertEqual(len(config.profiles), spec.profiles)
                 defaults = {b.id: act.normalize(b.default) for b in spec.buttons}
+                for action in defaults.values():
+                    if action["kind"] == "dpi" and action["op"] == "shift":
+                        action["dpi"] = config.profiles[0].dpi.stages[1].x   # DPI preset 2
                 self.assertEqual(config.profiles[0].buttons, defaults)
                 last = spec.buttons[-1]
                 new = config.copy()
@@ -422,7 +431,8 @@ class SpathaTests(unittest.TestCase):
         self.assertEqual(mouse.controls[0], bytes((0xC4, 0x14, 0x00, 0x02)))   # session start
         self.assertEqual(mouse.controls[-1], bytes((0xC4, 0x14, 0x00, 0x01)))  # session end
         reads = [d for op, d in transport.sent if op == "feature" and d[1] == 0xDB]
-        self.assertEqual((len(reads), reads[0][2:4], reads[-1][2:4]), (77, b"\x00\x01", b"\xf0\x06"))
+        self.assertEqual((len(reads), reads[0][2:4], reads[-1][2:4]),
+                         (77, b"\x00\x01", b"\xf0\x06"))       # 0x0100-0x0703, as the vendor
         _, wireless, _, _ = spatha_driver(SPATHA_RF)
         self.assertEqual(wireless.profiles[0].lighting["logo"].brightness, 50)    # high nibble 7
         self.assertEqual(driver.status(), {"active_profile": 2})
