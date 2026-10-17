@@ -266,7 +266,8 @@
         "lighting:audiometer",
         "zone:logo",
         "zone:side",
-        "profiles"
+        "profiles",
+        "macros"
       ],
       "reason": "Only the Naga Pro wired polling sender has complete native report-buffer traces. Host read/reply validation, model transport, other settings, bindings, profiles and operations remain unproved; no hardware writes are enabled."
     }
@@ -324,7 +325,8 @@
     "zone:logo",
     "zone:side",
     "profiles",
-    "firmware-update"
+    "firmware-update",
+    "macros"
   ],
   "polling": [
     125,

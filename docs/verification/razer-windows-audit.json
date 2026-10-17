@@ -573,13 +573,14 @@
       "zone:logo",
       "zone:side",
       "profiles",
-      "firmware-update"
+      "firmware-update",
+      "macros"
     ],
     "limitations": [
       "Default XML presence alone is not a capability flag; generic scroll/haptic defaults are not offered on NagaV2HyperSpeed.",
       "Generic SupportedEffects is ignored on unlit devices; model UI and LED configuration must agree.",
-      "Macro menu includes host macros; only explicit Basilisk stored-macro capability is counted as onboard macros.",
-      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic."
+      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic.",
+      "Macro menus establish host macros. Basilisk explicitly enables stored macros; Naga Pro/V2 Pro show stored-macro panels with usability unresolved, retained as gaps."
     ],
     "package": {
       "model": "NagaPro",
@@ -596,7 +597,17 @@
         "path": "middleware/RzCtl_0090.dll",
         "sha256": "70cf64113ef858bc7e81971bccfad41a6e9b3b7d178dbe39e464dba62d29a576"
       }
-    ]
+    ],
+    "capability_questions": [
+      "Onboard macro use is unresolved: the exact model masterguide shows a STORED MACROS panel (Naga Pro printed page17; Naga V2 Pro page16), while its UI JSON omits the stored-macro flag. The visible control remains a parity gap; no storage support is assumed."
+    ],
+    "host_pairing_support": {
+      "evidence": "support-naga-pro-pairing.json",
+      "sha256": "8049a0f6b518ef68e1350164da444f9f563fa772f7d7c0c50af232e889d0fcf4",
+      "source_url": "https://mysupport.razer.com/app/answers/detail/a_id/3260",
+      "retrieved": "2026-10-17",
+      "scope": "Primary-domain indexed host-pairing text only; utility protocol remains unproved."
+    }
   },
   "razer-naga-v2-pro": {
     "model": "NagaV2Pro",
@@ -1337,13 +1348,14 @@
       "setting:scroll-acceleration",
       "setting:browser-detection",
       "setting:hires-wheel",
-      "firmware-update"
+      "firmware-update",
+      "macros"
     ],
     "limitations": [
       "Default XML presence alone is not a capability flag; generic scroll/haptic defaults are not offered on NagaV2HyperSpeed.",
       "Generic SupportedEffects is ignored on unlit devices; model UI and LED configuration must agree.",
-      "Macro menu includes host macros; only explicit Basilisk stored-macro capability is counted as onboard macros.",
-      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic."
+      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic.",
+      "Macro menus establish host macros. Basilisk explicitly enables stored macros; Naga Pro/V2 Pro show stored-macro panels with usability unresolved, retained as gaps."
     ],
     "package": {
       "model": "NagaV2Pro",
@@ -1365,6 +1377,9 @@
         "path": "middleware/RzCtl_00A9.dll",
         "sha256": "cf15ffcc0683f0e43d7f47c853ebb6d5c3a58de4fc962f69f2198564351cabb2"
       }
+    ],
+    "capability_questions": [
+      "Onboard macro use is unresolved: the exact model masterguide shows a STORED MACROS panel (Naga Pro printed page17; Naga V2 Pro page16), while its UI JSON omits the stored-macro flag. The visible control remains a parity gap; no storage support is assumed."
     ]
   },
   "razer-naga-v2-hyperspeed": {
@@ -2147,8 +2162,8 @@
     "limitations": [
       "Default XML presence alone is not a capability flag; generic scroll/haptic defaults are not offered on NagaV2HyperSpeed.",
       "Generic SupportedEffects is ignored on unlit devices; model UI and LED configuration must agree.",
-      "Macro menu includes host macros; only explicit Basilisk stored-macro capability is counted as onboard macros.",
-      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic."
+      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic.",
+      "Macro menus establish host macros. Basilisk explicitly enables stored macros; Naga Pro/V2 Pro show stored-macro panels with usability unresolved, retained as gaps."
     ],
     "package": {
       "model": "NagaV2Hyperspeed",
@@ -2514,8 +2529,8 @@
     "limitations": [
       "Default XML presence alone is not a capability flag; generic scroll/haptic defaults are not offered on NagaV2HyperSpeed.",
       "Generic SupportedEffects is ignored on unlit devices; model UI and LED configuration must agree.",
-      "Macro menu includes host macros; only explicit Basilisk stored-macro capability is counted as onboard macros.",
-      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic."
+      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic.",
+      "Macro menus establish host macros. Basilisk explicitly enables stored macros; Naga Pro/V2 Pro show stored-macro panels with usability unresolved, retained as gaps."
     ],
     "package": {
       "model": "DeathAdderV3Pro",
@@ -2983,8 +2998,8 @@
     "limitations": [
       "Default XML presence alone is not a capability flag; generic scroll/haptic defaults are not offered on NagaV2HyperSpeed.",
       "Generic SupportedEffects is ignored on unlit devices; model UI and LED configuration must agree.",
-      "Macro menu includes host macros; only explicit Basilisk stored-macro capability is counted as onboard macros.",
-      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic."
+      "Accessory/high-speed polling paths and multi-device pairing remain gaps; no compatibility inference enables traffic.",
+      "Macro menus establish host macros. Basilisk explicitly enables stored macros; Naga Pro/V2 Pro show stored-macro panels with usability unresolved, retained as gaps."
     ],
     "package": {
       "model": "BasiliskV3Pro",

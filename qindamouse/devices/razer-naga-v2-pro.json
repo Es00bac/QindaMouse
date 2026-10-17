@@ -263,7 +263,8 @@
         "setting:scroll-custom-curve",
         "setting:scroll-acceleration",
         "setting:browser-detection",
-        "setting:hires-wheel"
+        "setting:hires-wheel",
+        "macros"
       ],
       "reason": "Only the Naga Pro wired polling sender has complete native report-buffer traces. Host read/reply validation, model transport, other settings, bindings, profiles and operations remain unproved; no hardware writes are enabled."
     }
@@ -328,6 +329,7 @@
     "setting:scroll-acceleration",
     "setting:browser-detection",
     "setting:hires-wheel",
-    "firmware-update"
+    "firmware-update",
+    "macros"
   ]
 }

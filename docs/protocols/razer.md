@@ -55,7 +55,9 @@ Official guides: [NagaPro](https://dl.razerzone.com/master-guides/RazerSynapse3/
 [DeathAdderV3Pro](https://dl.razerzone.com/master-guides/RazerSynapse3/DEATHADDERV3PRO-00000182-en.pdf),
 [BasiliskV3Pro](https://dl.razerzone.com/master-guides/RazerSynapse3/BASILISKV3PRO-00000170-en.pdf).
 The [NagaPro support page](https://mysupport.razer.com/app/answers/detail/a_id/3260)
-also advertises host pairing utilities. Update procedures are excluded.
+also advertises host pairing utilities; a scoped offline excerpt is retained
+as `support-naga-pro-pairing.json` in the host evidence directory. Update
+procedures are excluded.
 
 ## Windows feature audit and gaps
 
@@ -73,7 +75,8 @@ All models offer up to 5 X/Y DPI stages, polling, host/app-linked profiles,
 Hypershift, host macros, battery/power controls and calibration. Exact
 `DPIStages.xml` / `DPI.xml` defaults are 400/800/1600/3200/6400, active index 2,
 current 1600×1600; `PollingRate.xml` defaults 1000 Hz, power idle 300 seconds,
-low-battery threshold 5% except DeathAdder/Basilisk 30%. These are vendor
+low-power-mode threshold 5% except DeathAdder/Basilisk 30%. The separate
+`BlinkLedPercentage` warning threshold defaults to 5% for every model. These are vendor
 initial profile facts; they are never reported as current hardware state.
 No incomplete factory reset is offered as a complete restore.
 
@@ -90,8 +93,11 @@ model LED configuration/UI does not expose lighting. NagaV2HyperSpeed's
 `IsChromaEnabled=false` excludes RGB; DeathAdder has no lighting subtab or
 LED-brightness default. `IsOBMSupported=false` hides the multi-slot profile
 UI and does not establish that all persistent single-setting storage is
-absent. Only Basilisk's explicit stored-macro flag is counted as onboard
-macros; the other macro menus establish host macros.
+absent. Basilisk explicitly enables stored macros. NagaPro printed page17 and
+NagaV2Pro page16 show a STORED MACROS panel, while their JSON omits that
+capability flag; usability remains unresolved. Their onboard macros are
+therefore retained as explicit gaps, without assuming storage support.
+The other macro menus establish host macros.
 
 All listed Windows features remain in `parity.gaps()` via absent codecs or
 `driver.write_verification.pending`. Firmware-update stays a gap by design.
