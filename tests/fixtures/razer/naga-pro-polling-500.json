@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "oracle": {
+    "kind": "ghidra-pcode-host",
+    "ghidra_version": "12.1.4",
+    "language": "x86:LE:32:default",
+    "source": {
+      "binary": "/mnt/storage/qindamouse-re/evidence/razer/host/vendor/NagaPro/middleware/RzCtl_008F.dll",
+      "sha256": "216060f0602ed21e7487685df3de1bc5eaef1728e8d2aafb87850f835ef0920a",
+      "description": "Razer NagaPro PID008f middleware24.0.0.030115 extracted statically from official Synapse3 configuration package SHA256 d034d674d0fad52e7a1dae9813317e22c39ca968de9c7d9e942b7a71838a1409; host polling builder only, no updater code"
+    },
+    "case_id": "naga-pro-polling-500",
+    "case_sha256": "c50b51bb750e8316c0377d02b745255464fe2bb3c3399355ed8c681980edf90a",
+    "entry": "0x10021ec0",
+    "stop": "0x1002be4c",
+    "inputs": {
+      "polling_hz": 500,
+      "transport": "wired",
+      "protocol_transaction_base": 0
+    },
+    "instructions": 256,
+    "dispatches": 263,
+    "unspecified_registers": "zero",
+    "stub_calls": [
+      {
+        "at": "0x10025c60",
+        "kind": "return",
+        "return": "0x0"
+      },
+      {
+        "at": "0x10069b87",
+        "kind": "memset",
+        "dest": "0x20007f58",
+        "length": 91,
+        "return": "0x20007f58"
+      },
+      {
+        "at": "0x10069b87",
+        "kind": "memset",
+        "dest": "0x20007ef8",
+        "length": 91,
+        "return": "0x20007ef8"
+      },
+      {
+        "at": "0x10069b87",
+        "kind": "memset",
+        "dest": "0x20007f61",
+        "length": 82,
+        "return": "0x20007f61"
+      },
+      {
+        "at": "0x10069bc3",
+        "kind": "memcpy",
+        "dest": "0x20007f61",
+        "length": 1,
+        "return": "0x20007f61"
+      },
+      {
+        "at": "0x30000200",
+        "kind": "return",
+        "return": "0x0"
+      }
+    ]
+  },
+  "reports": [
+    {
+      "kind": "feature",
+      "call": "0x30000100",
+      "buffer": "0x20007f58",
+      "data": "00001f00000001000502000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000600"
+    }
+  ],
+  "observations": []
+}
