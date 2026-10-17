@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "oracle": {
+    "kind": "ghidra-pcode-host",
+    "ghidra_version": "12.1.4",
+    "language": "x86:LE:32:default",
+    "source": {
+      "binary": "/mnt/storage/qindamouse-vendor/fantech-aria-xd7/unpacked/app/OemDrv.exe",
+      "sha256": "3c8aabea33d29c185682bb0a9e05e0e7103a74a80841f49a764d7507fb97b683",
+      "description": "Fantech Aria XD7 configuration OemDrv.exe; isolated native indicator field builder only, no HID or complete transaction"
+    },
+    "case_id": "xd7-indicator-off",
+    "case_sha256": "d743a63eee52cc5d63bf4d2f710db66338f10d2eb73df78ef3c19f86fe972383",
+    "entry": "0x411c8e",
+    "stop": "0x411d0c",
+    "inputs": {
+      "effect_raw": 0,
+      "brightness_table_index": 0,
+      "speed_raw": 0,
+      "field_address": "0x4c",
+      "scope": "Native middle-of-function indicator field block, after optional delay/dirty checks; field-writer boundary only, not HID"
+    },
+    "instructions": 17,
+    "dispatches": 18,
+    "unspecified_registers": "zero",
+    "stub_calls": []
+  },
+  "reports": [
+    {
+      "kind": "record",
+      "call": "0x4515b0",
+      "buffer": "0x2000807c",
+      "data": "0055"
+    }
+  ],
+  "observations": []
+}

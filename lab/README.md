@@ -72,11 +72,15 @@ Each case contains:
 - `execution`: half-open `[start, end)` instruction intervals. Reaching any
   other instruction address fails, except explicit hooks, stubs and stop.
   `max_steps` bounds instruction/helper dispatches (default 100,000);
-- `hooks`: HID sink addresses intercepted before executing device code,
-  with `at`, report `kind` (`feature`, `output`), `buffer`, `length`, and an
-  `evidence` citation. The hook captures bytes from emulated RAM and returns
+- `hooks`: capture boundaries intercepted before executing device code,
+  with `at`, `kind` (`feature`, `output`, or `record`), `buffer`, `length`, and an
+  `evidence` citation. Use `record` for an internal field/record writer rather
+  than a HID sink. The hook captures bytes from emulated RAM and returns
   their length, or the specified `return` value. `stack_pop` defaults to
   zero for cdecl and x64; set it for a callee-cleanup ABI;
+  hook captures use the historical JSON array name `reports`; their `kind`
+  distinguishes an encoded record from a HID report buffer. A record hook
+  does not establish transport or complete transaction proof;
 - `stubs`: only documented `memset`, `memcpy`, or pure `return` helpers.
   Memory stubs take `dest`, `length` and `value`/`src`. A return stub must
   not replace packet construction or a checksum. It may skip stack-cookie
