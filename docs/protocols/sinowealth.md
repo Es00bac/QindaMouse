@@ -207,3 +207,45 @@ changes only the settings bytes of what was edited.
   with the same usage; the report descriptor is not in the vendor files.
 * The Model O's pre-1.0.9 PID (the README says it changed; the tool also
   accepts `258a:1007` and `258a:0028`, compiled in, binary MO 0x413050).
+
+## Candidate Windows audit and verification
+
+The two specs now record the Windows controls described by the host
+configuration sources above. This is a static audit: no native execution
+trace of these builders has been committed. Every hardware write remains
+unavailable through `driver.write_verification`, even after experimental
+opt-in. Reading and demo inspection remain available. Support stays decoded.
+
+The unavailable Windows controls include key chords, repeats targeting a
+key or a non-left button, DPI lock, debounce, lift-off distance, brightness,
+speed, effect direction/palettes, the additional Tail/Rave effects and
+restore defaults. The Trust audit also records Random lighting and its
+host-tool recoil function; neither is implemented. The Model O firmware
+update remains an explicit unsupported gap, based only on the historical
+package/documentation identification already recorded above; update paths
+are not examined as part of this continuation.
+
+Although the existing candidate can construct button/macro packets, the
+mouse does not expose their prior contents to the vendor's reader.
+`backup()` therefore cannot promise to undo replacement of those tables.
+The blocked write status also prevents that incomplete rollback from being
+presented as a complete backup. Resolving this needs an independently
+established readable or owner-supplied initial state and an explicit,
+source-backed replacement path. It cannot be solved by a guessed read
+command or by treating Factory default as a decoded record.
+
+| Fact/path | Vendor host evidence | Offline check | Status |
+|---|---|---|---|
+| Report IDs, sizes and settings header | MO `0x412f60`, `0x412f80`, `0x413f10` | `test_driver_sinowealth.ReadTests`, literal settings report | static |
+| Settings offsets, DPI tables and colours | MO `0x4158f0`, both `Cfg.ini` files; GXT `0x46dc50` | DPI/per-axis/stage-colour vectors and sensor tests | static |
+| Button table and encodings | MO `0x413fc0`, `0x4147c0`; GXT `0x414180` | Literal full-table vectors | static, prior contents unreadable |
+| Macro buffer and event encoding | MO `0x414060`, `0x414e80` | Literal macro vectors | static, prior contents unreadable |
+| Lighting effect fields and colour order | MO `0x415e70`; GXT `0x415b50`; `Cfg.ini` | Lighting vectors, unknown settings retained | static; unimplemented controls stay gaps |
+| Polling/settings transaction | MO `0x417730`; GXT `0x417710` | Existing candidate write-order/timing tests | static; complete independent execution pending |
+| Debounce/LOD controls | MO `0x417730`; GXT `0x417b5e`, `0x417d78` | No implemented setting or trace | gap |
+
+Evidence exports belong under
+`/mnt/storage/qindamouse-re/evidence/sinowealth/` on qinda. The literal
+expected bytes in the tests are static vectors, not vendor execution
+fixtures. No claim of complete Windows parity or verified hardware writes
+is made.

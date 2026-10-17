@@ -13,6 +13,7 @@ settings, 0x413fc0 button table, 0x414060 macro buffer, 0x4147c0 records,
 from __future__ import annotations
 
 import json
+import dataclasses
 import unittest
 
 from qindamouse import actions as act
@@ -22,8 +23,15 @@ from qindamouse.drivers.sinowealth import SinowealthDriver
 from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState
 from qindamouse.transport import RecordingTransport
 
-MODEL_O = registry.spec("glorious-model-o")
-GXT = registry.spec("trust-gxt-970")
+def offline_spec(name):
+    """Synthetic, recording-only encoder fixture; real proof is checked separately."""
+    spec = registry.spec(name)
+    return dataclasses.replace(spec, driver={k: v for k, v in spec.driver.items()
+                                              if k != "write_verification"})
+
+
+MODEL_O = offline_spec("glorious-model-o")
+GXT = offline_spec("trust-gxt-970")
 NO_FUNCTION = bytes((0x50, 0x01, 0, 0))
 
 
@@ -98,6 +106,22 @@ def sent_features(steps) -> list[bytes]:
 
 
 class ReadTests(unittest.TestCase):
+    def test_real_candidates_require_independent_execution_before_writing(self):
+        from qindamouse import parity
+        for name in ("glorious-model-o", "trust-gxt-970"):
+            with self.subTest(name=name):
+                spec = registry.spec(name)
+                driver, old, _, transport = connect(spec=spec,
+                                                    block=gxt_block() if name == "trust-gxt-970" else None)
+                new = old.copy()
+                new.profile().polling = 125
+                transport.sent.clear()
+                with self.assertRaisesRegex(WriteBlocked, "protocol verification"):
+                    driver.write(old, new)
+                self.assertEqual(transport.sent, [])
+                self.assertIn("setting:debounce", parity.gaps(spec))
+                self.assertIn("action:dpi-lock", parity.gaps(spec))
+
     def test_factory_block_reads_as_the_vendor_defaults(self):
         _, config, _, transport = connect()
         self.assertEqual(transport.sent, [
