@@ -146,6 +146,27 @@ Item {
                     }
                 }
             }
+            Tk.PropertyRow {
+                objectName: "zoneExtraColors"
+                visible: page.zone !== null && page.zone.maxColors > 1 && page.zone.animated && !page.hueCycling
+                label: "More colours"
+                hint: "Effects that blend or alternate use these after the main colour."
+                Tk.Flex {
+                    direction: Tk.Flex.Row
+                    gap: Tk.Theme.space.xs
+                    Repeater {
+                        model: page.zone ? page.zone.maxColors - 1 : 0
+                        Tk.ColorButton {
+                            required property int index
+                            color: page.zone && index < page.zone.colors.length ? page.zone.colors[index] : (page.zone ? page.zone.color : "black")
+                            colors: page.quickPicks
+                            columns: 9
+                            tooltip: "Colour " + (index + 2)
+                            onColorSelected: function(c) { page.tuning.setZoneExtraColor(page.zone.id, index, c) }
+                        }
+                    }
+                }
+            }
             Tk.Notice {
                 visible: page.hueCycling
                 variant: "info"
@@ -185,6 +206,23 @@ Item {
                         else page.tuning.setZoneSpeed(page.zone.id, Math.round(v))
                     }
                     onPressedChanged: if (!pressed && page.zone) { page.tuning.setZoneSpeed(page.zone.id, Math.round(value)); page.endPreview() }
+                }
+            }
+            Tk.PropertyRow {
+                visible: page.zone !== null && page.zone.directions.length > 0 && page.zone.animated
+                label: "Direction"
+                Tk.Segmented {
+                    objectName: "zoneDirection"
+                    stretch: true
+                    tooltip: "Which way the effect runs"
+                    model: page.zone ? page.zone.directions : []
+                    currentIndex: {
+                        if (!page.zone) return -1
+                        for (let i = 0; i < page.zone.directions.length; ++i)
+                            if (page.zone.directions[i].value === page.zone.direction) return i
+                        return -1
+                    }
+                    onActivated: function(i) { page.tuning.setZoneDirection(page.zone.id, page.zone.directions[i].value) }
                 }
             }
             Tk.Caption {

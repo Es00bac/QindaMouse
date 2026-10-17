@@ -53,13 +53,24 @@ class WindowTests(unittest.TestCase):
         mmo = registry.spec("utechsmart-venus-mmo")
         cls.decoded = dataclasses.replace(mmo, id="test-decoded-mmo", name="Decoded MMO",
                                           support="decoded")
+        import json
+        from qindamouse.model import spec_from_dict
+        data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-pro.json").read_text())
+        data.update(id="test-parity-pro", name="Parity Pro", windows=[
+            "buttons", "setting:lod", "pairing", "battery"], settings=[
+            {"id": "lod", "label": "Lift-off distance", "type": "choice",
+             "choices": [[1, "1 mm"], [2, "2 mm"]], "default": 1},
+            {"id": "sleep", "label": "Sleep after", "type": "range", "min": 1, "max": 30,
+             "unit": "min", "default": 10, "group": "Power"}],
+            factory={"polling": data["polling"][-1]})
+        cls.parity = spec_from_dict(data)
 
     def setUp(self):
         from qindamouse.ui import app as ui_app
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
         session = MouseSession(root / "config", root / "data")
-        specs = list(registry.load_specs().values()) + [self.decoded]
+        specs = list(registry.load_specs().values()) + [self.decoded, self.parity]
         args = ui_app.parse_args(["--demo"])
         _, self.engine, self.window, self.backend = ui_app.build(
             args, session=session, demo_specs=specs, global_menu=False)
@@ -250,6 +261,25 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(self.backend.staging["count"], 0)
         self.assertEqual(self.backend.session.driver.read().profile().buttons["side-3"]["kind"],
                          "disabled")
+
+    def test_settings_parity_and_factory_reset_on_the_pages(self):
+        self.connect(self.parity.id)
+        self.window.setProperty("currentPage", "performance")
+        self.spin()
+        self.item("settingsSection")
+        self.item("setting_sleep")
+        self.backend.tuning.setSetting("lod", 2)
+        self.spin()
+        self.assertEqual(self.backend.staging["count"], 1)
+        self.assertEqual(self.backend.staging["changes"][0]["text"], "Lift-off distance: 2 mm")
+        self.window.setProperty("currentPage", "device")
+        self.spin()
+        self.assertEqual(self.item("parityNotice").property("text"),
+                         "From the vendor's Windows software, not here yet: Receiver pairing.")
+        self.item("factoryRow")
+        self.backend.stageFactoryDefaults()
+        self.spin()
+        self.assertEqual(self.backend.staging["count"], 0)
 
 
 if __name__ == "__main__":

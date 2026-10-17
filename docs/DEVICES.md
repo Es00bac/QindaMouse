@@ -7,131 +7,136 @@ confirmed; writes need the per-mouse experimental switch. *Decoded*: decoded
 from the vendor's software, not yet confirmed on hardware; writes need the
 experimental switch, and a backup is saved first.
 
-| Vendor | Mouse | USB ids | Buttons | DPI | Lighting | Macros | Support |
-|---|---|---|---|---|---|---|---|
-| ASUS | ROG Gladius II | 0b05:1845 | 9 | 100–12000 | Logo | – | Decoded |
-| ASUS | ROG Gladius II Core | 0b05:18dd | 8 | 200–6200 | Logo | – | Decoded |
-| ASUS | ROG Gladius II Origin | 0b05:1877 | 8 | 100–12000 | Logo | – | Decoded |
-| ASUS | ROG Gladius II Origin COD | 0b05:18b1 | 8 | 100–12000 | Logo | – | Decoded |
-| ASUS | ROG Gladius II Origin PNK LTD | 0b05:18cd | 8 | 100–12000 | Logo | – | Decoded |
-| ASUS | ROG Gladius II Wireless | 0b05:189e, 0b05:18a0 | 8 | 100–16000 | Logo | – | Decoded |
-| ASUS | ROG Pugio | 0b05:1846 | 10 | 50–7200 | Logo | – | Decoded |
-| ASUS | ROG Pugio II | 0b05:1906, 0b05:1908 | 9 | 100–16000 | Logo | – | Decoded |
-| ASUS | ROG Spatha (wired) | 0b05:181c | 12 | 50–8200 | Logo | – | Decoded |
-| ASUS | ROG Spatha (wireless) | 0b05:1824 | 12 | 50–8200 | Logo | – | Decoded |
-| ASUS | ROG Strix Carry | 0b05:18b4 | 8 | 50–7200 | – | – | Decoded |
-| ASUS | ROG Strix Impact II | 0b05:18e1 | 7 | 100–6200 | Logo | – | Decoded |
-| ASUS | TUF Gaming M3 | 0b05:1910 | 9 | 200–7000 | Logo | – | Decoded |
-| ASUS | TUF Gaming M5 | 0b05:1898 | 8 | 100–6200 | Logo | – | Decoded |
-| ATK | A9 | 373b:1157, 36 shared receivers | 6 | 200–18000 | – | 12 | Decoded |
-| ATK | A9 Pro Max | 373b:1117, 36 shared receivers | 6 | 100–30000 | – | 12 | Decoded |
-| ATK | A9 Ultra / A9 Ultimate | 373b:1119, 373b:11b6, 36 shared receivers | 6 | 50–42000 | – | 12 | Decoded |
-| ATK | Dragonfly F1 PRO / PRO MAX / MOBA / F1S | 39 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded |
-| ATK | F1 PRO / F1 PRO MAX | 373b:1014, 373b:1015, 36 shared receivers | 6 | 50–36000 | DPI indicator | 12 | Decoded |
-| ATK | F1 Ultra / F1 Ultimate / F1 EXTREME | 373b:102e, 373b:103c, 373b:1045, 36 shared receivers | 5 | 50–42000 | – | 12 | Decoded |
-| ATK | X1 PRO / X1 PRO MAX | 373b:1016, 373b:1017, 36 shared receivers | 6 | 50–36000 | DPI indicator | 12 | Decoded |
-| ATK | X1 Ultimate | 373b:103d, 36 shared receivers | 5 | 50–42000 | DPI indicator | 12 | Decoded |
-| ATK | X1 Ultra / X1 EXTREME | 373b:102f, 373b:10e9, 36 shared receivers | 6 | 50–42000 | DPI indicator | 12 | Decoded |
-| Corsair | Dark Core RGB Pro | 1b1c:1b80, 2 shared receivers | 8 | 100–18000 | – | – | Decoded |
-| Corsair | Dark Core RGB Pro SE | 1b1c:1b7e, 2 shared receivers | 8 | 100–18000 | – | – | Decoded |
-| Corsair | Glaive RGB | 1b1c:1b34 | 6 | – | – | – | Decoded |
-| Corsair | Glaive RGB Pro | 1b1c:1b74 | 7 | – | – | – | Decoded |
-| Corsair | Harpoon RGB | 1b1c:1b3c | 6 | 250–6000 | – | – | Decoded |
-| Corsair | Harpoon RGB Pro | 1b1c:1b75 | 6 | 200–12000 | – | – | Decoded |
-| Corsair | Harpoon RGB Wireless | 1b1c:1b5e, 2 shared receivers | 6 | 200–10000 | – | – | Decoded |
-| Corsair | Ironclaw RGB | 1b1c:1b5d | 7 | – | – | – | Decoded |
-| Corsair | Ironclaw RGB Wireless | 1b1c:1b4c, 2 shared receivers | 8 | 100–18000 | – | – | Decoded |
-| Corsair | Katar | 1b1c:1b22 | 4 | 100–8000 | – | – | Decoded |
-| Corsair | Katar Elite Wireless | 1b1c:1bba, 1 shared receiver | 6 | 100–26000 | – | – | Decoded |
-| Corsair | Katar Pro | 1b1c:1b93 | 6 | 200–12400 | – | – | Decoded |
-| Corsair | Katar Pro Wireless | 1b1c:1bae, 1 shared receiver | 6 | 200–10000 | – | – | Decoded |
-| Corsair | Katar Pro XT | 1b1c:1bac | 6 | 100–18000 | – | – | Decoded |
-| Corsair | M55 RGB Pro | 1b1c:1b70 | 8 | 200–12400 | – | – | Decoded |
-| Corsair | M65 Pro RGB | 1b1c:1b2e | 8 | 100–12000 | Logo | – | Decoded |
-| Corsair | M65 RGB | 1b1c:1b12 | 8 | 100–8200 | Logo, Scroll wheel | – | Decoded |
-| Corsair | M65 RGB Elite | 1b1c:1b5a | 8 | – | – | – | Decoded |
-| Corsair | M65 RGB Elite IG | 1b1c:1b88 | 8 | – | – | – | Decoded |
-| Corsair | M65 RGB Ultra | 1b1c:1b9e | 8 | 100–26000 | – | – | Decoded |
-| Corsair | M65 RGB Ultra Wireless | 1b1c:1bb5, 1 shared receiver | 8 | 100–26000 | – | – | Decoded |
-| Corsair | M65 RGB Ultra Wireless (white) | 1b1c:1bd6, 1 shared receiver | 8 | 100–26000 | – | – | Decoded |
-| Corsair | Nightsword RGB | 1b1c:1b5c | 9 | – | – | – | Decoded |
-| Corsair | Sabre | 1b1c:1b32 | 7 | 100–6400 | Logo, Scroll wheel | – | Decoded |
-| Corsair | Sabre Pro Champion Series | 1b1c:1b7a | 6 | 100–18000 | – | – | Decoded |
-| Corsair | Sabre RGB | 1b1c:1b2f | 7 | 100–10000 | Logo, Scroll wheel | – | Decoded |
-| Corsair | Sabre RGB Laser | 1b1c:1b19 | 7 | 100–8200 | Logo, Scroll wheel | – | Decoded |
-| Corsair | Sabre RGB Optical | 1b1c:1b14 | 7 | 100–6400 | Logo, Scroll wheel | – | Decoded |
-| Corsair | Sabre RGB Pro Champion Series | 1b1c:1b79 | 6 | 100–18000 | – | – | Decoded |
-| Corsair | Sabre RGB Pro Wireless | 1b1c:1b98, 1 shared receiver | 6 | 100–26000 | – | – | Decoded |
-| Corsair | Scimitar | 1b1c:1b1e | 17 | 100–12000 | Logo | – | Decoded |
-| Corsair | Scimitar Pro RGB | 1b1c:1b3e | 17 | – | – | – | Decoded |
-| Corsair | Scimitar RGB Elite | 1b1c:1b8b | 17 | – | – | – | Decoded |
-| Delux | M800/M900 PRO series (PAW3395) | 4 shared receivers | 6 | 50–26000 | DPI indicator | 16 | Decoded |
-| Delux | M800/M900 PRO series (PAW3950) | 4 shared receivers | 6 | 50–30000 | DPI indicator | 16 | Decoded |
-| Fantech | Aria XD7 | 25a7:fa7b, 25a7:fa7c | 6 | 50–26000 | – | 16 | Decoded |
-| Glorious | Model O / O- (wired, v1) | 258a:0036 | 6 | 400–12000 | RGB | 10 | Decoded |
-| Logitech | G203 / G102 | 046d:c084, 046d:c092, 046d:c09d | 6 | 200–8000 | Lighting | – | Decoded |
-| Logitech | G305 / G304 LIGHTSPEED | 1 shared receiver | 6 | 200–12000 | – | – | Decoded |
-| Logitech | G403 | 046d:c082, 046d:c083, 046d:c08f, 1 shared receiver | 6 | 100–25600 | G logo | – | Decoded |
-| Logitech | G502 HERO | 046d:c08b | 11 | 100–25600 | G logo, DPI indicator | – | Decoded |
-| Logitech | G502 LIGHTSPEED | 046d:c08d, 1 shared receiver | 11 | 100–25600 | G logo, DPI indicator | – | Decoded |
-| Logitech | G502 X | 046d:c099 | 11 | 100–25600 | – | – | Decoded |
-| Logitech | G502 X PLUS | 046d:c095, 1 shared receiver | 11 | 100–25600 | G logo, light strip | – | Decoded |
-| Logitech | G600 MMO | 046d:c24a | 20 | 200–8200 | Side panel | – | Decoded |
-| Logitech | G703 LIGHTSPEED | 046d:c087, 046d:c090, 1 shared receiver | 6 | 100–25600 | G logo | – | Decoded |
-| Logitech | G903 LIGHTSPEED | 046d:c086, 046d:c091, 1 shared receiver | 8 | 100–25600 | G logo | – | Decoded |
-| Logitech | PRO Wireless | 046d:c088, 1 shared receiver | 8 | 100–25600 | G logo | – | Decoded |
-| Logitech | PRO X SUPERLIGHT | 046d:c094, 1 shared receiver | 5 | 100–25600 | – | – | Decoded |
-| Logitech | PRO X SUPERLIGHT 2 | 046d:c09b, 1 shared receiver | 5 | 100–32000 | – | – | Decoded |
-| Pulsar | X2 CrazyLight | 52 shared receivers | 6 | 50–32000 | – | 16 | Decoded |
-| Pulsar | Xlite CrazyLight | 52 shared receivers | 6 | 50–32000 | – | 16 | Decoded |
-| Razer | Basilisk V3 Pro | 1532:00aa, 1532:00ab | 8 | – | – | – | Decoded |
-| Razer | DeathAdder V3 Pro | 1532:00b6, 1532:00b7 | 5 | – | – | – | Decoded |
-| Razer | Naga Pro | 1532:008f, 1532:0090 | 15 | – | – | – | Decoded |
-| Razer | Naga V2 HyperSpeed | 1532:00b4 | 15 | – | – | – | Decoded |
-| Razer | Naga V2 Pro | 1532:00a7, 1532:00a8 | 15 | – | – | – | Decoded |
-| Redragon | 2710-G | 04d9:fc62 | 10 | 100–32000 | Lighting | – | Decoded |
-| Redragon | 2710-H | 04d9:fc30 | 10 | 200–12400 | Lighting | – | Decoded |
-| Redragon | 2732 3327 | 04d9:fc3b | 9 | 200–12400 | Lighting | – | Decoded |
-| Redragon | 2776 3327 | 04d9:fc4f | 8 | 200–12400 | Lighting | – | Decoded |
-| Redragon | 2819 | 04d9:fc5c | 10 | 200–12400 | Lighting | – | Decoded |
-| Redragon | 2858 | 04d9:fc5e | 21 | 200–12400 | Lighting | – | Decoded |
-| Redragon | 2866 3327 | 04d9:fc60 | 9 | 200–12400 | Lighting | – | Decoded |
-| Redragon | 2890 | 04d9:fc65 | 10 | 50–40000 | Lighting | – | Decoded |
-| Redragon | 2903 3389 | 04d9:fc6b | 8 | 100–32000 | Lighting | – | Decoded |
-| Redragon | 2903 3395 | 04d9:fc6b | 8 | 50–52000 | Lighting | – | Decoded |
-| Redragon | 2903 3399 | 04d9:fc6b | 8 | 50–40000 | Lighting | – | Decoded |
-| Redragon | 2903-1 | 04d9:fc69 | 8 | 200–12400 | Lighting | – | Decoded |
-| Redragon | 2915 | 04d9:fc75 | 9 | 200–12400 | Lighting | – | Decoded |
-| Redragon | 2928 | 04d9:fc6e | 8 | 200–12400 | – | – | Decoded |
-| Redragon | 2931-A V1 | 04d9:fc70 | 8 | 200–12400 | – | – | Decoded |
-| Redragon | 2935 3395 | 04d9:fc71 | 8 | 50–52000 | Lighting | – | Decoded |
-| Redragon | Emperor | 04d9:fc4c | 9 | 200–12400 | Lighting | – | Decoded |
-| Redragon | Lavawolf | 04d9:fc3e | 8 | 100–10000 | Lighting | – | Decoded |
-| Redragon | Legend 2 | 04d9:fc41 | 21 | 100–32000 | Lighting | – | Decoded |
-| Redragon | M711 Cobra | 04d9:fc30 | 10 | 100–10000 | Lighting | – | Decoded |
-| Redragon | M711 Cobra FPS | 04d9:fc30 | 10 | 100–24000 | Lighting | – | Decoded |
-| Redragon | M711 Cobra FPS (rev. 2) | 04d9:fc30 | 10 | 100–32000 | Lighting | – | Decoded |
-| Redragon | M715 | 04d9:fc39 | 8 | 100–10000 | Lighting | – | Decoded |
-| Redragon | M716 | 04d9:fc3a | 9 | 100–10000 | Lighting | – | Decoded |
-| Redragon | M719 Invader | 04d9:fc4f | 8 | 100–10000 | Lighting | – | Decoded |
-| Redragon | M720-RGB | 04d9:fc5d | 9 | 100–10000 | Lighting | – | Decoded |
-| Redragon | M721-RGB | 04d9:fc5c | 10 | 100–10000 | Lighting | – | Decoded |
-| Redragon | M808-RGB | 04d9:fc5f | 10 | 200–12400 | Lighting | – | Decoded |
-| Redragon | M908 Impact | 04d9:fc4d | 20 | 200–12400 | Lighting | – | Decoded |
-| Redragon | M910 Ranger | 04d9:fc49 | 10 | 200–12400 | Lighting | – | Decoded |
-| Redragon | M913 Impact Elite | – | 16 | 100–16000 | Logo | 16 | Decoded |
-| Redragon | M990 Legend | 04d9:fc41 | 21 | 100–24000 | Lighting | – | Decoded |
-| Redragon | M998-RGB | 04d9:fc5f | 10 | 100–32000 | Lighting | – | Decoded |
-| Redragon | Perdition | 04d9:fc40 | 20 | 100–24000 | Lighting | – | Decoded |
-| Redragon | Perdition 3 | 04d9:fc40 | 20 | 200–12400 | Lighting | – | Decoded |
-| Redragon | Tiger | 04d9:fc2a | 8 | 100–10000 | Lighting | – | Decoded |
-| Trust | GXT 970 Morfix | 145f:02b9 | 14 | 200–10000 | Logo and underglow | 10 | Decoded |
-| UtechSmart | Venus MMO (wired) | 04d9:fc55 | 19 | 200–16400 | Lighting | – | Read verified |
-| UtechSmart | Venus Pro | 25a7:fa07, 25a7:fa08 | 16 | 100–16000 | Logo and wheel | 16 | Verified |
-| VXE | R1 | 37 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded |
-| VXE | R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra) | 373b:1271, 373b:1272, 373b:1273, 36 shared receivers | 6 | 50–42000 | DPI indicator | 12 | Decoded |
-| VXE | R1 PRO / R1 PRO MAX | 37 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded |
-| VXE | R1 SE / R1 SE+ | 373b:12bf, 37 shared receivers | 6 | 200–18000 | DPI indicator | 12 | Decoded |
-| VXE | R1 Ultra | 373b:11d2, 373b:11f9, 36 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded |
+*Windows parity* compares each mouse with its vendor's Windows software
+(the spec's `windows` list): *full* means everything it does with that mouse
+works here; otherwise the missing features are named. A mouse counts as
+supported only at full parity.
 
-124 models.
+| Vendor | Mouse | USB ids | Buttons | DPI | Lighting | Macros | Support | Windows parity |
+|---|---|---|---|---|---|---|---|---|
+| ASUS | ROG Gladius II | 0b05:1845 | 9 | 100–12000 | Logo | – | Decoded | not audited |
+| ASUS | ROG Gladius II Core | 0b05:18dd | 8 | 200–6200 | Logo | – | Decoded | not audited |
+| ASUS | ROG Gladius II Origin | 0b05:1877 | 8 | 100–12000 | Logo | – | Decoded | not audited |
+| ASUS | ROG Gladius II Origin COD | 0b05:18b1 | 8 | 100–12000 | Logo | – | Decoded | not audited |
+| ASUS | ROG Gladius II Origin PNK LTD | 0b05:18cd | 8 | 100–12000 | Logo | – | Decoded | not audited |
+| ASUS | ROG Gladius II Wireless | 0b05:189e, 0b05:18a0 | 8 | 100–16000 | Logo | – | Decoded | not audited |
+| ASUS | ROG Pugio | 0b05:1846 | 10 | 50–7200 | Logo | – | Decoded | not audited |
+| ASUS | ROG Pugio II | 0b05:1906, 0b05:1908 | 9 | 100–16000 | Logo | – | Decoded | not audited |
+| ASUS | ROG Spatha (wired) | 0b05:181c | 12 | 50–8200 | Logo | – | Decoded | not audited |
+| ASUS | ROG Spatha (wireless) | 0b05:1824 | 12 | 50–8200 | Logo | – | Decoded | not audited |
+| ASUS | ROG Strix Carry | 0b05:18b4 | 8 | 50–7200 | – | – | Decoded | not audited |
+| ASUS | ROG Strix Impact II | 0b05:18e1 | 7 | 100–6200 | Logo | – | Decoded | not audited |
+| ASUS | TUF Gaming M3 | 0b05:1910 | 9 | 200–7000 | Logo | – | Decoded | not audited |
+| ASUS | TUF Gaming M5 | 0b05:1898 | 8 | 100–6200 | Logo | – | Decoded | not audited |
+| ATK | A9 | 373b:1157, 36 shared receivers | 6 | 200–18000 | – | 12 | Decoded | not audited |
+| ATK | A9 Pro Max | 373b:1117, 36 shared receivers | 6 | 100–30000 | – | 12 | Decoded | not audited |
+| ATK | A9 Ultra / A9 Ultimate | 373b:1119, 373b:11b6, 36 shared receivers | 6 | 50–42000 | – | 12 | Decoded | not audited |
+| ATK | Dragonfly F1 PRO / PRO MAX / MOBA / F1S | 39 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded | not audited |
+| ATK | F1 PRO / F1 PRO MAX | 373b:1014, 373b:1015, 36 shared receivers | 6 | 50–36000 | DPI indicator | 12 | Decoded | not audited |
+| ATK | F1 Ultra / F1 Ultimate / F1 EXTREME | 373b:102e, 373b:103c, 373b:1045, 36 shared receivers | 5 | 50–42000 | – | 12 | Decoded | not audited |
+| ATK | X1 PRO / X1 PRO MAX | 373b:1016, 373b:1017, 36 shared receivers | 6 | 50–36000 | DPI indicator | 12 | Decoded | not audited |
+| ATK | X1 Ultimate | 373b:103d, 36 shared receivers | 5 | 50–42000 | DPI indicator | 12 | Decoded | not audited |
+| ATK | X1 Ultra / X1 EXTREME | 373b:102f, 373b:10e9, 36 shared receivers | 6 | 50–42000 | DPI indicator | 12 | Decoded | not audited |
+| Corsair | Dark Core RGB Pro | 1b1c:1b80, 2 shared receivers | 8 | 100–18000 | – | – | Decoded | not audited |
+| Corsair | Dark Core RGB Pro SE | 1b1c:1b7e, 2 shared receivers | 8 | 100–18000 | – | – | Decoded | not audited |
+| Corsair | Glaive RGB | 1b1c:1b34 | 6 | – | – | – | Decoded | not audited |
+| Corsair | Glaive RGB Pro | 1b1c:1b74 | 7 | – | – | – | Decoded | not audited |
+| Corsair | Harpoon RGB | 1b1c:1b3c | 6 | 250–6000 | – | – | Decoded | not audited |
+| Corsair | Harpoon RGB Pro | 1b1c:1b75 | 6 | 200–12000 | – | – | Decoded | not audited |
+| Corsair | Harpoon RGB Wireless | 1b1c:1b5e, 2 shared receivers | 6 | 200–10000 | – | – | Decoded | not audited |
+| Corsair | Ironclaw RGB | 1b1c:1b5d | 7 | – | – | – | Decoded | not audited |
+| Corsair | Ironclaw RGB Wireless | 1b1c:1b4c, 2 shared receivers | 8 | 100–18000 | – | – | Decoded | not audited |
+| Corsair | Katar | 1b1c:1b22 | 4 | 100–8000 | – | – | Decoded | not audited |
+| Corsair | Katar Elite Wireless | 1b1c:1bba, 1 shared receiver | 6 | 100–26000 | – | – | Decoded | not audited |
+| Corsair | Katar Pro | 1b1c:1b93 | 6 | 200–12400 | – | – | Decoded | not audited |
+| Corsair | Katar Pro Wireless | 1b1c:1bae, 1 shared receiver | 6 | 200–10000 | – | – | Decoded | not audited |
+| Corsair | Katar Pro XT | 1b1c:1bac | 6 | 100–18000 | – | – | Decoded | not audited |
+| Corsair | M55 RGB Pro | 1b1c:1b70 | 8 | 200–12400 | – | – | Decoded | not audited |
+| Corsair | M65 Pro RGB | 1b1c:1b2e | 8 | 100–12000 | Logo | – | Decoded | not audited |
+| Corsair | M65 RGB | 1b1c:1b12 | 8 | 100–8200 | Logo, Scroll wheel | – | Decoded | not audited |
+| Corsair | M65 RGB Elite | 1b1c:1b5a | 8 | – | – | – | Decoded | not audited |
+| Corsair | M65 RGB Elite IG | 1b1c:1b88 | 8 | – | – | – | Decoded | not audited |
+| Corsair | M65 RGB Ultra | 1b1c:1b9e | 8 | 100–26000 | – | – | Decoded | not audited |
+| Corsair | M65 RGB Ultra Wireless | 1b1c:1bb5, 1 shared receiver | 8 | 100–26000 | – | – | Decoded | not audited |
+| Corsair | M65 RGB Ultra Wireless (white) | 1b1c:1bd6, 1 shared receiver | 8 | 100–26000 | – | – | Decoded | not audited |
+| Corsair | Nightsword RGB | 1b1c:1b5c | 9 | – | – | – | Decoded | not audited |
+| Corsair | Sabre | 1b1c:1b32 | 7 | 100–6400 | Logo, Scroll wheel | – | Decoded | not audited |
+| Corsair | Sabre Pro Champion Series | 1b1c:1b7a | 6 | 100–18000 | – | – | Decoded | not audited |
+| Corsair | Sabre RGB | 1b1c:1b2f | 7 | 100–10000 | Logo, Scroll wheel | – | Decoded | not audited |
+| Corsair | Sabre RGB Laser | 1b1c:1b19 | 7 | 100–8200 | Logo, Scroll wheel | – | Decoded | not audited |
+| Corsair | Sabre RGB Optical | 1b1c:1b14 | 7 | 100–6400 | Logo, Scroll wheel | – | Decoded | not audited |
+| Corsair | Sabre RGB Pro Champion Series | 1b1c:1b79 | 6 | 100–18000 | – | – | Decoded | not audited |
+| Corsair | Sabre RGB Pro Wireless | 1b1c:1b98, 1 shared receiver | 6 | 100–26000 | – | – | Decoded | not audited |
+| Corsair | Scimitar | 1b1c:1b1e | 17 | 100–12000 | Logo | – | Decoded | not audited |
+| Corsair | Scimitar Pro RGB | 1b1c:1b3e | 17 | – | – | – | Decoded | not audited |
+| Corsair | Scimitar RGB Elite | 1b1c:1b8b | 17 | – | – | – | Decoded | not audited |
+| Delux | M800/M900 PRO series (PAW3395) | 4 shared receivers | 6 | 50–26000 | DPI indicator | 16 | Decoded | not audited |
+| Delux | M800/M900 PRO series (PAW3950) | 4 shared receivers | 6 | 50–30000 | DPI indicator | 16 | Decoded | not audited |
+| Fantech | Aria XD7 | 25a7:fa7b, 25a7:fa7c | 6 | 50–26000 | – | 16 | Decoded | not audited |
+| Glorious | Model O / O- (wired, v1) | 258a:0036 | 6 | 400–12000 | RGB | 10 | Decoded | not audited |
+| Logitech | G203 / G102 | 046d:c084, 046d:c092, 046d:c09d | 6 | 200–8000 | Lighting | – | Decoded | not audited |
+| Logitech | G305 / G304 LIGHTSPEED | 1 shared receiver | 6 | 200–12000 | – | – | Decoded | not audited |
+| Logitech | G403 | 046d:c082, 046d:c083, 046d:c08f, 1 shared receiver | 6 | 100–25600 | G logo | – | Decoded | not audited |
+| Logitech | G502 HERO | 046d:c08b | 11 | 100–25600 | G logo, DPI indicator | – | Decoded | not audited |
+| Logitech | G502 LIGHTSPEED | 046d:c08d, 1 shared receiver | 11 | 100–25600 | G logo, DPI indicator | – | Decoded | not audited |
+| Logitech | G502 X | 046d:c099 | 11 | 100–25600 | – | – | Decoded | not audited |
+| Logitech | G502 X PLUS | 046d:c095, 1 shared receiver | 11 | 100–25600 | G logo, light strip | – | Decoded | not audited |
+| Logitech | G600 MMO | 046d:c24a | 20 | 200–8200 | Side panel | – | Decoded | not audited |
+| Logitech | G703 LIGHTSPEED | 046d:c087, 046d:c090, 1 shared receiver | 6 | 100–25600 | G logo | – | Decoded | not audited |
+| Logitech | G903 LIGHTSPEED | 046d:c086, 046d:c091, 1 shared receiver | 8 | 100–25600 | G logo | – | Decoded | not audited |
+| Logitech | PRO Wireless | 046d:c088, 1 shared receiver | 8 | 100–25600 | G logo | – | Decoded | not audited |
+| Logitech | PRO X SUPERLIGHT | 046d:c094, 1 shared receiver | 5 | 100–25600 | – | – | Decoded | not audited |
+| Logitech | PRO X SUPERLIGHT 2 | 046d:c09b, 1 shared receiver | 5 | 100–32000 | – | – | Decoded | not audited |
+| Pulsar | X2 CrazyLight | 52 shared receivers | 6 | 50–32000 | – | 16 | Decoded | not audited |
+| Pulsar | Xlite CrazyLight | 52 shared receivers | 6 | 50–32000 | – | 16 | Decoded | not audited |
+| Razer | Basilisk V3 Pro | 1532:00aa, 1532:00ab | 8 | – | – | – | Decoded | not audited |
+| Razer | DeathAdder V3 Pro | 1532:00b6, 1532:00b7 | 5 | – | – | – | Decoded | not audited |
+| Razer | Naga Pro | 1532:008f, 1532:0090 | 15 | – | – | – | Decoded | not audited |
+| Razer | Naga V2 HyperSpeed | 1532:00b4 | 15 | – | – | – | Decoded | not audited |
+| Razer | Naga V2 Pro | 1532:00a7, 1532:00a8 | 15 | – | – | – | Decoded | not audited |
+| Redragon | 2710-G | 04d9:fc62 | 10 | 100–32000 | Lighting | – | Decoded | not audited |
+| Redragon | 2710-H | 04d9:fc30 | 10 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | 2732 3327 | 04d9:fc3b | 9 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | 2776 3327 | 04d9:fc4f | 8 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | 2819 | 04d9:fc5c | 10 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | 2858 | 04d9:fc5e | 21 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | 2866 3327 | 04d9:fc60 | 9 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | 2890 | 04d9:fc65 | 10 | 50–40000 | Lighting | – | Decoded | not audited |
+| Redragon | 2903 3389 | 04d9:fc6b | 8 | 100–32000 | Lighting | – | Decoded | not audited |
+| Redragon | 2903 3395 | 04d9:fc6b | 8 | 50–52000 | Lighting | – | Decoded | not audited |
+| Redragon | 2903 3399 | 04d9:fc6b | 8 | 50–40000 | Lighting | – | Decoded | not audited |
+| Redragon | 2903-1 | 04d9:fc69 | 8 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | 2915 | 04d9:fc75 | 9 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | 2928 | 04d9:fc6e | 8 | 200–12400 | – | – | Decoded | not audited |
+| Redragon | 2931-A V1 | 04d9:fc70 | 8 | 200–12400 | – | – | Decoded | not audited |
+| Redragon | 2935 3395 | 04d9:fc71 | 8 | 50–52000 | Lighting | – | Decoded | not audited |
+| Redragon | Emperor | 04d9:fc4c | 9 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | Lavawolf | 04d9:fc3e | 8 | 100–10000 | Lighting | – | Decoded | not audited |
+| Redragon | Legend 2 | 04d9:fc41 | 21 | 100–32000 | Lighting | – | Decoded | not audited |
+| Redragon | M711 Cobra | 04d9:fc30 | 10 | 100–10000 | Lighting | – | Decoded | not audited |
+| Redragon | M711 Cobra FPS | 04d9:fc30 | 10 | 100–24000 | Lighting | – | Decoded | not audited |
+| Redragon | M711 Cobra FPS (rev. 2) | 04d9:fc30 | 10 | 100–32000 | Lighting | – | Decoded | not audited |
+| Redragon | M715 | 04d9:fc39 | 8 | 100–10000 | Lighting | – | Decoded | not audited |
+| Redragon | M716 | 04d9:fc3a | 9 | 100–10000 | Lighting | – | Decoded | not audited |
+| Redragon | M719 Invader | 04d9:fc4f | 8 | 100–10000 | Lighting | – | Decoded | not audited |
+| Redragon | M720-RGB | 04d9:fc5d | 9 | 100–10000 | Lighting | – | Decoded | not audited |
+| Redragon | M721-RGB | 04d9:fc5c | 10 | 100–10000 | Lighting | – | Decoded | not audited |
+| Redragon | M808-RGB | 04d9:fc5f | 10 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | M908 Impact | 04d9:fc4d | 20 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | M910 Ranger | 04d9:fc49 | 10 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | M913 Impact Elite | – | 16 | 100–16000 | Logo | 16 | Decoded | not audited |
+| Redragon | M990 Legend | 04d9:fc41 | 21 | 100–24000 | Lighting | – | Decoded | not audited |
+| Redragon | M998-RGB | 04d9:fc5f | 10 | 100–32000 | Lighting | – | Decoded | not audited |
+| Redragon | Perdition | 04d9:fc40 | 20 | 100–24000 | Lighting | – | Decoded | not audited |
+| Redragon | Perdition 3 | 04d9:fc40 | 20 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | Tiger | 04d9:fc2a | 8 | 100–10000 | Lighting | – | Decoded | not audited |
+| Trust | GXT 970 Morfix | 145f:02b9 | 14 | 200–10000 | Logo and underglow | 10 | Decoded | not audited |
+| UtechSmart | Venus MMO (wired) | 04d9:fc55 | 19 | 200–16400 | Lighting | – | Read verified | not audited |
+| UtechSmart | Venus Pro | 25a7:fa07, 25a7:fa08 | 16 | 100–16000 | Logo and wheel | 16 | Verified | not audited |
+| VXE | R1 | 37 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded | not audited |
+| VXE | R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra) | 373b:1271, 373b:1272, 373b:1273, 36 shared receivers | 6 | 50–42000 | DPI indicator | 12 | Decoded | not audited |
+| VXE | R1 PRO / R1 PRO MAX | 37 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded | not audited |
+| VXE | R1 SE / R1 SE+ | 373b:12bf, 37 shared receivers | 6 | 200–18000 | DPI indicator | 12 | Decoded | not audited |
+| VXE | R1 Ultra | 373b:11d2, 373b:11f9, 36 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded | not audited |
+
+124 models: 0 at full Windows parity, 0 with gaps, 124 not audited yet.

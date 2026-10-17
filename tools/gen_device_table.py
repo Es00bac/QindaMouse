@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from qindamouse import registry  # noqa: E402
+from qindamouse import parity, registry  # noqa: E402
 
 OUT = ROOT / "docs/DEVICES.md"
 LEVELS = {"verified": "Verified", "read-verified": "Read verified", "decoded": "Decoded"}
@@ -22,8 +22,14 @@ def render() -> str:
              "confirmed; writes need the per-mouse experimental switch. *Decoded*: decoded",
              "from the vendor's software, not yet confirmed on hardware; writes need the",
              "experimental switch, and a backup is saved first.", "",
-             "| Vendor | Mouse | USB ids | Buttons | DPI | Lighting | Macros | Support |",
-             "|---|---|---|---|---|---|---|---|"]
+             "*Windows parity* compares each mouse with its vendor's Windows software",
+             "(the spec's `windows` list): *full* means everything it does with that mouse",
+             "works here; otherwise the missing features are named. A mouse counts as",
+             "supported only at full parity.", "",
+             "| Vendor | Mouse | USB ids | Buttons | DPI | Lighting | Macros | Support "
+             "| Windows parity |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    counts = {"full": 0, "gaps": 0, "unaudited": 0}
     for s in specs:
         own = sorted({f"{u.vid:04x}:{u.pid:04x}" for u in s.usb if not u.receiver})
         shared = {(u.vid, u.pid) for u in s.usb if u.receiver}
@@ -34,10 +40,21 @@ def render() -> str:
         dpi = f"{s.dpi.min}–{s.dpi.max}" if s.dpi else "–"
         light = ", ".join(z.label for z in s.zones) or "–"
         macros = f"{s.macros.slots}" if s.macros else "–"
+        missing = parity.gaps(s)
+        if missing is None:
+            counts["unaudited"] += 1
+            windows = "not audited"
+        elif not missing:
+            counts["full"] += 1
+            windows = "full"
+        else:
+            counts["gaps"] += 1
+            windows = "missing: " + ", ".join(parity.label(s, f) for f in missing)
         lines.append(f"| {s.vendor} | {s.name} | {ids} | {len(s.buttons)} | {dpi} | {light} "
-                     f"| {macros} | {LEVELS.get(s.support, s.support)} |")
+                     f"| {macros} | {LEVELS.get(s.support, s.support)} | {windows} |")
     lines.append("")
-    lines.append(f"{len(specs)} models.")
+    lines.append(f"{len(specs)} models: {counts['full']} at full Windows parity, "
+                 f"{counts['gaps']} with gaps, {counts['unaudited']} not audited yet.")
     return "\n".join(lines) + "\n"
 
 

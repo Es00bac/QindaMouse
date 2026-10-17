@@ -80,6 +80,7 @@ def version(args: bytes) -> str:
 @register
 class RazerDriver(Driver):
     family = "razer"
+    features = frozenset({"battery"})
 
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)

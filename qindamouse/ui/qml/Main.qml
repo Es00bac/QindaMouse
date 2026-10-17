@@ -54,6 +54,12 @@ Tk.AppWindow {
     function importSettings() { if (device.connected) importDialog.open() }
     function showAbout() { aboutDialog.open() }
     function confirmRestore(path, name) { restoreConfirm.path = path; restoreConfirm.name = name; restoreConfirm.open() }
+    function confirmOperation(id, label, text) {
+        operationConfirm.opId = id
+        operationConfirm.title = label + "?"
+        operationConfirm.text = text
+        operationConfirm.open()
+    }
 
     onPagesChanged: if (!hasPage(currentPage)) currentPage = "buttons"
     Component.onCompleted: {
@@ -288,6 +294,15 @@ Tk.AppWindow {
         primaryText: "Restore"
         secondaryText: "Cancel"
         onAccepted: backend.restoreBackup(path)
+    }
+    Tk.MessageDialog {
+        id: operationConfirm
+        objectName: "operationConfirm"
+        property string opId: ""
+        variant: "question"
+        primaryText: "Run"
+        secondaryText: "Cancel"
+        onAccepted: backend.runOperation(opId)
     }
     Dialogs.FileDialog {
         id: exportDialog

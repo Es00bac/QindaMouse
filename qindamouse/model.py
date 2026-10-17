@@ -14,6 +14,33 @@ from . import actions as act
 SUPPORT_LEVELS = ("verified", "read-verified", "decoded")
 LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
                   "neon", "flash", "custom")
+LIGHTING_DIRECTIONS = ("left", "right", "up", "down", "in", "out", "clockwise",
+                       "counterclockwise")
+SETTING_TYPES = ("bool", "choice", "range")
+SETTING_SCOPES = ("device", "profile")
+
+# What a vendor's Windows software can do with a model (spec ``windows``), so
+# parity.gaps() can say what QindaMouse still lacks. Prefixed entries name one
+# item: "action:<kind>", "setting:<id>", "lighting:<mode>", "zone:<id>"; the
+# item need not exist yet, which is how a gap is recorded.
+WINDOWS_FEATURES = {
+    "buttons": "Button remapping",
+    "macros": "Onboard macros",
+    "dpi": "DPI stages",
+    "dpi-xy": "Separate X and Y DPI",
+    "dpi-colors": "DPI stage colours",
+    "polling": "Polling rate",
+    "lighting": "Lighting",
+    "profiles": "Onboard profiles",
+    "battery": "Battery level",
+    "pairing": "Receiver pairing",
+    "calibration": "Surface calibration",
+    "reset": "Restore factory settings",
+    "firmware-update": "Firmware update",
+    "software-macros": "Macros run by the software",
+    "app-profiles": "Per-application profiles",
+}
+WINDOWS_PREFIXES = ("action", "setting", "lighting", "zone")
 
 
 class SpecError(ValueError):
@@ -102,6 +129,8 @@ class ZoneSpec:
     color: bool = True
     brightness: bool = True
     speed: bool = False
+    colors: int = 1               # colours one effect can take (2: dual-colour breathing)
+    directions: tuple[str, ...] = ()   # wave/flow directions the firmware stores
 
 
 @dataclass(frozen=True)
@@ -110,6 +139,53 @@ class MacroSpec:
     max_events: int
     delays: bool = True
     name_length: int = 0
+
+
+@dataclass(frozen=True)
+class SettingSpec:
+    """One stored setting outside buttons/DPI/lighting: lift-off distance,
+    debounce, angle snapping, sleep timers, wheel mode, ...
+
+    ``type`` bool takes True/False, choice one of ``choices`` ((value, label),
+    ...), range a whole number ``min``..``max`` in ``step``. ``scope`` device
+    keeps one value (``MouseConfig.settings``), profile one per onboard
+    profile (``ProfileConfig.settings``).
+    """
+    id: str
+    label: str
+    type: str
+    default: object
+    scope: str = "device"
+    group: str = "Sensor"
+    choices: tuple = ()
+    min: int = 0
+    max: int = 0
+    step: int = 1
+    unit: str = ""
+    hint: str = ""
+    driver: dict = field(default_factory=dict)
+
+    def problem(self, value) -> str | None:
+        """Why ``value`` cannot be stored (None if it can)."""
+        if self.type == "bool":
+            return None if isinstance(value, bool) else f"{self.label} is either on or off"
+        if self.type == "choice":
+            return None if any(v == value for v, _ in self.choices) else \
+                f"{self.label} cannot be {value!r}"
+        if isinstance(value, bool) or not isinstance(value, int):
+            return f"{self.label} needs a whole number"
+        if not self.min <= value <= self.max or (value - self.min) % self.step:
+            unit = f" {self.unit}" if self.unit else ""
+            steps = f" in steps of {self.step}" if self.step > 1 else ""
+            return f"{self.label} is {self.min}-{self.max}{unit}{steps}"
+        return None
+
+    def text(self, value) -> str:
+        if self.type == "bool":
+            return "on" if value else "off"
+        if self.type == "choice":
+            return next((label for v, label in self.choices if v == value), str(value))
+        return f"{value} {self.unit}".strip()
 
 
 @dataclass(frozen=True)
@@ -132,6 +208,9 @@ class DeviceSpec:
     sources: tuple[str, ...] = ()
     notes: str = ""
     params: dict = field(default_factory=dict)   # "<kind>.<param>" -> limit
+    settings: tuple[SettingSpec, ...] = ()
+    windows: tuple[str, ...] = ()     # features of the vendor's Windows software
+    factory: dict = field(default_factory=dict)  # factory dpi/polling/lighting
 
     def limit(self, kind: str, param: str) -> dict:
         """The spec's limit on one action parameter ({} when unrestricted)."""
@@ -142,6 +221,12 @@ class DeviceSpec:
             if b.id == button_id:
                 return b
         raise KeyError(button_id)
+
+    def setting(self, setting_id: str) -> SettingSpec:
+        for s in self.settings:
+            if s.id == setting_id:
+                return s
+        raise KeyError(setting_id)
 
     @property
     def writes_need_opt_in(self) -> bool:
@@ -188,8 +273,13 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             bad = [m for m in modes if m not in LIGHTING_MODES]
             if bad:
                 raise SpecError(f"{where}: zone {z['id']}: unknown modes {bad}")
+            directions = tuple(z.get("directions", ()))
+            bad = [d for d in directions if d not in LIGHTING_DIRECTIONS]
+            if bad:
+                raise SpecError(f"{where}: zone {z['id']}: unknown directions {bad}")
             zones.append(ZoneSpec(z["id"], z["label"], modes, z.get("color", True),
-                                  z.get("brightness", True), z.get("speed", False)))
+                                  z.get("brightness", True), z.get("speed", False),
+                                  max(1, int(z.get("colors", 1))), directions))
         macros = MacroSpec(**data["macros"]) if data.get("macros") else None
         params = _parse_params(where, data.get("params", {}), kinds)
         spec = DeviceSpec(
@@ -200,16 +290,85 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             profiles=int(data.get("profiles", 1)), zones=tuple(zones),
             macros=macros, driver=dict(data.get("driver", {})),
             sources=tuple(data.get("sources", ())), notes=data.get("notes", ""),
-            params=params)
+            params=params, settings=_parse_settings(where, data.get("settings", ())),
+            windows=_parse_windows(where, data.get("windows", ())),
+            factory=dict(data.get("factory", {})))
         for b in spec.buttons:
             problem = check_action(spec, b.default)
             if problem:
                 raise SpecError(f"{where}: {b.id} default: {problem}")
+        if spec.factory:
+            _check_factory(spec)
         return spec
     except KeyError as exc:
         raise SpecError(f"{where}: missing field {exc}") from None
-    except TypeError as exc:
+    except (TypeError, ValueError, IndexError) as exc:
+        if isinstance(exc, SpecError):
+            raise
         raise SpecError(f"{where}: {exc}") from None
+
+
+def _parse_settings(where: str, raw) -> tuple[SettingSpec, ...]:
+    out, seen = [], set()
+    for s in raw:
+        sid = s["id"]
+        if sid in seen:
+            raise SpecError(f"{where}: duplicate setting {sid!r}")
+        seen.add(sid)
+        if s["type"] not in SETTING_TYPES:
+            raise SpecError(f"{where}: setting {sid}: type {s['type']!r} not in {SETTING_TYPES}")
+        scope = s.get("scope", "device")
+        if scope not in SETTING_SCOPES:
+            raise SpecError(f"{where}: setting {sid}: scope {scope!r} not in {SETTING_SCOPES}")
+        choices = tuple((c[0], str(c[1])) for c in s.get("choices", ()))
+        if s["type"] == "choice" and not choices:
+            raise SpecError(f"{where}: setting {sid}: a choice needs choices")
+        setting = SettingSpec(sid, s["label"], s["type"], s["default"], scope,
+                              s.get("group", "Sensor"), choices, int(s.get("min", 0)),
+                              int(s.get("max", 0)), int(s.get("step", 1)), s.get("unit", ""),
+                              s.get("hint", ""), dict(s.get("driver", {})))
+        if setting.type == "range" and (setting.step <= 0 or setting.min > setting.max):
+            raise SpecError(f"{where}: setting {sid}: bad range")
+        problem = setting.problem(setting.default)
+        if problem:
+            raise SpecError(f"{where}: setting {sid} default: {problem}")
+        out.append(setting)
+    return tuple(out)
+
+
+def _parse_windows(where: str, raw) -> tuple[str, ...]:
+    for feature in raw:
+        head, sep, tail = str(feature).partition(":")
+        known = (head in WINDOWS_PREFIXES and bool(tail)) if sep else head in WINDOWS_FEATURES
+        if not known:
+            raise SpecError(f"{where}: windows feature {feature!r} is unknown (see "
+                            "model.WINDOWS_FEATURES)")
+    return tuple(dict.fromkeys(str(f) for f in raw))
+
+
+def _check_factory(spec: DeviceSpec) -> None:
+    """``factory`` must describe values the spec itself allows."""
+    where = spec.id
+    unknown = set(spec.factory) - {"dpi", "polling", "lighting", "active_profile", "profiles"}
+    if unknown:
+        raise SpecError(f"{where}: factory has unknown fields {sorted(unknown)}")
+    config = default_config(spec)
+    for index, profile in enumerate(config.profiles):
+        if profile.dpi is not None and spec.dpi is not None:
+            for stage in profile.dpi.stages:
+                for v in (stage.x, stage.x if stage.y is None else stage.y):
+                    if not spec.dpi.min <= v <= spec.dpi.max:
+                        raise SpecError(f"{where}: factory profile {index + 1}: {v} DPI is "
+                                        "outside the spec's range")
+        if profile.polling is not None and spec.polling and profile.polling not in spec.polling:
+            raise SpecError(f"{where}: factory polling {profile.polling} is not in the spec")
+        zones = {z.id: z for z in spec.zones}
+        for zone_id, state in profile.lighting.items():
+            if zone_id not in zones or state.mode not in zones[zone_id].modes:
+                raise SpecError(f"{where}: factory lighting {zone_id}: {state.mode!r} is not "
+                                "a mode of that zone")
+    if not 0 <= config.active_profile < len(config.profiles):
+        raise SpecError(f"{where}: factory active_profile is out of range")
 
 
 def _parse_params(where: str, raw: dict, kinds: tuple[str, ...]) -> dict:
@@ -285,6 +444,8 @@ class ZoneState:
     color: tuple[int, int, int] = (0, 200, 255)
     brightness: int = 100         # percent
     speed: int = 50               # percent, 100 = fastest
+    colors: tuple = ()            # further colours of a multi-colour effect
+    direction: str = ""           # one of the zone's directions, "" for its default
 
 
 @dataclass
@@ -293,6 +454,7 @@ class ProfileConfig:
     dpi: DpiConfig | None = None
     polling: int | None = None
     lighting: dict[str, ZoneState] = field(default_factory=dict)
+    settings: dict[str, object] = field(default_factory=dict)   # profile-scope settings
 
 
 @dataclass
@@ -316,6 +478,7 @@ class MouseConfig:
     active_profile: int = 0
     macros: dict[int, Macro] = field(default_factory=dict)
     info: dict = field(default_factory=dict)   # firmware version, battery, ...
+    settings: dict[str, object] = field(default_factory=dict)   # device-scope settings
 
     def copy(self) -> "MouseConfig":
         return copy.deepcopy(self)
@@ -327,38 +490,60 @@ class MouseConfig:
         return asdict(self)
 
 
+def _dpi_from_dict(dpi: dict) -> DpiConfig:
+    return DpiConfig([DpiStage(s["x"], s.get("y"), tuple(s["color"]) if s.get("color") else None,
+                               s.get("enabled", True)) for s in dpi["stages"]],
+                     dpi.get("active", 0))
+
+
+def _zone_from_dict(v: dict) -> ZoneState:
+    return ZoneState(v["mode"], tuple(v.get("color", (0, 200, 255))), v.get("brightness", 100),
+                     v.get("speed", 50), tuple(tuple(c) for c in v.get("colors", ())),
+                     v.get("direction", ""))
+
+
 def config_from_dict(data: dict) -> MouseConfig:
     profiles = []
     for p in data.get("profiles", ()):
         dpi = p.get("dpi")
         if dpi is not None:
-            dpi = DpiConfig([DpiStage(s["x"], s.get("y"),
-                                      tuple(s["color"]) if s.get("color") else None,
-                                      s.get("enabled", True)) for s in dpi["stages"]],
-                            dpi.get("active", 0))
-        lighting = {k: ZoneState(v["mode"], tuple(v["color"]), v.get("brightness", 100),
-                                 v.get("speed", 50)) for k, v in p.get("lighting", {}).items()}
+            dpi = _dpi_from_dict(dpi)
+        lighting = {k: _zone_from_dict(v) for k, v in p.get("lighting", {}).items()}
         profiles.append(ProfileConfig({k: act.validate(dict(v)) for k, v in
                                        p.get("buttons", {}).items()},
-                                      dpi, p.get("polling"), lighting))
+                                      dpi, p.get("polling"), lighting,
+                                      dict(p.get("settings", {}))))
     macros = {int(k): Macro(m.get("name", ""), [MacroEvent(**e) for e in m.get("events", ())])
               for k, m in data.get("macros", {}).items()}
-    return MouseConfig(profiles, data.get("active_profile", 0), macros, dict(data.get("info", {})))
+    return MouseConfig(profiles, data.get("active_profile", 0), macros, dict(data.get("info", {})),
+                       dict(data.get("settings", {})))
 
 
 def default_config(spec: DeviceSpec) -> MouseConfig:
-    """The factory state a spec implies; demo devices start from this."""
+    """The factory state a spec implies: its ``factory`` values where it has
+    them, otherwise generic ones. Demo devices start from this, and
+    "restore factory settings" stages it."""
+    factory = spec.factory
+    per_profile = factory.get("profiles", ())
     profiles = []
     for index in range(max(spec.profiles, 1)):
+        values = {k: v for k, v in factory.items() if k in ("dpi", "polling", "lighting")}
+        if index < len(per_profile):
+            values.update(per_profile[index])
         dpi = None
-        if spec.dpi:
+        if spec.dpi and "dpi" in values:
+            dpi = _dpi_from_dict(values["dpi"])
+        elif spec.dpi:
             base = [400, 800, 1600, 3200, 6400, 12000, 16000, 20000]
             stages = [DpiStage(min(max(v, spec.dpi.min), spec.dpi.max))
                       for v in base[:spec.dpi.stages]]
             dpi = DpiConfig(stages, min(1, len(stages) - 1))
         lighting = {z.id: ZoneState(mode=z.modes[1] if len(z.modes) > 1 else z.modes[0])
                     for z in spec.zones}
+        lighting.update({k: _zone_from_dict(v) for k, v in values.get("lighting", {}).items()})
+        polling = values.get("polling", spec.polling[-1] if spec.polling else None)
         profiles.append(ProfileConfig(
-            {b.id: dict(b.default) for b in spec.buttons}, dpi,
-            spec.polling[-1] if spec.polling else None, lighting))
-    return MouseConfig(profiles, 0, {}, {})
+            {b.id: dict(b.default) for b in spec.buttons}, dpi, polling, lighting,
+            {s.id: s.default for s in spec.settings if s.scope == "profile"}))
+    return MouseConfig(profiles, int(factory.get("active_profile", 0)), {}, {},
+                       {s.id: s.default for s in spec.settings if s.scope == "device"})

@@ -407,6 +407,7 @@ class DeviceState:
 @register
 class HidppDriver(Driver):
     family = "logitech-hidpp"
+    features = frozenset({"battery"})
 
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)

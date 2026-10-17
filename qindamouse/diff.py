@@ -9,9 +9,9 @@ from .model import MouseConfig
 
 @dataclass(frozen=True)
 class Change:
-    kind: str          # button, dpi, polling, zone, macro, active-profile
+    kind: str          # button, dpi, polling, zone, setting, macro, active-profile
     profile: int       # -1 for device-wide changes
-    key: str           # button id, zone id, macro slot ("" otherwise)
+    key: str           # button id, zone id, setting id, macro slot ("" otherwise)
     old: object
     new: object
 
@@ -33,6 +33,15 @@ class Change:
             return f"{where}polling {self.new} Hz"
         if self.kind == "zone":
             return f"{where}lighting {self.key}: {self.new.mode}"
+        if self.kind == "setting":
+            label, value = self.key, str(self.new)
+            if spec is not None:
+                try:
+                    setting = spec.setting(self.key)
+                    label, value = setting.label, setting.text(self.new)
+                except KeyError:
+                    pass
+            return f"{where}{label}: {value}"
         if self.kind == "macro":
             name = getattr(self.new, "name", "") if self.new else ""
             return f"macro {int(self.key) + 1}" + (f" '{name}'" if name else " cleared")
@@ -55,6 +64,12 @@ def diff(old: MouseConfig, new: MouseConfig) -> list[Change]:
         for zone, state in b.lighting.items():
             if a.lighting.get(zone) != state:
                 changes.append(Change("zone", index, zone, a.lighting.get(zone), state))
+        for key, value in b.settings.items():
+            if a.settings.get(key) != value:
+                changes.append(Change("setting", index, key, a.settings.get(key), value))
+    for key, value in new.settings.items():
+        if old.settings.get(key) != value:
+            changes.append(Change("setting", -1, key, old.settings.get(key), value))
     for slot in sorted(set(old.macros) | set(new.macros)):
         if old.macros.get(slot) != new.macros.get(slot):
             changes.append(Change("macro", -1, str(slot), old.macros.get(slot),

@@ -8,6 +8,16 @@ implementations; copy their shape.
 
 ## Rules
 
+- **Windows parity.** If the vendor's Windows software can do something with
+  a model, QindaMouse must do it too (`docs/DESIGN.md`). Audit every model
+  against its Windows software and implement everything it offers, not the
+  easy subset: every button and binding type, macros and their play modes,
+  DPI (stages, X/Y, colours), polling, every lighting zone, effect, colour
+  count, speed and direction, onboard profiles, sensor and power settings,
+  battery, pairing, calibration, restoring defaults. Record the audit in the
+  spec's `windows` list; whatever is left must show up in `parity.gaps()`
+  with the reason in your protocol document.
+
 - **One library.** Drivers use the standard library and `self.transport` only.
   No hidapi, pyusb, D-Bus, daemons or external programs, at runtime or in tests.
 - **Sources.** Protocols come from the vendor's own software (reverse engineered
@@ -26,8 +36,14 @@ implementations; copy their shape.
   their raw bytes in the driver, and are written back unchanged; `plan` only
   writes what changed. Refuse anything not understood with `NotSupported`.
   Use spec `params` limits so the UI never offers values the firmware cannot
-  store. Never send factory-reset, firmware-update, bootloader or calibration
-  commands; if a protocol has them, document them as "do not send".
+  store. User-facing actions the vendor software offers (pairing, surface
+  calibration, a firmware reset when its "restore defaults" uses one) are
+  `operations()`: gated, backed up first, with `confirm` text saying what
+  happens. Prefer restoring defaults through the spec's `factory` values
+  (written like any edit) over a reset command. Never send firmware-update,
+  bootloader, DFU or factory/production calibration commands; document them
+  as "do not send" and list `firmware-update` in `windows` if the vendor
+  software offers it.
 - **No new software.** Don't install anything. If a tool is missing, say so in
   your report (installs go through Portage).
 
@@ -63,12 +79,17 @@ Work in your own worktree from `origin/main`:
 1. `qindamouse/drivers/<family>.py` registered in `drivers/__init__.py`:
    `read`, pure `plan`, `execute` (only if the protocol must check replies; it
    must call `self.gate.check(self.spec)` first), `backup`/`restore` where a raw
-   image can be read, `status` for battery/active profile if cheap.
+   image can be read, `status` for battery/active profile if cheap,
+   `operations`/`operation_steps` for pairing, calibration and the like, and
+   `features` naming the parity features the driver itself provides
+   (`battery`, `pairing`, `calibration`, ...).
 2. `qindamouse/devices/<vendor>-<model>.json` per model: exact USB ids with the
    configuration interface (`interface` and/or `usage_page`), buttons with ids
    from the chosen art shell (`docs/ART.md`) and each button's record
    index/address in its `driver` data, real factory defaults, DPI/polling/
-   lighting/macro capacities, `actions` and `params` limits, `sources`.
+   lighting/macro capacities, `actions` and `params` limits, `settings`,
+   `factory` values from the vendor's default profile, the `windows` list,
+   `sources`.
    If no art shell fits a model, use the closest one, and describe the real
    layout (button count and positions) in your report so a shell can be drawn.
 3. `docs/protocols/<family>.md`: framing, every command used (with example
@@ -88,6 +109,7 @@ Work in your own worktree from `origin/main`:
 
 ## Report
 
-Models added (id, USB ids, art shell, what works), features decoded vs not,
-the evidence behind each protocol fact (one line each), anything uncertain,
-art requests, test results, and tools you lacked.
+Models added (id, USB ids, art shell, what works), the Windows parity of each
+model (every feature the vendor software offers: done, or why not yet),
+features decoded vs not, the evidence behind each protocol fact (one line
+each), anything uncertain, art requests, test results, and tools you lacked.

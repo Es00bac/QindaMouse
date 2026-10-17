@@ -3,7 +3,8 @@ import QtQuick
 import QindaTK as Tk
 
 // Performance page: DPI stages (a visual ladder plus exact values, per-axis
-// and stage colours where the mouse has them) and the polling rate.
+// and stage colours where the mouse has them), the polling rate, and the
+// mouse's other stored settings (SettingsSection).
 Item {
     id: page
     property var host: null
@@ -158,11 +159,22 @@ Item {
                 wrapMode: Text.Wrap
             }
 
+            Tk.Divider {
+                visible: (page.dpi.supported === true || page.polling.supported === true)
+                         && page.tuning.settings.length > 0
+            }
+            SettingsSection {
+                objectName: "settingsSection"
+                visible: page.tuning.settings.length > 0
+                tuning: page.tuning
+            }
+
             Tk.EmptyState {
                 visible: page.dpi.supported !== true && page.polling.supported !== true
+                         && page.tuning.settings.length === 0
                 iconName: "gauge"
                 title: "Nothing to tune"
-                text: "This mouse has no DPI or polling settings QindaMouse can change."
+                text: "This mouse has no DPI, polling or other settings QindaMouse can change."
             }
         }
     }

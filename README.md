@@ -23,7 +23,11 @@ added from their vendors' Windows software. Every mouse has a support level:
 | Read verified | Reading confirmed; writing needs the per-mouse experimental switch. |
 | Decoded | Decoded from the vendor's software, not yet confirmed on hardware. Writing needs the experimental switch, and a backup of the mouse's settings is saved first. |
 
-The list is in [docs/DEVICES.md](docs/DEVICES.md).
+A mouse counts as fully supported only when everything its vendor's Windows
+software does with it works here too: buttons, macros, DPI, polling,
+lighting, profiles, sensor and power settings, pairing and the rest. The
+list in [docs/DEVICES.md](docs/DEVICES.md) names what each mouse still
+lacks (`python3 -m qindamouse.cli parity` prints the same).
 
 ## Running
 

@@ -3,14 +3,16 @@
 AGENT-GUARD: every byte a driver sends to a mouse goes through
 ``Driver.execute`` -> ``WriteGate.check`` -> transport. A driver that writes
 from ``read`` or ``plan`` bypasses the gate and the backup; reads may only
-send the requests their protocol needs to read state back.
+send the requests their protocol needs to read state back. Operations
+(pairing, calibration, ...) run through ``execute`` too, or call
+``self.gate.check`` themselves before their first byte.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Callable, Iterable
 
-from .model import DeviceSpec, MouseConfig
+from .model import DeviceSpec, MouseConfig, default_config
 
 
 class DriverError(RuntimeError):
@@ -70,6 +72,19 @@ class WriteStep:
         return f"call {self.target}{self.args}"
 
 
+@dataclass(frozen=True)
+class Operation:
+    """A one-off action the vendor's software offers besides settings:
+    pairing a receiver, surface calibration, a firmware-side reset, ...
+
+    ``confirm`` is shown before it runs (empty: it runs on click)."""
+    id: str
+    label: str
+    description: str = ""
+    confirm: str = ""
+    icon: str = "wrench"
+
+
 @dataclass
 class WriteGate:
     """Per-session policy: which specs may be written."""
@@ -90,6 +105,10 @@ class Driver:
     """Base class for a chip-family driver. Subclasses set ``family``."""
 
     family = ""
+    # Windows-parity features this driver provides beyond what the spec shows
+    # (model.WINDOWS_FEATURES): "battery" when status() reports it, "pairing"
+    # and "calibration" when operations() offer them, ...
+    features: frozenset = frozenset()
 
     def __init__(self, spec: DeviceSpec, transport, gate: WriteGate | None = None,
                  node: HidNode | None = None):
@@ -165,6 +184,42 @@ class Driver:
 
     def restore(self, image: dict) -> None:
         raise NotSupported(f"{self.family}: restore is not supported")
+
+    def factory_config(self) -> MouseConfig:
+        """What the vendor tool's "restore defaults" sets; staged, then written
+        like any edit. The default is the spec's ``factory`` values."""
+        return default_config(self.spec)
+
+    # Operations ----------------------------------------------------------
+    def operations(self) -> list[Operation]:
+        """The one-off actions this model offers (pairing, calibration, ...)."""
+        return []
+
+    def operation_steps(self, op_id: str) -> list[WriteStep]:
+        """Pure, like ``plan``: the steps of an operation that needs no replies."""
+        raise NotSupported(f"{self.family}: no operation {op_id!r}")
+
+    def run_operation(self, op_id: str, progress=None) -> str:
+        """Run one operation; returns a line for the log. An operation that
+        waits for the mouse (pairing) overrides this and calls
+        ``self.gate.check(self.spec)`` before sending anything."""
+        if op_id not in {op.id for op in self.operations()}:
+            raise NotSupported(f"{self.spec.name} has no operation {op_id!r}")
+        self.execute(self.operation_steps(op_id), progress)
+        return next(op.label for op in self.operations() if op.id == op_id) + ": done"
+
+    # Host-side features (the input service) -----------------------------------
+    def software_steps(self, enable: bool) -> list[WriteStep]:
+        """Pure: the steps that hand the buttons to the host (``enable``) or
+        back to the firmware, for mice whose Windows software runs features in
+        a host ("software") mode. The input service executes them behind the
+        gate."""
+        raise NotSupported(f"{self.family}: no software mode")
+
+    def parse_input(self, report: bytes) -> dict[str, bool] | None:
+        """Pure: spec button id -> pressed, for a raw input report the mouse
+        sends in software mode; None for reports that carry no buttons."""
+        return None
 
     # Live information ------------------------------------------------------
     def status(self) -> dict:

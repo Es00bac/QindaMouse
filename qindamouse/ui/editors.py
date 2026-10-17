@@ -238,6 +238,7 @@ class TuningEditor(QtCore.QObject):
         self._dpi: dict = {"supported": False}
         self._polling: dict = {"supported": False}
         self._lighting: dict = {"zones": []}
+        self._settings: list = []
 
     def _ready(self) -> bool:
         return self._b.spec is not None and self._b.session.staged is not None
@@ -252,6 +253,7 @@ class TuningEditor(QtCore.QObject):
         if not self._ready():
             self._dpi, self._polling, self._lighting = ({"supported": False},
                                                         {"supported": False}, {"zones": []})
+            self._settings = []
             self.changed.emit()
             return
         now, old = self._profiles()
@@ -279,9 +281,16 @@ class TuningEditor(QtCore.QObject):
                 "modes": [{"value": m, "text": present.MODE_LABELS.get(m, m.title()),
                            "iconName": present.MODE_ICONS.get(m, "sun")} for m in z.modes],
                 "hasColor": z.color, "hasBrightness": z.brightness, "hasSpeed": z.speed,
+                "maxColors": z.colors, "colors": [_hex(c) for c in state.colors],
+                "direction": state.direction or (z.directions[0] if z.directions else ""),
+                "directions": [{"value": d, "text": present.DIRECTION_LABELS.get(d, d.title())}
+                               for d in z.directions],
                 "animated": state.mode in present.ANIMATED_MODES,
                 "changed": state != old.lighting.get(z.id)})
         self._lighting = {"zones": zones}
+        s = self._b.session
+        self._settings = present.setting_rows(spec, s.staged.settings, s.device_config.settings,
+                                              now.settings, old.settings)
         self.changed.emit()
 
     @QtCore.pyqtProperty("QVariantMap", notify=changed)
@@ -295,6 +304,31 @@ class TuningEditor(QtCore.QObject):
     @QtCore.pyqtProperty("QVariantMap", notify=changed)
     def lighting(self):
         return self._lighting
+
+    @QtCore.pyqtProperty("QVariantList", notify=changed)
+    def settings(self):
+        return self._settings
+
+    @QtCore.pyqtSlot(str, "QVariant")
+    def setSetting(self, setting_id: str, value) -> None:  # noqa: N802
+        if not self._ready():
+            return
+        try:
+            setting = self._b.spec.setting(setting_id)
+        except KeyError:
+            return
+        if setting.type == "bool":
+            value = bool(value)
+        elif setting.type == "range" or isinstance(setting.choices[0][0], int):
+            value = int(round(float(value)))
+        if setting.scope == "profile":
+            now = self._profiles()[0].settings
+        else:
+            now = self._b.session.staged.settings
+        if now.get(setting_id, setting.default) == value and setting_id in now:
+            return
+        self._commit(setting.label, lambda: self._b.session.set_setting(
+            setting_id, value, self._b.edit_profile))
 
     def _commit(self, what: str, call) -> None:
         try:
@@ -425,3 +459,23 @@ class TuningEditor(QtCore.QObject):
     @QtCore.pyqtSlot(str, int)
     def setZoneSpeed(self, zone_id: str, value: int) -> None:  # noqa: N802
         self._edit_zone(zone_id, speed=max(0, min(100, int(value))))
+
+    @QtCore.pyqtSlot(str, str)
+    def setZoneDirection(self, zone_id: str, direction: str) -> None:  # noqa: N802
+        self._edit_zone(zone_id, direction=direction)
+
+    @QtCore.pyqtSlot(str, int, QtGui.QColor)
+    def setZoneExtraColor(self, zone_id: str, index: int, color: QtGui.QColor) -> None:  # noqa: N802
+        """Colour ``index`` + 2 of a multi-colour effect (index 0 is the second)."""
+        if not self._ready():
+            return
+        zone = next((z for z in self._b.spec.zones if z.id == zone_id), None)
+        if zone is None or not 0 <= index < zone.colors - 1:
+            return
+        now, _ = self._profiles()
+        state = now.lighting.get(zone_id) or ZoneState(mode=zone.modes[0])
+        colors = list(state.colors)
+        while len(colors) <= index:
+            colors.append(state.color)
+        colors[index] = _rgb(color)
+        self._edit_zone(zone_id, colors=tuple(colors))

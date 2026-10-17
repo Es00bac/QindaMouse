@@ -526,6 +526,46 @@ class MouseBackend(QtCore.QObject):
         self.log(f"Imported {path}; review and Apply to write it")
         self.after_edit()
 
+    # -- factory settings and operations -------------------------------------------
+    @QtCore.pyqtProperty("QVariantList", notify=deviceChanged)
+    def operations(self):
+        return [{"id": op.id, "label": op.label, "description": op.description,
+                 "confirm": op.confirm, "icon": op.icon} for op in self.session.operations()]
+
+    @QtCore.pyqtSlot()
+    def stageFactoryDefaults(self) -> None:  # noqa: N802
+        try:
+            self.session.stage_factory_defaults()
+        except Exception as exc:
+            self.report("Factory settings", exc)
+            return
+        self.log("Factory settings staged; review and Apply to write them")
+        self.after_edit()
+
+    @QtCore.pyqtSlot(str)
+    def runOperation(self, op_id: str) -> None:  # noqa: N802
+        entry = self.session.entry
+        if entry is None or self._busy["active"]:
+            return
+        label = next((op.label for op in self.session.operations() if op.id == op_id), op_id)
+        if not self._gate_allows():
+            self.message.emit("warning", label, "Allow experimental writes for this mouse "
+                              "first (Writes, above).")
+            return
+        before = set(self.session.backups()) if not entry.demo else set()
+        ok, result = self._write(f"{label}…", f"{label} failed",
+                                 lambda progress: self.session.run_operation(op_id, progress))
+        if not ok:
+            return
+        if not entry.demo and entry.spec.support != "verified":
+            self._backed_up.add(entry.spec.id)
+        if set(self.session.backups()) - before:
+            self._rebuild_backups()
+        self.log(result)
+        self.notified.emit("success", label, result)
+        self.deviceChanged.emit()
+        self.after_edit()
+
     # -- live status -----------------------------------------------------------
     def _poll_status(self) -> None:
         driver = self.session.driver

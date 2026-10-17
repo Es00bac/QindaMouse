@@ -30,14 +30,29 @@ class DemoDriver(Driver):
 
     def warnings(self, old, new):
         """The real family driver's warnings (pure), so demos show them too."""
+        real = self._real()
+        return real.warnings(old, new) if real is not None else []
+
+    def _real(self):
+        """The spec's own family driver on a dummy transport (pure calls only)."""
         from ..driver import driver_class
         try:
             real = driver_class(self.spec.family)
         except Exception:
-            return []
-        if real is DemoDriver:
-            return []
-        return real(self.spec, RecordingTransport()).warnings(old, new)
+            return None
+        return None if real is DemoDriver else real(self.spec, RecordingTransport())
+
+    def factory_config(self):
+        real = self._real()
+        return real.factory_config() if real is not None else super().factory_config()
+
+    def operations(self):
+        real = self._real()
+        return real.operations() if real is not None else []
+
+    def run_operation(self, op_id, progress=None):
+        label = next((op.label for op in self.operations() if op.id == op_id), op_id)
+        return f"{label}: a demo mouse does nothing"
 
     def execute(self, steps, progress=None):
         raise NotImplementedError("use write(); the demo applies whole configs")

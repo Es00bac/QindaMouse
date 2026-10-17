@@ -253,5 +253,162 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(s.staged.profile().buttons["side-2"]["button"], "back")
 
 
+
+def _mmo_with(**extra):
+    """The Venus MMO spec plus parity fields, validated like a spec file."""
+    import json
+    from qindamouse.model import spec_from_dict
+    data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-mmo.json").read_text())
+    data.update(extra)
+    return spec_from_dict(data)
+
+
+SETTINGS = [
+    {"id": "lod", "label": "Lift-off distance", "type": "choice",
+     "choices": [[1, "1 mm"], [2, "2 mm"]], "default": 1},
+    {"id": "angle-snapping", "label": "Angle snapping", "type": "bool", "default": False},
+    {"id": "debounce", "label": "Debounce", "type": "range", "min": 0, "max": 30, "step": 2,
+     "unit": "ms", "default": 4, "scope": "profile"},
+]
+
+
+class ParityContractTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.session = MouseSession(root / "config", root / "data")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_settings_are_validated_staged_and_exported(self):
+        from qindamouse.model import SpecError
+        spec = _mmo_with(settings=SETTINGS)
+        s = self.session
+        s.connect(DeviceEntry(spec, None))
+        self.assertEqual(s.staged.settings, {"lod": 1, "angle-snapping": False})
+        self.assertEqual(s.staged.profile(2).settings, {"debounce": 4})
+        s.set_setting("lod", 2)
+        s.set_setting("debounce", 8, profile=2)
+        for setting_id, bad in (("lod", 3), ("debounce", 5), ("angle-snapping", "yes"),
+                                ("telepathy", 1)):
+            with self.assertRaises(SessionError):
+                s.set_setting(setting_id, bad)
+        self.assertEqual([(c.kind, c.profile, c.describe(spec)) for c in s.changes()],
+                         [("setting", 2, "profile 3: Debounce: 8 ms"),
+                          ("setting", -1, "Lift-off distance: 2 mm")])
+        path = Path(self.tmp.name) / "export.json"
+        s.export_config(path)
+        s.discard()
+        s.import_config(path)
+        self.assertEqual((s.staged.settings["lod"], s.staged.profile(2).settings["debounce"]),
+                         (2, 8))
+        for broken in ([dict(SETTINGS[0], default=3)], [SETTINGS[1], SETTINGS[1]],
+                       [dict(SETTINGS[2], type="slider")], [dict(SETTINGS[2], default=5)]):
+            with self.assertRaises(SpecError):
+                _mmo_with(settings=broken)
+
+    def test_lighting_directions_and_extra_colours_follow_the_zone(self):
+        from qindamouse.model import SpecError
+        import json
+        data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-mmo.json").read_text())
+        zones = data["lighting"]["zones"]
+        zones[0] = dict(zones[0], colors=2, directions=["left", "right"])
+        spec = _mmo_with(lighting={"zones": zones})
+        s = self.session
+        s.connect(DeviceEntry(spec, None))
+        zone = spec.zones[0]
+        s.set_zone(zone.id, ZoneState(zone.modes[-1], (255, 0, 0), colors=((0, 0, 255),),
+                                      direction="right"))
+        with self.assertRaises(SessionError):
+            s.set_zone(zone.id, ZoneState(zone.modes[-1], direction="up"))
+        with self.assertRaises(SessionError):
+            s.set_zone(zone.id, ZoneState(zone.modes[-1], colors=((1, 2, 3), (4, 5, 6))))
+        zones[0]["directions"] = ["sideways"]
+        with self.assertRaises(SpecError):
+            _mmo_with(lighting={"zones": zones})
+
+    def test_windows_gaps_name_what_is_still_missing(self):
+        from qindamouse import parity
+        from qindamouse.model import SpecError
+        plain = registry.spec("utechsmart-venus-mmo")
+        self.assertIsNone(parity.gaps(plain))           # not audited
+        spec = _mmo_with(settings=SETTINGS, windows=[
+            "buttons", "action:key", "action:macro", "setting:lod", "setting:motion-sync",
+            "pairing", "polling", "zone:logo"])
+        self.assertEqual(parity.gaps(spec), ["action:macro", "setting:motion-sync", "pairing"])
+        self.assertEqual([parity.label(spec, f) for f in parity.gaps(spec)],
+                         ["Macro bindings", "Motion sync", "Receiver pairing"])
+        for bad in (["telepathy"], ["setting:"], ["sound:loud"]):
+            with self.assertRaises(SpecError):
+                _mmo_with(windows=bad)
+
+    def test_factory_values_drive_defaults_and_reset(self):
+        from qindamouse.model import SpecError
+        factory = {"dpi": {"stages": [{"x": 800}, {"x": 1600}], "active": 1}, "polling": 500,
+                   "lighting": {"logo": {"mode": "steady", "color": [255, 0, 0]}}}
+        spec = _mmo_with(factory=factory, settings=SETTINGS)
+        s = self.session
+        s.connect(DeviceEntry(spec, None))
+        self.assertEqual([st.x for st in s.staged.profile().dpi.stages], [800, 1600])
+        self.assertEqual(s.staged.profile().polling, 500)
+        s.set_dpi(DpiConfig([DpiStage(400)], 0))
+        s.set_setting("lod", 2)
+        s.stage_factory_defaults()
+        self.assertEqual([st.x for st in s.staged.profile().dpi.stages], [800, 1600])
+        self.assertEqual(s.staged.settings["lod"], 1)
+        self.assertEqual(s.changes(), [])             # the demo started at factory values
+        for bad in ({"dpi": {"stages": [{"x": 99999}]}}, {"polling": 333}, {"colour": 1}):
+            with self.assertRaises(SpecError):
+                _mmo_with(factory=bad)
+
+    def test_operations_run_behind_the_gate_with_a_backup(self):
+        import dataclasses
+        from qindamouse.driver import _DRIVERS, Driver, Operation, WriteStep, register
+        from qindamouse.model import default_config
+        from qindamouse.transport import RecordingTransport
+
+        @register
+        class PairingDriver(Driver):
+            family = "test-pairing"
+            features = frozenset({"pairing"})
+
+            def read(self):
+                return default_config(self.spec)
+
+            def plan(self, old, new):
+                return []
+
+            def operations(self):
+                return [Operation("pair", "Pair receiver", confirm="Turn the mouse on.")]
+
+            def operation_steps(self, op_id):
+                return [WriteStep("feature", b"\x08\x0a", "start pairing")]
+
+        self.addCleanup(_DRIVERS.pop, "test-pairing")
+        spec = dataclasses.replace(registry.spec("utechsmart-venus-mmo"), id="test-pairing-mmo",
+                                   family="test-pairing", support="decoded",
+                                   windows=("pairing",))
+        from qindamouse import parity
+        self.assertEqual(parity.gaps(spec), [])
+        s = self.session
+        transport = RecordingTransport()
+        s.entry = DeviceEntry(spec, HidNode(b"/dev/hidraw-test", 0x04D9, 0xFC55))
+        s.driver = PairingDriver(spec, transport, s.gate)
+        s._set_device_config(s.driver.read())
+        self.assertEqual([op.id for op in s.operations()], ["pair"])
+        with self.assertRaises(WriteBlocked):
+            s.run_operation("pair")
+        self.assertEqual(transport.sent, [])
+        s.set_experimental(spec.id, True)
+        s.set_polling(spec.polling[0])
+        with self.assertRaises(SessionError):          # staged edits come first
+            s.run_operation("pair")
+        s.discard()
+        self.assertEqual(s.run_operation("pair"), "Pair receiver: done")
+        self.assertEqual(transport.sent, [("feature", b"\x08\x0a")])
+        self.assertEqual(len(s.backups()), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

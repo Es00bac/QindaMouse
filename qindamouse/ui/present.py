@@ -9,7 +9,7 @@ the CLI describe a binding the same way.
 from __future__ import annotations
 
 from .. import actions as act
-from .. import art, keys
+from .. import art, keys, parity
 from ..diff import Change
 from ..model import DeviceSpec, MouseConfig
 
@@ -60,7 +60,11 @@ VIEW_ORDER = ("top", "left", "right", "front", "bottom")
 VIEW_LABELS = {"top": "Top", "left": "Left side", "right": "Right side",
                "front": "Front", "bottom": "Bottom"}
 CHANGE_ICONS = {"button": "mouse-pointer-2", "dpi": "gauge", "polling": "activity",
-                "zone": "palette", "macro": "list-ordered", "active-profile": "layers"}
+                "zone": "palette", "setting": "sliders-horizontal", "macro": "list-ordered",
+                "active-profile": "layers"}
+DIRECTION_LABELS = {"left": "Left", "right": "Right", "up": "Up", "down": "Down",
+                    "in": "Inward", "out": "Outward", "clockwise": "Clockwise",
+                    "counterclockwise": "Anticlockwise"}
 MOUSE_CODES = ((0x01, "Left button"), (0x02, "Right button"), (0x04, "Middle button"),
                (0x08, "Back button"), (0x10, "Forward button"))
 
@@ -137,7 +141,7 @@ def pages(spec: DeviceSpec | None) -> list[dict]:
     shown = []
     for page, label, icon in PAGES:
         if spec is not None:
-            if page == "performance" and not (spec.dpi or spec.polling):
+            if page == "performance" and not (spec.dpi or spec.polling or spec.settings):
                 continue
             if page == "lighting" and not spec.zones:
                 continue
@@ -156,6 +160,30 @@ def support_info(level: str) -> dict:
     return info
 
 
+def setting_rows(spec: DeviceSpec, now: dict, before: dict, profile_now: dict,
+                 profile_before: dict) -> list[dict]:
+    """The spec's settings grouped for the Performance page: [{group, items}]."""
+    groups: dict[str, list] = {}
+    for s in spec.settings:
+        values, old = (profile_now, profile_before) if s.scope == "profile" else (now, before)
+        value = values.get(s.id, s.default)
+        groups.setdefault(s.group, []).append({
+            "id": s.id, "label": s.label, "type": s.type, "hint": s.hint, "scope": s.scope,
+            "value": value, "known": s.id in values, "text": s.text(value),
+            "changed": s.id in values and values.get(s.id) != old.get(s.id),
+            "choices": [{"value": v, "text": t} for v, t in s.choices],
+            "min": s.min, "max": s.max, "step": s.step, "unit": s.unit})
+    return [{"group": g, "items": items} for g, items in groups.items()]
+
+
+def parity_map(spec: DeviceSpec) -> dict:
+    """What the vendor's Windows software offers that QindaMouse still lacks."""
+    missing = parity.gaps(spec)
+    return {"audited": missing is not None, "complete": missing == [],
+            "missing": [parity.label(spec, f) for f in missing or ()],
+            "count": len(spec.windows)}
+
+
 def spec_map(spec: DeviceSpec) -> dict:
     d, m = spec.dpi, spec.macros
     return {
@@ -170,6 +198,9 @@ def spec_map(spec: DeviceSpec) -> dict:
             "perAxis": d.per_axis, "stageColors": d.stage_colors},
         "polling": list(spec.polling), "profiles": spec.profiles,
         "zones": [{"id": z.id, "label": z.label} for z in spec.zones],
+        "settings": [{"id": s.id, "label": s.label, "type": s.type, "group": s.group}
+                     for s in spec.settings],
+        "parity": parity_map(spec),
         "macros": None if m is None else {
             "slots": m.slots, "maxEvents": m.max_events, "delays": m.delays,
             "nameLength": m.name_length},
@@ -328,6 +359,7 @@ def options(spec: DeviceSpec | None = None) -> dict:
         "media": [m for m in media_choices() if m["usage"] in media_allowed],
         "limits": dict(spec.params) if spec is not None else {},
         "modeLabels": MODE_LABELS, "modeIcons": MODE_ICONS,
+        "directionLabels": DIRECTION_LABELS,
         "animatedModes": list(ANIMATED_MODES),
         "mouseCodes": [{"code": c, "text": t} for c, t in MOUSE_CODES],
         "experimentalText": EXPERIMENTAL_TEXT,
@@ -357,7 +389,7 @@ def device_map(entry, config: MouseConfig | None, experimental: bool, writable: 
     if entry is None:
         return {"connected": False, "name": "", "vendor": "", "support": "", "demo": False,
                 "writable": False, "needsOptIn": False, "experimental": False, "info": [],
-                "supportInfo": {}}
+                "supportInfo": {}, "parity": {}}
     spec = entry.spec
     rows = [{"key": "Vendor", "value": spec.vendor}, {"key": "Model", "value": spec.name},
             {"key": "Driver family", "value": spec.family}]
@@ -375,7 +407,7 @@ def device_map(entry, config: MouseConfig | None, experimental: bool, writable: 
             "supportInfo": support_info(spec.support), "demo": entry.demo,
             "needsOptIn": spec.writes_need_opt_in, "experimental": experimental,
             "writable": writable, "notes": spec.notes, "sources": list(spec.sources),
-            "info": rows, "path": "" if entry.demo else entry.node.path.decode(errors="replace")}
+            "info": rows, "parity": parity_map(spec), "hasFactory": bool(spec.factory), "path": "" if entry.demo else entry.node.path.decode(errors="replace")}
 
 
 def live_status(raw: dict, config: MouseConfig | None) -> dict:

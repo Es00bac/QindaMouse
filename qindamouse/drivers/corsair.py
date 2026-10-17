@@ -185,6 +185,7 @@ def _hex_rgb(text: str) -> tuple[int, int, int]:
 @register
 class CorsairDriver(Driver):
     family = "corsair"
+    features = frozenset({"battery"})
     timeout_ms = 500
 
     def __init__(self, spec, transport, gate=None, node=None):

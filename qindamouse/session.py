@@ -14,7 +14,7 @@ from pathlib import Path
 from . import actions as act
 from . import registry
 from .diff import Change, diff
-from .driver import Driver, HidNode, WriteGate, WriteStep, driver_class
+from .driver import Driver, HidNode, Operation, WriteGate, WriteStep, driver_class
 from .model import (DeviceSpec, DpiConfig, Macro, MouseConfig, ZoneState, check_action,
                     config_from_dict)
 from .transport import HidTransport
@@ -180,7 +180,35 @@ class MouseSession:
             raise SessionError(f"no lighting zone {zone_id!r}")
         if state.mode not in zone.modes:
             raise SessionError(f"{zone.label} has no {state.mode!r} mode")
+        if state.direction and state.direction not in zone.directions:
+            raise SessionError(f"{zone.label} cannot run {state.direction!r}")
+        if len(state.colors) > zone.colors - 1:
+            raise SessionError(f"{zone.label} takes at most {zone.colors} colours")
         self._edit().profile(profile).lighting[zone_id] = state
+
+    def set_setting(self, setting_id: str, value, profile: int | None = None) -> None:
+        try:
+            setting = self.spec.setting(setting_id)
+        except KeyError:
+            raise SessionError(f"{self.spec.name} has no setting {setting_id!r}") from None
+        problem = setting.problem(value)
+        if problem:
+            raise SessionError(problem)
+        staged = self._edit()
+        target = staged.profile(profile).settings if setting.scope == "profile" \
+            else staged.settings
+        target[setting_id] = value
+
+    def stage_factory_defaults(self) -> None:
+        """Stage what the vendor tool's "restore defaults" sets; Apply writes it.
+        Stored macros are kept (the buttons that played them are reset)."""
+        if self.driver is None:
+            raise SessionError("no mouse connected")
+        factory = self.driver.factory_config()
+        staged = self._edit()
+        factory.info = dict(staged.info)
+        factory.macros = dict(staged.macros)
+        self.staged = factory
 
     def set_macro(self, slot: int, macro: Macro | None) -> None:
         m = self.spec.macros
@@ -235,6 +263,25 @@ class MouseSession:
         steps = self.driver.write(self.device_config, self.staged, progress)
         self.device_config = self.staged.copy()
         return steps
+
+    # Operations ----------------------------------------------------------
+    def operations(self) -> list[Operation]:
+        return list(self.driver.operations()) if self.driver is not None else []
+
+    def run_operation(self, op_id: str, progress=None) -> str:
+        """Run a driver operation behind the gate (backup first, as for a write),
+        then read the mouse again."""
+        if self.driver is None:
+            raise SessionError("no mouse connected")
+        if self.changes():
+            raise SessionError("Apply or discard the staged changes first")
+        if not self.entry.demo:
+            self.gate.check(self.spec)
+            if self.spec.support != "verified" and self.spec.id not in self._backed_up:
+                self.save_backup()
+        result = self.driver.run_operation(op_id, progress)
+        self._set_device_config(self.driver.read())
+        return result
 
     # Backups and export ------------------------------------------------------
     def backups_dir(self) -> Path:

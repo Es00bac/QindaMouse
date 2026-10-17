@@ -15,6 +15,18 @@ come from vendors' published documentation and from reverse engineering the
 vendors' own Windows software (REA/Ghidra). Code from other Linux projects is
 never copied.
 
+**Windows parity.** If a mouse can do something with its vendor's Windows
+software, it must be able to do it with QindaMouse: every button and binding
+type, macros, DPI, polling, every lighting zone and effect, onboard
+profiles, sensor and power settings, battery, pairing, calibration and
+restoring factory settings. Features the Windows software performs itself
+(software macros, per-application profiles) are QindaMouse's job too. Each
+spec's `windows` list records what the vendor's software offers for that
+model; `parity.gaps()` and the *Windows parity* column of `docs/DEVICES.md`
+show what is still missing. A mouse counts as supported only when nothing
+is. Firmware updates are tracked like any other feature but are not
+implemented yet.
+
 ```
 qindamouse/
   model.py        device spec (what a mouse has) and config (what it is set to)
@@ -22,6 +34,7 @@ qindamouse/
   driver.py       Driver interface, WriteStep, support levels, the write gate
   transport.py    transports: hidraw (real), recording (tests)
   registry.py     loads devices/*.json, matches connected hidraw nodes
+  parity.py       a model's Windows features versus what QindaMouse covers
   art.py          loads and validates the SVG illustrations
   session.py      MouseSession: discover, connect, read, stage, plan, commit, backup
   hidraw.py       sysfs enumeration, report descriptors, hidraw ioctls
@@ -51,10 +64,13 @@ Qt-free and covered by offline tests. Only `ui/` imports PyQt6.
 | `dpi` | `{min, max, step, stages, per_axis, stage_colors}` or absent |
 | `polling` | list of Hz values, or absent |
 | `profiles` | number of onboard profiles (1 when there is no switching) |
-| `lighting` | `{zones: [{id, label, modes, color, brightness, speed}]}` or absent |
+| `lighting` | `{zones: [{id, label, modes, color, brightness, speed, colors?, directions?}]}` or absent. `colors`: how many colours one effect takes (default 1); `directions`: the wave/flow directions the firmware stores (`model.LIGHTING_DIRECTIONS`) |
 | `macros` | `{slots, max_events, delays, name_length}` or absent |
 | `actions` | action kinds the firmware can encode (see `actions.py`) |
 | `params` | per-parameter limits, `{"<kind>.<param>": {choices \| min/max \| mask}}`, e.g. `"key.mods": {"mask": 15}` when only left-hand modifiers fit |
+| `settings` | stored settings besides the above, see below |
+| `factory` | factory values: `{dpi?, polling?, lighting?, active_profile?, profiles?: [{dpi?, polling?, lighting?}]}` in config form; button defaults come from `buttons`, setting defaults from `settings`. With it, the Device page offers *Restore factory settings* |
+| `windows` | every feature the vendor's Windows software offers for this model: `model.WINDOWS_FEATURES` names (`buttons`, `macros`, `dpi`, `dpi-xy`, `dpi-colors`, `polling`, `lighting`, `profiles`, `battery`, `pairing`, `calibration`, `reset`, `firmware-update`, `software-macros`, `app-profiles`) and items `action:<kind>`, `setting:<id>`, `lighting:<mode>`, `zone:<id>`. An item may name something QindaMouse lacks; that is how a gap is recorded |
 | `driver` | free-form, driver-private data (record addresses, index tables) |
 | `sources` | where each fact came from: `capture`, `binary <file> 0xaddr`, `hardware` |
 
@@ -89,6 +105,27 @@ those. Key usages are USB HID Keyboard page codes, consumer usages are HID
 Consumer page codes, modifiers are the HID bitmask (1 Ctrl, 2 Shift, 4 Alt,
 8 GUI; right-hand modifiers are 0x10..0x80).
 
+## Settings
+
+A setting is anything the firmware stores outside buttons, DPI, polling and
+lighting: lift-off distance, angle snapping, ripple control, motion sync,
+debounce, sleep timers, wheel modes, wireless power modes. Each one is
+`{id, label, type, default, scope?, group?, choices?, min?, max?, step?,
+unit?, hint?, driver?}`:
+
+- `type` `bool`, `choice` (`choices: [[value, label], ...]`) or `range`
+  (whole numbers `min`..`max` in `step`, shown with `unit`);
+- `scope` `device` (one value, `MouseConfig.settings`) or `profile` (one per
+  onboard profile, `ProfileConfig.settings`);
+- `group` heads its section on the Performance page (`Sensor`, `Buttons`,
+  `Wheel`, `Power`, `Wireless`, ...).
+
+Use these ids where they fit, so the same thing reads the same on every
+mouse: `lod`, `angle-snapping`, `ripple-control`, `motion-sync`, `debounce`,
+`sleep`, `deep-sleep`, `performance-mode`, `wheel-invert`, `smart-shift`,
+`hires-wheel`. A setting change is a `Change("setting", profile or -1, id)`;
+drivers plan it like any other change.
+
 ## Drivers
 
 ```python
@@ -101,7 +138,27 @@ class Driver:
     def execute(self, steps: list[WriteStep], progress) -> None
     def backup(self) -> dict | None               # raw image for restore
     def restore(self, image: dict) -> None
+    def factory_config(self) -> MouseConfig       # what "restore defaults" sets
+    def operations(self) -> list[Operation]       # pairing, calibration, ...
+    def operation_steps(self, op_id) -> list[WriteStep]   # pure, like plan
+    def run_operation(self, op_id, progress) -> str
+    features: frozenset                           # parity features: battery, pairing, ...
+    def software_steps(self, enable) -> list[WriteStep]   # hand buttons to the host
+    def parse_input(self, report) -> dict | None  # raw report -> buttons pressed
 ```
+
+The last two serve the input service, which does on Linux what vendor
+software does on the host in Windows (software macros, per-application
+profiles). Most mice need neither: the service reads their normal input
+events. They exist for mice whose vendor software switches them into a host
+mode with raw button reports.
+
+Operations are one-off actions the vendor software offers besides settings.
+`MouseSession.run_operation` refuses while edits are staged, checks the gate,
+backs up a non-verified mouse first, runs it, and reads the mouse again. An
+operation without replies returns its steps from `operation_steps`; one that
+waits for the mouse overrides `run_operation` and calls
+`self.gate.check(self.spec)` before its first byte.
 
 `plan` is pure: it turns a config diff into transport operations without any
 I/O. Offline tests compare plans against bytes taken from vendor software or
@@ -140,8 +197,10 @@ The window builds from the connected (or demo) device's spec:
   a pulse when a binding changes, and live lighting colours on its zones;
 - inspector for the selected button with the action picker limited to the
   driver's kinds, key capture and modifiers;
-- pages for Performance (DPI stages, polling), Lighting, Macros, Profiles,
-  and Device (support level, experimental-write switch, backups, raw log).
+- pages for Performance (DPI stages, polling, settings), Lighting (effect,
+  colours, brightness, speed, direction), Macros, Profiles, and Device
+  (support level, Windows parity, experimental-write switch, backups, factory
+  settings and operations, raw log).
 
 `--demo <device-id>` runs any spec against an in-memory demo driver, which is
 how screenshots and UI tests run without hardware.

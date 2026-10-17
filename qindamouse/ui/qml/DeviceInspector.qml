@@ -2,14 +2,17 @@
 import QtQuick
 import QindaTK as Tk
 
-// Device page: how far this model's support goes, in plain words; the
-// experimental-write switch; backups with Restore; export/import; what the
-// mouse reports about itself; and the session log.
+// Device page: how far this model's support goes, in plain words, and what
+// its Windows software can do that QindaMouse cannot yet; the
+// experimental-write switch; backups with Restore; factory settings and the
+// model's tools (pairing, calibration); export/import; what the mouse
+// reports about itself; and the session log.
 Item {
     id: page
     property var host: null
     readonly property var device: backend.device
     readonly property var info: device.supportInfo || ({})
+    readonly property var parity: device.parity || ({})
 
     Tk.Scroll {
         anchors.fill: parent
@@ -78,6 +81,19 @@ Item {
                 }
             }
 
+            // ---- compared with the vendor's Windows software ----
+            Tk.Notice {
+                objectName: "parityNotice"
+                visible: page.device.connected
+                variant: page.parity.audited !== true ? "info" : page.parity.complete ? "success" : "warning"
+                iconName: page.parity.audited !== true ? "search" : page.parity.complete ? "circle-check" : "list-todo"
+                text: page.parity.audited !== true
+                      ? "This mouse has not been compared with its Windows software feature by feature yet."
+                      : page.parity.complete
+                      ? "Everything the vendor's Windows software does with this mouse works here too."
+                      : "From the vendor's Windows software, not here yet: " + (page.parity.missing || []).join(", ") + "."
+            }
+
             // ---- experimental writes ----
             Tk.Flex {
                 objectName: "experimentalBlock"
@@ -144,6 +160,43 @@ Item {
                         text: "Restore"
                         iconName: "history"
                         onClicked: page.host.confirmRestore(modelData.path, modelData.name)
+                    }
+                }
+            }
+
+            // ---- tools: factory settings and the model's operations ----
+            Tk.Overline { title: "Tools"; visible: page.device.connected && (page.device.hasFactory === true || backend.operations.length > 0) }
+            Tk.ListRow {
+                objectName: "factoryRow"
+                visible: page.device.connected && page.device.hasFactory === true
+                text: "Restore factory settings"
+                secondaryText: "Stages the factory values for review; Apply writes them."
+                iconName: "rotate-ccw"
+                trailing: Tk.Button {
+                    small: true
+                    text: "Stage"
+                    iconName: "rotate-ccw"
+                    tooltip: "Stage the factory settings"
+                    onClicked: backend.stageFactoryDefaults()
+                }
+            }
+            Repeater {
+                model: backend.operations
+                Tk.ListRow {
+                    required property var modelData
+                    objectName: "operation_" + modelData.id
+                    text: modelData.label
+                    secondaryText: modelData.description
+                    iconName: modelData.icon
+                    trailing: Tk.Button {
+                        small: true
+                        text: "Run"
+                        iconName: "play"
+                        enabled: !backend.busy.active
+                        tooltip: modelData.label
+                        onClicked: modelData.confirm.length > 0
+                                   ? page.host.confirmOperation(modelData.id, modelData.label, modelData.confirm)
+                                   : backend.runOperation(modelData.id)
                     }
                 }
             }

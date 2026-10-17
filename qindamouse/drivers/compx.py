@@ -344,6 +344,7 @@ def decode_macro(raw: bytes) -> Macro | None:
 @register
 class CompxDriver(Driver):
     family = "compx"
+    features = frozenset({"battery"})
     timeout_ms = TIMEOUT_MS
 
     def __init__(self, spec, transport, gate=None, node=None):

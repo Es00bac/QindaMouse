@@ -161,6 +161,7 @@ def decode_macro(raw: bytes) -> Macro | None:
 @register
 class AresonDriver(Driver):
     family = "areson"
+    features = frozenset({"battery"})
     # Every captured Venus Pro uses the PMW3335 table, the vendor's fallback.
     # PMW3325/3330 builds are told apart by bcdDevice, which HidNode lacks.
     sensor = vp.SENSOR_3335

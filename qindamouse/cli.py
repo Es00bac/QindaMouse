@@ -6,6 +6,7 @@
     python3 -m qindamouse.cli report [-d ID]   Markdown for a hardware-test issue
     python3 -m qindamouse.cli apply FILE [-d ID] [--dry-run]
     python3 -m qindamouse.cli backup [-d ID]
+    python3 -m qindamouse.cli parity [ID]      Windows features each model still lacks
 
 ``report`` only reads. It is how an owner confirms a decoded mouse, so a
 spec can move from ``decoded`` to ``read-verified``.
@@ -68,6 +69,17 @@ def cmd_list(args) -> int:
     return 0
 
 
+def _setting_lines(spec, values: dict, indent: str) -> list[str]:
+    lines = []
+    for setting_id, value in values.items():
+        try:
+            setting = spec.setting(setting_id)
+            lines.append(f"{indent}{setting.label}: {setting.text(value)}")
+        except KeyError:
+            lines.append(f"{indent}{setting_id}: {value}")
+    return lines
+
+
 def _summary(spec, config) -> list[str]:
     lines = []
     for index, profile in enumerate(config.profiles):
@@ -87,6 +99,8 @@ def _summary(spec, config) -> list[str]:
             r, g, b = state.color
             lines.append(f"  Lighting {zone}: {state.mode} #{r:02x}{g:02x}{b:02x} "
                          f"{state.brightness}%")
+        lines += _setting_lines(spec, profile.settings, "  ")
+    lines += _setting_lines(spec, config.settings, "")
     for slot, macro in sorted(config.macros.items()):
         lines.append(f"Macro {slot + 1}: {macro.name or '(unnamed)'}, "
                      f"{len(macro.events)} events")
@@ -200,6 +214,29 @@ def cmd_experimental(args) -> int:
     return 0
 
 
+def cmd_parity(args) -> int:
+    """What each model's Windows software does that QindaMouse cannot yet."""
+    from . import parity
+    specs = registry.load_specs()
+    if args.id:
+        if args.id not in specs:
+            print(f"error: no spec {args.id!r}", file=sys.stderr)
+            return 1
+        specs = {args.id: specs[args.id]}
+    worst = 0
+    for spec in sorted(specs.values(), key=lambda s: s.id):
+        missing = parity.gaps(spec)
+        if missing is None:
+            print(f"{spec.id}: not audited")
+            worst = max(worst, 1)
+        elif missing:
+            print(f"{spec.id}: missing " + ", ".join(parity.label(spec, f) for f in missing))
+            worst = max(worst, 1)
+        else:
+            print(f"{spec.id}: full parity ({len(spec.windows)} features)")
+    return worst
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="qindamouse-cli", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -222,6 +259,9 @@ def main(argv=None) -> int:
     p.add_argument("device_id")
     p.add_argument("state", choices=("on", "off"))
     p.set_defaults(fn=cmd_experimental)
+    p = sub.add_parser("parity")
+    p.add_argument("id", nargs="?", help="one device id (default: every spec)")
+    p.set_defaults(fn=cmd_parity)
     args = parser.parse_args(argv)
     try:
         return args.fn(args)

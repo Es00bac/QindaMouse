@@ -58,6 +58,7 @@ class AsusRogDriver(Driver):
     """Family entry point; ``spec.driver["protocol"]`` selects the implementation."""
 
     family = "asus-rog"
+    features = frozenset({"battery"})
 
     def __new__(cls, spec, *args, **kwargs):
         if cls is AsusRogDriver:
