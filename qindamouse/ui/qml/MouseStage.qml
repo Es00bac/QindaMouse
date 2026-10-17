@@ -20,7 +20,7 @@ Item {
     signal zoneSelected(string id)
 
     readonly property var device: backend.device
-    readonly property QtObject editor: backend.buttonEditor
+    readonly property var editor: backend.buttonEditor
     readonly property var views: backend.views
     readonly property var viewData: {
         for (let i = 0; i < views.length; ++i) if (views[i].name === editor.view) return views[i]
@@ -33,7 +33,8 @@ Item {
     readonly property real cardWidth: Math.max(Tk.Theme.size.panelMinWidth * 0.72,
                                                Math.min(Tk.Theme.size.panelMinWidth, width * 0.19))
     readonly property real cardHeight: Tk.Theme.size.row * 2
-    readonly property real cellWidth: Tk.Theme.size.tableColumn
+    readonly property real cellWidth: Math.max(Tk.Theme.size.tableColumn,
+                                               Math.min(Tk.Theme.size.tableColumn * 1.4, width * 0.11))
     readonly property real cellHeight: Tk.Theme.size.row * 2 - Tk.Theme.space.xs
     readonly property real lineRoom: Tk.Theme.space.xxxl * 1.5
     readonly property real leftReserve: reserve("left")
@@ -46,6 +47,10 @@ Item {
         for (let i = 0; i < zones.length; ++i) {
             const z = Object.assign({}, zones[i])
             if (zonePreview && zonePreview.id === z.id) Object.assign(z, zonePreview)
+            // A firmware-scaled brightness/speed the spec does not expose is
+            // kept as read; the preview just shows full brightness, mid speed.
+            if (!z.hasBrightness) z.brightness = 100
+            if (!z.hasSpeed) z.speed = 50
             out[z.id] = z
         }
         return out
@@ -92,7 +97,7 @@ Item {
             } else if (showZones && el.role === "zone" && zoneMap[el.ref] !== undefined) {
                 const z = zoneMap[el.ref]
                 singles.push({ "type": "single", "id": el.ref, "title": z.label,
-                               "text": (labels[z.mode] || z.mode) + (z.mode !== "off" && z.hasColor ? " · " + z.color : ""),
+                               "text": (labels[z.mode] || z.mode) + (z.mode !== "off" && z.hasBrightness && z.brightness < 100 ? " · " + z.brightness + "%" : ""),
                                "icon": "sun", "changed": z.changed, "swatch": z.mode === "off" ? "" : z.color,
                                "bounds": el.bounds })
             }
@@ -287,7 +292,7 @@ Item {
             Tk.Badge {
                 visible: stage.device.needsOptIn === true
                 text: stage.device.experimental ? "Experimental writes on" : "Writes off"
-                variant: stage.device.experimental ? "warning" : "default"
+                variant: stage.device.experimental ? "accent" : "default"
             }
         }
     }
@@ -303,22 +308,26 @@ Item {
         direction: Tk.Flex.Row
         gap: Tk.Theme.space.sm
         StatChip {
-            visible: stage.activeDpi !== null
+            readonly property bool live: backend.status.dpi !== undefined && backend.status.dpi > 0
+            visible: live || stage.activeDpi !== null
             iconName: "gauge"; label: "DPI"
-            value: stage.activeDpi ? String(stage.activeDpi.x) : ""
-            tooltip: "Active DPI stage of the profile being edited"
+            value: live ? String(backend.status.dpi) : stage.activeDpi ? String(stage.activeDpi.x) : ""
+            tooltip: live ? "DPI the mouse is using now (stage " + (backend.status.dpiStage + 1) + ")"
+                          : "Active DPI stage of the profile being edited"
             onClicked: stage.pageRequested("performance")
         }
         StatChip {
-            visible: backend.tuningEditor.polling.supported === true
+            visible: backend.tuningEditor.polling.supported === true && backend.tuningEditor.polling.known === true
             iconName: "activity"; label: "Polling"
             value: backend.tuningEditor.polling.current + " Hz"
             onClicked: stage.pageRequested("performance")
         }
         StatChip {
+            readonly property bool live: backend.status.activeProfile !== undefined && backend.status.activeProfile >= 0
             visible: backend.profiles.count > 1
-            iconName: "layers"; label: "Profile"
-            value: String(backend.profiles.edit + 1)
+            iconName: "layers"; label: "Active profile"
+            value: String((live ? backend.status.activeProfile : backend.profiles.deviceActive) + 1)
+            tooltip: "The profile the mouse is using" + (live ? " now" : "")
         }
         StatChip {
             visible: backend.status.battery !== undefined && backend.status.battery >= 0

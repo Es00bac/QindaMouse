@@ -12,24 +12,9 @@ Item {
     property int selectedRow: -1
     signal picked(int row)
 
-    readonly property real scale: (width - Tk.Theme.space.md * 2) / Math.max(1, totalMs)
+    readonly property real pxPerMs: (width - Tk.Theme.space.md * 2) / Math.max(1, totalMs)
     readonly property real laneHeight: Tk.Theme.size.controlSm
     implicitHeight: laneHeight * 3 + Tk.Theme.size.row + Tk.Theme.space.md * 2
-
-    function lane(row) {
-        // a press goes on the first lane whose last bar has ended
-        const rows = model ? model.rows : []
-        const ends = []
-        for (let i = 0; i <= row && i < rows.length; ++i) {
-            const r = rows[i]
-            if (r.kind === "delay" || !r.down) continue
-            let l = 0
-            while (ends[l] !== undefined && ends[l] > r.start) ++l
-            ends[l] = r.start + Math.max(r.hold, 1)
-            if (i === row) return Math.min(l, 2)
-        }
-        return 0
-    }
 
     Rectangle {
         anchors.fill: parent
@@ -56,25 +41,20 @@ Item {
             required property var model
             readonly property bool press: model.kind !== "delay" && model.down
             readonly property bool pause: model.kind === "delay"
-            visible: press || pause || strayRelease
-            readonly property bool strayRelease: !model.down && model.kind !== "delay" && !hasPress
-            readonly property bool hasPress: {
-                const rows = strip.model ? strip.model.rows : []
-                for (let i = model.row - 1; i >= 0; --i)
-                    if (rows[i].kind === model.kind && rows[i].code === model.code) return rows[i].down
-                return false
-            }
-            x: Tk.Theme.space.md + model.start * strip.scale
-            y: Tk.Theme.space.md + (pause ? strip.laneHeight : strip.lane(model.row) * strip.laneHeight) + Tk.Theme.space.xs
-            width: pause ? Math.max(Tk.Theme.space.xs, model.delay * strip.scale)
-                 : press && model.hold >= 0 ? Math.max(Tk.Theme.space.xs, model.hold * strip.scale)
+            visible: press || pause || model.stray
+            x: Tk.Theme.space.md + model.start * strip.pxPerMs
+            // a pause is a time region behind the bars, the full height of the lanes
+            z: pause ? -1 : 0
+            y: Tk.Theme.space.md + (pause ? 0 : model.lane * strip.laneHeight) + Tk.Theme.space.xs
+            width: pause ? Math.max(Tk.Theme.space.xs, model.delay * strip.pxPerMs)
+                 : press && model.hold >= 0 ? Math.max(Tk.Theme.space.xs, model.hold * strip.pxPerMs)
                  : Tk.Theme.size.border * 2
-            height: strip.laneHeight - Tk.Theme.space.xs * 2
+            height: (pause ? strip.laneHeight * 3 : strip.laneHeight) - Tk.Theme.space.xs * 2
 
             Rectangle {
                 anchors.fill: parent
                 radius: Tk.Theme.radius.sm
-                color: ev.pause ? Tk.Theme.alpha(Tk.Theme.color.textMuted, 0.12)
+                color: ev.pause ? Tk.Theme.alpha(Tk.Theme.color.textMuted, 0.08)
                      : ev.model.row === strip.selectedRow ? Tk.Theme.color.accent
                      : ev.model.icon === "command" ? Tk.Theme.alpha(Tk.Theme.color.info, 0.45)
                      : Tk.Theme.alpha(Tk.Theme.color.accent, 0.55)

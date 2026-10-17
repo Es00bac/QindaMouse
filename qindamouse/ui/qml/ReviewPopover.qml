@@ -42,7 +42,7 @@ Tk.Popover {
             visible: popover.device.connected && !popover.device.writable
             variant: "info"
             iconName: "lock"
-            text: popover.device.name + " is " + popover.device.supportInfo.label.toLowerCase()
+            text: popover.device.name + " is " + String(popover.device.supportInfo.label || "").toLowerCase()
                   + ": its writes are not confirmed on hardware yet. Apply explains this and asks you to switch experimental writes on."
             Tk.Flex.shrink: 0
         }
@@ -63,7 +63,8 @@ Tk.Popover {
         Tk.Notice {
             visible: (popover.staging.planError || "").length > 0
             variant: "warning"
-            text: "The driver cannot write this yet: " + (popover.staging.planError || "")
+            title: "Cannot write this"
+            text: (popover.staging.planError || "") + ". Undo it or pick another setting; Apply stays off until then."
             Tk.Flex.shrink: 0
         }
 
@@ -106,7 +107,7 @@ Tk.Popover {
                 text: popover.device.writable ? "Apply" : "Apply…"
                 iconName: popover.device.writable ? "check" : "lock"
                 variant: "accent"
-                enabled: popover.staging.hasChanges === true
+                enabled: popover.staging.hasChanges === true && !popover.staging.blocked
                 onClicked: { popover.close(); popover.host.requestApply() }
             }
         }

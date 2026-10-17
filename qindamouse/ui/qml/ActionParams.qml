@@ -9,7 +9,7 @@ Tk.Flex {
     id: params
     property var host: null
     property var action: ({ "kind": "" })
-    readonly property QtObject editor: backend.buttonEditor
+    readonly property var editor: backend.buttonEditor
     readonly property var options: backend.options
     readonly property var spec: backend.deviceSpec
     readonly property string kind: action.kind || ""

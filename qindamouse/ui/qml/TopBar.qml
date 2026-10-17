@@ -136,18 +136,23 @@ Tk.Box {
                 objectName: "profileSegments"
                 tooltip: "Profile to edit"
                 currentIndex: bar.profiles.edit
+                // The marker is the profile the mouse is using: live when the
+                // driver reports it, else what was read at connect.
+                readonly property int onMouse: backend.status.activeProfile !== undefined && backend.status.activeProfile >= 0
+                                               ? backend.status.activeProfile : bar.profiles.deviceActive
                 model: {
                     const out = []
                     for (let i = 0; i < bar.profiles.count; ++i)
                         out.push({ "text": String(i + 1),
-                                   "iconName": i === bar.profiles.active ? "circle-dot" : "",
-                                   "tooltip": "Edit profile " + (i + 1) + (i === bar.profiles.active ? " (active on the mouse)" : "") })
+                                   "iconName": i === onMouse ? "circle-dot" : "",
+                                   "tooltip": "Edit profile " + (i + 1) + (i === onMouse ? " (active on the mouse)" : "") })
                     return out
                 }
                 onActivated: function(i) { backend.setEditProfile(i) }
             }
             Tk.IconButton {
                 objectName: "makeActiveProfile"
+                visible: bar.profiles.canSetActive === true
                 iconName: "circle-dot"
                 enabled: bar.profiles.edit !== bar.profiles.active
                 tooltip: "Make profile " + (bar.profiles.edit + 1) + " the active profile on the mouse"
@@ -179,12 +184,13 @@ Tk.Box {
             id: changesChip
             objectName: "changesChip"
             small: true
-            iconName: bar.staging.hasChanges ? "list-checks" : "check-check"
+            iconName: bar.staging.blocked ? "triangle-alert" : bar.staging.hasChanges ? "list-checks" : "check-check"
             text: bar.staging.hasChanges ? bar.staging.count + " change" + (bar.staging.count === 1 ? "" : "s") : "Up to date"
             chevron: bar.staging.hasChanges === true
             emphasis: bar.staging.hasChanges ? "tinted" : "plain"
             enabled: bar.staging.hasChanges === true
-            tooltip: "Review the staged changes and the write plan"
+            tooltip: bar.staging.blocked ? "This mouse cannot write one of the changes: " + bar.staging.planError
+                   : "Review the staged changes and the write plan"
             Tk.Flex.shrink: 0
             onClicked: review.open()
             ReviewPopover {
@@ -229,8 +235,9 @@ Tk.Box {
                 variant: "accent"
                 iconName: bar.device.writable ? "check" : "lock"
                 text: bar.staging.hasChanges ? "Apply " + bar.staging.count : "Apply"
-                enabled: bar.staging.hasChanges === true && !bar.busy.active
-                tooltip: bar.device.writable ? "Write the staged changes to the mouse (Ctrl+Return)"
+                enabled: bar.staging.hasChanges === true && !bar.busy.active && !bar.staging.blocked
+                tooltip: bar.staging.blocked ? "Undo or change what this mouse cannot write; the review shows why"
+                       : bar.device.writable ? "Write the staged changes to the mouse (Ctrl+Return)"
                        : "Writes to this mouse are experimental; Apply explains and asks first"
                 onClicked: bar.host.requestApply()
             }

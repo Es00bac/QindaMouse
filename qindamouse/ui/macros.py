@@ -21,7 +21,8 @@ from ..model import Macro, MacroEvent
 from . import present
 from .editors import qt_key_usage
 
-ROLES = ["row", "kind", "code", "down", "delay", "label", "icon", "start", "hold"]
+ROLES = ["row", "kind", "code", "down", "delay", "label", "icon", "start", "hold", "lane", "stray"]
+LANES = 3
 
 
 class MacroEditor(QtCore.QObject):
@@ -77,14 +78,28 @@ class MacroEditor(QtCore.QObject):
         for i, e in enumerate(events):
             rows.append({"row": i, "kind": e.kind, "code": e.code, "down": e.down,
                          "delay": e.delay_ms, "label": present.macro_event_label(e.kind, e.code),
-                         "icon": present.macro_event_icon(e.kind, e.code), "start": t, "hold": -1})
+                         "icon": present.macro_event_icon(e.kind, e.code), "start": t, "hold": -1,
+                         "lane": 0, "stray": False})
             t += e.delay_ms
-        for i, row in enumerate(rows):         # how long a press is held
-            if row["kind"] != "delay" and row["down"]:
-                up = next((r for r in rows[i + 1:] if r["kind"] == row["kind"]
-                           and r["code"] == row["code"] and not r["down"]), None)
-                if up is not None:
-                    row["hold"] = up["start"] - row["start"]
+        ends: list[int] = []                   # timeline lanes: a press takes the first free one
+        held: dict[tuple, int] = {}
+        for i, row in enumerate(rows):
+            if row["kind"] == "delay":
+                continue
+            key = (row["kind"], row["code"])
+            if not row["down"]:
+                row["stray"] = held.get(key, 0) == 0
+                held[key] = max(0, held.get(key, 0) - 1)
+                continue
+            held[key] = held.get(key, 0) + 1
+            up = next((r for r in rows[i + 1:] if (r["kind"], r["code"]) == key and not r["down"]),
+                      None)
+            if up is not None:
+                row["hold"] = up["start"] - row["start"]
+            lane = next((n for n, end in enumerate(ends) if end <= row["start"]), len(ends))
+            end = row["start"] + max(row["hold"], 1)
+            ends[lane:lane + 1] = [end]
+            row["lane"] = min(lane, LANES - 1)
         self._total = t
         model = self.events_model
         if model.count == len(rows):

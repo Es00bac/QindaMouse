@@ -8,7 +8,7 @@ import QindaTK as Tk
 Item {
     id: page
     property var host: null
-    readonly property QtObject editor: backend.buttonEditor
+    readonly property var editor: backend.buttonEditor
     readonly property var sel: editor.selection
     readonly property var spec: backend.deviceSpec
     readonly property var action: sel.action || ({ "kind": "" })

@@ -7,7 +7,7 @@ import QindaTK as Tk
 Item {
     id: page
     property var host: null
-    readonly property QtObject tuning: backend.tuningEditor
+    readonly property var tuning: backend.tuningEditor
     readonly property var dpi: tuning.dpi
     readonly property var polling: tuning.polling
     readonly property var stageColors: ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4",
@@ -146,7 +146,12 @@ Item {
                 onActivated: function(i) { page.tuning.setPolling(page.polling.rates[i]) }
             }
             Tk.Caption {
-                visible: page.polling.supported === true
+                visible: page.polling.supported === true && page.polling.known !== true
+                text: "The mouse did not report its polling rate; pick one to set it."
+                wrapMode: Text.Wrap
+            }
+            Tk.Caption {
+                visible: page.polling.supported === true && page.polling.known === true
                 text: "How often the mouse reports to the computer: " + page.polling.current + " Hz is every "
                       + (page.polling.current > 0 ? (1000 / page.polling.current).toFixed(page.polling.current > 500 ? 0 : 1) : "–")
                       + " ms. Higher rates feel smoother and cost a little more CPU and battery."

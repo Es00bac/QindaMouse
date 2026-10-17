@@ -8,7 +8,7 @@ import QindaTK as Tk
 Item {
     id: page
     property var host: null
-    readonly property QtObject tuning: backend.tuningEditor
+    readonly property var tuning: backend.tuningEditor
     readonly property var zones: tuning.lighting.zones || []
     readonly property var zone: {
         const wanted = host ? host.currentZone : ""

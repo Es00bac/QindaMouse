@@ -9,7 +9,7 @@ import QindaTK as Tk
 Item {
     id: page
     property var host: null
-    readonly property QtObject macros: backend.macroEditor
+    readonly property var macros: backend.macroEditor
     readonly property var st: macros.state
     readonly property var options: backend.options
     readonly property var buttons: backend.deviceSpec.buttons || []

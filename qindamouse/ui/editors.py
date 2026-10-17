@@ -16,6 +16,7 @@ import venus_keys                       # Qt key event -> HID name (numpad, righ
 import venus_protocol as vp             # HID name -> usage, US-layout text -> usage
 
 from .. import actions as act
+from .. import art
 from ..model import DpiConfig, DpiStage, ZoneState
 from . import present
 
@@ -49,6 +50,19 @@ def _hex(rgb) -> str:
 
 def _rgb(color: QtGui.QColor) -> tuple[int, int, int]:
     return (color.red(), color.green(), color.blue())
+
+
+def svg_bounds(art_id: str):
+    """Element id -> [x, y, w, h] from QtSvg (exact for curves and arcs)."""
+    from PyQt6 import QtSvg
+    renderer = QtSvg.QSvgRenderer(str(art.ART_DIR / f"{art_id}.svg"))
+
+    def bounds(element_id: str):
+        if not renderer.elementExists(element_id):
+            return None
+        r = renderer.boundsOnElement(element_id)
+        return [r.x(), r.y(), r.width(), r.height()]
+    return bounds
 
 
 class ButtonEditor(QtCore.QObject):
@@ -250,7 +264,8 @@ class TuningEditor(QtCore.QObject):
         else:
             self._dpi = {"supported": False}
         self._polling = {"supported": bool(spec.polling), "rates": list(spec.polling),
-                         "current": now.polling or 0, "changed": now.polling != old.polling}
+                         "known": now.polling is not None, "current": now.polling or 0,
+                         "changed": now.polling != old.polling}
         zones = []
         for z in spec.zones:
             state = now.lighting.get(z.id) or ZoneState(mode=z.modes[0])

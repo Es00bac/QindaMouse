@@ -112,7 +112,6 @@ Tk.AppWindow {
             objectName: "statusStaged"
             iconName: "list"
             text: window.staging.hasChanges ? window.staging.count + " staged change" + (window.staging.count === 1 ? "" : "s") : "No staged changes"
-            onClicked: window.showPage(window.currentPage)
             actionable: false
         }
         Tk.Spacer {}
@@ -227,12 +226,22 @@ Tk.AppWindow {
         }
     }
 
+    // Toasts float over the stage's lower left, which the mouse leaves free.
+    Rectangle {
+        anchors.fill: toast
+        visible: toast.visible
+        radius: Tk.Theme.radius.md
+        color: Tk.Theme.color.popoverBg
+        border.width: Tk.Theme.size.border
+        border.color: Tk.Theme.color.popoverBorder
+        z: 9
+    }
     Tk.Toast {
         id: toast
         objectName: "toast"
-        anchors.right: parent.right
+        anchors.left: parent.left
         anchors.bottom: parent.bottom
-        anchors.rightMargin: Tk.Theme.space.xl
+        anchors.leftMargin: Tk.Theme.size.action * 2 + Tk.Theme.space.xl
         anchors.bottomMargin: Tk.Theme.space.xl
         z: 10
     }

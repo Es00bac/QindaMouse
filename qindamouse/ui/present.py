@@ -13,6 +13,9 @@ from .. import art, keys
 from ..diff import Change
 from ..model import DeviceSpec, MouseConfig
 
+STATE_LABELS = {"error": "Cannot open", "demo": "Demo", "connected": "Open now",
+                "available": "Plugged in"}
+
 PAGES = (
     ("buttons", "Buttons", "mouse-pointer-2"),
     ("performance", "Performance", "gauge"),
@@ -306,3 +309,62 @@ def options() -> dict:
         "experimentalText": EXPERIMENTAL_TEXT,
         "support": {level: support_info(level) for level in SUPPORT},
     }
+
+
+def device_row(entry, current: str, error: str = "") -> dict:
+    """One line of the device switcher; ``current`` is the open entry's key."""
+    info = support_info(entry.spec.support)
+    state = ("error" if error else "demo" if entry.demo else
+             "connected" if entry.key == current else "available")
+    label = STATE_LABELS[state]
+    detail = "Demo, nothing is written to hardware"
+    if not entry.demo:
+        detail = f"{label} · {entry.node.path.decode(errors='replace')}" + \
+                 (f" · {entry.node.product}" if entry.node.product else "")
+    return {"key": entry.key, "id": entry.spec.id, "name": entry.spec.name,
+            "vendor": entry.spec.vendor, "support": entry.spec.support,
+            "supportLabel": info["label"], "supportVariant": info["variant"],
+            "demo": entry.demo, "current": entry.key == current, "state": state,
+            "stateLabel": label, "error": error, "detail": detail}
+
+
+def device_map(entry, config: MouseConfig | None, experimental: bool, writable: bool) -> dict:
+    """The open mouse: identity, support level, write state and what it reports."""
+    if entry is None:
+        return {"connected": False, "name": "", "vendor": "", "support": "", "demo": False,
+                "writable": False, "needsOptIn": False, "experimental": False, "info": [],
+                "supportInfo": {}}
+    spec = entry.spec
+    rows = [{"key": "Vendor", "value": spec.vendor}, {"key": "Model", "value": spec.name},
+            {"key": "Driver family", "value": spec.family}]
+    if not entry.demo:
+        node = entry.node
+        rows += [{"key": "USB id", "value": f"{node.vid:04x}:{node.pid:04x}"},
+                 {"key": "Node", "value": node.path.decode(errors="replace")}]
+        if node.product:
+            rows.append({"key": "Product", "value": node.product})
+    for name, value in sorted((config.info if config else {}).items()):
+        if name != "demo":
+            rows.append({"key": str(name).replace("_", " ").capitalize(), "value": str(value)})
+    return {"connected": True, "key": entry.key, "id": spec.id, "name": spec.name,
+            "vendor": spec.vendor, "family": spec.family, "support": spec.support,
+            "supportInfo": support_info(spec.support), "demo": entry.demo,
+            "needsOptIn": spec.writes_need_opt_in, "experimental": experimental,
+            "writable": writable, "notes": spec.notes, "sources": list(spec.sources),
+            "info": rows, "path": "" if entry.demo else entry.node.path.decode(errors="replace")}
+
+
+def live_status(raw: dict, config: MouseConfig | None) -> dict:
+    """``Driver.status()`` for the HUD; -1 marks what the mouse did not report."""
+    active = raw.get("active_profile")
+    stage = raw.get("dpi_stage")
+    dpi = raw.get("dpi")
+    if dpi is None and stage is not None and stage >= 0 and config is not None:
+        profile = config.profiles[active] if active is not None and \
+            0 <= active < len(config.profiles) else config.profile()
+        if profile.dpi is not None and stage < len(profile.dpi.stages):
+            dpi = profile.dpi.stages[stage].x
+    battery = raw.get("battery")
+    return {"battery": -1 if battery is None else battery, "charging": bool(raw.get("charging")),
+            "activeProfile": -1 if active is None else active,
+            "dpi": -1 if dpi is None else dpi, "dpiStage": -1 if stage is None else stage}

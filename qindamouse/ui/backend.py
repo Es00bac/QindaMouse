@@ -1,17 +1,14 @@
 """The QObject the QindaMouse scene binds to, over one ``MouseSession``.
 
-``MouseBackend`` owns the device list (connected mice first, then demo
-mice), the connection, the staging summary (changes and the write plan),
-Apply with progress, the write gate, profiles, backups, export/import and
-the live status poll. Three editors hang off it as constant properties:
-``buttons`` (selection, bindings, key capture), ``tuning`` (DPI, polling,
-lighting) and ``macros``. Every edit goes through the session, so undo,
-redo and the plan cover all of them.
+``MouseBackend`` owns the device list (connected mice first, then demos), the
+connection, the staging summary with the write plan, Apply with progress, the
+write gate, profiles, backups, export/import and the live status poll. Its
+editors ``buttons``, ``tuning`` and ``macros`` stage every edit through the
+session, so undo, redo and the plan cover all of them.
 
-AGENT-GUARD: nothing here writes to a mouse except ``session.commit`` and
-``session.restore_backup``; both run the core ``WriteGate``. A
-``WriteBlocked`` from either is shown as the opt-in prompt, never retried
-around the gate.
+AGENT-GUARD: only ``session.commit`` and ``session.restore_backup`` write to a
+mouse; both run the core ``WriteGate``, and a ``WriteBlocked`` from either is
+shown as the opt-in prompt, never retried around the gate.
 """
 from __future__ import annotations
 
@@ -23,10 +20,10 @@ from PyQt6 import QtCore
 from venus_qml_models import DictListModel  # the single-mouse UI's list model
 
 from .. import registry
-from ..driver import WriteBlocked
+from ..driver import NotSupported, WriteBlocked
 from ..session import DeviceEntry, MouseSession
 from . import present
-from .editors import ButtonEditor, TuningEditor
+from .editors import ButtonEditor, TuningEditor, svg_bounds
 from .macros import MacroEditor
 
 LOG_LIMIT = 1500
@@ -60,6 +57,7 @@ class MouseBackend(QtCore.QObject):
         self._nodes_signature: tuple = ()
         self._demo_opt_in: set[str] = set()
         self._backed_up: set[str] = set()      # mirrors the session: one backup per model
+        self._can_set_active = False
         self._spec_map: dict = {}
         self._views: list = []
         self._staging: dict = {}
@@ -162,21 +160,8 @@ class MouseBackend(QtCore.QObject):
 
     def _rebuild_rows(self) -> None:
         current = self.session.entry.key if self.session.entry else ""
-        rows = []
-        for e in self._entries.values():
-            info = present.support_info(e.spec.support)
-            state = ("error" if e.key in self._errors else
-                     ("demo" if e.demo else "connected" if e.key == current else "available"))
-            rows.append({
-                "key": e.key, "id": e.spec.id, "name": e.spec.name, "vendor": e.spec.vendor,
-                "support": e.spec.support, "supportLabel": info["label"],
-                "supportVariant": info["variant"], "demo": e.demo, "current": e.key == current,
-                "state": state, "error": self._errors.get(e.key, ""),
-                "detail": "Demo, nothing is written to hardware" if e.demo else
-                          (e.node.path.decode(errors="replace") +
-                           (f" · {e.node.product}" if e.node.product else "")),
-            })
-        self._devices = rows
+        self._devices = [present.device_row(e, current, self._errors.get(e.key, ""))
+                         for e in self._entries.values()]
         self.devicesChanged.emit()
 
     def _hotplug(self) -> None:
@@ -230,11 +215,12 @@ class MouseBackend(QtCore.QObject):
         self._views = []
         if spec is not None:
             try:
-                self._views = present.art_views(spec, _svg_bounds(spec.art))
+                self._views = present.art_views(spec, svg_bounds(spec.art))
             except Exception as exc:  # art.ArtError, unreadable file
                 self.log(f"Illustration {spec.art}: {exc}", "error")
         staged = self.session.staged
         self.edit_profile = staged.active_profile if staged else 0
+        self._can_set_active = self._probe_active_profile()
         self._status = {}
         self.buttons.reset_for_device()
         self.macros.reset_for_device()
@@ -250,34 +236,8 @@ class MouseBackend(QtCore.QObject):
 
     @QtCore.pyqtProperty("QVariantMap", notify=deviceChanged)
     def device(self):
-        entry = self.session.entry
-        if entry is None:
-            return {"connected": False, "name": "", "vendor": "", "support": "",
-                    "demo": False, "writable": False, "needsOptIn": False,
-                    "experimental": False, "info": [], "supportInfo": {}}
-        spec = entry.spec
-        info = present.support_info(spec.support)
-        config = self.session.device_config
-        rows = [{"key": "Vendor", "value": spec.vendor}, {"key": "Model", "value": spec.name},
-                {"key": "Driver family", "value": spec.family}]
-        if not entry.demo:
-            node = entry.node
-            rows += [{"key": "USB id", "value": f"{node.vid:04x}:{node.pid:04x}"},
-                     {"key": "Node", "value": node.path.decode(errors="replace")}]
-            if node.product:
-                rows.append({"key": "Product", "value": node.product})
-        for name, value in sorted((config.info if config else {}).items()):
-            if name == "demo":
-                continue
-            rows.append({"key": str(name).replace("_", " ").capitalize(), "value": str(value)})
-        return {
-            "connected": True, "key": entry.key, "id": spec.id, "name": spec.name,
-            "vendor": spec.vendor, "family": spec.family, "support": spec.support,
-            "supportInfo": info, "demo": entry.demo, "needsOptIn": spec.writes_need_opt_in,
-            "experimental": self._opted_in(), "writable": self._gate_allows(),
-            "notes": spec.notes, "sources": list(spec.sources), "info": rows,
-            "path": "" if entry.demo else entry.node.path.decode(errors="replace"),
-        }
+        return present.device_map(self.session.entry, self.session.device_config,
+                                  self._opted_in(), self._gate_allows())
 
     @QtCore.pyqtProperty("QVariantMap", notify=deviceChanged)
     def deviceSpec(self):  # noqa: N802
@@ -322,13 +282,27 @@ class MouseBackend(QtCore.QObject):
         self._rebuild_staging()
 
     # -- profiles --------------------------------------------------------------
+    def _probe_active_profile(self) -> bool:
+        """Whether the driver can switch the active profile (a pure trial plan)."""
+        s = self.session
+        if s.driver is None or len(s.device_config.profiles) < 2:
+            return False
+        trial = s.device_config.copy()
+        trial.active_profile = (trial.active_profile + 1) % len(trial.profiles)
+        try:
+            s.driver.plan(s.device_config, trial)
+        except Exception:  # NotSupported: the profile follows the mouse's button
+            return False
+        return True
+
     @QtCore.pyqtProperty("QVariantMap", notify=stagingChanged)
     def profiles(self):
         staged, device = self.session.staged, self.session.device_config
         if staged is None:
-            return {"count": 0, "edit": 0, "active": 0, "deviceActive": 0}
+            return {"count": 0, "edit": 0, "active": 0, "deviceActive": 0, "canSetActive": False}
         return {"count": len(staged.profiles), "edit": self.edit_profile,
-                "active": staged.active_profile, "deviceActive": device.active_profile}
+                "active": staged.active_profile, "deviceActive": device.active_profile,
+                "canSetActive": self._can_set_active}
 
     @QtCore.pyqtSlot(int)
     def setEditProfile(self, index: int) -> None:  # noqa: N802
@@ -366,6 +340,7 @@ class MouseBackend(QtCore.QObject):
             "plan": plan, "planError": plan_error, "canUndo": s.can_undo(),
             "canRedo": s.can_redo(), "backupFirst": first_write,
             "writable": self._gate_allows(), "demo": bool(entry and entry.demo),
+            "blocked": bool(plan_error),
         }
         self.stagingChanged.emit()
 
@@ -394,6 +369,10 @@ class MouseBackend(QtCore.QObject):
         """Write the staged changes, or ask for the opt-in the gate needs."""
         if self.session.driver is None or not self.session.changes() or self._busy["active"]:
             return
+        if self._staging.get("blocked"):
+            self.message.emit("warning", f"{self.spec.name} cannot write this",
+                              self._staging["planError"])
+            return
         if not self._gate_allows():
             self.gateRequested.emit()
             return
@@ -401,19 +380,9 @@ class MouseBackend(QtCore.QObject):
         entry = self.session.entry
         before = set(self.session.backups()) if not entry.demo else set()
         count = len(self.session.changes())
-        self._set_busy(True, "Writing to the mouse…")
-        try:
-            steps = self.session.commit(self._progress)
-        except WriteBlocked:
-            self._set_busy(False)
-            self.gateRequested.emit()
+        ok, steps = self._write("Writing to the mouse…", "Writing failed", self.session.commit)
+        if not ok:
             return
-        except Exception as exc:  # transport or driver failure mid-write
-            self._set_busy(False)
-            self.report("Writing failed", exc)
-            self.after_edit()
-            return
-        self._set_busy(False)
         saved = sorted(set(self.session.backups()) - before)
         if not entry.demo and entry.spec.support != "verified":
             self._backed_up.add(entry.spec.id)
@@ -427,20 +396,35 @@ class MouseBackend(QtCore.QObject):
         self.notified.emit("success", "Applied", text)
         self.after_edit()
 
+    def _write(self, busy_text: str, failure: str, call):
+        """Run a write behind the busy state: (True, result), or (False, None) once
+        the gate prompt or an error message has been shown."""
+        self._set_busy(True, busy_text)
+        try:
+            result = call(self._progress)
+        except WriteBlocked:
+            self.gateRequested.emit()
+        except NotSupported as exc:  # planned before any byte is sent
+            self.report(f"{self.spec.name} cannot write this", exc)
+        except Exception as exc:  # transport or driver failure mid-write
+            self.report(failure, exc)
+        else:
+            self._set_busy(False)
+            return True, result
+        self._set_busy(False)
+        self.after_edit()
+        return False, None
+
     @QtCore.pyqtSlot()
     def enableExperimentalAndApply(self) -> None:  # noqa: N802
         self.setExperimental(True)
         self.apply()
 
     def _progress(self, index: int, total: int, label: str) -> None:
-        self._busy = {"active": True, "text": label or "Writing…", "value": index + 1,
-                      "total": total}
-        self.busyChanged.emit()
-        QtCore.QCoreApplication.processEvents(
-            QtCore.QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+        self._set_busy(True, label or "Writing…", index + 1, total)
 
-    def _set_busy(self, active: bool, text: str = "") -> None:
-        self._busy = {"active": active, "text": text, "value": 0, "total": 0}
+    def _set_busy(self, active: bool, text: str = "", value: int = 0, total: int = 0) -> None:
+        self._busy = {"active": active, "text": text, "value": value, "total": total}
         self.busyChanged.emit()
         QtCore.QCoreApplication.processEvents(
             QtCore.QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
@@ -489,18 +473,10 @@ class MouseBackend(QtCore.QObject):
         if not self._gate_allows():
             self.gateRequested.emit()
             return
-        self._set_busy(True, "Restoring backup…")
-        try:
-            self.session.restore_backup(Path(path))
-        except WriteBlocked:
-            self._set_busy(False)
-            self.gateRequested.emit()
+        ok, _ = self._write("Restoring backup…", "Restore failed",
+                            lambda progress: self.session.restore_backup(Path(path)))
+        if not ok:
             return
-        except Exception as exc:
-            self._set_busy(False)
-            self.report("Restore failed", exc)
-            return
-        self._set_busy(False)
         self.log(f"Restored {Path(path).name}")
         self.notified.emit("success", "Backup restored", Path(path).name)
         self.after_edit()
@@ -538,10 +514,7 @@ class MouseBackend(QtCore.QObject):
             self._status_timer.stop()
             self.log(f"Status poll stopped: {exc}", "error")
             return
-        status = {"battery": raw.get("battery") if raw.get("battery") is not None else -1,
-                  "charging": bool(raw.get("charging")),
-                  "activeProfile": raw.get("active_profile", -1),
-                  "dpi": raw.get("dpi", -1), "dpiStage": raw.get("dpi_stage", -1)}
+        status = present.live_status(raw, self.session.device_config)
         if status != self._status:
             self._status = status
             self.statusChanged.emit()
@@ -580,16 +553,3 @@ class MouseBackend(QtCore.QObject):
             app.removeEventFilter(self)
         self.session.disconnect()
 
-
-def _svg_bounds(art_id: str):
-    """Element id -> [x, y, w, h] from QtSvg (exact for curves and arcs)."""
-    from PyQt6 import QtSvg
-    from .. import art
-    renderer = QtSvg.QSvgRenderer(str(art.ART_DIR / f"{art_id}.svg"))
-
-    def bounds(element_id: str):
-        if not renderer.elementExists(element_id):
-            return None
-        r = renderer.boundsOnElement(element_id)
-        return [r.x(), r.y(), r.width(), r.height()]
-    return bounds
