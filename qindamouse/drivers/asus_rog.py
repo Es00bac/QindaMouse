@@ -117,6 +117,20 @@ class AsusRogDriver(Driver):
         self.unknown_zones: dict[tuple[int, str], object] = {}
         self.settings = {s.id: s for s in spec.settings}
 
+    def _check_transport(self) -> None:
+        reason = self.spec.driver.get("hardware_transport_pending")
+        if reason:
+            raise NotSupported(f"{self.spec.name}: hardware communication is unavailable "
+                               f"pending protocol verification. {reason}")
+
+    def open(self) -> None:
+        self._check_transport()
+        super().open()
+
+    def _send(self, step) -> None:
+        self._check_transport()
+        super()._send(step)
+
     def write(self, old, new, progress=None):
         steps = super().write(old, new, progress)
         for c in diff(old, new):
@@ -162,14 +176,14 @@ def rog_packet(*head: int, payload: bytes = b"") -> bytes:
 class Rog64Driver(AsusRogDriver):
     timeout_ms = 3000          # the vendor waits 3 s for every reply (TIME_OUT)
     calibration_ms = 20000     # ... and 20 s for 51 35 (Protocol.SetCalibration)
-    resend_ms = 250            # wireless links drop requests; the vendor resends
 
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)
         d = spec.driver
         self.report_id = int(d.get("report_id", 0))  # inherited descriptor assumption
-        self.resend_reads = bool(node and any(u.pid == node.pid and "wireless" in u.label
-                                             for u in spec.usb))
+        retry = d.get("read_retry", {})
+        self.resend_ms = int(retry.get("interval_ms", 0)) if node and \
+            node.pid in {_int(pid) for pid in retry.get("pids", [])} else 0
         self.codes = {name: _int(v) for name, v in d.get("codes", {}).items()}
         self.notices = bool(d.get("battery_notices"))
         self.dpi = d.get("dpi", {})
@@ -194,6 +208,7 @@ class Rog64Driver(AsusRogDriver):
     def _request(self, packet: bytes, page: int | None = None,
                  timeout_ms: int | None = None) -> bytes:
         """Send one request; return the input report that answers it."""
+        self._check_transport()
         t = self.transport
         t.drain()
         t.write(self._frame(packet))
@@ -213,8 +228,8 @@ class Rog64Driver(AsusRogDriver):
                     and (page is None or reply[2] == page) \
                     and not (self.notices and reply[:3] == bytes((GET, GET_DEVICE, 0x04))):
                 return reply   # wireless models send 12 00 04 xx as a battery warning
-            if self.resend_reads and packet[0] == GET and \
-                    time.monotonic() - last_send > self.resend_ms / 1000:
+            if self.resend_ms and packet[0] == GET and \
+                    time.monotonic() - last_send >= self.resend_ms / 1000:
                 t.write(self._frame(packet))          # reads are idempotent
                 last_send = time.monotonic()
 
@@ -456,6 +471,9 @@ class Rog64Driver(AsusRogDriver):
         """The PNK LTD layout: 9-byte areas with a second breathing colour."""
         return self.light.get("format") == "pnk"
 
+    def _speeds(self, mode: str) -> list[int]:
+        return [_int(v) for v in self.light.get("speed_tables", {}).get(mode, self.speeds)]
+
     def _decode_zone(self, profile: int, zone, r: bytes) -> ZoneState:
         area = int(self.light["zones"][zone.id])
         wide = self._wide()
@@ -482,8 +500,9 @@ class Rog64Driver(AsusRogDriver):
             size = 9 if wide else 5
             reset_only = r[at:at + size] == raw[4:4 + size] and \
                 r[tail:tail + 3] == raw[4 + size:7 + size]
+        speeds = self._speeds(mode)
         unsupported_speed = mode in self.light.get("speed_modes", ["wave"]) and \
-            self.speeds and speed not in self.speeds
+            speeds and speed not in speeds
         if mode is None or mode not in zone.modes or brightness > 4 or reset_only or unsupported_speed:
             self.unknown_zones[(profile, zone.id)] = bytes(r[at:at + (9 if wide else 5)])
             self.zone_effects[(profile, zone.id)] = mode or "custom"
@@ -493,8 +512,8 @@ class Rog64Driver(AsusRogDriver):
             mode = "off"
         state = ZoneState(mode, color, brightness * 25, 50, colors)
         if mode in self.light.get("speed_modes", ["wave"]) and \
-                len(self.speeds) > 1 and speed in self.speeds:
-            state.speed = round(100 * self.speeds.index(speed) / (len(self.speeds) - 1))
+                len(speeds) > 1 and speed in speeds:
+            state.speed = round(100 * speeds.index(speed) / (len(speeds) - 1))
         if mode in ("wave", "comet", "comet-random") and zone.directions:
             state.direction = DIRECTIONS[1] if direction == 1 else DIRECTIONS[0]
         return state
@@ -516,9 +535,10 @@ class Rog64Driver(AsusRogDriver):
                 else 0
         if mode == "comet-random":
             random = 1
-        if mode in self.light.get("speed_modes", ["wave"]) and self.speeds:
-            step = 100 / max(1, len(self.speeds) - 1)
-            speed = self.speeds[min(len(self.speeds) - 1, max(0, round(state.speed / step)))]
+        speeds = self._speeds(mode)
+        if mode in self.light.get("speed_modes", ["wave"]) and speeds:
+            step = 100 / max(1, len(speeds) - 1)
+            speed = speeds[min(len(speeds) - 1, max(0, round(state.speed / step)))]
         if self._wide():
             double = mode == "breathing" and bool(state.colors) and \
                 tuple(state.colors[0]) != color
@@ -544,11 +564,12 @@ class Rog64Driver(AsusRogDriver):
         every = self.light.get("all_area")
         first = new[self.spec.zones[0].id]
         packets = []
-        # LoadDefault passes operands that can differ from SetEffect's ordinary
-        # presets. Preserve those exact static operands rather than quantizing
-        # an otherwise unrepresentable speed or substituting a preset colour.
+        # Pugio's exposed reset invokes LoadDefault directly. The other pages
+        # use LoadDefaultUI -> SetEffect, including its darkening preamble.
         raw = self.light.get("factory_packets", [])
-        if profile < len(raw) and new == self.factory_config().profiles[profile].lighting:
+        factory = profile < len(raw) and \
+            new == self.factory_config().profiles[profile].lighting
+        if factory and self.light.get("factory_method") == "direct":
             return [(bytes.fromhex(raw[profile]).ljust(REPORT_LEN, b"\x00"),
                                f"{where} restore vendor lighting defaults")]
         # SetEffect darkens the old whole-mouse effect even when the next
@@ -560,6 +581,9 @@ class Rog64Driver(AsusRogDriver):
                             f"{where} lighting: every zone dark before changing the "
                             "whole-mouse effect"))
             changed = list(self.spec.zones)
+        if factory:
+            return packets + [(bytes.fromhex(raw[profile]).ljust(REPORT_LEN, b"\x00"),
+                               f"{where} restore vendor lighting defaults")]
         for z in changed:
             if new[z.id].mode == "custom":
                 raise NotSupported(f"{self.spec.name}: {z.label} uses an effect QindaMouse "
@@ -653,6 +677,7 @@ class Rog64Driver(AsusRogDriver):
     # Writing ---------------------------------------------------------------------
     def execute(self, steps, progress=None) -> None:
         self.gate.check(self.spec)
+        self._check_transport()
         steps = list(steps)
         for index, step in enumerate(steps):
             if progress:
@@ -906,6 +931,7 @@ class SpathaDriver(AsusRogDriver):
     def _command(self, packet: bytes, reply_id: int = SP_CMD, length: int = SP_DATA_LEN,
                  accept=lambda r: True, poll_ms: int | None = None) -> bytes:
         """Send a command and poll its status report until it reads done."""
+        self._check_transport()
         t = self.transport
         for _ in range(self.attempts):
             t.send_feature(packet)
@@ -934,6 +960,7 @@ class SpathaDriver(AsusRogDriver):
 
     def _session(self, mode: int, flag: int) -> None:
         """C4 14: 02 00 before the vendor loads profiles, 01 01 after (no status)."""
+        self._check_transport()
         self.transport.send_feature(sp_command(SP_CONTROL, 0x14, 0x00, mode, flag))
         self.transport.sleep(300)
 
@@ -1096,8 +1123,7 @@ class SpathaDriver(AsusRogDriver):
 
     @staticmethod
     def _encode_record(action: dict) -> bytes:
-        """The 5-byte record the vendor writes for ``action`` (Functions.
-        GetButtonFWKeyCode, applied by Lib.WriteData command 0x43)."""
+        """Canonical record fields; _patch_record preserves branch-specific tails."""
         action = act.normalize(action)
         kind = action["kind"]
         record = None
@@ -1132,6 +1158,21 @@ class SpathaDriver(AsusRogDriver):
         if record is None:
             raise NotSupported(f"Spatha buttons cannot do {act.describe(action)}")
         return bytes(record).ljust(5, b"\x00")
+
+    @staticmethod
+    def _patch_record(action: dict, previous: bytes) -> bytes:
+        """Lib.WriteData case43 with modifiers first, then ordinary key inputs.
+
+        A nonzero first modifier/mouse/media operand leaves the final slot
+        untouched; two modifiers leave the final two slots untouched. The
+        double-click special branch and three-modifier branch replace all five.
+        """
+        encoded = SpathaDriver._encode_record(action)
+        count = encoded[1].bit_count() if encoded[0] == 2 else int(bool(encoded[1]))
+        keep = 1 if count == 1 else 2 if count == 2 else 0
+        if encoded[0] == 4:
+            keep = 0
+        return encoded[:-keep] + previous[-keep:] if keep else encoded
 
     def _decode_zone(self, profile: int, zone_id: str, raw: bytes) -> ZoneState:
         effect, brightness = raw[0], raw[1]
@@ -1215,11 +1256,11 @@ class SpathaDriver(AsusRogDriver):
                 action = act.normalize(c.new)
                 if action["kind"] == "default":
                     record = self.unknown.get((profile, c.key)) or \
-                        self._encode_record(self.spec.button(c.key).default)
+                        self._patch_record(self.spec.button(c.key).default, bytes(block[at:at + 5]))
                 elif action["kind"] == "macro":
                     record = bytes((0x06, 0, 0, 0, block[at + 4]))      # Lib.setMacro
                 else:
-                    record = self._encode_record(action)
+                    record = self._patch_record(action, bytes(block[at:at + 5]))
                 block[at:at + 5] = record
             elif c.kind == "dpi":
                 stages = c.new.stages
@@ -1350,6 +1391,7 @@ class SpathaDriver(AsusRogDriver):
     # Writing ---------------------------------------------------------------------
     def execute(self, steps, progress=None) -> None:
         self.gate.check(self.spec)
+        self._check_transport()
         self._check_mode()
         steps = list(steps)
         image = bytearray(self.image)
@@ -1476,6 +1518,7 @@ class SpathaDriver(AsusRogDriver):
         if self.wireless:
             try:
                 reply = self._command(sp_command(SP_CONTROL, 0x11),
+                                      length=9, poll_ms=50,
                                       accept=lambda r: len(r) >= 5 and r[4] <= 100 and
                                       r[4] % 5 == 0)
                 out["battery"] = reply[4]

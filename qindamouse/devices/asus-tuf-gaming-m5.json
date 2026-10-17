@@ -499,16 +499,18 @@
         "reset"
       ],
       "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
-    }
+    },
+    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available."
   },
   "sources": [
     "binary TUFMS.dll (ROG Armoury II 3.00.44, Mouse/TUF GAMING M5): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
-    "binary Upgrade_TUFMS/SM9320_V0007_20180419_7115.bin 0x9e44: interface 2 is the 0xFF01/1 collection, 64-byte reports without report ID; device descriptor 0b05:1898, bootloader 0b05:189a",
     "binary TUFMS.dll Protocol.SetEffct: one lighting zone (bytes 4-8)",
     "binary TUFMS.dll performance.baml: DPI sliders 0-61 (DPI = value x 100 + 100)",
     "binary TUFMS.dll Performance.SaveChanged/LoadDefault (51 31 items 0-1 DPI, 2 polling, 3 response 12-32 ms, 4 snap), Protocol.SetEffct (one area), Lighting.LoadDefault/LoadDefaultUI (colour cycle, breathing, static per profile), InterruptTransfer_Read_CBFunc (12 01: wheel at byte 11), TriggerButton, LinkProgram, Update",
-    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
+    "Exposed lighting UI callchain, TUFMS.Lighting: Button_Click RVA0x9ee4, LoadDefaultUI RVA0xa574, SetEffect RVA0xae14. Defaults follow this handler, not an unused similarly named helper.",
+    "TUFMS.Buttons.SaveChanged RVA0x3fd8 and key table establish ordinary DPI code01e6. ResetKeyChange RVA0x3e04 tests01e6 but calls ChangeKey(01e7,01e7); that reset anomaly is not used as ordinary binding evidence."
   ],
-  "notes": "Two DPI presets switched by the DPI key. One lighting zone. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
+  "notes": "Two DPI presets switched by the DPI key. One lighting zone. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
 }

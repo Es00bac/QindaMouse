@@ -678,7 +678,7 @@
       {
         "lighting": {
           "logo": {
-            "mode": "custom",
+            "mode": "comet",
             "color": [
               0,
               0,
@@ -688,7 +688,7 @@
             "speed": 50
           },
           "wheel": {
-            "mode": "custom",
+            "mode": "comet",
             "color": [
               0,
               0,
@@ -698,7 +698,7 @@
             "speed": 50
           },
           "base": {
-            "mode": "custom",
+            "mode": "comet",
             "color": [
               0,
               0,
@@ -854,12 +854,20 @@
       "factory_packets": [
         "512803000304ff0000000007",
         "512803000204ff00ff000000",
-        "5128030005040000ff000000"
+        "5128030005040000ff000007"
       ],
       "speed_modes": [
         "wave",
         "comet"
-      ]
+      ],
+      "factory_method": "ui-save",
+      "speed_tables": {
+        "comet": [
+          0,
+          7,
+          5
+        ]
+      }
     },
     "battery_notices": true,
     "keystate": {
@@ -921,26 +929,33 @@
         "setting:sleep",
         "setting:battery-alert",
         "reset",
-        "pairing"
+        "pairing",
+        "battery"
       ],
       "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
+    },
+    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available.",
+    "read_retry": {
+      "interval_ms": 10,
+      "pids": [
+        "0x1908"
+      ]
     }
   },
   "sources": [
     "binary ROG PUGIO II.dll (ROG Armoury II 3.00.44, Mouse/ROG PUGIO II): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
-    "binary Upgrade_Pugio_II/Dongle/P705_DONGLE_V01_00_20.bin 0x2c8a: receiver interface 0 is the 0xFF01/1 collection, 64-byte reports without report ID; device descriptor 0b05:1908",
     "binary ROG PUGIO II.dll Protocol.GetKeyInfo: 12 05 00 and 12 05 01 pages, the reply's byte 2 names the page (right side buttons on page 1)",
-    "config Mouse/ROG PUGIO II/config.ini: 1906 wired, 1908 wireless, bootloader 1907 (wireless bootloader 1909 in Define and the dongle image)",
     "binary Lighting.SetEffect: wave speed bytes 9 (slow), 7, 5 (fast)",
     "binary ROG PUGIO II.dll Performance.SaveChanged/LoadDefault/LoadDefaultUI: 51 31 items 3 (button response, UI 0-5 stored +2), 4 (angle snapping 0 curve / 1 straight), 5-6 (acceleration, deceleration 0-9); performance.baml slider ranges; Resource_GladiusII/Slider/slider_bg_4_32.png labels 12-32 ms",
-    "binary ROG PUGIO II.dll Lighting.SetEffect (rva 0xd1c8), LoadDefault/LoadDefaultUI, CreateAreaEffect, Sync_Checked (wave and comet only with every area), Define (areas, effects, speeds); lighting.baml (zones, comet random/colour, wave and comet direction)",
-    "binary ROG PUGIO II.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x11744: 12 01 key-state layout), TriggerButton (rva 0x11cb8: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0x3b7c)",
-    "binary ROG PUGIO II.dll MainPage, LinkProgram (program linked to a profile), Update (firmware update), config Mouse/ROG Gladius II/config.ini [Support Function]",
+    "binary ROG PUGIO II.dll Lighting.SetEffect (rva 0x1a92c), LoadDefaultUI and the exposed Default/Save handler; modes, areas and UI branches are model-specific (no arbitrary wave/comet for Gladius II Wireless; no random comet for Pugio II).",
+    "binary ROG PUGIO II.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x23954: 12 01 key-state layout), TriggerButton (rva 0x2419c: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0xe79c)",
+    "binary ROG PUGIO II.dll MainPage, LinkProgram (program linked to a profile)",
     "binary ROG PUGIO II.dll Protocol.SetCalibration (51 35 00 00 distance), GetCalibrationInfo_CBFunc (12 06 byte 4), Calibration page (low/high)",
     "binary ROG PUGIO II.dll Protocol.SetPower (51 37 00 00 sleep saving blink), GetPower_WirelessInfo_CBFunc (12 07: 4 battery, 5 sleep, 6 blink), Power page (power.baml: sleep 1/2/3/5/10 min/never, blinking at 0-100 %; dongle pairing and power saving controls hidden), power_WirelessProc (battery level = byte 4 mod 5)",
     "binary ROG PUGIO II.dll Performance (performance.baml: button response 4 and 8 ms hidden, 12-32 ms stored 2-7; DPI 0-159)",
-    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
+    "Exposed lighting UI callchain, ROG_PUGIO_II.Lighting: Button_Click RVA0x146e4, LoadDefaultUI RVA0x1a090, SetEffect RVA0x1a92c. Defaults follow this handler, not an unused similarly named helper."
   ],
-  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas; wave and comet light every area together; battery mode shows the charge. Lift-off distance, sleep timer and the low-battery warning are stored per profile. Pairing is a button combination on the mouse (left button and DPI key for 3 s); the vendor tool's pairing control is hidden. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. DPI preset settings are decoded, but DPI button actions and random-comet configuration are not present in the vendor key/effect setting paths. Hidden receiver-pairing controls exist in the vendor module; exposed support and host command flow are unverified. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path."
+  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas; wave and comet light every area together; battery mode shows the charge. Lift-off distance, sleep timer and the low-battery warning are stored per profile. Pairing is a button combination on the mouse (left button and DPI key for 3 s); the vendor tool's pairing control is hidden. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. DPI preset settings are decoded, but DPI button actions and random-comet configuration are not present in the vendor key/effect setting paths. Hidden receiver-pairing controls exist in the vendor module; exposed support and host command flow are unverified. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
 }

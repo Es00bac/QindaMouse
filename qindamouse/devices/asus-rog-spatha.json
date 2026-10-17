@@ -963,10 +963,6 @@
           "3 min"
         ],
         [
-          5,
-          "5 min"
-        ],
-        [
           10,
           "10 min"
         ],
@@ -978,7 +974,7 @@
       "default": 10,
       "scope": "profile",
       "group": "Power",
-      "hint": "Idle time before the mouse sleeps in wireless mode",
+      "hint": "The Windows five-minute selection writes the same raw byte as two minutes; that inconsistent choice is unavailable.",
       "driver": {
         "field": "sleep",
         "raw": [
@@ -993,10 +989,6 @@
           [
             3,
             3
-          ],
-          [
-            5,
-            5
           ],
           [
             10,
@@ -1578,7 +1570,8 @@
     "reset",
     "firmware-update",
     "app-profiles",
-    "setting:profile-name"
+    "setting:profile-name",
+    "setting:sleep-5m"
   ],
   "driver": {
     "protocol": "spatha",
@@ -1622,19 +1615,19 @@
         "reset"
       ],
       "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
-    }
+    },
+    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available."
   },
   "sources": [
     "binary SPATHALib.dll (ROG Armoury II 3.00.44, Mouse/ROG Spatha): Lib.LoadDataProgress rva 0x25f3c (C4 14 session, DF 19 profile register, DB reads of 20 bytes from 0x0100 to 0x0704), Lib.WriteData rva 0x26814 (profile record offsets, DE byte writes, ENSPATHASetting), Functions.ChangeProfile rva 0x2003c, Functions.GetButtonFWKeyCode rva 0x249d4 (button records)",
     "binary SPATHALib.dll HIDFunction.ListForHidDevice rva 0x257fc: configuration path is mi_01&col03; SPATHALib.Properties.Resources._277: the factory profile image (defaults)",
     "binary Spatha.dll Define: 0b05:181c wired (PID), 0b05:1824 wireless (wirelessPID); Define/KeyTable MOUSE_KEY_CODE_HIGH/LOW (button codes), Buttons.LoadButtonSetting and SaveChanged (record per button), Performance.SaveChanged (DPI = slider x 50 + 50, raw = DPI / 50, polling choices), buttons.baml (key positions)",
-    "binary Upgrade_Spatha/mouse/Firmware.bin 0x7b98 and receiver/Firmware.bin 0x553a: interface 1 collection 3 (usage page 0x08, usage 0x4B) declares feature reports 0x0C (8 bytes) and 0x10 (32 bytes)",
-    "config Mouse/ROG Spatha/config.ini: Pid_0 0x181c 'Normal', Pid_1 0x1824 'Normal wireless'; Config_Spatha config1-6.ini: five profiles and Default",
     "binary SPATHALib.dll Lib.WriteData (rva 0x26814): cases 0x10 DPI, 0x11 angle snapping (+1 = 0x80 + n), 0x12 polling, 0x13 acceleration (+0x0c low nibble) and deceleration (high nibble), 0x14 button response (+0xc9 = 0x10 + 8n), 0x20 lighting (zones +0x11 side, +0x37 wheel, +0x5d logo; effects 01 0a 05 06 0c 0b; brightness nibbles), 0x30 power (+0xca sleep minutes, +0xcb battery warning 10-30 %), 0x43 buttons (with GetButtonFWKeyCode: modifiers and up to three keys), 0x50 calibration (+0xd0 surface code + 2, 00 manual, ff off; +2 = 0x89 + 3n, n = 8 as 22; manual sends C4 04 00 00 00 and Lib.Cal_Tick C4 04 01 00 00 after 7 s), 0x72 commit (DE writes + ENSPATHASetting)",
     "binary SPATHALib.dll Functions.GetbytePerformanceInfo/GetbyteLightingInfo_*/GetbyteCalibrationInfo/GetbytePowerInfo (read-back of every field), Functions.GetButtonFWKeyCode (rva 0x249d4: scroll up 00 00, scroll down 00 01), Lib.setMacro (rva 0x29464: record 06 00 00 00, data at 0x0800 + 0x1800 p + 0x200 r), Functions.loadmacrofile (header and events), Macro.Macro.GetKeyScanCode (event bytes)",
     "binary Spatha.dll Buttons.SaveChanged (14 buttons incl. scroll up 0x1e8 -> record 12 and scroll down 0x1e9 -> record 13), Performance/Calibration/Power/Lighting pages (performance.baml: X-Y sensitivity, button response 8 ms hidden; calibration.baml lift-off slider 0-9, 9 sent as 8; power.baml sleep and battery warning; lighting.baml breathing with two colours, colour cycle palette), Calibration.CreatePresetSurfaceList/.cctor (11 surfaces), MainPage, LinkProgram, Update",
     "binary SPATHALib.Properties.Resources._277: factory image (profiles 1-5 breathing red, magenta, blue, green, orange; profile 6 colour cycle; record 13 = 00 01 27 00 00)",
-    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
+    "Host Spatha.Power.SaveChanged RVA0x1f6ec and LoadSettings RVA0x1f7f8 -> SPATHALib.Lib.WriteData RVA0x26814 IL_1712/1728: five-minute UI index3 stores raw02, not05. Five minutes is refused rather than reinterpreted as a proved duration."
   ],
-  "notes": "Fourteen programmable buttons: left, right, wheel click, wheel up and down, the DPI key behind the wheel, forward and back along the top of the thumb area, and six keys below them in three rows of two (factory: 9 =, 8 -, 7 0). Buttons can send key combinations of up to three keys and play macros stored in the mouse (one copy per button). Three lighting zones (side, scroll wheel, logo) with brightness kept separately for wired and wireless use. A Spatha in its bootloader (bcdDevice 0xD000) is refused. Wired mode has its own polling rate and brightness, stored beside the wireless ones. Key/chord bindings accept at most three input codes total, including modifiers. Macro usage 0x32 and toggle/hold playback remain unsupported; raw records are preserved."
+  "notes": "Fourteen programmable buttons: left, right, wheel click, wheel up and down, the DPI key behind the wheel, forward and back along the top of the thumb area, and six keys below them in three rows of two (factory: 9 =, 8 -, 7 0). Buttons can send key combinations of up to three keys and play macros stored in the mouse (one copy per button). Three lighting zones (side, scroll wheel, logo) with brightness kept separately for wired and wireless use. A Spatha in its bootloader (bcdDevice 0xD000) is refused. Wired mode has its own polling rate and brightness, stored beside the wireless ones. Key/chord bindings accept at most three input codes total, including modifiers. Macro usage 0x32 and toggle/hold playback remain unsupported; raw records are preserved. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
 }

@@ -707,7 +707,7 @@
       {
         "lighting": {
           "logo": {
-            "mode": "custom",
+            "mode": "cycle",
             "color": [
               255,
               0,
@@ -717,7 +717,7 @@
             "speed": 50
           },
           "wheel": {
-            "mode": "custom",
+            "mode": "cycle",
             "color": [
               255,
               0,
@@ -731,7 +731,7 @@
       {
         "lighting": {
           "logo": {
-            "mode": "cycle",
+            "mode": "breathing",
             "color": [
               255,
               0,
@@ -741,7 +741,7 @@
             "speed": 50
           },
           "wheel": {
-            "mode": "cycle",
+            "mode": "breathing",
             "color": [
               255,
               0,
@@ -755,21 +755,21 @@
       {
         "lighting": {
           "logo": {
-            "mode": "custom",
+            "mode": "reactive",
             "color": [
+              255,
               0,
-              0,
-              255
+              0
             ],
             "brightness": 100,
             "speed": 50
           },
           "wheel": {
-            "mode": "custom",
+            "mode": "reactive",
             "color": [
+              255,
               0,
-              0,
-              255
+              0
             ],
             "brightness": 100,
             "speed": 50
@@ -914,10 +914,11 @@
         ]
       },
       "factory_packets": [
-        "512803000304ff0000000001",
-        "512803000204ff00ff000000",
-        "5128030005040000ff000000"
-      ]
+        "512803000204ff0000000000",
+        "512803000104ff00ff000000",
+        "512803000404ff0000000000"
+      ],
+      "factory_method": "ui-save"
     },
     "battery_notices": true,
     "keystate": {
@@ -980,25 +981,33 @@
         "setting:battery-alert",
         "calibration",
         "reset",
-        "pairing"
+        "pairing",
+        "battery"
       ],
       "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
+    },
+    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available.",
+    "read_retry": {
+      "interval_ms": 10,
+      "pids": [
+        "0x18a0"
+      ]
     }
   },
   "sources": [
     "binary Gladius_II_Wireless.dll (ROG Armoury II 3.00.44, Mouse/ROG Gladius II WIRELESS): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
     "binary Gladius_II_Wireless.dll Protocol.LoadDll: wired 0b05:189e on usage page 0xFF13, receiver 0b05:18a0 on 0xFF01; reads are resent while the link is wireless; 12 00 04 xx is a battery warning",
-    "config Mouse/ROG Gladius II WIRELESS/config.ini: 189e wired, 18a0 wireless, bootloader 189f (wireless bootloader 18a1 in Define)",
     "binary performance.baml: DPI sliders 0-159 (DPI = value x 100 + 100), polling radio buttons 125-1000 Hz",
     "binary Gladius_II_Wireless.dll Performance.SaveChanged/LoadDefault/LoadDefaultUI: 51 31 items 3 (button response, UI 0-5 stored +2), 4 (angle snapping 0 curve / 1 straight), 5-6 (acceleration, deceleration 0-9); performance.baml slider ranges; Resource_GladiusII/Slider/slider_bg_4_32.png labels 12-32 ms",
-    "binary Gladius_II_Wireless.dll Protocol.SetCalibration (rva 0x12cd0: 51 35 type 00 surface distance, 20 s wait), GetCalibrationInfo_CBFunc (rva 0x12358: 12 06 bytes 4-7), Calibration.SaveChanged/LoadSettings/.cctor (surface codes, distances, off = ff ff 01), SetCalibrationThreadProc (manual calibration 51 35 01 00 ff dd + save)",
-    "binary Gladius_II_Wireless.dll Lighting.SetEffect (rva 0xd1c8), LoadDefault/LoadDefaultUI, CreateAreaEffect, Sync_Checked (wave and comet only with every area), Define (areas, effects, speeds); lighting.baml (zones, comet random/colour, wave and comet direction)",
-    "binary Gladius_II_Wireless.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x11744: 12 01 key-state layout), TriggerButton (rva 0x11cb8: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0x3b7c)",
-    "binary Gladius_II_Wireless.dll MainPage, LinkProgram (program linked to a profile), Update (firmware update), config Mouse/ROG Gladius II/config.ini [Support Function]",
-    "binary Gladius_II_Wireless.dll Performance (angle tuning: 51 31 item 7, -20/-10/-5/0/5/10/20 as int16; button response 12-32 ms), Lighting (EFFECT: static, breathing, colour cycle, reactive, battery mode; lighting.baml: base area hidden; LoadDefault writes wave, colour cycle, comet)",
+    "binary Gladius_II_Wireless.dll Protocol.SetCalibration (rva 0x238bc: 51 35 type 00 surface distance, 20 s wait), GetCalibrationInfo_CBFunc (rva 0x22c0c: 12 06 bytes 4-7), Calibration.SaveChanged/LoadSettings/.cctor (surface codes, distances, off = ff ff 01), SetCalibrationThreadProc (manual calibration 51 35 01 00 ff dd + save)",
+    "binary Gladius_II_Wireless.dll Lighting.SetEffect (rva 0x1916c), LoadDefaultUI and the exposed Default/Save handler; modes, areas and UI branches are model-specific (no arbitrary wave/comet for Gladius II Wireless; no random comet for Pugio II).",
+    "binary Gladius_II_Wireless.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x21c94: 12 01 key-state layout), TriggerButton (rva 0x22470: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0xe39c)",
+    "binary Gladius_II_Wireless.dll MainPage, LinkProgram (program linked to a profile)",
+    "binary Gladius_II_Wireless.dll Performance (angle tuning: 51 31 item 7, -20/-10/-5/0/5/10/20 as int16; button response 12-32 ms), Lighting (EFFECT: static, breathing, colour cycle, reactive, battery mode; lighting.baml: base area hidden; exposed LoadDefaultUI selects colour cycle, breathing, reactive)",
     "binary Gladius_II_Wireless.dll Protocol.SetPower (51 37 00 00 sleep saving 00 blink), GetPower_WirelessInfo_CBFunc (12 07: 4 battery, 5 sleep, 7 blink), power.baml (pairing and power saving hidden)",
-    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
+    "Exposed lighting UI callchain, Gladius_II_Wireless.Lighting: Button_Click RVA0x14dc4, LoadDefaultUI RVA0x1886c, SetEffect RVA0x1916c. Defaults follow this handler, not an unused similarly named helper."
   ],
-  "notes": "Two DPI presets switched by the DPI key. Two lighting areas (logo, scroll wheel); battery mode shows the charge. The vendor's defaults use wave and comet (every area), which the firmware keeps but the vendor's effect list does not offer. Angle tuning, surface calibration, lift-off distance, sleep timer and the low-battery warning are stored per profile. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Wave/comet occur only in vendor reset operands; general configuration is not established. Exact reset records are retained separately. Hidden receiver-pairing controls exist in the vendor module; exposed support and host command flow are unverified."
+  "notes": "Two DPI presets switched by the DPI key. Two lighting areas (logo, scroll wheel); battery mode shows the charge. The vendor's defaults use wave and comet (every area), which the firmware keeps but the vendor's effect list does not offer. Angle tuning, surface calibration, lift-off distance, sleep timer and the low-battery warning are stored per profile. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Wave/comet occur only in vendor reset operands; general configuration is not established. Exact reset records are retained separately. Hidden receiver-pairing controls exist in the vendor module; exposed support and host command flow are unverified. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
 }

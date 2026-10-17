@@ -23,6 +23,7 @@ import unittest
 from collections import deque
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 from qindamouse import actions as act
 from qindamouse import registry
@@ -158,7 +159,8 @@ class RogMouse:
 
 
 def rog_driver(spec=GLADIUS, mouse=None, gate=None):
-    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []}})
+    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []},
+                                "hardware_transport_pending": ""})
     mouse = mouse or RogMouse(spec)
     transport = RecordingTransport(mouse)
     driver = AsusRogDriver(spec, transport, gate or WriteGate({spec.id}))
@@ -177,6 +179,25 @@ SAVE = "50 03 00 00 00 00 00 00 00 00 00 00"
 
 
 class Rog64ReadTests(unittest.TestCase):
+    def test_carry_retry_is_explicit_and_waits_500ms(self):
+        spec = replace(CARRY, driver={**CARRY.driver, "hardware_transport_pending": ""})
+        now = [0.0]
+        sends = []
+        def responder(op, arg, length):
+            if op == "output":
+                sends.append(now[0])
+            elif op == "read":
+                if len(sends) == 2:
+                    return bytes.fromhex("12050000").ljust(64, b"\x00")
+                now[0] += .25
+            return b""
+        node = HidNode(b"synthetic", 0x0b05, 0x18b4)
+        driver = AsusRogDriver(spec, RecordingTransport(responder), node=node)
+        with patch("qindamouse.drivers.asus_rog.time.monotonic", lambda: now[0]):
+            driver._request(rog_packet(0x12, 5), timeout_ms=1000)
+        self.assertEqual(sends, [0, .5])
+        self.assertEqual(AsusRogDriver(spec, RecordingTransport()).resend_ms, 0)
+
     def test_reads_every_profile_and_restores_the_active_one(self):
         mouse = RogMouse()
         mouse.active = 1
@@ -536,7 +557,9 @@ class Rog64ModelTests(unittest.TestCase):
 
     def test_model_slots_match_static_vendor_callbacks(self):
         # Independent literal maps from each Protocol.GetKeyInfo_CBFunc and
-        # Buttons.ResetKeyChange. Values are page/slot -> factory code. These
+        # Buttons.ResetKeyChange (M5 uses its ordinary key table/SaveChanged
+        # because its reset helper has a separate DPI-code anomaly). Values are
+        # page/slot -> factory code. These
         # assertions do not use factory_pages or the spec to build expectations.
         common = {(0, 0): 0x1f0, (0, 1): 0x1f1, (0, 2): 0x1f2,
                   (0, 3): 0x1e4, (0, 4): 0x1e5, (0, 5): 0x1e6}
@@ -563,24 +586,25 @@ class Rog64ModelTests(unittest.TestCase):
                                   int(b.driver["code"], 16) for b in registry.spec(model).buttons},
                                  expected)
 
-    def test_source_reset_operands_are_not_normal_presets(self):
-        # Literal complete 64-byte packets from LoadDefault -> SetEffct. These
+    def test_exposed_ui_reset_callchain_operands(self):
+        # Literal complete packets from exposed Default/Save handlers. Six use
+        # LoadDefaultUI -> SetEffect; Pugio invokes LoadDefault directly. These
         # are static CIL comparisons, not managed execution observations.
         vectors = {
-            "asus-rog-gladius-ii": ("ce6c", [
-                "512803000304ff0000000000", "512803000204ff00ff000000", "5128030005040000ff000000"]),
-            "asus-rog-gladius-ii-origin": ("c830", [
-                "512803000304ff0000000000", "512803000204ff00ff000000", "5128030005040000ff000000"]),
-            "asus-rog-gladius-ii-origin-cod": ("17120", [
-                "512803000304ff0000010000", "512803000204ff00ff000000", "5128030005040000ff010000"]),
-            "asus-rog-gladius-ii-origin-pnk": ("17bc4", [
-                "51280300030400ff0000000000010000", "51280300020400ff00ff000000000000", "512803000504000000ff000000010000"]),
+            "asus-rog-gladius-ii": ("9e38", [
+                "512803000304ff0000000064", "512803000204ff00ff000000", "5128030005040000ff000000"]),
+            "asus-rog-gladius-ii-origin": ("97fc", [
+                "512803000304ff0000000064", "512803000204ff00ff000000", "5128030005040000ff000000"]),
+            "asus-rog-gladius-ii-origin-cod": ("14030", [
+                "512803000104ff6900000000", "512803000204ff00ff000000", "5128030005040000ff010000"]),
+            "asus-rog-gladius-ii-origin-pnk": ("14004", [
+                "51280300010401d2482d788287000000", "51280300020400ff00ff000000000000", "512803000504000000ff000000010000"]),
             "asus-rog-pugio": ("19c84", [
                 "512803000304000000000078", "512803000204000000000000", "5128030005040000ff000000"]),
-            "asus-rog-pugio-ii": ("1a5d0", [
-                "512803000304ff0000000007", "512803000204ff00ff000000", "5128030005040000ff000000"]),
-            "asus-rog-gladius-ii-wireless": ("18e10", [
-                "512803000304ff0000000001", "512803000204ff00ff000000", "5128030005040000ff000000"]),
+            "asus-rog-pugio-ii": ("146e4", [
+                "512803000304ff0000000007", "512803000204ff00ff000000", "5128030005040000ff000007"]),
+            "asus-rog-gladius-ii-wireless": ("14dc4", [
+                "512803000204ff0000000000", "512803000104ff00ff000000", "512803000404ff0000000000"]),
         }
         for model, (rva, expected) in vectors.items():
             with self.subTest(model=model, load_default=rva):
@@ -605,23 +629,27 @@ class Rog64ModelTests(unittest.TestCase):
         self.assertEqual(driver._area_packet(0, 0, ZoneState("cycle", (255, 0, 0), 100)),
                          bytes.fromhex("512800000204000000000000").ljust(64, b"\x00"))
 
-    def test_reset_only_operands_do_not_override_an_ordinary_effect_edit(self):
-        driver, config, _ = rog_driver(PUGIO2, RogMouse(PUGIO2))
-        ordinary = {z.id: ZoneState("comet", (0, 0, 255), 100, 50, (), "clockwise")
-                    for z in PUGIO2.zones}
-        # Same blue/medium appearance as reset, but the ordinary path must
-        # still pass7. The preserved reset state has mode custom and passes0.
-        self.assertEqual(driver._light_packets(2, config.profiles[2].lighting, ordinary)[-1][0],
-                         bytes.fromhex("5128030005040000ff000007").ljust(64, b"\x00"))
-        factory = driver.factory_config().profiles[2].lighting
+    def test_reset_path_retains_seteffect_darkening_except_direct_pugio(self):
+        driver, config, _ = rog_driver(GLADIUS)
+        factory = driver.factory_config().profiles[0].lighting
+        steps = driver._light_packets(0, config.profiles[0].lighting, factory)
+        # The live UI first darkens the previous group, then sends its default.
+        self.assertEqual([p for p, _ in steps], [
+            bytes.fromhex("512803000000ff0000000000").ljust(64, b"\x00"),
+            bytes.fromhex("512803000304ff0000000064").ljust(64, b"\x00")])
+        driver, config, _ = rog_driver(PUGIO)
+        factory = driver.factory_config().profiles[0].lighting
         self.assertTrue(all(state.mode == "custom" for state in factory.values()))
-        self.assertEqual(driver._light_packets(2, ordinary, factory)[-1][0],
-                         bytes.fromhex("5128030005040000ff000000").ljust(64, b"\x00"))
+        self.assertEqual([p for p, _ in driver._light_packets(0, config.profiles[0].lighting, factory)],
+                         [bytes.fromhex("512803000304000000000078").ljust(64, b"\x00")])
+        p2, config, _ = rog_driver(PUGIO2)
+        self.assertTrue(all(state.mode == "comet" for state in
+                            p2.factory_config().profiles[2].lighting.values()))
 
     def test_pugio_ii_comet_speed_and_unsupported_choices(self):
         driver, _, _ = rog_driver(PUGIO2, RogMouse(PUGIO2))
-        # Lighting.SetEffect RVA1a92c passes slow/medium/fast9/7/5 for comet.
-        for percent, raw in [(0, 9), (50, 7), (100, 5)]:
+        # Lighting.SetEffect RVA1a92c tests Fast twice: low remains0.
+        for percent, raw in [(0, 0), (50, 7), (100, 5)]:
             self.assertEqual(driver._area_packet(0, 3, ZoneState("comet", (1, 2, 3), 100, percent)),
                              bytes.fromhex("5128030005040102030000") + bytes([raw]) + bytes(52))
         self.assertNotIn("dpi", PUGIO2.actions)
@@ -738,7 +766,8 @@ class SpathaMouse:
 
 
 def spatha_driver(spec=SPATHA, mouse=None, gate=None, node=None):
-    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []}})
+    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []},
+                                "hardware_transport_pending": ""})
     mouse = mouse or SpathaMouse()
     transport = RecordingTransport(mouse)
     driver = AsusRogDriver(spec, transport, gate or WriteGate({spec.id}), node=node)
@@ -756,6 +785,59 @@ def record(profile: int, index: int) -> int:
 
 
 class SpathaTests(unittest.TestCase):
+    def test_real_specs_refuse_open_and_reads_without_transport_activity(self):
+        for spec in registry.load_specs().values():
+            if spec.family != "asus-rog":
+                continue
+            with self.subTest(model=spec.id):
+                transport = RecordingTransport()
+                driver = AsusRogDriver(spec, transport, WriteGate({spec.id}))
+                for operation in (driver.open, driver.read, driver.status):
+                    with self.assertRaisesRegex(NotSupported, "hardware communication is unavailable"):
+                        operation()
+                self.assertFalse(transport.opened)
+                self.assertEqual(transport.sent, [])
+
+    def test_record_transition_preserves_vendor_unused_slots(self):
+        # SPATHALib.Lib.WriteData case43 IL25c7/2654 leaves these slots alone.
+        previous = bytes.fromhex("0401020a0a")
+        vectors = [
+            (act.make("mouse", button="left"), "010100000a"),
+            (act.make("consumer", usage=0xcd), "03cd00000a"),
+            (act.make("key", usage=4, mods=1), "020104000a"),
+            (act.make("key", usage=4, mods=3), "0203040a0a"),
+            (act.make("key", usage=4), "0200040000"),
+            (act.make("double-click"), "0401020a0a"),
+        ]
+        for action, expected in vectors:
+            with self.subTest(action=action):
+                self.assertEqual(SpathaDriver._patch_record(action, previous), bytes.fromhex(expected))
+        driver, old, _, _ = spatha_driver()
+        image = bytearray(driver.image);image[0x83:0x88] = previous;driver.image = bytes(image)
+        old.profiles[0].buttons["left"] = act.make("double-click")
+        new = old.copy();new.profiles[0].buttons["left"] = act.make("mouse", button="left")
+        self.assertEqual(writes(driver.plan(old, new)), [(0x183, 1), (0x185, 0), (0x186, 0)])
+
+    def test_five_minute_sleep_is_refused_due_to_vendor_inconsistency(self):
+        driver, old, _, _ = spatha_driver()
+        new = old.copy();new.profiles[0].settings["sleep"] = 5
+        with self.assertRaises(NotSupported):
+            driver.plan(old, new)
+
+    def test_battery_uses_its_own_host_length_and_delay(self):
+        driver, _, _, transport = spatha_driver(SPATHA_RF)
+        lengths = []
+        original = transport._fn
+        def responder(op, arg, length):
+            if op == "get-feature":
+                lengths.append(length)
+            return original(op, arg, length)
+        transport._fn = responder;transport.sent.clear()
+        self.assertEqual(driver.status()["battery"], 85)
+        self.assertEqual(lengths, [33, 9])
+        self.assertEqual([int.from_bytes(v, "little") for op, v in transport.sent if op == "delay"],
+                         [30, 50])
+
     def test_real_specs_refuse_untraced_writes_even_after_opt_in(self):
         for spec in registry.load_specs().values():
             if spec.family != "asus-rog":
@@ -848,7 +930,8 @@ class SpathaTests(unittest.TestCase):
         # turn _read's progress loop into an endless sequence of empty chunks.
         def responder(op, arg, length):
             return bytes.fromhex("b00001") if op == "get-feature" else b""
-        spec = replace(SPATHA, driver={**SPATHA.driver, "write_verification": {"pending": []}})
+        spec = replace(SPATHA, driver={**SPATHA.driver, "write_verification": {"pending": []},
+                                "hardware_transport_pending": ""})
         transport = RecordingTransport(responder)
         driver = AsusRogDriver(spec, transport, WriteGate({spec.id}))
         with self.assertRaisesRegex(DriverError, "not completed"):
@@ -866,7 +949,8 @@ class SpathaTests(unittest.TestCase):
                 lengths.append(length)
                 return next(replies)
             return b""
-        driver = AsusRogDriver(replace(SPATHA, driver={**SPATHA.driver, "write_verification": {"pending": []}}),
+        driver = AsusRogDriver(replace(SPATHA, driver={**SPATHA.driver, "write_verification": {"pending": []},
+                                "hardware_transport_pending": ""}),
                                RecordingTransport(responder), WriteGate({SPATHA.id}))
         driver._command(sp_command(0xde, 0, 1, 2))
         self.assertEqual(lengths, [33, 33])  # observed host GetFeature API length
@@ -977,10 +1061,10 @@ class SpathaTests(unittest.TestCase):
         new = config.copy()
         new.profiles[0].settings.update({
             "angle-snapping": 5, "debounce": 32, "acceleration": 3, "deceleration": 7,
-            "sleep": 5, "battery-alert": 30, "surface": "balteus-qi", "lod": 8})
+            "sleep": 3, "battery-alert": 30, "surface": "balteus-qi", "lod": 8})
         self.assertEqual(writes(driver.plan(config, new)), [
             (0x101, 0x85), (0x102, 0x9F),                   # angle 5; lift-off 8 = 0x89 + 22
-            (0x10C, 0x73), (0x1C9, 0x40), (0x1CA, 0x05), (0x1CB, 0x1E),
+            (0x10C, 0x73), (0x1C9, 0x40), (0x1CA, 0x03), (0x1CB, 0x1E),
             (0x1D0, 0x0B)])                                 # Balteus Qi = 9, stored + 2
         driver.write(config, new)
         self.assertEqual(driver.read().profiles[0].settings, new.profiles[0].settings)

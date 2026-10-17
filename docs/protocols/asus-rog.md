@@ -3,7 +3,9 @@
 Decoded from ASUS's own software, without the hardware. Driver:
 `qindamouse/drivers/asus_rog.py` (family `asus-rog`). The ROG mice do **not**
 share one protocol: the Armoury II modules speak two, and the driver carries
-both, chosen per spec by `driver.protocol`:
+both, chosen per spec by `driver.protocol`. Hardware communication is disabled
+for every model until actual collection framing and complete host sequences
+are independently verified. Demos, static codecs and offline plans remain usable:
 
 | Protocol | Mice (spec ids) |
 |---|---|
@@ -33,7 +35,11 @@ small metadata reader, and static tables were recovered by evaluating the
 | `Protocol/Interrupt/InterruptTransfer.dll` | `e2e091692a31…` | rog64 transport (native, image base 0x10000000) |
 | `Mouse/ROG Spatha/SPATHALib.dll` | `3bd333c0c067…` | the whole Spatha protocol (`Functions`, `Lib`, `HIDFunction`, `Properties.Resources._277`) |
 | `Mouse/ROG Spatha/Spatha.dll` | `1600d1a3933e…` | Spatha ids, key tables, which record each button uses, UI encodings |
-| `Mouse/<model>/config.ini` (UTF-16) | | normal, wireless and bootloader PIDs |
+
+Normal IDs also appear in the modules' Define/DeviceInfo tables. Legacy
+interface annotations are retained only as pending metadata; image-derived
+citations were removed. Configuration INIs and omitted-model binaries are not
+part of the current review allowlist.
 
 The review evidence is exported on qinda under
 `/mnt/storage/qindamouse-re/evidence/asus-rog/`. `INDEX.md` lists each host
@@ -63,11 +69,13 @@ work and were not examined in this continuation.
   them). The vendor waits up to 3 s (`TIME_OUT`), polling every 10 ms. Other
   input reports arrive in between and are skipped: `12 01` key states (after
   `51 36`), and on wireless models `12 00 04 xx` battery warnings and `12 08`
-  DPI LED notices. In wireless mode the vendor re-sends reads while it waits
-  (`GetKeyInfo` in the Pugio II, Chakram and Gladius II Wireless modules); the
-  driver re-sends reads every 250 ms only when a supplied node matches a
-  spec entry labeled as wireless; wired and unspecified nodes send once.
-  The interval remains a driver bound rather than a traced vendor timing.
+  DPI LED notices. The model data explicitly records retry nodes and intervals: Carry 18b4 uses
+  500 ms (`P508.Protocol.GetKeyInfo` 0x12648); Pugio II 1908 and Gladius II
+  Wireless 18a0 repeat in their 10 ms waiting loops (`GetKeyInfo` 0x24ed4/0x230f0).
+  The offline transaction simulator bounds its reads and uses those minimum
+  retry intervals. It does not establish the full host scheduler or framing.
+  Unspecified/wired nodes do not enable wireless retry. No real request can
+  reach this implementation while `hardware_transport_pending` is set.
 
 ### Commands
 
@@ -76,7 +84,7 @@ are 0. Values are little-endian.
 
 | Request | Answer / effect | Method (GladiusII.dll) |
 |---|---|---|
-| `12 00 00 00` | device info: 4-7 firmware version (ASCII, e.g. `0195`), 8 profile count, 9 effect count, 10 active profile, 11 active DPI preset, 12 current DPI (raw) | `GetDeviceInfo` 0x125a8, `_CBFunc` 0x11f84 |
+| `12 00 00 00` | device info: 4-7 version bytes (host `Encoding.Default`; `0195` is a synthetic ASCII example), 8 profile count, 9 effect count, 10 active profile, 11 active DPI preset, 12 current DPI (raw) | `GetDeviceInfo` 0x125a8, `_CBFunc` 0x11f84 |
 | `12 03 00 00` | lighting: area n at 4+5n: effect, brightness 0-4, R, G, B (areas 0 logo, 1 wheel, 2 base); 0x14 direction, 0x15 random, 0x16 speed | `GetEffectInfo` 0x12620, 0x12024 |
 | `12 04 00 00` | performance: item k as u16 at 4+2k | `GetPerformanceInfo` 0x12710, 0x12274 |
 | `12 05 pp 00` | buttons: the code of slot s as u16 at 4+2s; byte 2 echoes the page (pages 0 and 1 on the Pugio II and Chakram) | `GetKeyInfo` 0x12698, 0x12154 |
@@ -188,24 +196,29 @@ them. All physical areas are present in each spec: logo, wheel and base or
 underglow where the vendor offers them; TUF mice have one area. Wave and
 comet use the whole-mouse area 3 and require matching states across zones.
 Comet is code 5, with its random byte distinguishing `comet-random` on the
-older modules. Pugio II always passes random=false and uses its 9/7/5 speed
-also for comet; random comet is unavailable there. Its key table does not
+older modules. Pugio II always passes random=false and uses 9/7/5 for wave. Its comet
+low/medium/fast values are 0/7/5: the source tests Fast twice and leaves low at
+zero (SetEffect 0x1a92c). Random comet is unavailable there. Its key table does not
 offer DPI-cycle/shift binding codes, so those bindings remain gaps even though
 DPI preset editing is implemented. Battery is code 6. PNK LTD uses 9-byte area records, inserting a two-colour flag before
 RGB and a second RGB after it; only breathing accepts the second colour.
 
-Gladius II Wireless has no ordinary wave/comet SetEffect branch. Those effects
-are preserved as custom on read and restored only through the exact default
-operands, not offered as configurable modes. `factory_packets` records the
-literal LoadDefault -> SetEffct operands separately from ordinary effect
-presets: Gladius II/Origin wave speed 00, COD/PNK direction 01, Pugio default
-wave/cycle black, and Pugio II default comet speed 00 are intentional reset
-values. Unrepresentable reset states use the preserved custom mode, so an
-ordinary Pugio II blue/medium comet selection still writes speed07 while an
-explicit factory reset writes00. Ordinary setting states are never recognized
-as a reset merely because their visible colour/speed matches. TUF M5 cycle
-uses black. Pugio's raw default DPI values 0f/03 mean
-800/200 DPI with its 50+50 scale.
+The exposed Default/Save handler determines reset bytes. Gladius II/Origin
+call LoadDefaultUI then SetEffect: default wave uses medium speed 0x64, not the
+standalone LoadDefault helper's 0x00. COD profile 1 is breathing orange ff6900;
+PNK profile 1 is two-colour breathing d2482d/788287. Gladius II Wireless
+selects cycle red, breathing magenta, reactive red; it has no ordinary
+wave/comet branch. Pugio II default comet uses medium 07. `factory_packets`
+records these static operands and follows SetEffect's darkening preamble.
+
+Pugio's handler instead invokes LoadDefault directly. Its black wave/cycle
+reset operands remain separate custom states because ordinary presets use
+fixed colours; its reset bypasses the SetEffect preamble. TUF M5 cycle uses
+black. Pugio's raw default DPI 0f/03 means 800/200 DPI with its 50+50 scale.
+The literal tests cite these exact UI callchains; no managed execution is
+claimed. The TUF M5 ResetKeyChange helper also has an anomalous DPI reset
+(test 01e6, write 01e7): ordinary binding evidence uses the key table and
+SaveChanged 0x3fd8, not that helper.
 
 ### Profiles
 
@@ -227,7 +240,10 @@ profile, send the changes, save with `50 03`, and finish on the active profile.
   Other `SetFeature` (0x1fc64) control helpers pass length 0x805. These are
   observed API arguments, not an established universal wire/report length.
   The current driver sends normalized nine-byte commands and requests 33-byte
-  status/data buffers; control padding and Linux framing remain proof gaps.
+  ordinary status/data buffers. GetPowerStatus 0x1fde4 is an exception:
+  it waits 50 ms and requests 9 bytes. The offline status helper preserves that
+  distinction. Control padding and Linux framing remain proof gaps; open,
+  direct reads, sessions and commands refuse before any transport activity.
 - Status byte0 is B0 when done. The helper repeats command/read up to 50 times;
   the driver tries 10 with bounded failure. Ordinary acknowledgement delay is
   30 ms; profile-register switching uses50 ms, another 50 ms before C4 07 and
@@ -253,7 +269,10 @@ Read: the vendor sends `C4 14 00 02 00`, reads 77 chunks of 20 bytes from 0x0100
 constants below0x0100 (0x89-0x8c,0xa8-0xab,0xd6-0xdf,0xe7,0xe8) and clamps
 profile byte3 to0x20-0x21. The driver omits those writes. Whether its shorter
 read sequence works on hardware remains unresolved; the mock does not prove
-that omission safe or equivalent.
+that omission safe or equivalent. Normal WriteData also refreshes NowProfile
+and commits the active profile. Direct inactive-profile changes are only an
+offline plan; equivalence is unproved. The transport freeze blocks both the
+shortened read and those writes.
 
 Manual sensor calibration is a gated operation, following
 `Calibration.SaveChanged` and `Lib.WriteData` case 0x50: `0C C4 04 00 00 00`
@@ -279,7 +298,7 @@ Profile layout (`Functions.GetbyteXxxInfo` 0x202b0-0x21428, `Lib.WriteData`):
 | 0x11, 0x37, 0x5d | light zones side, wheel, logo (38 bytes each, below) |
 | 0x83 | 14 button records of 5 bytes |
 | 0xc9 | button response: twice the response time in milliseconds |
-| 0xca, 0xcb | sleep timer, battery alert |
+| 0xca, 0xcb | sleep timer, battery alert; Windows five-minute selection stores 02, not 05, and is unavailable |
 | 0xcc | wireless polling (low nibble): 08 125, 04 250, 02 500, 01 1000 Hz |
 | 0xd0 | calibration surface (0xff off, 0 manual, 2+ preset) |
 | 0xd1 | profile name: length, UTF-16 |
@@ -354,6 +373,10 @@ only profiles. Reads use the same bounded `DB` command as profile reads.
 
 ## Mice not added
 
+The following are inherited research notes, outside this host-only audit
+and its exact vendor allowlist. No support or current verified protocol fact
+is claimed for these models.
+
 | Mouse | Why |
 |---|---|
 | ROG Chakram (18e3/18e5) | rog64, but slot 5 of key page 0 is never read and the joystick codes (page 1, 0x01d0-0x01d3) need their own layout; no shell draws a joystick |
@@ -366,8 +389,10 @@ only profiles. Reads use the same bounded `DB` command as profile reads.
 The `windows` lists follow each module's Buttons, Performance, Lighting,
 Calibration and Power pages; `sources` cites those members per model.
 All 14 models remain `decoded`. Their audited write paths are marked pending
-reference execution, so hardware writes are unavailable even with experimental
-opt-in; demos, reads and plan inspection remain available. Offline checks establish encodings, not successful hardware operation.
+reference execution. `hardware_transport_pending` also refuses open and all
+read/command entry points because selectors/framing and complete sequences
+remain unproved. Experimental opt-in cannot override either gate. Demo editing
+and offline plan inspection remain available. Offline checks establish encodings, not successful hardware operation.
 
 | Models | Statically decoded configuration paths | Remaining Windows features |
 |---|---|---|
@@ -377,7 +402,7 @@ opt-in; demos, reads and plan inspection remain available. Offline checks establ
 | Pugio II | buttons including right thumb keys, DPI/polling, three light areas, LOD, sleep/alert/battery, profiles/defaults | DPI bindings/random comet, hidden pairing workflow, host macros and application profiles; firmware update excluded |
 | Strix Carry | buttons, DPI/polling, response/snap/accel/decel, surface/LOD, sleep/battery, profiles/defaults | host macros and application profiles; firmware update excluded |
 | TUF M3 / M5 | buttons, DPI/polling, one light area, response/snap, defaults; M5 profiles | host macros and application profiles; firmware update excluded |
-| Spatha wired / wireless | fourteen binding records, chords, onboard macros, X/Y DPI, polling, three light areas and their colour counts, sensor/power settings, calibration, six profiles/defaults; wireless battery | application profiles; wheel macro overlap above; firmware update excluded |
+| Spatha wired / wireless | fourteen binding records, chords, onboard macros, X/Y DPI, polling, three light areas and their colour counts, sensor/power settings, calibration, six profiles/defaults; wireless battery | five-minute sleep selection inconsistency; application profiles; wheel macro overlap above; firmware update excluded |
 
 The rog64 host report hook is present, but the input service is separate work:
 its mere presence does not close software-macro or application-profile gaps.
@@ -410,7 +435,7 @@ review is kept under `docs/verification/asus-rog-astra.md`.
 | Spatha feature IDs, observed API lengths and B0 status/30 ms ordinary poll; wire padding pending | `SPATHALib/SPATHALib.Functions.txt`, HIDSetFeature 0x1fcc4; `*.HIDFunction.txt` | Host only | Spatha emulated read/write and retry checks | static |
 | DB/DE address bytes, sessions, apply/profile switch | `SPATHALib/SPATHALib.Lib.txt`, LoadDataProgress 0x25f3c, WriteData 0x26814; Functions.ChangeProfile 0x2003c, ENSPATHASetting 0x20160 | Host only | Spatha plan literal writes | static |
 | Profile layout, setting bytes, factory values | Functions.GetbyteXxxInfo 0x202b0-0x21428; Lib.WriteData; embedded `_277` resource/default tables | Host only | factory profiles/settings/defaults tests | static |
-| Five-byte buttons and unused wheel-down tail | Functions.GetButtonFWKeyCode 0x249d4; factory record `00 01 27 00 00` | Host only | wheel records, chords, unknown preservation tests | static |
+| Five-byte button fields and retained branch-specific tails | Functions.GetButtonFWKeyCode 0x249d4; Lib.WriteData 0x26814 case 43 IL 2504/25c7/2654; factory record `00 01 27 00 00` | Host only | literal transitions from nonzero tails, wheel records, chords, unknown preservation tests | static |
 | Spatha light effects, brightness nibbles, colour counts | `Spatha/Spatha.Lighting.txt`; Functions.GetbyteLightingInfo; Lib.WriteData | Host only | wired/wireless DPI/polling/light tests | static |
 | Macro header/events/repeats, per-record addresses | Functions.loadmacrofile, Lib.setMacro 0x29464 | Host only | macro literals and raw macro backup round trip | static |
 | Manual surface calibration start/end and seven seconds | `Spatha/Spatha.Calibration.txt` SaveChanged; Lib.WriteData case 0x50, Cal_Tick | Host only | Spatha calibration operation test | static |
@@ -418,10 +443,22 @@ review is kept under `docs/verification/asus-rog-astra.md`.
 Hardware descriptors, USB enumeration on actual mice, all managed reference
 traces and host feature integration remain unverified. These limitations
 are recorded in each spec's `driver.write_verification` and appear as parity
-gaps. The shared gate refuses hardware writes until independent proof covers
-the complete paths, including their transport and save sequences.
+gaps. The shared gate refuses hardware writes; the family transport freeze
+also refuses reads and opening a node. Independent proof must cover the
+complete paths, including transport, initialization and save sequences.
 
 Host profile labels remain a `setting:profile-name` gap on every model. Each
 MainPage.ProfileName_TextChanged saves the label to the vendor INI (for example
 Spatha0x1724c); this is host state, separate from the decoded hardware profile
 selector. QindaMouse currently has no profile-label editor.
+
+The Spatha five-minute choice is deliberately absent: Power.SaveChanged 0x1f6ec
+passes UI index 3 for five minutes (LoadSettings 0x1f7f8), but WriteData 0x26814
+IL 1712/1728 stores 02, which is also the two-minute byte. Other supported
+choices retain their static mappings; no invented 05 encoding is used.
+
+Button record updates also preserve the vendor's unused slots. For example,
+double click 0401020a0a changed to left click becomes 010100000a, retaining the
+last 0a. With canonical modifiers first, one modifier leaves the final slot,
+two leave the final two, while ordinary keys and double click replace all
+five. This is static branch fidelity, not a claim about hardware semantics.

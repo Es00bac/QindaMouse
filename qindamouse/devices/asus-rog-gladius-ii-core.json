@@ -594,16 +594,17 @@
         "reset"
       ],
       "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
-    }
+    },
+    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available."
   },
   "sources": [
     "binary ROG GLADIUS II CORE.dll (ROG Armoury II 3.00.44, Mouse/ROG GLADIUS II CORE): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
-    "config Mouse/ROG GLADIUS II CORE/config.ini: 0b05:18dd, bootloader 0b05:18de",
     "binary Performance.DPI_ValueChanged: DPI = value x 100 + 200, sliders 0-60; LoadDefault 2/6/14/30 = 400/800/1600/3200",
     "binary Protocol.GetKeyInfo_CBFunc: wheel up and down at slots 6 and 7; Protocol.SetEffct sends bytes 4-8 only",
     "binary ROG GLADIUS II CORE.dll Performance.SaveChanged/LoadDefault (51 31 items 0-3 DPI, 4 polling, 5 response, 6 snap, 7-8 acceleration), performance.baml (12-32 ms), Lighting.SetEffect/LoadDefault (logo and wheel; lighting.baml base area hidden), Protocol.InterruptTransfer_Read_CBFunc (12 01 layout), TriggerButton, LinkProgram, Update",
-    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
+    "Exposed lighting UI callchain, ROG_GLADIUS_II_CORE.Lighting: Button_Click RVA0x1349c, LoadDefaultUI RVA0x16a2c, SetEffect RVA0x171d0. Defaults follow this handler, not an unused similarly named helper."
   ],
-  "notes": "Four DPI presets switched by the DPI key. Two lighting areas (logo, scroll wheel). Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
+  "notes": "Four DPI presets switched by the DPI key. Two lighting areas (logo, scroll wheel). Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
 }

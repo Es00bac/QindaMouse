@@ -592,7 +592,7 @@
       {
         "lighting": {
           "logo": {
-            "mode": "custom",
+            "mode": "wave",
             "color": [
               255,
               0,
@@ -602,7 +602,7 @@
             "speed": 50
           },
           "wheel": {
-            "mode": "custom",
+            "mode": "wave",
             "color": [
               255,
               0,
@@ -612,7 +612,7 @@
             "speed": 50
           },
           "underglow": {
-            "mode": "custom",
+            "mode": "wave",
             "color": [
               255,
               0,
@@ -828,10 +828,11 @@
         ]
       },
       "factory_packets": [
-        "512803000304ff0000000000",
+        "512803000304ff0000000064",
         "512803000204ff00ff000000",
         "5128030005040000ff000000"
-      ]
+      ],
+      "factory_method": "ui-save"
     },
     "keystate": {
       "left": 4,
@@ -882,20 +883,20 @@
         "reset"
       ],
       "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
-    }
+    },
+    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available."
   },
   "sources": [
     "binary GladiusII.dll (ROG Armoury II 3.00.44, Mouse/ROG Gladius II): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
-    "binary Upgrade_GladiusII/App/P502_APP_V0195_2.hex 0x1a7e6: interface 2 is the 0xFF01/1 collection, 64-byte input and output reports, no report ID; device descriptor 0b05:1845",
-    "config Mouse/ROG Gladius II/config.ini: 0b05:1845, bootloader 0b05:1850; MainPage: three profiles",
     "binary GladiusII.dll performance.baml: DPI sliders 0-119 (DPI = value x 100 + 100), polling slider 0-3 (125-1000 Hz)",
     "binary GladiusII.dll Performance.SaveChanged/LoadDefault/LoadDefaultUI: 51 31 items 3 (button response, UI 0-5 stored +2), 4 (angle snapping 0 curve / 1 straight), 5-6 (acceleration, deceleration 0-9); performance.baml slider ranges; Resource_GladiusII/Slider/slider_bg_4_32.png labels 12-32 ms",
     "binary GladiusII.dll Protocol.SetCalibration (rva 0x12cd0: 51 35 type 00 surface distance, 20 s wait), GetCalibrationInfo_CBFunc (rva 0x12358: 12 06 bytes 4-7), Calibration.SaveChanged/LoadSettings/.cctor (surface codes, distances, off = ff ff 01), SetCalibrationThreadProc (manual calibration 51 35 01 00 ff dd + save)",
     "binary GladiusII.dll Lighting.SetEffect (rva 0xd1c8), LoadDefault/LoadDefaultUI, CreateAreaEffect, Sync_Checked (wave and comet only with every area), Define (areas, effects, speeds); lighting.baml (zones, comet random/colour, wave and comet direction)",
     "binary GladiusII.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x11744: 12 01 key-state layout), TriggerButton (rva 0x11cb8: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0x3b7c)",
-    "binary GladiusII.dll MainPage, LinkProgram (program linked to a profile), Update (firmware update), config Mouse/ROG Gladius II/config.ini [Support Function]",
-    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
+    "binary GladiusII.dll MainPage, LinkProgram (program linked to a profile)",
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
+    "Exposed lighting UI callchain, GladiusII.Lighting: Button_Click RVA0x9e38, LoadDefaultUI RVA0xc9b0, SetEffect RVA0xd1c8. Defaults follow this handler, not an unused similarly named helper."
   ],
-  "notes": "Two DPI presets: the DPI key switches between them and the DPI target key holds DPI 2. Three lighting areas (logo, scroll wheel, base); wave and comet light every area together, and leaving them darkens the other areas first, as in the vendor tool. Surface calibration (preset surfaces) and the lift-off distance are stored per profile; with calibration off the lift-off distance is fixed at Middle. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host (the button is disabled and the host watches the key-state reports). Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path."
+  "notes": "Two DPI presets: the DPI key switches between them and the DPI target key holds DPI 2. Three lighting areas (logo, scroll wheel, base); wave and comet light every area together, and leaving them darkens the other areas first, as in the vendor tool. Surface calibration (preset surfaces) and the lift-off distance are stored per profile; with calibration off the lift-off distance is fixed at Middle. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host (the button is disabled and the host watches the key-state reports). Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
 }
