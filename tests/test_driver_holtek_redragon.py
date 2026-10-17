@@ -675,6 +675,9 @@ class GateTests(unittest.TestCase):
         new.profiles[0].lighting["logo"] = ZoneState("cycle")
         with self.assertRaisesRegex(NotSupported, "complete verified effect snapshot"):
             driver.plan(old, new)
+        driver.type4_raw = bytes(42)
+        with self.assertRaisesRegex(NotSupported, "complete verified effect snapshot"):
+            driver.plan(old, new)
 
     def test_unknown_single_key_stays_raw_and_cannot_be_configured(self):
         driver, old, _, _ = driver_for()

@@ -633,6 +633,15 @@ class HoltekRedragonDriver(Driver):
         if self.type4_raw is None or len(self.type4_raw) != 2 + 8 * len(TYPE4):
             raise NotSupported("type-4 lighting needs a complete verified effect snapshot")
         raw = bytearray(self.type4_raw)
+        for i, (_, _, mode, flag) in enumerate(TYPE4):
+            if i == index:
+                continue  # this record is explicitly replaced by the requested edit
+            record = raw[2 + 8 * i:10 + 8 * i]
+            known = bytes(record) == TYPE4_OFF if TYPE4[i][0] == "off" else (
+                record[0] == 0x81 and record[4] == mode and record[6] == flag
+                and 1 <= record[5] <= 8 and 1 <= record[7] <= 3)
+            if not known:
+                raise NotSupported("type-4 lighting needs a complete verified effect snapshot")
         raw[2 + 8 * index:10 + 8 * index] = self._type4_record(index, state)
         steps = _write(ADDR_LED_SELECT, bytes((TYPE4[index][1], 0)), "lighting select")
         for i in range(len(TYPE4)):
