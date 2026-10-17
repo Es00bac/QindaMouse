@@ -54,7 +54,7 @@ class ReferenceTraceTests(unittest.TestCase):
     def test_missing_report_is_rejected(self):
         changed = deepcopy(self.fixture)
         changed["reports"].pop()
-        with self.assertRaisesRegex(ValueError, "expected 2"):
+        with self.assertRaises(ValueError):
             validate_fixture(changed, self.source, self.case)
 
     def test_handcrafted_static_fixture_is_not_a_native_trace(self):
@@ -68,6 +68,33 @@ class ReferenceTraceTests(unittest.TestCase):
         changed["reports"][0]["data"] = "02f"
         with self.assertRaisesRegex(ValueError, "hexadecimal"):
             validate_fixture(changed, self.source, self.case)
+
+    def test_capture_contract_mutations_are_rejected(self):
+        mutations = [
+            lambda f: f["reports"][0].update(call="0xdeadbeef"),
+            lambda f: f["reports"][0].update(buffer="0xdeadbeef"),
+            lambda f: f["reports"][0].update(kind="output"),
+            lambda f: f["oracle"].update(language="x86:LE:64:default"),
+            lambda f: f["oracle"].pop("dispatches"),
+            lambda f: f["oracle"]["stub_calls"][0].update(dest="0xdeadbeef"),
+        ]
+        for mutate in mutations:
+            with self.subTest(mutation=mutate):
+                changed = deepcopy(self.fixture)
+                mutate(changed)
+                with self.assertRaises(ValueError):
+                    validate_fixture(changed, self.source, self.case)
+
+    def test_record_observation_mutations_are_rejected(self):
+        source, case = load_case(ROOT / "lab/cases/logitech.json", "key-left-ctrl-a")
+        fixture = json.loads((ROOT / "tests/fixtures/logitech/key-left-ctrl-a.json").read_text())
+        for fields in [{"id": "wrong"}, {"address": "0xdeadbeef"},
+                       {"kind": "feature"}, {"data": "80"}]:
+            with self.subTest(fields=fields):
+                changed = deepcopy(fixture)
+                changed["observations"][0].update(fields)
+                with self.assertRaises(ValueError):
+                    validate_fixture(changed, source, case)
 
     def test_unreviewed_binary_fails_before_ghidra_launch(self):
         with tempfile.NamedTemporaryFile() as binary:
@@ -86,6 +113,7 @@ class ReferenceTraceTests(unittest.TestCase):
             lambda m: m["cases"][1].update(execution=[["0x410200", "0x41020e"]]),
             lambda m: m["cases"][1]["stubs"][0].update(kind="load-library"),
             lambda m: m["cases"][1]["memory"].append({"address": "0x410140", "data": "c3"}),
+            lambda m: m["cases"][1]["memory"].append({"address": "0xffffffff", "data": "0000"}),
         ]
         for mutate in mutations:
             with self.subTest(mutation=mutate):

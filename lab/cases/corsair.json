@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "scope": "host-report-builder",
+  "family": "corsair",
+  "source": {
+    "binary": "/mnt/storage/qindamouse-vendor/corsair-icue4/unpacked/Corsair/CORSAIR iCUE 4 Software/modules/LegacyProtocols.dll",
+    "sha256": "903cdc5e434f812220a161bc7fe816f436101761d2ba1c02c6711543f4850ede",
+    "description": "CORSAIR iCUE4.33.138 host LegacyProtocols DLL; isolated NxpMessage constructor only, no update paths"
+  },
+  "cases": [
+    {
+      "id": "nxp-message-get-info",
+      "bits": 64,
+      "entry": "0x1800ff0c0",
+      "stop": "0x30000000",
+      "inputs": {
+        "message_kind": 14,
+        "command": 1,
+        "initial_buffer": "aa repeated64; constructor must zero the payload"
+      },
+      "registers": {
+        "RSP": "0x20008008",
+        "RCX": "0x11000000",
+        "RDX": 14,
+        "R8": 1
+      },
+      "memory": [
+        {
+          "address": "0x11000000",
+          "data": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x20008008",
+          "data": "0000003000000000"
+        }
+      ],
+      "execution": [
+        [
+          "0x1800ff0c0",
+          "0x1800ff0e6"
+        ]
+      ],
+      "observations": [
+        {
+          "id": "initialized-nxp-message",
+          "kind": "record",
+          "address": {
+            "value": "0x11000000"
+          },
+          "length": 64
+        }
+      ],
+      "expected_reports": 0,
+      "max_steps": 100,
+      "evidence": [
+        "LegacyProtocols.dll0x1800ff0c0 NxpMessage constructor writes message[0]=DL,[1]=R8B,zeroes payload bytes2..63",
+        "Initial message template only; setting fields and HID report-number prefix/transport not exercised"
+      ]
+    },
+    {
+      "id": "nxp-message-set-polling",
+      "bits": 64,
+      "entry": "0x1800ff0c0",
+      "stop": "0x30000000",
+      "inputs": {
+        "message_kind": 7,
+        "command": 10,
+        "initial_buffer": "aa repeated64; constructor must zero the payload"
+      },
+      "registers": {
+        "RSP": "0x20008008",
+        "RCX": "0x11000000",
+        "RDX": 7,
+        "R8": 10
+      },
+      "memory": [
+        {
+          "address": "0x11000000",
+          "data": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x20008008",
+          "data": "0000003000000000"
+        }
+      ],
+      "execution": [
+        [
+          "0x1800ff0c0",
+          "0x1800ff0e6"
+        ]
+      ],
+      "observations": [
+        {
+          "id": "initialized-nxp-message",
+          "kind": "record",
+          "address": {
+            "value": "0x11000000"
+          },
+          "length": 64
+        }
+      ],
+      "expected_reports": 0,
+      "max_steps": 100,
+      "evidence": [
+        "LegacyProtocols.dll0x1800ff0c0 NxpMessage constructor writes message[0]=DL,[1]=R8B,zeroes payload bytes2..63",
+        "Initial message template only; setting fields and HID report-number prefix/transport not exercised"
+      ]
+    },
+    {
+      "id": "nxp-message-set-performance",
+      "bits": 64,
+      "entry": "0x1800ff0c0",
+      "stop": "0x30000000",
+      "inputs": {
+        "message_kind": 7,
+        "command": 19,
+        "initial_buffer": "aa repeated64; constructor must zero the payload"
+      },
+      "registers": {
+        "RSP": "0x20008008",
+        "RCX": "0x11000000",
+        "RDX": 7,
+        "R8": 19
+      },
+      "memory": [
+        {
+          "address": "0x11000000",
+          "data": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x20008008",
+          "data": "0000003000000000"
+        }
+      ],
+      "execution": [
+        [
+          "0x1800ff0c0",
+          "0x1800ff0e6"
+        ]
+      ],
+      "observations": [
+        {
+          "id": "initialized-nxp-message",
+          "kind": "record",
+          "address": {
+            "value": "0x11000000"
+          },
+          "length": 64
+        }
+      ],
+      "expected_reports": 0,
+      "max_steps": 100,
+      "evidence": [
+        "LegacyProtocols.dll0x1800ff0c0 NxpMessage constructor writes message[0]=DL,[1]=R8B,zeroes payload bytes2..63",
+        "Initial message template only; setting fields and HID report-number prefix/transport not exercised"
+      ]
+    }
+  ]
+}
