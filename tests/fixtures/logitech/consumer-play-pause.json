@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "oracle": {
+    "kind": "ghidra-pcode-host",
+    "ghidra_version": "12.1.4",
+    "language": "x86:LE:64:default",
+    "source": {
+      "binary": "/mnt/storage/qindamouse-re/evidence/logitech/omm-dll/logi_nethidppio.dll",
+      "sha256": "a7f30b8c4e4132b7f8713c4dbd527aee400835517b833ce44ec28cffa24342aa",
+      "description": "Logitech Onboard Memory Manager 2.6.1749 host record encoder; DLL extracted from OnboardMemoryManager_2.6.1749.exe SHA256 aec76587f1d07c51667c140c730a38f82675fbe2d898e79413372146b9632358 at offset0x16d3fc, size0x3aa200; no updater code"
+    },
+    "case_id": "consumer-play-pause",
+    "case_sha256": "dac6bb95e094355fc4e7e7db9d81864a25556d4595f5a7d8e0aaa6ae18431816",
+    "entry": "0x18006d280",
+    "stop": "0x18006d41e",
+    "inputs": {
+      "behavior": 128,
+      "opcode": 3,
+      "mods": 0,
+      "key": 0,
+      "consumer": 3277,
+      "function": 0
+    },
+    "instructions": 71,
+    "dispatches": 71,
+    "unspecified_registers": "zero",
+    "stub_calls": []
+  },
+  "reports": [],
+  "observations": [
+    {
+      "id": "button-record",
+      "kind": "record",
+      "address": "0x10003000",
+      "data": "80030ccd"
+    }
+  ]
+}
