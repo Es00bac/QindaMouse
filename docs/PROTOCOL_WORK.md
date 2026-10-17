@@ -110,8 +110,8 @@ Work in your own worktree from `origin/main`:
 6. Run `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 -m unittest -q
    tests.test_core tests.test_hidraw tests.test_udev tests.test_art
    tests.test_ui tests.test_driver_<family>`; everything must pass.
-7. Commit with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` as
-   the last line, `git push origin proto-<family>`. Do not merge into main.
+7. Commit the focused family work and push its branch for integration. Do not
+   merge into main as part of the family implementation.
 
 Do this work in the user's selected model. No subagents, model switching or
 external model reviews without a fresh, direct user request. Neither a native

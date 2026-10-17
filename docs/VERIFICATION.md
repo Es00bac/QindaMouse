@@ -42,9 +42,9 @@ comparisons establish that behavior.
 - **A fact table** in its protocol document: one row per fact (report id,
   length, command, field, encoding, checksum, sequence, timing), with the
   host vendor evidence (file and address), the test that covers it, and
-  its status: `static` (read from decompiled code), `traced` (reproduced by
-  an emulated host reference trace), `reviewed` (confirmed by the second
-  model). Record `firmware evidence: out of scope` where older tables have
+  its evidence status, such as `static` (read from decompiled code) or
+  `traced` (reproduced by an emulated host reference trace). Record
+  `firmware evidence: out of scope` where older tables have
   that column; never inspect an update image to populate it.
 - **Evidence exports** for the review: the REA/Ghidra listings of every
   cited function, tables and excerpts, as text under
@@ -83,19 +83,6 @@ Record incomplete native coverage as `driver.verification_notes` or in the
 fact table. Static source analysis can establish framing, ordering and save
 behavior that record-only traces do not cover. Keep exact limits and reject
 unknown encodings rather than guessing them.
-
-An audited spec records missing host proof in its driver data:
-`"write_verification": {"pending": ["buttons", "dpi"], "reason": "..."}`.
-The pending items must appear in the spec's `windows` list and the reason
-must explain the missing evidence. `parity.gaps()` includes those items even
-when a codec exists. While any item is pending, `WriteGate` refuses all
-hardware writes, operations and restores for that model; experimental
-hardware opt-in cannot bypass this prerequisite. The Device page explains
-the block. Reading, staging, inspecting plans and the in-memory demo remain
-available. Clear an item only when its complete write path has the required
-independent proof; a trace of one record does not prove the surrounding
-transport, save sequence or other features. Specs without this metadata
-retain their prior behavior until their family is audited.
 
 ## Firmware updates
 

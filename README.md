@@ -19,7 +19,7 @@ added from their vendors' Windows software. Every mouse has a support level:
 
 | Level | Meaning |
 |---|---|
-| Verified | Configuration behavior verified against vendor software, reference traffic or device checks. |
+| Verified | Configuration behavior independently checked against exact vendor behavior and offline comparisons; optional device checks may corroborate it. |
 | Read verified | Read path verified; implemented vendor-derived writes are available. |
 | Decoded | Protocol derived from vendor utilities and drivers; implemented writes are available, with a backup saved before the first write. |
 
@@ -62,8 +62,9 @@ python3 -m qindamouse.cli report
 ```
 
 and compare the printed settings with what the vendor software shows. Reading
-never writes to the mouse. Post the report; once reads match, the mouse becomes
-*Read verified*, and a confirmed write test promotes it to *Verified*.
+never writes to the mouse. Post the report to add optional hardware
+corroboration. Support labels describe evidence provenance; hardware ownership
+or a write test is not required to enable an implemented vendor-derived write.
 
 ## Adding a mouse
 
