@@ -39,12 +39,16 @@ class UsbMatch:
     usage: int | None = None
     label: str = ""
     receiver: bool = False        # a receiver PID several models share: probed
+    product: str = ""             # case-insensitive substring of the USB product string
 
     def matches(self, node) -> bool:
         if (node.vid, node.pid) != (self.vid, self.pid):
             return False
         have = getattr(node, "interface", None)
         if self.interface is not None and have is not None and self.interface != have:
+            return False
+        if self.product and self.product.casefold() not in \
+                (getattr(node, "product", "") or "").casefold():
             return False
         if self.usage_page is None and self.usage is None:
             return True
@@ -144,8 +148,8 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             interface=u.get("interface"),
             usage_page=_hex16(u["usage_page"], where) if "usage_page" in u else None,
             usage=_hex16(u["usage"], where) if "usage" in u else None,
-            label=u.get("label", ""), receiver=bool(u.get("receiver", False)))
-            for u in data["usb"])
+            label=u.get("label", ""), receiver=bool(u.get("receiver", False)),
+            product=u.get("product", "")) for u in data["usb"])
         buttons = []
         seen = set()
         for b in data["buttons"]:

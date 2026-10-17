@@ -1,0 +1,343 @@
+{
+  "id": "redragon-m913",
+  "name": "M913 Impact Elite",
+  "vendor": "Redragon",
+  "family": "areson",
+  "support": "decoded",
+  "usb": [],
+  "art": "mmo-12-side",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "index": 7,
+        "record": "0x007c",
+        "definition": "0x01e0"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "index": 6,
+        "record": "0x0078",
+        "definition": "0x01c0"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "index": 10,
+        "record": "0x0088",
+        "definition": "0x0240"
+      }
+    },
+    {
+      "id": "fire",
+      "label": "Fire key",
+      "view": "top",
+      "default": {
+        "kind": "fire",
+        "interval_ms": 20,
+        "count": 3
+      },
+      "driver": {
+        "index": 11,
+        "record": "0x008c",
+        "definition": "0x0260"
+      }
+    },
+    {
+      "id": "side-1",
+      "label": "Side 1",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 30,
+        "mods": 0
+      },
+      "driver": {
+        "index": 0,
+        "record": "0x0060",
+        "definition": "0x0100"
+      }
+    },
+    {
+      "id": "side-2",
+      "label": "Side 2",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 31,
+        "mods": 0
+      },
+      "driver": {
+        "index": 1,
+        "record": "0x0064",
+        "definition": "0x0120"
+      }
+    },
+    {
+      "id": "side-3",
+      "label": "Side 3",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 32,
+        "mods": 0
+      },
+      "driver": {
+        "index": 2,
+        "record": "0x0068",
+        "definition": "0x0140"
+      }
+    },
+    {
+      "id": "side-4",
+      "label": "Side 4",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 33,
+        "mods": 0
+      },
+      "driver": {
+        "index": 3,
+        "record": "0x006c",
+        "definition": "0x0160"
+      }
+    },
+    {
+      "id": "side-5",
+      "label": "Side 5",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 34,
+        "mods": 0
+      },
+      "driver": {
+        "index": 4,
+        "record": "0x0070",
+        "definition": "0x0180"
+      }
+    },
+    {
+      "id": "side-6",
+      "label": "Side 6",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 35,
+        "mods": 0
+      },
+      "driver": {
+        "index": 5,
+        "record": "0x0074",
+        "definition": "0x01a0"
+      }
+    },
+    {
+      "id": "side-7",
+      "label": "Side 7",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 36,
+        "mods": 0
+      },
+      "driver": {
+        "index": 8,
+        "record": "0x0080",
+        "definition": "0x0200"
+      }
+    },
+    {
+      "id": "side-8",
+      "label": "Side 8",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 37,
+        "mods": 0
+      },
+      "driver": {
+        "index": 9,
+        "record": "0x0084",
+        "definition": "0x0220"
+      }
+    },
+    {
+      "id": "side-9",
+      "label": "Side 9",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 38,
+        "mods": 0
+      },
+      "driver": {
+        "index": 12,
+        "record": "0x0090",
+        "definition": "0x0280"
+      }
+    },
+    {
+      "id": "side-10",
+      "label": "Side 10",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 39,
+        "mods": 0
+      },
+      "driver": {
+        "index": 13,
+        "record": "0x0094",
+        "definition": "0x02a0"
+      }
+    },
+    {
+      "id": "side-11",
+      "label": "Side 11",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 87,
+        "mods": 0
+      },
+      "driver": {
+        "index": 14,
+        "record": "0x0098",
+        "definition": "0x02c0"
+      }
+    },
+    {
+      "id": "side-12",
+      "label": "Side 12",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 86,
+        "mods": 0
+      },
+      "driver": {
+        "index": 15,
+        "record": "0x009c",
+        "definition": "0x02e0"
+      }
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "double-click",
+    "fire",
+    "key",
+    "consumer",
+    "macro",
+    "dpi",
+    "polling-cycle",
+    "lighting-toggle"
+  ],
+  "dpi": {
+    "min": 100,
+    "max": 16000,
+    "step": 100,
+    "stages": 5,
+    "per_axis": false,
+    "stage_colors": false
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 1,
+  "lighting": {
+    "zones": [
+      {
+        "id": "logo",
+        "label": "Logo",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "neon"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true
+      }
+    ]
+  },
+  "macros": {
+    "slots": 16,
+    "max_events": 69,
+    "delays": true,
+    "name_length": 15
+  },
+  "sources": [
+    "binary redragon-m913/unpacked/app/Lowerdev.dll: byte-identical to UtechSmart/Venus wireless/Lowerdev.dll (sha256 7c90f447...), as are MenuEx.dll and InitSetup.dll",
+    "binary redragon-m913/unpacked/app/OemDrv.exe (PDB d:\\OEM\\JM\\REDDARGON): apply 0x40acc0, read 0x409950, keyinfo converter 0x40a1f0, challenge 0x4400c0 decompile to the Venus Pro build's 0x40b190/0x409dd0/0x40a6e0/0x43fd20; same record addresses and lengths (0x00/0x02/0x0c/0x4c/0x54/0x58/0x5c/0x60/0xa0), same bcdDevice sensor choice 0x43faa9; adds write retries and an unused 0x4090 DPI table",
+    "config redragon-m913/unpacked/app/Cfg.ini: VID 25a7, PID fa08, PID2 fa07, MatchStr=0, no USBString; K1_1..K16_1 factory keys (same tuple per hardware index as the Venus Pro Cfg.ini), [SENSOR_2] 0x3335 DM=5 DPI=1000..16000, DR=0x125, ShowLogoEffect=1, ShowMainEffect=0, ShowProSw=0, MacProtocol=1",
+    "config redragon-m913/unpacked/app/Text/en/text.xml: Times (0-3) and Speed (3-255) for the fire key; Steady/Respiration/Neon/OFF",
+    "config redragon-m913/unpacked/app/skins/mouse_nr.png + Cfg.ini Mark13-16: 13 left, 14 right, 15 wheel, 16 the key on the left button's outer edge",
+    "inference: fire key factory default 20 ms x3 taken from the Venus Pro's factory EEPROM (artifacts/bin/default_after_reset.bin); the Cfg.ini tuple 0x08,0xA4,0x3A03 is the same in both tools"
+  ],
+  "notes": "Same OemDrv tool, Lowerdev.dll and USB ids (25a7:fa07 receiver, 25a7:fa08 cable) as the UtechSmart Venus Pro, with identical records and factory keys. The vendor files hold no USB product string and the tool matches none (MatchStr=0, no USBString), so an M913 cannot be told apart from a Venus Pro: a connected M913 is listed as the Venus Pro, whose driver data is the same. Add the M913's real product string as \"product\" on 25a7:fa07/fa08 usb entries (interface 1) once an owner reports it; that entry then outranks the Venus Pro's.",
+  "params": {
+    "key.mods": {
+      "mask": 15
+    },
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 253
+    },
+    "fire.interval_ms": {
+      "min": 3,
+      "max": 255
+    },
+    "fire.count": {
+      "min": 0,
+      "max": 3
+    }
+  }
+}

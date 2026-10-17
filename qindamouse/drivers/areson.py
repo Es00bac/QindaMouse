@@ -16,6 +16,25 @@ changed, so an untouched unknown record is never rewritten. When a
 ``default`` action must be written for such a button, the stashed bytes are
 written back rather than the factory default, and a successful ``write``
 drops the stash of every button it rebound.
+
+Variants (docs/protocols/areson-oem.md). Specs without spec-level ``driver``
+data get exactly the Venus Pro behaviour (the Redragon M913 runs the same
+tool and firmware). The vendor's later "high-end" OemDrv build (Fantech Aria
+XD7) keeps the framing, records and macros but changes a few things, each
+switched on by spec ``driver`` data:
+
+- ``identify: {cid, mid}``: the startup challenge has length 8 and the
+  answer carries the model's CID/MID (data bytes 4-5) instead of a checked
+  transform; a mouse reporting other ids is refused.
+- ``config_end``: how much of the settings block the vendor reads (the
+  high-end map adds LOD, debounce and sleep records up to 0xb7; they are
+  read and never written).
+- ``dpi_step``: DPI records hold ``dpi / step - 1`` as 10-bit X and Y values,
+  high bits in the record's flag byte (X bits 2-3, Y bits 6-7), instead of a
+  per-sensor table; stage colours at 0x2c are read and written.
+- ``active_stage``: the current-stage record at 0x0004 is written when the
+  active stage changes.
+- ``battery: percent``: status command 04 answers percent and a charging flag.
 """
 from __future__ import annotations
 
@@ -67,9 +86,20 @@ def _apply(memory: bytearray, report: bytes) -> None:
     memory[address:address + length] = report[6:6 + length]
 
 
-def _writes(address: int, data: bytes) -> list[bytes]:
-    return [vp.build_memory_write(address + start, data[start:start + vp.MAX_DATA_LEN])
-            for start in range(0, len(data), vp.MAX_DATA_LEN)]
+def _writes(address: int, data: bytes, size: int = vp.MAX_DATA_LEN) -> list[bytes]:
+    return [vp.build_memory_write(address + start, data[start:start + size])
+            for start in range(0, len(data), size)]
+
+
+def _record(*values: int) -> bytes:
+    """Values followed by their 0x55 inner checksum (DPI, colour, count records)."""
+    return bytes(values) + bytes((vp.calc_checksum(values),))
+
+
+def _hex(value, default: int) -> int:
+    if value is None:
+        return default
+    return int(value, 16) if isinstance(value, str) else int(value)
 
 
 def _brightness(raw: int) -> int:          # as venus_session.parse_areson_config
@@ -93,6 +123,11 @@ def _image_data(image: dict, family: str, length: int) -> bytes:
     if len(data) != length:
         raise DriverError(f"backup image holds {len(data)} bytes, expected {length}")
     return data
+
+
+def identify_request(challenge: bytes) -> bytes:
+    """The high-end build's startup challenge: length 8, four random bytes, zeros."""
+    return vp.build_report(vp.CMD_CHALLENGE, bytes((0, 0, 0, 8)) + challenge + bytes(6))
 
 
 def decode_macro(raw: bytes) -> Macro | None:
@@ -136,6 +171,13 @@ class AresonDriver(Driver):
         self.unknown: dict[str, tuple[bytes, bytes]] = {}
         self._index = {b.id: int(b.driver["index"]) for b in spec.buttons}
         self._stage_record = b""
+        data = spec.driver                       # variants, see the module docstring
+        self._identify = data.get("identify")
+        self._config_end = _hex(data.get("config_end"), CONFIG_END)
+        self._dpi_step = int(data.get("dpi_step", 0))
+        self._active_stage = bool(data.get("active_stage"))
+        self._battery_percent = data.get("battery") == "percent"
+        self._slots = spec.dpi.stages if spec.dpi else STAGE_SLOTS
 
     # Transport ---------------------------------------------------------------
     def _exchange(self, report: bytes) -> bytes:
@@ -177,17 +219,8 @@ class AresonDriver(Driver):
         """The vendor's non-destructive startup: ready, challenge, 0x0004, notify."""
         for attempt in range(3):
             try:
-                if self._exchange(READY)[6] != 1:
-                    raise DriverError(f"{self.spec.name} did not report ready")
-                challenge = bytes(secrets.randbelow(100) + 1 for _ in range(4))
-                response = self._exchange(vp.build_challenge(challenge))
-                if response[5] != 4 or response[6:10] != vp.challenge_response(challenge):
-                    raise DriverError(f"{self.spec.name} rejected the startup challenge")
-                self._stage_record = self._read(0x0004, 2)
-                response = self._exchange(vp.build_notify_enable())
-                if response[5] != 1 or response[6] != 1:
-                    raise DriverError(f"{self.spec.name} refused the driver notification")
-                return
+                ids = self._handshake()
+                break
             except (DriverError, TransportError):
                 if attempt == 2:
                     raise
@@ -195,9 +228,34 @@ class AresonDriver(Driver):
                 self.transport.close()
                 self.transport.sleep(100)
                 self.transport.open()
+        if self._identify and ids != (int(self._identify["cid"]), int(self._identify["mid"])):
+            raise NotSupported(f"this mouse reports CID {ids[0]:02x}, MID {ids[1]:02x}, "
+                               f"not the {self.spec.name}")
+
+    def _handshake(self) -> tuple[int, int] | None:
+        if self._exchange(READY)[6] != 1:
+            raise DriverError(f"{self.spec.name} did not report ready")
+        challenge = bytes(secrets.randbelow(100) + 1 for _ in range(4))
+        ids = None
+        if self._identify:                 # high-end build: length 8, CID/MID in the answer
+            response = self._exchange(identify_request(challenge))
+            ids = (response[10], response[11])
+        else:
+            response = self._exchange(vp.build_challenge(challenge))
+            if response[5] != 4 or response[6:10] != vp.challenge_response(challenge):
+                raise DriverError(f"{self.spec.name} rejected the startup challenge")
+            self._stage_record = self._read(0x0004, 2)
+        response = self._exchange(vp.build_notify_enable())
+        if response[5] != 1 or response[6] != 1:
+            raise DriverError(f"{self.spec.name} refused the driver notification")
+        return ids
 
     def _battery(self) -> dict:
         response = self._exchange(vp.build_simple(vp.CMD_STATUS))
+        if self._battery_percent:
+            if response[6] > 100:
+                raise DriverError(f"{self.spec.name}: invalid status response")
+            return {"battery": response[6], "charging": bool(response[7])}
         if response[5] < 2 or response[6] > 10:
             raise DriverError(f"{self.spec.name}: invalid status response")
         return {"battery": response[6] * 10, "cable": bool(response[7])}
@@ -206,9 +264,11 @@ class AresonDriver(Driver):
     def read(self) -> MouseConfig:
         self._start_session()
         image = bytearray(b"\xff" * 0x300)
-        image[0:CONFIG_END] = self._read(0, CONFIG_END)
+        image[0:self._config_end] = self._read(0, self._config_end)
         image[DEFINITIONS:0x300] = self._read(DEFINITIONS, 0x200)
         image = bytes(image)
+        if self._identify:
+            self._stage_record = image[0x04:0x06]
         self.unknown.clear()
         buttons = {}
         for b in self.spec.buttons:
@@ -287,15 +347,47 @@ class AresonDriver(Driver):
         return act.make("key", usage=keys[0], mods=mods)
 
     def _decode_dpi(self, image: bytes) -> DpiConfig:
-        count = image[0x02] if 1 <= image[0x02] <= STAGE_SLOTS else STAGE_SLOTS
-        stages = [DpiStage(vp.value_to_dpi(image[0x0C + 4 * slot], image[0x0E + 4 * slot] & 1,
-                                           self.sensor), enabled=slot < count)
-                  for slot in range(STAGE_SLOTS)]
+        slots = self._slots
+        count = image[0x02] if 1 <= image[0x02] <= slots else slots
+        if self._dpi_step:
+            stages = [self._decode_stage(image, slot, slot < count) for slot in range(slots)]
+        else:
+            stages = [DpiStage(vp.value_to_dpi(image[0x0C + 4 * slot],
+                                               image[0x0E + 4 * slot] & 1, self.sensor),
+                               enabled=slot < count)
+                      for slot in range(slots)]
         # 0x0004 [stage, 0x55 - stage]: read by the vendor at startup and seen to
-        # follow the DPI button; never written by the vendor or venus_session.
+        # follow the DPI button; the Venus Pro tool never writes it, the
+        # high-end one does (``active_stage``).
         value, check = (self._stage_record + b"\0\0")[:2]
         active = value if (value + check) & 0xFF == 0x55 and value < count else 0
         return DpiConfig(stages, active)
+
+    def _decode_stage(self, image: bytes, slot: int, enabled: bool) -> DpiStage:
+        """A ``dpi_step`` record [x, y, flags, chk]: 10-bit X/Y, flag bit 4 doubles."""
+        x, y, flags = image[0x0C + 4 * slot:0x0F + 4 * slot]
+        unit = self._dpi_step * (2 if flags & 0x10 else 1)
+        dpi_x = (x | (flags & 0x0C) << 6) + 1
+        dpi_y = (y | (flags & 0xC0) << 2) + 1
+        lo, hi = self.spec.dpi.min, self.spec.dpi.max
+        dpi_x, dpi_y = (min(max(v * unit, lo), hi) for v in (dpi_x, dpi_y))
+        color = image[0x2C + 4 * slot:0x2F + 4 * slot]
+        valid = _record(*color) == image[0x2C + 4 * slot:0x30 + 4 * slot]
+        return DpiStage(dpi_x, None if dpi_y == dpi_x else dpi_y,
+                        tuple(color) if valid and self.spec.dpi.stage_colors else None,
+                        enabled)
+
+    def _stage_bytes(self, stage: DpiStage) -> bytes:
+        """The ``dpi_step`` record a stage writes (no doubling flag up to 1024 steps)."""
+        raws = []
+        for dpi in (stage.x, stage.y or stage.x):
+            raw, rest = divmod(dpi, self._dpi_step)
+            if rest or not 1 <= raw <= 0x400:
+                raise DriverError(f"{self.spec.name} stores DPI in steps of "
+                                  f"{self._dpi_step} up to {0x400 * self._dpi_step}")
+            raws.append(raw - 1)
+        x, y = raws
+        return _record(x & 0xFF, y & 0xFF, (x >> 8) << 2 | (y >> 8) << 6)
 
     @staticmethod
     def _decode_light(image: bytes) -> ZoneState:
@@ -380,6 +472,8 @@ class AresonDriver(Driver):
         limit = self.spec.dpi.stages if self.spec.dpi else STAGE_SLOTS
         if not 1 <= len(enabled) <= limit:
             raise DriverError(f"{self.spec.name} takes 1-{limit} DPI stages")
+        if self._dpi_step:
+            return self._step_dpi_steps(old, new, enabled)
         records = [vp.dpi_record(s.x, self.sensor) for s in enabled]
         if old is not None and records == [vp.dpi_record(s.x, self.sensor)
                                            for s in old.stages if s.enabled]:
@@ -388,6 +482,31 @@ class AresonDriver(Driver):
         reports += [(vp.build_dpi(slot, raw, flag=flag), f"DPI stage {slot + 1}: {dpi}")
                     for slot, (dpi, raw, flag) in enumerate(records)]
         return _group(reports)
+
+    def _step_dpi_steps(self, old: DpiConfig | None, new: DpiConfig,
+                        enabled: list[DpiStage]) -> list[WriteStep]:
+        """``dpi_step`` variant, in the high-end tool's order: stage records (8-byte
+        writes, two records each), stage colours, the stage count, the current stage."""
+        before = [s for s in old.stages if s.enabled] if old is not None else []
+        records = b"".join(self._stage_bytes(s) for s in enabled)
+        reports = []
+        if len(before) != len(enabled) or \
+                records != b"".join(self._stage_bytes(s) for s in before):
+            reports += [(r, "DPI stages") for r in _writes(0x0C, records, size=8)]
+        for slot, stage in enumerate(enabled):
+            was = before[slot].color if slot < len(before) else None
+            if self.spec.dpi.stage_colors and stage.color is not None and stage.color != was:
+                reports.append((vp.build_memory_write(0x2C + 4 * slot, _record(*stage.color)),
+                                f"DPI stage {slot + 1} colour"))
+        if len(before) != len(enabled):
+            reports.append((vp.build_dpi_stage_count(len(enabled)),
+                            f"DPI: {len(enabled)} stages"))
+        if self._active_stage and (old is None or old.active != new.active):
+            if not 0 <= new.active < len(enabled):
+                raise DriverError(f"{self.spec.name}: the current DPI stage must be enabled")
+            reports.append((vp.build_memory_write(0x0004, _record(new.active)),
+                            f"DPI: current stage {new.active + 1}"))
+        return _group(reports) if reports else []
 
     def _light_steps(self, state: ZoneState) -> list[WriteStep]:
         if state.mode not in LIGHT_MODES:

@@ -94,12 +94,17 @@ def match(nodes: list[HidNode] | None = None,
     ``opener(node)`` returns the transport it asks through (default: the
     hidraw node). A receiver that cannot be opened or answered keeps all of
     its candidates, so connecting reports the real problem.
+
+    Rebrands can share one controller's USB ids: a spec whose entry names the
+    node's ``product`` string outranks specs that match the same mouse by ids
+    only.
     """
     nodes = enumerate_nodes() if nodes is None else nodes
     nodes = [n for n in nodes if (n.vid, n.pid) not in BOOTLOADERS]
     specs = load_specs() if specs is None else specs
     found: list[tuple[DeviceSpec, HidNode]] = []
     receivers: dict[tuple[bytes, str], tuple[HidNode, list[DeviceSpec]]] = {}
+    named: set[tuple[str, bytes]] = set()      # (spec id, node path) matched by product
     claimed: set[tuple[str, int, int, str]] = set()
     for s in specs.values():
         for want in s.usb:
@@ -108,13 +113,17 @@ def match(nodes: list[HidNode] | None = None,
                 if key in claimed or not want.matches(node):
                     continue
                 claimed.add(key)
+                if want.product:
+                    named.add((s.id, node.path))
                 if want.receiver:
                     receivers.setdefault((node.path, s.family), (node, []))[1].append(s)
                 else:
                     found.append((s, node))
     for (_, family), (node, candidates) in receivers.items():
         found += [(s, node) for s in probe(node, family, candidates, opener)]
-    return found
+    mice = {(n.vid, n.pid, n.serial) for s, n in found if (s.id, n.path) in named}
+    return [(s, n) for s, n in found
+            if (s.id, n.path) in named or (n.vid, n.pid, n.serial) not in mice]
 
 
 # AGENT-NOTE: discovery runs on every rescan (hotplug, CLI, the Holtek driver's

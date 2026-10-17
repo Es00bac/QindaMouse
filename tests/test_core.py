@@ -45,6 +45,24 @@ class SpecTests(unittest.TestCase):
         found = registry.match(nodes)
         self.assertEqual([(s.id, n.interface) for s, n in found], [("utechsmart-venus-pro", 1)])
 
+    def test_product_string_tells_rebrands_apart(self):
+        import dataclasses
+        from qindamouse.model import UsbMatch
+        # Synthetic strings: no rebrand's real product string is known here.
+        want = UsbMatch(0x25A7, 0xFA08, interface=1, product="Rebrand X")
+        node = HidNode(b"/dev/hidraw3", 0x25A7, 0xFA08, interface=1,
+                       product="ACME REBRAND X Mouse")
+        self.assertTrue(want.matches(node))
+        self.assertFalse(want.matches(dataclasses.replace(node, product="2.4G Dual Mode Mouse")))
+        self.assertFalse(want.matches(dataclasses.replace(node, product="")))
+        venus = registry.spec("utechsmart-venus-pro")
+        rebrand = dataclasses.replace(venus, id="rebrand", usb=(want,))
+        specs = {"utechsmart-venus-pro": venus, "rebrand": rebrand}
+        self.assertEqual([s.id for s, _ in registry.match([node], specs)], ["rebrand"])
+        other = dataclasses.replace(node, product="2.4G Dual Mode Mouse")
+        self.assertEqual([s.id for s, _ in registry.match([other], specs)],
+                         ["utechsmart-venus-pro"])
+
 
 class ReceiverProbeTests(unittest.TestCase):
     def test_receiver_entries_are_narrowed_by_the_family_probe(self):

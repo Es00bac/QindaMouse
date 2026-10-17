@@ -1,0 +1,181 @@
+{
+  "id": "fantech-aria-xd7",
+  "name": "Aria XD7",
+  "vendor": "Fantech",
+  "family": "areson",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "25a7",
+      "pid": "fa7b",
+      "usage_page": "ff02"
+    },
+    {
+      "vid": "25a7",
+      "pid": "fa7c",
+      "usage_page": "ff02"
+    }
+  ],
+  "art": "ultralight-honeycomb",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "index": 0,
+        "record": "0x0060",
+        "definition": "0x0100"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "index": 1,
+        "record": "0x0064",
+        "definition": "0x0120"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "index": 2,
+        "record": "0x0068",
+        "definition": "0x0140"
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Forward",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "forward"
+      },
+      "driver": {
+        "index": 4,
+        "record": "0x0070",
+        "definition": "0x0180"
+      }
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "back"
+      },
+      "driver": {
+        "index": 3,
+        "record": "0x006c",
+        "definition": "0x0160"
+      }
+    },
+    {
+      "id": "dpi",
+      "label": "DPI",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "cycle"
+      },
+      "driver": {
+        "index": 5,
+        "record": "0x0074",
+        "definition": "0x01a0"
+      }
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "double-click",
+    "fire",
+    "key",
+    "consumer",
+    "macro",
+    "dpi",
+    "polling-cycle"
+  ],
+  "dpi": {
+    "min": 50,
+    "max": 26000,
+    "step": 50,
+    "stages": 7,
+    "per_axis": false,
+    "stage_colors": true
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 1,
+  "macros": {
+    "slots": 16,
+    "max_events": 69,
+    "delays": true,
+    "name_length": 15
+  },
+  "driver": {
+    "identify": {
+      "cid": 4,
+      "mid": 3
+    },
+    "config_end": "0x00be",
+    "dpi_step": 50,
+    "active_stage": true,
+    "battery": "percent"
+  },
+  "params": {
+    "key.mods": {
+      "mask": 15
+    },
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle"
+      ]
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 253
+    },
+    "fire.interval_ms": {
+      "min": 3,
+      "max": 255
+    },
+    "fire.count": {
+      "min": 0,
+      "max": 3
+    }
+  },
+  "sources": [
+    "config fantech-aria-xd7/unpacked/app/Cfg.ini: VID 25a7, PID fa7b, PID2 fa7c; [DEV_1] CID=0x04 MID=0x03 Sensor=0x3395 DM=7 DPI=800..26000 DEFLEVEL=1 DC (stage colours), K1_1..K6_1 factory keys (matrix index = 4th field - 1), DR=0x1000, ShowMainEffect=0 and no ShowLogoEffect (lighting page hidden); [OPT] Sensor3395Max=26000",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe (PDB d:\\OEM\\JM\\v10, 2023): FindDev 0x40deb0 and Psd_Thread 0x40d950 (READY 03, then challenge 0x450cd0 with length 8 answered by CID/MID in data bytes 4-5)",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe: apply 0x411640 and read 0x40fdc0 (same 07/08 EEPROM framing and record map as the Venus Pro tool, settings read 0x00-0xbd); DPI writer 0x451ba0, encoder 0x40d1c0 and decoder 0x40d590 (3395: dpi/50 - 1, 10 bits, high bits X 2-3 / Y 6-7); status 0x4520d0 (percent, charging)",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe: keyinfo converter 0x410b40 (Venus Pro codes plus 0xa6 DPI lock, type 0a, not offered), key data 0x410de0 and macro converter 0x411310 (Venus Pro formats)",
+    "config fantech-aria-xd7/unpacked/app/en/text.xml: Times (0-3) and Speed (3-255) for the fire key",
+    "config fantech-aria-xd7/unpacked/app/skins/0403/mouse_nr.png: callouts 1 left, 2 right, 3 wheel, 4 front and 5 rear thumb button, 6 the DPI key"
+  ],
+  "notes": "Decoded from Fantech's OemDrv build for the Aria XD7 (Kailh-switch version). The configuration collection is matched by usage page 0xff02 because the interface number is not in the vendor files. DPI records above 12800 put the high bits where the vendor's reader and single-stage writer expect them (flag bits 2-3/6-7); the vendor's all-stages writer differs there. LOD, debounce, motion sync and sleep records are read but never written. The tool hides lighting for this model."
+}
