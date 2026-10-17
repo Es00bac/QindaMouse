@@ -1,41 +1,9 @@
-"""Holtek driver: UtechSmart Venus MMO wired, 04d9:fc55 interface 2.
+"""Holtek Venus MMO host readers and static record codecs.
 
-The protocol is docs/protocols/holtek.md, decoded from UtechSmart's Windows
-software 1.3.4 (hid.exe talks to the mouse, ldcfg.exe is the window): 16-,
-64- and 1024-byte feature reports (ids 2, 3, 4) with no acknowledgement and
-no checksum. Reads are F2 requests answered by get-feature. Writes are F3
-records. The candidate retains the old Venus app's transaction
-(holtek_protocol.py): F5 00, enter (F1 02 01), each
-category's records and its commit, exit (F1 02 10), F5 01, then a reset
-(F1 00 00) that makes the firmware reload flash and the mouse re-enumerate.
-``plan`` keeps venus_session's timing (10 ms after control reports, 8 ms after
-records, 2 s for the reconnect); ``execute`` releases the node at the reset
-and reopens the configuration interface afterwards. Macros go up the way
-hid.exe sends them (0x4142b0): one 1024-byte F3 per slot inside its own F5
-bracket, before the session.
-
-That complete legacy transaction has not been established by a vendor
-reference trace; its commit masks differ from individual vendor builders.
-The spec's write-verification gate therefore keeps writes unavailable. See
-the outstanding transaction work in docs/protocols/holtek.md.
-
-Record formats follow hid.exe's function table (0x47d470), its record decoder
-(0x40efb0) and encoder (0x412f10); DPI follows its encoder 0x40fb00, decoder
-0x40f800 and ldcfg.exe's value labels (0x4176ae); lighting follows 0x40fe30 /
-0x40f5c0 and ldcfg.exe's light page (0x40e030, 0x40f2e0); macros follow
-ldcfg.exe's macro editor (0x424a30, 0x428790) and hid.exe 0x412b50/0x411f00.
-
-Unknown firmware records. A button record the encoder would not reproduce
-byte for byte (for example the factory fire key ``92 03 01 00``, which the
-vendor table does not know, or ``8e 01 ff nn`` records whose function hid.exe
-runs on the host) reads as ``{"kind": "default"}``; its four bytes are kept in
-``self.unknown[(profile, button_id)]``. ``plan`` writes only what changed, so
-an untouched record is never rewritten; a ``default`` written over such a
-button writes the stashed bytes back, and a successful ``write`` drops the
-stash of every button it rebound. A lighting record whose mode bytes are not
-one of the six vendor effects reads as ``custom`` and is written back as read;
-level and brightness bytes outside the vendor's steps are kept while the
-owner does not move them.
+Only the active-profile builder has genuine native reference fixtures. The
+old app's complete write/reset sequence disagrees with vendor setting builders;
+it is deliberately not planned or executed here. Macro upload framing has an
+unresolved trailing byte. See docs/protocols/holtek.md for the evidence and gaps.
 """
 from __future__ import annotations
 
@@ -45,27 +13,16 @@ from .. import actions as act
 from ..diff import diff
 from ..driver import Driver, DriverError, NotSupported, WriteStep, register
 from ..model import DpiConfig, DpiStage, Macro, MacroEvent, MouseConfig, ProfileConfig, ZoneState
-from ..transport import TransportError
-from .areson import _image_data
 
-ENTER, COMMIT_BUTTONS, COMMIT_DPI, COMMIT_LED, COMMIT_POLLING, EXIT, RESET = (
-    report.ljust(16, b"\x00") for report in (
-        hp.CTRL_ENTER_WRITE, hp.CTRL_COMMIT_BTN, hp.CTRL_COMMIT_DPI, hp.CTRL_COMMIT_LED,
-        hp.CTRL_COMMIT_POLLING, hp.CTRL_EXIT_WRITE, hp.CTRL_RESET))
-COMMIT_PROFILE = bytes((hp.RID_SHORT, hp.CMD_WRITE_CTRL, 0x02, 0x01)).ljust(16, b"\x00")
-SESSION_BEGIN, SESSION_END = (r.ljust(16, b"\x00") for r in (hp.SESSION_BEGIN, hp.SESSION_END))
-SESSION_MS = 100               # hid.exe sleeps 100 ms after each F5 (0x41046f)
-COMMITS = (("buttons", COMMIT_BUTTONS, "commit buttons"), ("dpi", COMMIT_DPI, "commit DPI"),
-           ("lighting", COMMIT_LED, "commit lighting"),
-           ("polling", COMMIT_POLLING, "commit polling"),
-           ("profile", COMMIT_PROFILE, "commit active profile"))
+SESSION_BEGIN = bytes.fromhex("02f500").ljust(16, b"\x00")
+SESSION_END = bytes.fromhex("02f501").ljust(16, b"\x00")
+SESSION_MS = 100               # hid.exe 0x410420
 PROFILES = len(hp.PROFILE_BASE_ADDRS)
 RID_LONG, RID_MACRO = 0x03, 0x04
 LONG_LEN, MACRO_REPORT_LEN = 64, 0x400   # hid.exe 0x40f800 / 0x412ed5
 
 # Settings bytes (docs/protocols/holtek.md, "Address map").
 ADDR_ACTIVE = 0x002C           # [profile, 0]: hid.exe reads 0x40eef0, writes 0x410140 + F1 02 01
-ADDR_LIVE_PROFILE = 0x003D     # the old app's live profile byte (bit 7 set), a fallback only
 ADDR_LED_CLEAR = 0x0446        # hid.exe writes [00 00] here before the LED records (0x40fe30)
 STAGES = 5                     # DPI entries the vendor reads and writes per profile
 MACRO_BASE, MACRO_SIZE, MACRO_SLOTS = 0x0478, 200, 15   # hid.exe 0x412b50; ldcfg MACRO_LIST 0-14
@@ -151,6 +108,16 @@ def _f3(address: int, data: bytes) -> bytes:
 
 def _record_address(profile: int, index: int) -> int:
     return hp.ADDR_BUTTONS_PROFILE[profile] + 2 + 4 * index
+
+
+def active_profile_reports(profile: int, commit: bool = True) -> list[bytes]:
+    """Isolated hid.exe 0x410140 output; not a complete session transaction."""
+    if type(profile) is not int or not 0 <= profile < PROFILES:
+        raise NotSupported("the Venus MMO has profiles 1-5")
+    reports = [_f3(ADDR_ACTIVE, bytes((profile, 0)))]
+    if commit:
+        reports.append(bytes.fromhex("02f10201").ljust(16, b"\x00"))
+    return reports
 
 
 def _interval(ms: int) -> int:
@@ -269,11 +236,11 @@ def encode_macro(macro: Macro) -> bytes:
     events: list[bytes] = []
 
     def pause(ms: int) -> None:
-        units = max(1, ms // 10)
-        while units:
-            step = min(units, 0xFFFF)
-            events.append(bytes((0x06, step & 0xFF, step >> 8)))
-            units -= step
+        if not 0 <= ms <= 65535:
+            raise NotSupported("Venus MMO macro delays are 0-65535 ms")
+        units = ms // 10
+        if units:
+            events.append(bytes((0x06, units & 0xFF, units >> 8)))
 
     for e in macro.events:
         if e.kind == "key" and 0 < e.code <= 0xFF:
@@ -283,8 +250,7 @@ def encode_macro(macro: Macro) -> bytes:
         elif e.kind != "delay":
             raise NotSupported(f"Venus MMO macros hold keys, left/right/middle clicks and "
                                f"delays, not {e.kind} 0x{e.code:x}")
-        if e.delay_ms > 0:
-            pause(e.delay_ms)
+        pause(e.delay_ms)
     if not events or len(events) > MACRO_EVENTS:
         raise DriverError(f"a Venus MMO macro holds 1-{MACRO_EVENTS} events, delays included")
     return b"".join(events).ljust(MACRO_SIZE, b"\x00")
@@ -310,43 +276,6 @@ def decode_macro(raw: bytes) -> Macro | None:
         else:
             break                         # an event the vendor editor never writes
     return Macro("", events) if events else None
-
-
-def macro_report(slot: int, image: bytes) -> bytes:
-    """hid.exe 0x412b50: [04 F3 lo hi C8 00 00 00, 200 bytes], a 1024-byte feature report."""
-    address = MACRO_BASE + MACRO_SIZE * slot
-    head = bytes((RID_MACRO, hp.CMD_WRITE_DATA, address & 0xFF, address >> 8, MACRO_SIZE, 0, 0, 0))
-    return (head + bytes(image)).ljust(MACRO_REPORT_LEN, b"\x00")
-
-
-def _macro_upload(slot: int, image: bytes, label: str) -> list[WriteStep]:
-    """hid.exe 0x4142b0: F5 00, the slot, F5 01 (each F5 followed by 100 ms)."""
-    return [WriteStep("feature", SESSION_BEGIN, "start session"), WriteStep("delay", ms=SESSION_MS),
-            WriteStep("feature", macro_report(slot, image), label),
-            WriteStep("feature", SESSION_END, "end session"), WriteStep("delay", ms=SESSION_MS)]
-
-
-def _groups() -> dict[str, list[tuple[bytes, str]]]:
-    return {category: [] for category, _, _ in COMMITS}
-
-
-def _session(groups: dict[str, list[tuple[bytes, str]]]) -> list[WriteStep]:
-    """F5 00, write mode, each category's records and commit, exit, F5 01, reset, wait."""
-    if not any(groups.values()):
-        return []
-    steps = [WriteStep("feature", SESSION_BEGIN, "start session"),
-             WriteStep("delay", ms=SESSION_MS),
-             WriteStep("feature", ENTER, "enter write mode"), WriteStep("delay", ms=10)]
-    for category, commit, label in COMMITS:
-        if groups[category]:
-            for packet, text in groups[category]:
-                steps += [WriteStep("feature", packet, text), WriteStep("delay", ms=8)]
-            steps += [WriteStep("feature", commit, label), WriteStep("delay", ms=10)]
-    return steps + [WriteStep("feature", EXIT, "exit write mode"), WriteStep("delay", ms=10),
-                    WriteStep("feature", SESSION_END, "end session"),
-                    WriteStep("delay", ms=SESSION_MS),
-                    WriteStep("feature", RESET, "reset: the mouse reloads its settings"),
-                    WriteStep("delay", ms=2000, label="wait for the mouse to reconnect")]
 
 
 class _Memory:
@@ -440,12 +369,11 @@ class HoltekDriver(Driver):
 
     @staticmethod
     def _read_active(memory: _Memory) -> int:
-        """hid.exe reads the active profile at 0x2c (0x40eef0); the old app's
-        live byte 0x3d (bit 7 set) stands in when 0x2c holds no profile."""
+        """Only the host reader's 0x2c value is established (hid.exe 0x40eef0)."""
         active = memory.read(ADDR_ACTIVE, 1)[0]
-        if active >= PROFILES:
-            active = memory.read(ADDR_LIVE_PROFILE, 1)[0] & 0x7F
-        return min(active, PROFILES - 1)
+        if not 0 <= active < PROFILES:
+            raise DriverError("Venus MMO: unknown active-profile value")
+        return active
 
     @staticmethod
     def _decode_dpi(data: bytes) -> DpiConfig:
@@ -454,26 +382,33 @@ class HoltekDriver(Driver):
         for s in range(STAGES):
             enabled, raw, flag = data[2 + 6 * s:5 + 6 * s]
             dpi = decode_stage(raw, flag)
-            if dpi is None:              # not a vendor value: the nearest table DPI, kept as read
-                dpi = nearest_dpi(raw * 44 * {0: 1, 1: 2, 4: 3}.get(flag, 1))
+            if dpi is None:
+                raise DriverError(f"Venus MMO: unsupported DPI encoding {raw:02x}/{flag:02x}")
             stages.append(DpiStage(dpi, enabled=bool(enabled)))
-        return DpiConfig(stages, data[0] if data[0] < STAGES else 0)
+        if not 0 <= data[0] < STAGES:
+            raise DriverError("Venus MMO: unknown active DPI stage")
+        return DpiConfig(stages, data[0])
 
     @staticmethod
     def _decode_light(record: bytes) -> ZoneState:
         r, g, b, m1, level, m2, bright = record
         mode = LED_NAMES.get((m1, m2), "custom")
-        speed = next((pct for raw, pct in SPEEDS if raw == level),
-                     max(0, min(100, round((8 - level) * 100 / 6))))
+        speed = next((pct for raw, pct in SPEEDS if raw == level), 50)
+        if mode == "flash":
+            mode = "custom"  # FlashState speed is separate and has not been decoded.
+        if bright > 3 or mode in ANIMATED and level not in dict(SPEEDS):
+            mode = "custom"
         return ZoneState(mode, (r, g, b), BRIGHTNESS[min(bright, 3)], speed)
 
     # Planning --------------------------------------------------------------------
     def _button_packets(self, profile: int, button_id: str, action: dict) -> list[bytes]:
         index = self._index[button_id]
+        if index == 19:
+            raise NotSupported("no vendor writer is established for hardware button record 19")
         if action["kind"] == "default":
             record = self.unknown.get((profile, button_id))
-            if record is not None:             # restore exactly what was read
-                return [_f3(_record_address(profile, index), record)]
+            if record is not None:
+                raise NotSupported("opaque button records have no established vendor writer")
             action = act.normalize(self.spec.button(button_id).default)
         return [_f3(_record_address(profile, index), encode_action(action))]
 
@@ -497,30 +432,30 @@ class HoltekDriver(Driver):
             if stage != before[s]:
                 if stage.y not in (None, stage.x):
                     raise NotSupported("the Venus MMO stores one DPI value per stage")
-                saved = self.dpi_records.get(profile, b"")[2 + 6 * s:7 + 6 * s]
-                entry = bytearray(saved if len(saved) == 5 else bytes(5))
-                entry[0] = int(stage.enabled)
-                if before[s] is None or stage.x != before[s].x or len(saved) != 5:
-                    entry[1:3] = encode_stage(stage.x)
-                packets.append(_f3(base + 4 + 6 * s, bytes(entry)))
+                raw, flag = encode_stage(stage.x)
+                entry = bytes((int(stage.enabled), raw, flag, 0, 0))
+                packets.append(_f3(base + 4 + 6 * s, entry))
         return packets
 
     def _led_packets(self, profile: int, state: ZoneState) -> list[bytes]:
         """hid.exe 0x40fe30: [R G B m1 level m2] at 0x449+8p, brightness at 0x44f+8p."""
         read = self.led_records.get(profile, bytes(7))
+        if state.mode == "flash":
+            raise NotSupported("flash uses a separate undecoded FlashState speed path")
         if state.mode == "custom":
-            m1, m2 = read[3], read[5]
+            raise NotSupported("opaque lighting records have no established vendor writer")
         elif state.mode in LED_MODES:
             m1, m2 = LED_MODES[state.mode]
         else:
             raise NotSupported(f"the Venus MMO has no {state.mode!r} lighting")
         old = self._decode_light(read)
         if state.mode in ANIMATED or state.mode == "custom":
-            level = read[4] if state.speed == old.speed else \
+            level = read[4] if state.mode == old.mode and state.speed == old.speed \
+                and read[4] in dict(SPEEDS) else \
                 min(SPEEDS, key=lambda item: abs(item[1] - state.speed))[0]
         else:
             level = 0
-        bright = read[6] if state.brightness == old.brightness else \
+        bright = read[6] if state.brightness == old.brightness and read[6] < 4 else \
             min(range(4), key=lambda b: abs(BRIGHTNESS[b] - state.brightness))
         return [_f3(0x449 + 8 * profile, bytes((*state.color, m1, level, m2))),
                 _f3(0x44F + 8 * profile, bytes((bright,)))]
@@ -538,98 +473,24 @@ class HoltekDriver(Driver):
         return codes
 
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
-        groups = _groups()
-        rates: dict[int, int] = {}
-        steps: list[WriteStep] = []
-        for c in diff(old, new):
-            where = f"profile {c.profile + 1}"
-            if c.kind == "button":
-                action = act.normalize(c.new)
-                groups["buttons"] += [(p, f"{where} {c.key}: {act.describe(action)}")
-                                      for p in self._button_packets(c.profile, c.key, action)]
-            elif c.kind == "dpi":
-                groups["dpi"] += [(p, f"{where} DPI")
-                                  for p in self._dpi_packets(c.profile, c.old, c.new)]
-            elif c.kind == "zone":
-                if not groups["lighting"]:
-                    groups["lighting"].append((_f3(ADDR_LED_CLEAR, bytes(2)), "lighting"))
-                groups["lighting"] += [(p, f"{where} lighting: {c.new.mode}")
-                                       for p in self._led_packets(c.profile, c.new)]
-            elif c.kind == "polling":
-                rates[c.profile] = c.new
-            elif c.kind == "active-profile":
-                if not 0 <= c.new < PROFILES:
-                    raise DriverError("the Venus MMO has profiles 1-5")
-                groups["profile"].append((_f3(ADDR_ACTIVE, bytes((c.new, 0))),
-                                          f"active profile {c.new + 1}"))
-            elif c.kind == "macro":
-                slot = int(c.key)
-                if not 0 <= slot < MACRO_SLOTS:
-                    raise NotSupported(f"Venus MMO macros are 1-{MACRO_SLOTS}")
-                image = bytes(MACRO_SIZE) if c.new is None else encode_macro(c.new)
-                steps += _macro_upload(slot, image, f"macro {slot + 1}"
-                                       + (" cleared" if c.new is None else ""))
-        if rates:
-            first, second = hp.build_polling_packets(self._polling_codes(rates))
-            groups["polling"] = [(first, "polling, profiles 1-3"),
-                                 (second, "polling, profiles 4-5")]
-        return steps + _session(groups)
+        if not diff(old, new):
+            return []
+        raise NotSupported("the complete Holtek write transaction is pending vendor reference "
+                           "proof; static record codecs do not establish a safe Apply")
 
-    # Writing -----------------------------------------------------------------------
     def execute(self, steps, progress=None) -> None:
         self.gate.check(self.spec)
-        steps = list(steps)
-        reset = False
-        for index, step in enumerate(steps):
-            if progress:
-                progress(index, len(steps), step.label)
-            self._send(step)
-            if step.op == "feature" and step.data == RESET:
-                # The mouse leaves the bus now. Releasing the node at once lets the
-                # kernel give the re-enumerated interface its hidraw number again.
-                self.transport.close()
-                reset = True
-        if reset:
-            self._reconnect()
-
-    def _reconnect(self) -> None:
-        """Reopen the config interface; venus_session polled for it for 8 s."""
-        for _ in range(27):
-            try:
-                if hasattr(self.transport, "path"):
-                    self.transport.path = self._node_path()
-                self.transport.open()
-                return
-            except (DriverError, TransportError):
-                self.transport.sleep(300)
-
-    def _node_path(self) -> bytes:
-        from ..registry import match
-        paths = [node.path for _, node in match(specs={self.spec.id: self.spec})]
-        if not paths:
-            raise DriverError("the Venus MMO has not reconnected yet")
-        return self.transport.path if self.transport.path in paths else paths[0]
+        if list(steps):
+            raise NotSupported("Holtek write execution is unavailable until its full "
+                               "transaction is independently reproduced")
 
     def write(self, old, new, progress=None):
-        steps = super().write(old, new, progress)
-        rates = {}
-        for c in diff(old, new):
-            if c.kind == "button" and c.new.get("kind") != "default":
-                self.unknown.pop((c.profile, c.key), None)
-            elif c.kind == "polling":
-                rates[c.profile] = c.new
-            elif c.kind == "dpi":
-                raw = bytearray(self.dpi_records.get(c.profile, bytes(32)))
-                for packet in self._dpi_packets(c.profile, c.old, c.new):
-                    at = (packet[2] | packet[3] << 8) - hp.PROFILE_BASE_ADDRS[c.profile] - 2
-                    raw[at:at + packet[4]] = packet[8:8 + packet[4]]
-                self.dpi_records[c.profile] = bytes(raw)
-            elif c.kind == "zone" and self.spec.zones:
-                record = b"".join(p[8:8 + p[4]] for p in self._led_packets(c.profile, c.new))
-                self.led_records[c.profile] = record
-        if rates:
-            self.polling_codes = self._polling_codes(rates)
-        return steps
+        self.gate.check(self.spec)
+        return super().write(old, new, progress)
+
+    def factory_config(self) -> MouseConfig:
+        raise NotSupported("Windows reset includes a zero-interval fire record and a full "
+                           "Apply sequence that are not yet supported")
 
     # Backups and live status ---------------------------------------------------------
     def backup(self) -> dict:
@@ -644,31 +505,9 @@ class HoltekDriver(Driver):
         return {"family": self.family, "start": 0, "data": data.hex()}
 
     def restore(self, image: dict) -> None:
-        """Write back the macro slots and the 8-byte chunks of the writable records that differ."""
         self.gate.check(self.spec)
-        data = _image_data(image, self.family, IMAGE_END)
-        current = bytes.fromhex(self.backup()["data"])
-        groups = _groups()
-
-        def chunks(category: str, start: int, end: int, size: int = 8) -> None:
-            for at in range(start, end, size):
-                piece = data[at:min(at + size, end)]
-                if piece != current[at:at + len(piece)]:
-                    groups[category].append((_f3(at, piece), f"restore 0x{at:04x}"))
-
-        steps = []
-        for slot in range(MACRO_SLOTS):
-            at = MACRO_BASE + MACRO_SIZE * slot
-            if data[at:at + MACRO_SIZE] != current[at:at + MACRO_SIZE]:
-                steps += _macro_upload(slot, data[at:at + MACRO_SIZE], f"restore macro {slot + 1}")
-        for base in hp.PROFILE_BASE_ADDRS:
-            chunks("dpi", base, base + 0x40)                   # DPI header and entries
-            chunks("buttons", base + 0x40, base + 0x40 + 98)   # count and 24 records
-        chunks("lighting", ADDR_LED_CLEAR, hp.ADDR_LED_PROFILE[-1] + 8)
-        chunks("polling", hp.ADDR_POLLING, hp.ADDR_POLLING + 10, size=6)   # hid.exe's 6 + 4
-        chunks("profile", ADDR_ACTIVE, ADDR_ACTIVE + 2)
-        self.execute(steps + _session(groups))
-        self.polling_codes = [data[at] for at in hp.ADDR_POLLING_PROFILE]
+        raise NotSupported("Holtek raw restore is unavailable: writable field ranges and "
+                           "complete vendor transactions still need reference proof")
 
     def status(self) -> dict:
         memory = _Memory(self.transport)

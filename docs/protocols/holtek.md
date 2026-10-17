@@ -1,132 +1,129 @@
 # Holtek Venus MMO host configuration protocol
 
-Family `holtek`, UtechSmart Venus MMO wired, `04d9:fc55`, interface 2.
-This is the candidate Windows-parity driver on `parity-small-holtek`.
-The device remains read-verified; the new writes have no hardware report.
+Family `holtek`, UtechSmart Venus MMO wired, `04d9:fc55`. Interface2 and
+`read-verified` retain historical hardware provenance; the original USB
+capture is not among the current independent review artifacts.
 
-## Sources and scope
+## Sources
 
-The source is UtechSmart's Windows configuration utility 1.3.4:
+Host configuration utility1.3.4 is under
 `/mnt/storage/qindamouse-vendor-extra/utechsmart-venus-mmo/unpacked/` on qinda.
-`app/hid.exe` SHA256 is
+`app/hid.exe` SHA256:
 `7fae6f5b6f7f18fa95444a3b531f15de4750e77b44a87c204696af50463de88d`.
-Addresses below use its preferred image base, `0x400000`; addresses in
-`ldcfg.exe` name the separate configuration UI. Vendor defaults come from
-`userdocs/UtechSmart Venus Gaming Mouse/RSProfile1-5.pfd`; English labels
-come from `app/images/0409/strings/general.ini`.
+Addresses use preferred image base0x400000. `ldcfg.exe` is the separate UI;
+`userdocs/UtechSmart Venus Gaming Mouse/RSProfile1-5.pfd` contain Windows
+reset defaults. The reviewed `app/images/0409/strings/general.ini` contains
+Korean labels despite its locale-directory name; it is not a lighting-label
+source. Exported function listings live in
+`/mnt/storage/qindamouse-re/evidence/holtek/`. No updater, update image,
+bootloader or firmware analysis belongs to this work.
 
-Exported host-function listings are kept outside git under
-`/mnt/storage/qindamouse-re/evidence/holtek/`. Protocol fixtures contain
-messages and their provenance, never vendor code. No update image,
-bootloader, updater check, or firmware execution is part of this work.
+## Availability
 
-## Reports and memory
+Historical reads and static record encoders are retained. **Complete Apply,
+macro upload, raw restore and Windows reset are unavailable.** `plan()`
+refuses a changed configuration; `execute()` refuses a nonempty transaction.
+The spec also keeps every configuration write behind the independent proof
+gate, which experimental opt-in cannot bypass. Clearing metadata alone cannot
+activate the removed legacy transaction.
 
-There is no checksum. Requests are feature reports; their eight-byte
-header is `[report_id, command, address_lo, address_hi, count, 0, 0, 0]`.
-`F2` reads return data at offset 8; `F3` writes carry it there. Short reports
-are ID 2, 16 bytes, with at most eight data bytes. Long reads use ID 3,
-64 bytes, with at most 56 data bytes. Macro uploads use ID 4, 1024 bytes,
-with a 200-byte slot payload and zero padding. These lengths include the ID.
+The inherited old-app sequence used F1 category masks, reset/reconnection and
+delays that have not been established by the host utility. In particular its
+DPI mask04 disagreed with the standalone builder's02; its lighting mask08
+disagreed with wrapper0x410940's04. That transaction has been removed, rather
+than treating the old implementation as an oracle. Vendor Apply0x413430 and
+each setting wrapper need complete bounded reference traces before their
+transaction code can be implemented. The isolated profile payload/commit
+traces do not establish a complete session or reset behavior.
 
-| Address | Contents | Host evidence |
+## Reports and fields
+
+Host readers/builders use feature reports with header
+`[id, command, address_lo, address_hi, count, 0, 0, 0]`. F2 requests read data
+at response offset8; F3 records carry data there. Short reports are id2,
+16bytes, up to8data bytes; long reads are id3,64bytes. These lengths include
+the report id. No checksum is established on these host records.
+
+| Field | Host evidence | Independent check/status |
 |---|---|---|
-| `0x2c` | Active profile, zero based; writer sends `[profile, 0]` | `hid.exe 0x40eef0`, `0x410140` |
-| `0x32 + 2p` | Profile polling code, with a spare byte | `0x40f990`, `0x410230` |
-| `B[p] + 2` | Current DPI stage, zero based, and a spare byte | `0x40f800`, `0x40fc60` |
-| `B[p] + 4 + 6s` | DPI stage: enabled, raw DPI, range, three spare bytes | `0x40f800`, `0x40fb00` |
-| `B[p] + 0x42 + 4i` | Four-byte button record | `0x40efb0`, `0x412f10` |
-| `0x446` | Two zero bytes sent before a lighting update | `0x40fe30` |
-| `0x449 + 8p` | R, G, B, mode1, level, mode2, brightness | `0x40f5c0`, `0x40fe30` |
-| `0x478 + 200m` | Macro slot `m`, 0 through 14 | `0x411f00`, `0x412b50` |
+| Active profile at0x2c, `[profile,0]`, optional F1 02 01 | hid.exe0x40eef0/0x410140 | Two native profile3 fixtures, with/without commit; traced for that input only |
+| Five profile bases40/100/1b0/260/310 | hid.exe0x47e5bc | Literal reader/record fixtures; static |
+| Current DPI stage atB+2, two bytes | 0x40f800/0x40fc60 | Literal stage-change record; static |
+| Five DPI stages atB+4+6s | 0x40f800/0x40fb00 | Reader fixture and five-byte record vectors; static |
+| Button record atB+42+4i | 0x40efb0/0x412f10 | Literal record vectors; static |
+| UI wheel indices18/19 map to hardware22/23 | 0x40efb0/0x412f10 | Literal addresses; static |
+| Polling codes at32+2p | 0x40f990/0x410230 | Read fixture; write transaction pending |
+| RGB/mode at449+8p, brightness at44f+8p | 0x40fe30/0x40f5c0 | Literal lighting records and mode-change regression; static |
+| F5 00/F5 01 and100ms sleep | 0x410420 | Static wrapper; full transactions pending |
+| Macro slots478+200m, m0..14 | 0x412b50/0x411f00 | Slot payload/reader fixture; static |
+| Full Apply/reset/restore | 0x413430 and legacy comparison | Unavailable; no complete independent trace |
 
-`B = [0x40, 0x100, 0x1b0, 0x260, 0x310]`, the five 32-bit values at
-`hid.exe 0x47e5bc`. The vendor UI's wheel entries 18/19 map to hardware
-record indices 22/23; the other UI indices are unchanged (`0x40efb0`,
-`0x412f10`). The captured legacy profile-switch button remains index 19.
+Only0x2c is used for active profile reads. An out-of-range value is an error;
+there is no guessed fallback through0x3d or clamping to the last profile.
 
-## Button records
+## Button records and defaults
 
-`hid.exe 0x47d470` is the UI-function/record table; `0x412f10` builds the
-record and `0x40efb0` reads it.
+hid.exe0x47d470 is the function table;0x412f10 builds records and0x40efb0
+reads them. Static four-byte vectors cover disabled, mouse, keyboard with
+left modifiers, media, DPI/profile functions, scrolling, polling step,
+lighting cycle, repeated press and macro modes. Unknown/noncanonical records
+read as `default` and remain in the driver's raw cache; they are never
+replayed by a write builder. Hardware record19 remains readable, with
+rebinding explicitly unsupported: vendor Apply's UI18/19 remap to22/23,
+so the reviewed configuration writer does not write hardware19.
 
-| Bytes | Meaning |
-|---|---|
-| `00 00 00 00` | Disabled |
-| `81..85 00 00 00` | Left, right, middle, back, forward |
-| `88/89/8a 00 00 00` | DPI cycle/down/up |
-| `8b/8c 00 00 00` | Wheel up/down |
-| `8d/94/95 00 00 00` | Profile cycle/up/down |
-| `8e 01 usage_lo usage_hi` | Media action; table contains CD/B7/B6/B5/E9/EA/E2 |
-| `8f mods usage 00`, `90 00 usage 00` | Key with left modifiers, or plain key |
-| `91 slot count_lo count_hi` | Macro; slot flag 80 means held, 40 means toggle |
-| `97/98 00 00 00` | Polling up/down |
-| `99 target count interval` | Repeated press; interval is in 10 ms units |
-| `9b 04 00 00` | Cycle lighting |
+Windows reset files assign side1..10 to usages1e..27, side11 to57, side12
+to56. The older hardware capture has keypad bindings59..62 and56/57 instead.
+The spec's defaults now describe the Windows side keys; the read fixture
+keeps the historical values distinct. The vendor reset fire branch emits
+`99 81 03 00`. QindaMouse has no supported zero-interval fire action, so that
+button's default stays opaque and full Windows reset is unavailable. It is
+not replaced with a10ms approximation. The old captured fire record
+`92 03 01 00` also remains opaque.
 
-Repeat targets are `81` left, `82` right, `84` middle, or a key usage.
-Toggle macros store count `ffff`; the current candidate limits other play
-counts to 255 pending a complete UI-limit audit. The captured factory fire
-record `92 03 01 00` is absent from the vendor table. It and host-function
-records such as `8e 01 ff nn` read as Factory default and retain their raw
-bytes; unchanged records are not rewritten. A new repeat binding uses the
-vendor's `99` format and does not reinterpret the captured `92` record.
+## DPI, lighting and macro codecs
 
-## DPI, lighting, macros
+ldcfg.exe0x4176ae maps indices1..106 to the DPI ladder:200..6200 in100s,
+6400..12400 in200s,12600..16200 in300s, then16400. hid.exe0x40fb00 uses its
+raw table, and0x40f800 reads raw/range pairs. RSProfile index106 produces
+raw7c/range04, not81/04. The latter decodes past the supported ladder and is
+a read error. Unknown flags and invalid active stages likewise produce
+errors rather than estimated values. Changed DPI records use the vendor's
+five-byte `[enabled,raw,range,0,0]` payload; untouched records are not written.
 
-The five DPI slots are independently enabled. `ldcfg.exe 0x4176ae` displays
-slider indices 1..106 as 200..6200 in 100s, 6400..12400 in 200s,
-12600..16200 in 300s, then 16400. `hid.exe 0x47e4c8` contains the 61 raw
-values; `0x40fb00` selects raw/range from the index. Its `0x40f800` reader
-has a special range-4/raw-5c case. Values outside the ladder snap to its
-nearest entry. Invalid range flags remain unknown. Enabling a stage without
-changing its DPI preserves the raw value, range and spare bytes. Moving the
-active stage does not rewrite the other stage records.
+Lighting modes are breathing(2,1), steady(1,1), spectrum(2,3), wave(3,1),
+flash(4,1), off(0,0). Brightness steps0/1/2/3 map to0/33/67/100percent.
+BreathState speed8/5/2 maps to slow/medium/fast, shown as0/50/100percent
+(ldcfg0x40e030/0x40f2e0). A steady-to-breathing change re-encodes speed even
+if the displayed percentage is unchanged. Unknown modes/speeds/brightness
+read as custom and have no write builder. Flash has its own FlashState path
+(hid0x40fe30, configuration load0x40b840); its speed has not been audited and
+its write builder is refused. The common BreathState table is not applied
+to flash.
 
-Lighting mode pairs are breathing `(2,1)`, steady `(1,1)`, spectrum `(2,3)`,
-wave `(3,1)`, flash `(4,1)`, off `(0,0)` (`hid.exe 0x40fe30`). UI brightness
-steps 0/1/2/3 are represented as 0/33/67/100 percent; speed levels
-8/5/2 as slow/medium/fast, represented as 0/50/100 percent (`ldcfg.exe
-0x40e030`, `0x40f2e0`). These are UI mappings, not measured light output or
-animation rates. Unknown modes and unedited raw brightness/speed bytes are
-preserved.
+Macro payloads contain at most63three-byte records, including delays
+(ldcfg0x424a30/0x428790). Keys use84/04, mouse buttons81/01, and delay06 with
+a16bit little-endian count in10ms units. Positive delays below10ms round to
+zero and add no delay record. The candidate refuses delays above65535ms;
+it does not invent larger or split-delay records. The vendor recorder clamps
+elapsed milliseconds to65535 before division by10. A200byte slot is padded
+with zeros; this does **not** prove the complete1024byte upload report.
 
-Macros have at most 63 three-byte records, delays included (`ldcfg.exe
-0x424a30`, `0x428790`): key down/up `[84/04, usage, 00]`, mouse down/up
-`[81/01, mask, 00]`, delay `[06, units_lo, units_hi]`, in 10 ms units.
-Example A down, 50 ms, A up: `84 04 00 06 05 00 04 04 00`.
-`hid.exe 0x412b50` uploads the complete padded slot; `0x411f00` reads it in
-four 50-byte pieces. Names live on the host, not in the slot. Backup covers
-the complete settings and slot range `0x0000..0x102f`.
+In hid.exe0x412b50 the1024byte clear starts one byte before the transmitted
+report id. The final transmitted byte lies outside that clear and can alias
+filename storage. Full upload equivalence therefore remains unresolved;
+QindaMouse neither copies incidental stack data nor emits a guessed complete
+report. Only the200byte slot codec is retained.
 
-## Verification status and outstanding work
+## Windows gaps and review
 
-`F5 00`/`F5 01` bracket sessions and each is followed by 100 ms in
-`hid.exe 0x410420`. The candidate still inherits the legacy application's
-F1 transaction and reconnect/reset sequence. This sequence has **not** been
-reproduced as a complete vendor trace. In particular, the vendor's DPI
-writer `0x40fb00` uses optional commit `02 f1 02 02`, whereas the legacy
-driver calls `02 f1 02 04` its DPI commit. The vendor's complete Apply at
-`0x413430` emits several commit masks in sequence. Their category semantics
-and the need for the legacy reset must be resolved before writes are enabled.
-No partial record trace proves this transaction sequence.
+The audit names buttons/actions, onboard macros, DPI, polling, lighting,
+five profiles, reset and software macros. Browser, mail and microphone host
+functions are distinct gaps. General Windows pointer settings and complete
+macro/count limits remain unimplemented. All configuration writes remain
+pending independent full-transaction proof, even where a static codec exists.
 
-| Fact/path | Vendor evidence | Independent check | Status |
-|---|---|---|---|
-| Active-profile payload and optional commit | `hid.exe 0x410140` | `lab/cases/holtek.json`, two SHA-bound Ghidra fixtures; `PlanTests.test_active_profile_uses_vendor_address_and_commit` | traced for profile 3 |
-| Report sizes/address header | Readers/writers cited above | Literal vectors in `tests/test_driver_holtek.py` | static |
-| Button encodings/indices | `0x47d470`, `0x412f10`, `0x40efb0` | `RecordTests.test_vendor_action_vectors`, legacy capture-backed cases | static |
-| DPI table and stage records | `0x47e4c8`, `0x40fb00`, `0x40f800` | `PlanTests.test_dpi_uses_vendor_stage_records`, preservation regressions | static |
-| Lighting fields | `0x40fe30`, `0x40f5c0`; UI functions above | `PlanTests.test_lighting` | static |
-| Macro slot/event formats | `0x412b50`, `0x411f00`; UI functions above | `MacroTests` | static |
-| Full write/restore transactions | Legacy code versus `0x413430` | Complete vendor trace still required | pending; unavailable for writes |
-| Defaults | `RSProfile1-5.pfd`, captured button table | Read/default fixtures | static plus historical hardware reads |
-
-The Windows audit includes buttons and binding kinds, macros, DPI, polling,
-lighting, five profiles, reset and software macros. Host-side browser/mail
-and microphone functions remain unavailable. General Windows pointer options
-and the full macro/play-count audit remain incomplete. The write-proof gate
-keeps all configuration writes unavailable while the transaction and alternate
-builder paths are pending; experimental opt-in does not clear this requirement.
-Reads, demo inspection and pure plans remain available. No claim of full
-Windows parity or hardware write verification is made.
+The first Astra review and its resolutions are kept in `docs/verification/`.
+Expected bytes now come from identified static host facts or the two native
+fixtures; legacy implementation comparisons are not described as independent
+protocol proof. These offline tests make no new hardware verification claim.

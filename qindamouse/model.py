@@ -40,6 +40,8 @@ WINDOWS_FEATURES = {
     "firmware-update": "Firmware update",
     "software-macros": "Macros run by the software",
     "app-profiles": "Per-application profiles",
+    "host-mail": "Open mail from the vendor host software",
+    "microphone-mute": "Microphone mute from the vendor host software",
     "layers": "Second button layer (shift)",
 }
 WINDOWS_PREFIXES = ("action", "setting", "lighting", "zone")
