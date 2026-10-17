@@ -21,23 +21,16 @@ must be reproduced by an oracle that is not the driver.
      inputs (say, DPI 800 for stage 2), and the buffer it hands to the HID
      write call is captured. The result is a *reference trace*: inputs, and
      the exact reports the vendor software sends for them.
-2. **The mouse's firmware (device side).** Where the vendor ships the
-   mouse's firmware in its update package, the firmware's report handlers
-   show what the mouse accepts, stores and answers. Statically: the handler
-   decompilation, cited by address. Dynamically, in `lab/`: the handler runs
-   in the emulator on the bytes the driver plans, and the test checks that
-   the firmware accepts them, stores the intended values and answers what
-   the driver expects to read back.
-3. **A second model's review.** GPT 6 Astra (through the Codex CLI,
+2. **A second model's review.** GPT 6 Astra (through the Codex CLI,
    read-only) independently checks each family's protocol document, driver
    and tests against the exported evidence and the vendor files
    (`lab/astra_review.py`). Every critical or major finding is fixed, or
    answered with evidence in the protocol document, and the review is run
    again until none remain. The final review is kept in
    `docs/verification/<family>-astra.md`.
-4. **The Linux path.** Enumeration, report-descriptor matching, hidraw
+3. **The Linux path.** Enumeration, report-descriptor matching, hidraw
    ioctls and the udev rule are tested against the report descriptors taken
-   from the firmware or the vendor's device files (`tests/test_hidraw.py`,
+   from existing captures or the vendor's host device files (`tests/test_hidraw.py`,
    `tests/test_udev.py`). A virtual HID device for end-to-end runs belongs
    in a throwaway virtual machine, never on a desktop session.
 
@@ -45,28 +38,35 @@ must be reproduced by an oracle that is not the driver.
 
 - **A fact table** in its protocol document: one row per fact (report id,
   length, command, field, encoding, checksum, sequence, timing), with the
-  vendor evidence (file and address), the firmware evidence (file and
-  address, or "no firmware in the package"), the test that covers it, and
+  host vendor evidence (file and address), the test that covers it, and
   its status: `static` (read from decompiled code), `traced` (reproduced by
-  an emulated reference trace), `firmware` (accepted by the emulated
-  firmware), `reviewed` (confirmed by the second model).
+  an emulated host reference trace), `reviewed` (confirmed by the second
+  model). Record `firmware evidence: out of scope` where older tables have
+  that column; never inspect an update image to populate it.
 - **Evidence exports** for the review: the REA/Ghidra listings of every
   cited function, tables and excerpts, as text under
   `/mnt/storage/qindamouse-re/evidence/<family>/` on qinda. Evidence stays
   out of git; it is vendor material.
 - **Reference fixtures** in `tests/fixtures/<family>/`: the inputs and the
-  report bytes of each reference trace (protocol messages, not vendor
-  code). Driver tests compare `plan()` with them byte for byte.
+  report bytes or clearly identified encoded records of each reference
+  trace (protocol messages, not vendor code). A family test must load the
+  fixture and compare the corresponding plan or encoder bytes to establish
+  driver agreement. `tests.test_reference_trace` validates lab provenance;
+  it does not establish driver-plan coverage by itself. Record-only cases
+  do not establish HID framing or transport sequences.
 - **Lab cases** in `lab/cases/<family>.json`: which binary, function and
-  inputs produce each reference trace, and which firmware image and handler
-  check each write, so the lab can regenerate everything.
+  inputs produce each host reference trace, so the lab can regenerate it.
+  `lab/README.md` documents the native p-code runner, execution boundaries,
+  helper stubs and SHA256 provenance. Cases for other instruction sets or
+  managed languages remain pending until a suitable emulator exists.
 
 ## Support levels
 
 A spec stays `decoded` until an owner confirms it on hardware, whatever the
 lab says. The lab decides what the app may offer at all: a feature whose
-writes are not reproduced by a reference trace (or, where no vendor code
-builds them, accepted by the firmware) is listed as a gap, not offered.
+writes are not reproduced by a host reference trace is listed as a gap,
+not offered. Static evidence and a passing self-consistency test alone do
+not establish trace coverage.
 
 ## Firmware updates
 

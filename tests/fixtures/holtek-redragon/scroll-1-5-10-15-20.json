@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "oracle": {
+    "kind": "ghidra-pcode-host",
+    "ghidra_version": "12.1.4",
+    "language": "x86:LE:32:default",
+    "source": {
+      "binary": "/mnt/storage/qindamouse-vendor/redragon-m908/unpacked/app/RDCfg.exe",
+      "sha256": "9e8c21b190a7a7e36016aabb5fa80126d13a085fb601cbb1441509cf78e11257",
+      "description": "Redragon RDCfg1.0.58 Windows host configuration report builders; isolated scroll and macro-slot-clear functions only"
+    },
+    "case_id": "scroll-1-5-10-15-20",
+    "case_sha256": "6d8b78c67fa302b9397651a1c6f0986691b43cd35ead8213da2863882a20b78a",
+    "entry": "0x458580",
+    "stop": "0x4585fe",
+    "inputs": {
+      "profile_scroll_speeds": [
+        1,
+        5,
+        10,
+        15,
+        20
+      ]
+    },
+    "instructions": 59,
+    "dispatches": 60,
+    "unspecified_registers": "zero",
+    "stub_calls": []
+  },
+  "reports": [
+    {
+      "kind": "feature",
+      "call": "0x497a18",
+      "buffer": "0x20007f75",
+      "data": "03f320000a000000010005000a000f00140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "observations": []
+}

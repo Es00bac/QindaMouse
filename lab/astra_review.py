@@ -6,8 +6,9 @@
 Astra reads the protocol document, the driver, the specs and the tests, and
 the evidence the family's decoder exported (REA/Ghidra function listings,
 tables, config excerpts), and reports every statement the evidence does not
-support. It runs in Codex's read-only sandbox: it can read files and run
-read-only commands, never write or reach the network.
+support. Only host configuration software is in scope. Pass --vendor once
+per exact configuration file or directory; do not pass an entire vendor
+catalogue. It runs in Codex's read-only sandbox.
 
 The result is written to docs/verification/<family>-astra.json and .md; the
 exit status is 1 while critical or major findings remain.
@@ -28,11 +29,25 @@ MODEL = "gpt-6-astra"
 DRIVERS = {"logitech": ["hidpp.py", "logitech_g600.py"], "holtek-redragon": ["holtek_redragon.py"],
            "asus-rog": ["asus_rog.py"]}
 DOCS = {"logitech": "logitech.md", "areson": "areson-oem.md"}
+TESTS = {
+    "logitech": ["test_driver_hidpp*.py", "test_driver_logitech*.py"],
+    "areson": ["test_driver_areson.py", "test_driver_areson_oem.py"],
+    "holtek": ["test_driver_holtek.py"],
+    "holtek-redragon": ["test_driver_holtek_redragon.py"],
+}
 
 PROMPT = """Review the decoded USB HID protocol of the {family} mouse family in QindaMouse,
 a Linux configuration tool for gaming mice. The protocol was worked out from
-the vendor's Windows configuration software (and, where the vendor ships it,
-the mouse firmware) for interoperability. Your task is to check it.
+the vendor's Windows host configuration software for interoperability.
+Your task is to check it, without changing files or executing vendor code.
+
+Scope: only host-side configuration commands, records, model tables and
+default profiles in the exact vendor paths listed below. Do not inspect
+firmware/update images, bootloaders, update modes, updater checks or updater
+directories, including any such material mentioned in evidence. Firmware
+updates are explicitly excluded by docs/VERIFICATION.md. A firmware-update
+entry in a spec's windows list must remain a gap, and is not a review defect.
+Do not open hardware, hidraw nodes, operating-system device APIs or a network.
 
 Files:
 - protocol document: {doc}
@@ -40,7 +55,7 @@ Files:
 - device specs: {specs}
 - tests: {tests}
 - evidence exported by the decoder (function listings, tables, excerpts): {evidence}
-- vendor files, read-only: {vendor}
+- permitted host configuration vendor files/directories, read-only: {vendor}
 
 Check, statement by statement:
 1. Every fact in the protocol document (report ids, lengths, command bytes,
@@ -53,6 +68,13 @@ Check, statement by statement:
    driver itself.
 4. That nothing the driver sends goes beyond what the vendor software sends
    for the same setting.
+5. That static decompilation or disassembly is called static, and a traced
+   claim has a genuine emulated host-function run with binary SHA256,
+   function address, inputs and captured output. Driver-generated expected
+   values, copied constants and handcrafted transcripts are not execution
+   traces. Missing trace coverage remains a gap, even if static bytes agree.
+6. That the specs' Windows-feature audit records gaps honestly and does not
+   count an unimplemented or unsupported feature as covered.
 
 Report each discrepancy or unsupported statement as a finding (critical: a
 wrong byte the driver would send or a misread value; major: an unsupported
@@ -71,7 +93,8 @@ def _paths(family: str, repo: Path) -> dict:
         fam = json.loads(path.read_text()).get("family", "")
         if fam == family or (family == "logitech" and fam.startswith("logitech")):
             specs.append(path)
-    tests = sorted((repo / "tests").glob(f"test_driver_{family.replace('-', '_')}*.py"))
+    patterns = TESTS.get(family, [f"test_driver_{family.replace('-', '_')}.py"])
+    tests = sorted({path for pattern in patterns for path in (repo / "tests").glob(pattern)})
     return {"doc": doc, "drivers": drivers, "specs": specs, "tests": tests}
 
 
@@ -92,13 +115,15 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("family")
     ap.add_argument("--evidence", required=True, help="folder of exported evidence")
-    ap.add_argument("--vendor", default=str(Path.home() / "work_SPaC3/QindaMouse-vendor"))
+    ap.add_argument("--vendor", action="append", required=True,
+                    help="exact host configuration file/directory; repeat as needed (no updater trees)")
     ap.add_argument("--repo", default=str(ROOT))
     ap.add_argument("--timeout", type=int, default=3600)
     args = ap.parse_args(argv)
     repo = Path(args.repo).resolve()
     p = _paths(args.family, repo)
-    missing = [str(x) for x in [p["doc"], *p["drivers"]] if not x.exists()]
+    inputs = [p["doc"], *p["drivers"], Path(args.evidence), *map(Path, args.vendor)]
+    missing = [str(x) for x in inputs if not x.exists()]
     if missing:
         print(f"missing: {', '.join(missing)}", file=sys.stderr)
         return 2
@@ -106,7 +131,7 @@ def main(argv=None) -> int:
                            drivers=", ".join(map(str, p["drivers"])),
                            specs=", ".join(map(str, p["specs"])) or "(none)",
                            tests=", ".join(map(str, p["tests"])) or "(none)",
-                           evidence=args.evidence, vendor=args.vendor)
+                           evidence=args.evidence, vendor=", ".join(args.vendor))
     out_dir = repo / "docs/verification"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_json = out_dir / f"{args.family}-astra.json"
