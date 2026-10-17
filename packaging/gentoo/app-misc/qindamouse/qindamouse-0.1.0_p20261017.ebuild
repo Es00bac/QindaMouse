@@ -12,7 +12,7 @@ EGIT_REPO_URI="file://~/git/QindaMouse.git
 	file://~/work_space/QindaMouse"
 EGIT_BRANCH="input-service"
 # Immutable unreleased source candidate containing the complete package payload.
-EGIT_COMMIT="5e8d58e521a6c7d3877ae5bd1c801bd7329c07fa"
+EGIT_COMMIT="44ab715c3d53071d304b24b55ecf3de6857ef090"
 
 LICENSE="MIT"
 SLOT="0"

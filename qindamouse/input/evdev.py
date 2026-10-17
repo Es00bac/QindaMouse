@@ -354,7 +354,7 @@ class EventNode:
         self.grabbed = False
 
     def read(self) -> list[tuple[int, int, int]]:
-        """Every event queued now, as (type, code, value); [] when there is none.
+        """A bounded event batch as (type, code, value); [] when there is none.
         Raises EvdevError (ENODEV) when the device has gone."""
         return [event[2:] for event in self.read_timed()]
 
