@@ -1,0 +1,87 @@
+{
+  "id": "razer-deathadder-v3-pro",
+  "name": "DeathAdder V3 Pro",
+  "vendor": "Razer",
+  "family": "razer",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "1532",
+      "pid": "00b6",
+      "interface": 0,
+      "usage_page": "0001",
+      "usage": "0002",
+      "label": "cable"
+    },
+    {
+      "vid": "1532",
+      "pid": "00b7",
+      "interface": 0,
+      "usage_page": "0001",
+      "usage": "0002",
+      "label": "HyperSpeed receiver"
+    }
+  ],
+  "art": "ergo-7",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Forward",
+      "view": "left",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "view": "left",
+      "default": {
+        "kind": "default"
+      }
+    }
+  ],
+  "actions": [],
+  "profiles": 1,
+  "driver": {
+    "receiver_pids": [
+      "00b7"
+    ],
+    "reads": [
+      "charging"
+    ]
+  },
+  "sources": [
+    "binary FWUpdaterDLL.dll (WirelessSetFWU updaters, FWUpdate.dll 1.0.0.17) 0x10002550: 91-byte feature reports, SET_REPORT then GET_REPORT polls until status 02; 0x100024f0: checksum = XOR of report bytes 2-87; 0x10002a20: firmware version 00 87 (mouse) / 00 93 (receiver)",
+    "config razer-deathadder-v3-pro-fwupdater v2.02.00_r2 DeviceUpdater.resources: mouse 1532:00b6, receiver 1532:00b7, FeatureReportLen 91, firmware 2.02.00 (mouse) / 2.02.00 (receiver)",
+    "binary DeathAdder V3 Pro mouse firmware (Dev2FWLine, linked at 0x20010000) 0x200247b0 1532:00b6: device descriptor; 0x20024528: interface 0, endpoint 0x81; 0x20024414: its report descriptor (0x200243b6, 94 bytes, boot mouse) declares the 90-byte feature report",
+    "binary DeathAdder V3 Pro receiver firmware (Dev1FWLine, 0x10000) 0x1c49c 1532:00b7: device descriptor; 0x1c22c: interface 0, endpoint 0x81; 0x1c074: its report descriptor (0x1c014, 94 bytes, boot mouse) declares the 90-byte feature report",
+    "binary DeathAdder V3 Pro mouse firmware 0x2001f55c: dispatcher (class 0f answers 03: no lighting); 0x2001e1c8: 00 82 serial, 00 87 version (0x20024226 = 02 02 00); 0x2001f614: 07 80 battery, 07 84 charging; 0x2001f8a4: class 05 has no active-profile query",
+    "binary DeathAdder V3 Pro receiver firmware 0x19924: forwarding by transaction id bit 7, status 04 without a link; 0x194a8: 00 93 receiver version (0x1c31c = 02 02 00), 00 ba linked slots"
+  ],
+  "notes": "Read only: QindaMouse reads the firmware version, serial number, battery level and charging state, over the cable or the HyperSpeed receiver. Button, DPI and polling settings are not decoded yet, so the buttons show as factory default and nothing can be changed."
+}

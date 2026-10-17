@@ -1,0 +1,169 @@
+{
+  "id": "razer-naga-v2-hyperspeed",
+  "name": "Naga V2 HyperSpeed",
+  "vendor": "Razer",
+  "family": "razer",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "1532",
+      "pid": "00b4",
+      "interface": 0,
+      "usage_page": "0001",
+      "usage": "0002",
+      "label": "HyperSpeed receiver"
+    }
+  ],
+  "art": "mmo-12-side",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-1",
+      "label": "Side 1",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-2",
+      "label": "Side 2",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-3",
+      "label": "Side 3",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-4",
+      "label": "Side 4",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-5",
+      "label": "Side 5",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-6",
+      "label": "Side 6",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-7",
+      "label": "Side 7",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-8",
+      "label": "Side 8",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-9",
+      "label": "Side 9",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-10",
+      "label": "Side 10",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-11",
+      "label": "Side 11",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-12",
+      "label": "Side 12",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    }
+  ],
+  "actions": [],
+  "profiles": 1,
+  "driver": {
+    "receiver_pids": [
+      "00b4"
+    ],
+    "reads": []
+  },
+  "sources": [
+    "binary FWUpdaterDLL.dll (WirelessSetFWU updaters, FWUpdate.dll 1.0.0.17) 0x10002550: 91-byte feature reports, SET_REPORT then GET_REPORT polls until status 02; 0x100024f0: checksum = XOR of report bytes 2-87; 0x10002a20: firmware version 00 87 (mouse) / 00 93 (receiver)",
+    "config razer-naga-v2-hyperspeed-fwupdater v1.01.00_r2 DeviceUpdater.resources: receiver 1532:00b4, FeatureReportLen 91, firmware 1.01.00 (mouse) / 1.01.00 (receiver)",
+    "config DeviceUpdater.resources (NagaV2HyperSpeedCustomerFWU): the mouse itself is updated over Bluetooth LE (MouseDfuNam DfuNagaV2HS); only the receiver is a USB device",
+    "binary Naga V2 HyperSpeed receiver firmware (DockFWLine, 0x10000) 0x1c358 1532:00b4: device descriptor; 0x1c0e8: interface 0, endpoint 0x81; 0x1bf30: its report descriptor (0x1becc, 97 bytes, boot mouse) declares the 90-byte feature report",
+    "binary Naga V2 HyperSpeed receiver firmware 0x197e8: forwarding by transaction id bit 7, status 04 without a link; 0x19358: 00 93 receiver version (0x1c1d8 = 01 01 00), 00 ba linked slots",
+    "binary Naga V2 HyperSpeed mouse firmware (FWPKTData, Nordic application at 0x27000) 0x3a108: dispatcher; 0x3912c: 00 82 serial, 00 87 version; 0x3a1ac: 07 80 battery and no 07 84 (the mouse runs on an AA cell); 0x3a3ec: class 05 has no active-profile query"
+  ],
+  "notes": "Read only: QindaMouse reads the firmware version, serial number and battery level through the HyperSpeed receiver. Button, DPI and polling settings are not decoded yet, so the buttons show as factory default and nothing can be changed. The mouse has no USB data connection of its own; Bluetooth is not supported."
+}

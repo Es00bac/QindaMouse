@@ -73,7 +73,7 @@ def _summary(spec, config) -> list[str]:
     for index, profile in enumerate(config.profiles):
         mark = " (active)" if index == config.active_profile else ""
         lines.append(f"Profile {index + 1}{mark}")
-        for b in spec.buttons:
+        for b in spec.buttons if spec.actions else ():   # no kinds: bindings are not read
             action = profile.buttons.get(b.id)
             text = act.describe(action, keys.key_name, keys.consumer_name) if action else "-"
             lines.append(f"  {b.label:24} {text}")
@@ -90,6 +90,11 @@ def _summary(spec, config) -> list[str]:
     for slot, macro in sorted(config.macros.items()):
         lines.append(f"Macro {slot + 1}: {macro.name or '(unnamed)'}, "
                      f"{len(macro.events)} events")
+    for name, value in sorted(config.info.items()):      # firmware, serial, battery, ...
+        if name != "demo":
+            text = ("yes" if value else "no") if isinstance(value, bool) else \
+                f"{value} %" if name == "battery" else value
+            lines.append(f"{str(name).replace('_', ' ').capitalize()}: {text}")
     return lines
 
 

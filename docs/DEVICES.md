@@ -22,7 +22,12 @@ experimental switch, and a backup is saved first.
 | Logitech | PRO Wireless | 046d:c088, 046d:c539 | 8 | 100–25600 | G logo | – | Decoded |
 | Logitech | PRO X SUPERLIGHT | 046d:c094, 046d:c547 | 5 | 100–25600 | – | – | Decoded |
 | Logitech | PRO X SUPERLIGHT 2 | 046d:c09b, 046d:c54d | 5 | 100–32000 | – | – | Decoded |
+| Razer | Basilisk V3 Pro | 1532:00aa, 1532:00ab | 8 | – | – | – | Decoded |
+| Razer | DeathAdder V3 Pro | 1532:00b6, 1532:00b7 | 5 | – | – | – | Decoded |
+| Razer | Naga Pro | 1532:008f, 1532:0090 | 15 | – | – | – | Decoded |
+| Razer | Naga V2 HyperSpeed | 1532:00b4 | 15 | – | – | – | Decoded |
+| Razer | Naga V2 Pro | 1532:00a7, 1532:00a8 | 15 | – | – | – | Decoded |
 | UtechSmart | Venus MMO (wired) | 04d9:fc55 | 19 | 200–16400 | Lighting | – | Read verified |
 | UtechSmart | Venus Pro | 25a7:fa07, 25a7:fa08 | 16 | 100–16000 | Logo and wheel | 16 | Verified |
 
-15 models.
+20 models.

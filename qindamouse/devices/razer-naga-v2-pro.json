@@ -1,0 +1,180 @@
+{
+  "id": "razer-naga-v2-pro",
+  "name": "Naga V2 Pro",
+  "vendor": "Razer",
+  "family": "razer",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "1532",
+      "pid": "00a7",
+      "interface": 0,
+      "usage_page": "0001",
+      "usage": "0002",
+      "label": "cable"
+    },
+    {
+      "vid": "1532",
+      "pid": "00a8",
+      "interface": 0,
+      "usage_page": "0001",
+      "usage": "0002",
+      "label": "HyperSpeed receiver"
+    }
+  ],
+  "art": "mmo-12-side",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-1",
+      "label": "Side 1",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-2",
+      "label": "Side 2",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-3",
+      "label": "Side 3",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-4",
+      "label": "Side 4",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-5",
+      "label": "Side 5",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-6",
+      "label": "Side 6",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-7",
+      "label": "Side 7",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-8",
+      "label": "Side 8",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-9",
+      "label": "Side 9",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-10",
+      "label": "Side 10",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-11",
+      "label": "Side 11",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    },
+    {
+      "id": "side-12",
+      "label": "Side 12",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      }
+    }
+  ],
+  "actions": [],
+  "profiles": 1,
+  "driver": {
+    "receiver_pids": [
+      "00a8"
+    ],
+    "reads": [
+      "charging",
+      "profile"
+    ]
+  },
+  "sources": [
+    "binary FWUpdaterDLL.dll (WirelessSetFWU updaters, FWUpdate.dll 1.0.0.17) 0x10002550: 91-byte feature reports, SET_REPORT then GET_REPORT polls until status 02; 0x100024f0: checksum = XOR of report bytes 2-87; 0x10002a20: firmware version 00 87 (mouse) / 00 93 (receiver)",
+    "config razer-naga-v2-pro-fwupdater v1.03.00_r1 DeviceUpdater.resources: mouse 1532:00a7, receiver 1532:00a8, FeatureReportLen 91, firmware 1.03.00 (mouse) / 1.03.00 (receiver)",
+    "binary Naga V2 Pro mouse firmware (Dev2FWLine, 0x27000) 0x4e450 1532:00a7: device descriptor; 0x4dce4: interface 0, endpoint 0x81; 0x4dbd0: its report descriptor (0x4db6c, 100 bytes, boot mouse) declares the 90-byte feature report",
+    "binary Naga V2 Pro receiver firmware (Dev1FWLine, 0x10000) 0x1c334 1532:00a8: device descriptor; 0x1c0c4: interface 0, endpoint 0x81; 0x1bf0c: its report descriptor (0x1bea8, 100 bytes, boot mouse) declares the 90-byte feature report",
+    "binary Naga V2 Pro mouse firmware 0x44ab0: dispatcher; 0x42d28: 00 82 serial, 00 87 version (0x4da59 = 01 03 00); 0x44b80: 07 80 battery, 07 84 charging; 0x44d80: 05 84 active profile",
+    "binary Naga V2 Pro receiver firmware 0x197d4: forwarding by transaction id bit 7, status 04 without a link; 0x1934c: 00 93 receiver version (0x1c1b4 = 01 03 00), 00 ba linked slots"
+  ],
+  "notes": "Read only: QindaMouse reads the firmware version, serial number, battery level, charging state and active onboard profile, over the cable or the HyperSpeed receiver. Button, DPI, polling and lighting settings are not decoded yet, so the buttons show as factory default and nothing can be changed. The side plate swaps (2, 6 or 12 buttons); the picture shows the 12-button plate."
+}
