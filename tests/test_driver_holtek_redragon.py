@@ -814,6 +814,26 @@ class R3ReviewFixes(unittest.TestCase):
         # 8f 01 00 00 (Ctrl alone as a combo) does not round-trip: stays raw
         self.assertIsNone(hr.decode_button(bytes.fromhex("8f010000")))
 
+    def test_fire_keyboard_targets_hold_the_conversion_domain(self):
+        """The Fire dialog converts through 0x430a70 (0x46655a): only the 104
+        outputs of table 0x4b36c0 reach the record."""
+        good = act.make("fire", button="key", usage=0x42, count=1, interval_ms=10)
+        self.assertEqual(hr.encode_button(good), bytes.fromhex("99420101"))
+        for usage in (0x66, 0x00, 0xE8, 0xFF):        # outside the table
+            with self.subTest(usage=hex(usage)):
+                action = act.make("fire", button="key", usage=usage, count=1, interval_ms=10)
+                with self.assertRaises(NotSupported):
+                    hr.encode_button(action)
+                self.assertIsNone(driver_for()[0]._decode(bytes((0x99, usage, 1, 1))))
+        # mouse targets and their collision check are unchanged
+        self.assertEqual(hr.encode_button(act.make("fire", button="right", count=5,
+                                                   interval_ms=40)),
+                         bytes.fromhex("99820504"))
+        for usage in hr.FIRE_TARGETS.values():
+            action = act.make("fire", button="key", usage=usage, count=1, interval_ms=10)
+            with self.assertRaises(NotSupported):
+                hr.encode_button(action)
+
 
 class HostTests(unittest.TestCase):
     def test_browser_functions_run_on_the_host(self):

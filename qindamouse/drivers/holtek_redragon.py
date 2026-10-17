@@ -263,7 +263,10 @@ def encode_button(action: dict, sniper: dict | None = None, led: int = 0x04,
             raise NotSupported("fire records hold 1-255 presses 10-250 ms apart, in 10 ms steps")
         if button == "key":
             target = action["usage"]
-            if not 0x04 <= target <= 0xE7 or target in FIRE_TARGETS.values():
+            # The Fire dialog converts through 0x430a70 like the single-key
+            # menu (0x46655a): only the 104 outputs of table 0x4b36c0 reach
+            # the record, so usages such as 0x66 cannot be repeated.
+            if target not in KEY_USAGES or target in FIRE_TARGETS.values():
                 raise NotSupported(f"a fire record cannot repeat key 0x{target:02x}")
         else:
             target = FIRE_TARGETS[button]
