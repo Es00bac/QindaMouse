@@ -25,6 +25,7 @@ import ghidra.pcode.memstate.MemoryBank;
 import ghidra.pcode.memstate.MemoryPage;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.mem.MemoryBlock;
+import ghidra.program.model.lang.Register;
 
 public class VendorTrace extends GhidraScript {
     private EmulatorHelper emu;
@@ -189,10 +190,6 @@ public class VendorTrace extends GhidraScript {
                 throw new IllegalStateException("unknown memory address " + a);
             }
             public boolean uninitializedRead(Address a, int size, byte[] buf, int offset) {
-                if (a.getAddressSpace().isRegisterSpace() || a.getAddressSpace().isUniqueSpace()) {
-                    Arrays.fill(buf, offset, offset + size, (byte)0);
-                    return true;
-                }
                 throw new IllegalStateException("uninitialized memory read at " + a + " length " + size);
             }
         });
@@ -206,6 +203,16 @@ public class VendorTrace extends GhidraScript {
             var state = emu.getEmulator().getMemState();
             var space = currentProgram.getAddressFactory().getDefaultAddressSpace();
             state.setMemoryBank(new BoundedBank(state.getMemoryBank(space)));
+            // Zero physical storage first. A lazy fault callback receives a
+            // suffix that may include initialized subregister bytes, so it
+            // must never fill that suffix and erase a preceding CH/AH write.
+            for (Register reg : currentProgram.getLanguage().getRegisters()) {
+                Register base = reg.getBaseRegister();
+                if (!base.isProcessorContext() && base.getAddress().getAddressSpace().isRegisterSpace()) {
+                    int size = base.getMinimumByteSize();
+                    state.setChunk(new byte[size], base.getAddress().getAddressSpace(), base.getAddress().getOffset(), size);
+                }
+            }
             for (JsonElement item : c.getAsJsonArray("memory")) {
                 JsonObject m = item.getAsJsonObject();
                 byte[] initial = m.has("data") ? bytes(m.get("data").getAsString()) : new byte[0];
@@ -220,7 +227,17 @@ public class VendorTrace extends GhidraScript {
                 System.arraycopy(initial, 0, data, 0, initial.length);
                 emu.writeMemory(addr(num(m.get("address"))), data);
             }
-            for (Map.Entry<String, JsonElement> reg : c.getAsJsonObject("registers").entrySet())
+            var registers = new ArrayList<>(c.getAsJsonObject("registers").entrySet());
+            // Alias ordering must not depend on JSON object insertion order:
+            // initialize wider registers first, then more specific aliases.
+            registers.sort((a, b) -> {
+                Register ra = currentProgram.getLanguage().getRegister(a.getKey());
+                Register rb = currentProgram.getLanguage().getRegister(b.getKey());
+                if (ra == null || rb == null) throw new IllegalArgumentException("unknown initial register");
+                int order = Integer.compare(rb.getBitLength(), ra.getBitLength());
+                return order != 0 ? order : a.getKey().compareTo(b.getKey());
+            });
+            for (Map.Entry<String, JsonElement> reg : registers)
                 emu.writeRegister(reg.getKey(), new BigInteger(Long.toUnsignedString(num(reg.getValue()))));
             emu.writeRegister(pc, num(c.get("entry")));
             emu.enableMemoryWriteTracking(true);
