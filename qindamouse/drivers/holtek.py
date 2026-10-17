@@ -5,12 +5,19 @@ Holtek part of PROTOCOL.md: 16-byte feature reports with no acknowledgement.
 Reads are F2 requests answered by get-feature, through holtek_protocol's own
 readers. Writes are F3 records inside an F1 write-mode session: enter (01),
 each category's records followed by its commit (02 buttons, 04 DPI, 08
-lighting), exit (10), then a reset (F1 00 00) that makes the firmware reload
-flash and the mouse re-enumerate. ``plan`` reproduces venus_session's timing
-(10 ms after control reports, 8 ms after records) and ends with the 2 s wait
-it allowed for the reconnect; ``execute`` releases the node at the reset and
-reopens the configuration interface afterwards. Polling (F5) applies at once
-and needs no session.
+lighting, 08 polling), exit (10), then a reset (F1 00 00) that makes the
+firmware reload flash and the mouse re-enumerate. ``plan`` reproduces
+venus_session's timing (10 ms after control reports, 8 ms after records) and
+ends with the 2 s wait it allowed for the reconnect; ``execute`` releases the
+node at the reset and reopens the configuration interface afterwards.
+
+hid.exe's F5 is a session bracket, not a polling command: F5 00 opens and
+F5 01 closes its read-all (0x413830) and its write-all on Apply (0x413430),
+each followed by 100 ms (0x410420). ``read``, ``backup`` and every write
+session are bracketed the same way; F5 01 goes before the reset. Polling is
+one code per profile at 0x0032 + 2p (codes 08/04/02/01 for 125-1000 Hz), read
+from the settings bytes and written as hid.exe 0x410230 does: F3 0x32 with
+profiles 1-3, F3 0x38 with profiles 4-5, then F1 02 08.
 
 PR #28 (branch fix/holtek-issue-27) decoded Profile Up 94, Profile Down 95
 and key+modifier records [8f, mods, usage, 00]; they are encoded here until
@@ -42,12 +49,15 @@ BTN_KEY_COMBO = getattr(hp, "BTN_KEY_COMBO", 0x8F)        # PR #28
 BTN_PROFILE_UP = getattr(hp, "BTN_PROFILE_UP", 0x94)
 BTN_PROFILE_DOWN = getattr(hp, "BTN_PROFILE_DOWN", 0x95)
 
-ENTER, COMMIT_BUTTONS, COMMIT_DPI, COMMIT_LED, EXIT, RESET = (
+ENTER, COMMIT_BUTTONS, COMMIT_DPI, COMMIT_LED, COMMIT_POLLING, EXIT, RESET = (
     report.ljust(16, b"\x00") for report in (
         hp.CTRL_ENTER_WRITE, hp.CTRL_COMMIT_BTN, hp.CTRL_COMMIT_DPI, hp.CTRL_COMMIT_LED,
-        hp.CTRL_EXIT_WRITE, hp.CTRL_RESET))
-COMMITS = ((0x02, COMMIT_BUTTONS, "commit buttons"), (0x04, COMMIT_DPI, "commit DPI"),
-           (0x08, COMMIT_LED, "commit lighting"))
+        hp.CTRL_COMMIT_POLLING, hp.CTRL_EXIT_WRITE, hp.CTRL_RESET))
+SESSION_BEGIN, SESSION_END = (r.ljust(16, b"\x00") for r in (hp.SESSION_BEGIN, hp.SESSION_END))
+SESSION_MS = 100               # hid.exe sleeps 100 ms after each F5 (0x41046f)
+COMMITS = (("buttons", COMMIT_BUTTONS, "commit buttons"), ("dpi", COMMIT_DPI, "commit DPI"),
+           ("lighting", COMMIT_LED, "commit lighting"),
+           ("polling", COMMIT_POLLING, "commit polling"))
 PROFILES = len(hp.PROFILE_BASE_ADDRS)
 IMAGE_END = 0x0480     # profiles 0x0040-0x03bf, colour table 0x0400, LED records 0x0448-0x046f
 
@@ -145,17 +155,25 @@ def decode_record(record: bytes) -> dict | None:
         return None
 
 
-def _session(groups: dict[int, list[tuple[bytes, str]]]) -> list[WriteStep]:
-    """Write mode, each category's records and commit, exit, reset, reconnect wait."""
+def _groups() -> dict[str, list[tuple[bytes, str]]]:
+    return {category: [] for category, _, _ in COMMITS}
+
+
+def _session(groups: dict[str, list[tuple[bytes, str]]]) -> list[WriteStep]:
+    """F5 00, write mode, each category's records and commit, exit, F5 01, reset, wait."""
     if not any(groups.values()):
         return []
-    steps = [WriteStep("feature", ENTER, "enter write mode"), WriteStep("delay", ms=10)]
+    steps = [WriteStep("feature", SESSION_BEGIN, "start session"),
+             WriteStep("delay", ms=SESSION_MS),
+             WriteStep("feature", ENTER, "enter write mode"), WriteStep("delay", ms=10)]
     for category, commit, label in COMMITS:
         if groups[category]:
             for packet, text in groups[category]:
                 steps += [WriteStep("feature", packet, text), WriteStep("delay", ms=8)]
             steps += [WriteStep("feature", commit, label), WriteStep("delay", ms=10)]
     return steps + [WriteStep("feature", EXIT, "exit write mode"), WriteStep("delay", ms=10),
+                    WriteStep("feature", SESSION_END, "end session"),
+                    WriteStep("delay", ms=SESSION_MS),
                     WriteStep("feature", RESET, "reset: the mouse reloads its settings"),
                     WriteStep("delay", ms=2000, label="wait for the mouse to reconnect")]
 
@@ -178,6 +196,11 @@ class _Memory(hp.HoltekDevice):
             raise DriverError(f"Venus MMO: short read at 0x{addr:04x}")
         return bytes(response[8:8 + length])
 
+    def session(self, end: bool) -> None:
+        """hid.exe's F5 00 / F5 01 around a full read, and its 100 ms after each."""
+        self._transport.send_feature(SESSION_END if end else SESSION_BEGIN)
+        self._transport.sleep(SESSION_MS)
+
 
 @register
 class HoltekDriver(Driver):
@@ -188,6 +211,7 @@ class HoltekDriver(Driver):
         self.unknown: dict[tuple[int, str], bytes] = {}
         self.dpi_colors: dict[int, list[int]] = {}
         self.light_modes: dict[int, int] = {}
+        self.polling_codes: list[int] | None = None    # raw codes at 0x32 + 2p, as read
         self._index = {b.id: int(b.driver["index"]) for b in spec.buttons}
 
     # Reading -------------------------------------------------------------------
@@ -197,9 +221,14 @@ class HoltekDriver(Driver):
         self.unknown.clear()
         self.dpi_colors.clear()
         self.light_modes.clear()
+        memory.session(False)
+        try:
+            raws = [hp.read_all_config(memory, profile=p) for p in range(PROFILES)]
+        finally:
+            memory.session(True)
+        self.polling_codes = list(raws[-1]["polling_codes"])
         profiles, active = [], 0
-        for profile in range(PROFILES):
-            raw = hp.read_all_config(memory, profile=profile)
+        for profile, raw in enumerate(raws):
             active = raw["active_profile"]
             records = raw["raw_button_data"]
             buttons = {}
@@ -225,8 +254,7 @@ class HoltekDriver(Driver):
                     mode = "custom"
                 lighting[zone] = ZoneState(mode, (led["r"], led["g"], led["b"]),
                                            led["brightness"], led["speed"])
-            # F5 sets the polling rate, but no readable copy of it is known.
-            profiles.append(ProfileConfig(buttons, dpi, None, lighting))
+            profiles.append(ProfileConfig(buttons, dpi, raw["polling_rate"], lighting))
         return MouseConfig(profiles, min(active, PROFILES - 1), {}, {})
 
     # Planning --------------------------------------------------------------------
@@ -267,33 +295,45 @@ class HoltekDriver(Driver):
         return hp.build_led_packets(*state.color, mode, state.brightness, state.speed,
                                     profile=profile)
 
+    def _polling_codes(self, rates: dict[int, int]) -> list[int]:
+        """The five codes after ``rates`` (profile: Hz); the others stay as read."""
+        if self.polling_codes is None:
+            raise DriverError("Venus MMO: read the mouse before changing its polling rate")
+        codes = list(self.polling_codes)
+        for profile, rate in rates.items():
+            if rate not in hp.POLLING_RATES:
+                rates_hz = ", ".join(str(hz) for hz in sorted(hp.POLLING_RATES))
+                raise NotSupported(f"the Venus MMO polls at {rates_hz} Hz, not {rate}")
+            codes[profile] = hp.POLLING_RATES[rate]
+        return codes
+
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
-        polling: list[WriteStep] = []
-        groups: dict[int, list[tuple[bytes, str]]] = {0x02: [], 0x04: [], 0x08: []}
+        groups = _groups()
+        rates: dict[int, int] = {}
         for c in diff(old, new):
             where = f"profile {c.profile + 1}"
             if c.kind == "button":
                 action = act.normalize(c.new)
-                groups[0x02] += [(p, f"{where} {c.key}: {act.describe(action)}")
-                                 for p in self._button_packets(c.profile, c.key, action)]
+                groups["buttons"] += [(p, f"{where} {c.key}: {act.describe(action)}")
+                                      for p in self._button_packets(c.profile, c.key, action)]
             elif c.kind == "dpi":
-                groups[0x04] += [(p, f"{where} DPI") for p in self._dpi_packets(c.profile, c.new)]
+                groups["dpi"] += [(p, f"{where} DPI")
+                                  for p in self._dpi_packets(c.profile, c.new)]
             elif c.kind == "zone":
-                groups[0x08] += [(p, f"{where} lighting: {c.new.mode}")
-                                 for p in self._led_packets(c.profile, c.new)]
+                groups["lighting"] += [(p, f"{where} lighting: {c.new.mode}")
+                                       for p in self._led_packets(c.profile, c.new)]
             elif c.kind == "polling":
-                try:
-                    packet = hp.build_polling_packet(c.new)
-                except ValueError as exc:
-                    raise NotSupported(str(exc)) from None
-                polling += [WriteStep("feature", packet, f"polling {c.new} Hz"),
-                            WriteStep("delay", ms=100)]
+                rates[c.profile] = c.new
             elif c.kind == "active-profile":
                 raise NotSupported("the Venus MMO changes profile with its profile button; "
                                    "writing the active profile is not decoded")
             elif c.kind == "macro":
                 raise NotSupported("the Venus MMO has no known hardware macro format")
-        return polling + _session(groups)
+        if rates:
+            first, second = hp.build_polling_packets(self._polling_codes(rates))
+            groups["polling"] = [(first, "polling, profiles 1-3"),
+                                 (second, "polling, profiles 4-5")]
+        return _session(groups)
 
     # Writing -----------------------------------------------------------------------
     def execute(self, steps, progress=None) -> None:
@@ -332,15 +372,24 @@ class HoltekDriver(Driver):
 
     def write(self, old, new, progress=None):
         steps = super().write(old, new, progress)
+        rates = {}
         for c in diff(old, new):
             if c.kind == "button" and c.new.get("kind") != "default":
                 self.unknown.pop((c.profile, c.key), None)
+            elif c.kind == "polling":
+                rates[c.profile] = c.new
+        if rates:
+            self.polling_codes = self._polling_codes(rates)
         return steps
 
     # Backups and live status ---------------------------------------------------------
     def backup(self) -> dict:
         memory = _Memory(self.transport)
-        data = b"".join(memory.read_memory(at, 8) for at in range(0, IMAGE_END, 8))
+        memory.session(False)
+        try:
+            data = b"".join(memory.read_memory(at, 8) for at in range(0, IMAGE_END, 8))
+        finally:
+            memory.session(True)
         return {"family": self.family, "start": 0, "data": data.hex()}
 
     def restore(self, image: dict) -> None:
@@ -348,19 +397,21 @@ class HoltekDriver(Driver):
         self.gate.check(self.spec)
         data = _image_data(image, self.family, IMAGE_END)
         current = bytes.fromhex(self.backup()["data"])
-        groups: dict[int, list[tuple[bytes, str]]] = {0x02: [], 0x04: [], 0x08: []}
+        groups = _groups()
 
-        def chunks(category: int, start: int, end: int) -> None:
-            for at in range(start, end, 8):
-                piece = data[at:min(at + 8, end)]
+        def chunks(category: str, start: int, end: int, size: int = 8) -> None:
+            for at in range(start, end, size):
+                piece = data[at:min(at + size, end)]
                 if piece != current[at:at + len(piece)]:
                     groups[category].append((_f3(at, piece), f"restore 0x{at:04x}"))
 
         for base in hp.PROFILE_BASE_ADDRS:
-            chunks(0x04, base, base + 0x40)               # DPI header and ten entries
-            chunks(0x02, base + 0x40, base + 0x40 + 82)   # button count and 20 records
-        chunks(0x08, hp.ADDR_LED_PROFILE[0], hp.ADDR_LED_PROFILE[-1] + 8)
+            chunks("dpi", base, base + 0x40)                  # DPI header and ten entries
+            chunks("buttons", base + 0x40, base + 0x40 + 82)  # button count and 20 records
+        chunks("lighting", hp.ADDR_LED_PROFILE[0], hp.ADDR_LED_PROFILE[-1] + 8)
+        chunks("polling", hp.ADDR_POLLING, hp.ADDR_POLLING + 10, size=6)   # hid.exe's 6 + 4
         self.execute(_session(groups))
+        self.polling_codes = [data[at] for at in hp.ADDR_POLLING_PROFILE]
 
     def status(self) -> dict:
         memory = _Memory(self.transport)
