@@ -907,7 +907,8 @@ class SpathaDriver(AsusRogDriver):
 
     def _register(self, address: int) -> int:
         reply = self._command(sp_command(SP_REGISTER, address & 0xFF, address >> 8),
-                              accept=lambda r: r[1] == 0xC0 and r[2] == address & 0xFF)
+                              accept=lambda r: len(r) >= 5 and r[1] == 0xC0 and
+                              r[2] == address & 0xFF)
         return reply[4]
 
     def _read(self, address: int, length: int) -> bytes:
@@ -915,7 +916,8 @@ class SpathaDriver(AsusRogDriver):
         while len(data) < length:
             at = address + len(data)
             reply = self._command(sp_command(SP_READ, at & 0xFF, at >> 8), SP_DATA, SP_DATA_LEN,
-                                  accept=lambda r, a=at: r[1] == a & 0xFF and r[2] == a >> 8)
+                                  accept=lambda r, a=at: len(r) >= 4 + SP_CHUNK and
+                                  r[1] == a & 0xFF and r[2] == a >> 8)
             data += reply[4:4 + SP_CHUNK]
         return bytes(data[:length])
 
@@ -1463,7 +1465,8 @@ class SpathaDriver(AsusRogDriver):
         if self.wireless:
             try:
                 reply = self._command(sp_command(SP_CONTROL, 0x11),
-                                      accept=lambda r: r[4] <= 100 and r[4] % 5 == 0)
+                                      accept=lambda r: len(r) >= 5 and r[4] <= 100 and
+                                      r[4] % 5 == 0)
                 out["battery"] = reply[4]
             except DriverError:
                 pass

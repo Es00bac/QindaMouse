@@ -830,6 +830,21 @@ class SpathaTests(unittest.TestCase):
         driver.run_operation("calibrate")
         self.assertEqual((mouse.mem[0x6d0], mouse.mem[0x602]), (0, 0x89))
 
+    def test_truncated_memory_and_register_replies_fail_bounded(self):
+        # A B0 acknowledgement with matching address but no payload must not
+        # turn _read's progress loop into an endless sequence of empty chunks.
+        def responder(op, arg, length):
+            return bytes.fromhex("b00001") if op == "get-feature" else b""
+        spec = replace(SPATHA, driver={**SPATHA.driver, "write_verification": {"pending": []}})
+        transport = RecordingTransport(responder)
+        driver = AsusRogDriver(spec, transport, WriteGate({spec.id}))
+        with self.assertRaisesRegex(DriverError, "not completed"):
+            driver._read(0x100, 20)
+        self.assertEqual(sum(op == "feature" for op, _ in transport.sent), driver.attempts)
+        transport._fn = lambda op, arg, length: bytes.fromhex("b0c019") if op == "get-feature" else b""
+        with self.assertRaisesRegex(DriverError, "not completed"):
+            driver._register(0x19)
+
     def test_command_busy_retry_is_bounded(self):
         replies = iter([bytes([0xb1]), bytes([0xb0])])
         lengths = []
