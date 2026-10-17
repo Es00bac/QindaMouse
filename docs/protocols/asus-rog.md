@@ -420,3 +420,8 @@ traces and host feature integration remain unverified. These limitations
 are recorded in each spec's `driver.write_verification` and appear as parity
 gaps. The shared gate refuses hardware writes until independent proof covers
 the complete paths, including their transport and save sequences.
+
+Host profile labels remain a `setting:profile-name` gap on every model. Each
+MainPage.ProfileName_TextChanged saves the label to the vendor INI (for example
+Spatha0x1724c); this is host state, separate from the decoded hardware profile
+selector. QindaMouse currently has no profile-label editor.

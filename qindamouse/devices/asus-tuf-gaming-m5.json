@@ -410,7 +410,8 @@
     "setting:angle-snapping",
     "reset",
     "firmware-update",
-    "app-profiles"
+    "app-profiles",
+    "setting:profile-name"
   ],
   "driver": {
     "protocol": "rog64",
@@ -506,7 +507,8 @@
     "binary Upgrade_TUFMS/SM9320_V0007_20180419_7115.bin 0x9e44: interface 2 is the 0xFF01/1 collection, 64-byte reports without report ID; device descriptor 0b05:1898, bootloader 0b05:189a",
     "binary TUFMS.dll Protocol.SetEffct: one lighting zone (bytes 4-8)",
     "binary TUFMS.dll performance.baml: DPI sliders 0-61 (DPI = value x 100 + 100)",
-    "binary TUFMS.dll Performance.SaveChanged/LoadDefault (51 31 items 0-1 DPI, 2 polling, 3 response 12-32 ms, 4 snap), Protocol.SetEffct (one area), Lighting.LoadDefault/LoadDefaultUI (colour cycle, breathing, static per profile), InterruptTransfer_Read_CBFunc (12 01: wheel at byte 11), TriggerButton, LinkProgram, Update"
+    "binary TUFMS.dll Performance.SaveChanged/LoadDefault (51 31 items 0-1 DPI, 2 polling, 3 response 12-32 ms, 4 snap), Protocol.SetEffct (one area), Lighting.LoadDefault/LoadDefaultUI (colour cycle, breathing, static per profile), InterruptTransfer_Read_CBFunc (12 01: wheel at byte 11), TriggerButton, LinkProgram, Update",
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
   ],
   "notes": "Two DPI presets switched by the DPI key. One lighting zone. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
 }

@@ -402,7 +402,8 @@
     "setting:angle-snapping",
     "reset",
     "firmware-update",
-    "app-profiles"
+    "app-profiles",
+    "setting:profile-name"
   ],
   "driver": {
     "protocol": "rog64",
@@ -550,7 +551,8 @@
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
     "binary P305.dll Define/KeyTable: 0x1e6 'DPI up', 0x1e7 'DPI down'; Protocol.GetDeviceInfo_CBFunc and Performance: DPI = value x 100 + 200 up to 48 (5000), then 6000 and 7000 (sliders 0-50)",
     "config Mouse/TUF GAMING M3/config.ini: 0b05:1910, bootloader 0b05:1911; Config_P305 config1.ini only: one profile",
-    "binary P305.dll Performance.SaveChanged/LoadDefault (51 31 items 0-3 DPI table, 4 polling, 5 response 12-32 ms, 6 snap; no acceleration), Protocol.SetEffct (one area: 51 28 00 00 effect brightness r g b), Lighting.LoadDefaultUI (colour cycle), InterruptTransfer_Read_CBFunc (12 01 layout), TriggerButton, LinkProgram, Update"
+    "binary P305.dll Performance.SaveChanged/LoadDefault (51 31 items 0-3 DPI table, 4 polling, 5 response 12-32 ms, 6 snap; no acceleration), Protocol.SetEffct (one area: 51 28 00 00 effect brightness r g b), Lighting.LoadDefaultUI (colour cycle), InterruptTransfer_Read_CBFunc (12 01 layout), TriggerButton, LinkProgram, Update",
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
   ],
   "notes": "One profile with four DPI presets stepped by the DPI up and down keys. One lighting zone. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
 }

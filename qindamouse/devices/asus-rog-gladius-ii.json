@@ -729,7 +729,8 @@
     "calibration",
     "reset",
     "firmware-update",
-    "app-profiles"
+    "app-profiles",
+    "setting:profile-name"
   ],
   "driver": {
     "protocol": "rog64",
@@ -893,7 +894,8 @@
     "binary GladiusII.dll Protocol.SetCalibration (rva 0x12cd0: 51 35 type 00 surface distance, 20 s wait), GetCalibrationInfo_CBFunc (rva 0x12358: 12 06 bytes 4-7), Calibration.SaveChanged/LoadSettings/.cctor (surface codes, distances, off = ff ff 01), SetCalibrationThreadProc (manual calibration 51 35 01 00 ff dd + save)",
     "binary GladiusII.dll Lighting.SetEffect (rva 0xd1c8), LoadDefault/LoadDefaultUI, CreateAreaEffect, Sync_Checked (wave and comet only with every area), Define (areas, effects, speeds); lighting.baml (zones, comet random/colour, wave and comet direction)",
     "binary GladiusII.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x11744: 12 01 key-state layout), TriggerButton (rva 0x11cb8: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0x3b7c)",
-    "binary GladiusII.dll MainPage, LinkProgram (program linked to a profile), Update (firmware update), config Mouse/ROG Gladius II/config.ini [Support Function]"
+    "binary GladiusII.dll MainPage, LinkProgram (program linked to a profile), Update (firmware update), config Mouse/ROG Gladius II/config.ini [Support Function]",
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
   ],
   "notes": "Two DPI presets: the DPI key switches between them and the DPI target key holds DPI 2. Three lighting areas (logo, scroll wheel, base); wave and comet light every area together, and leaving them darkens the other areas first, as in the vendor tool. Surface calibration (preset surfaces) and the lift-off distance are stored per profile; with calibration off the lift-off distance is fixed at Middle. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host (the button is disabled and the host watches the key-state reports). Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path."
 }

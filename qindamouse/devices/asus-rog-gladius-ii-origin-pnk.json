@@ -659,7 +659,8 @@
     "calibration",
     "reset",
     "firmware-update",
-    "app-profiles"
+    "app-profiles",
+    "setting:profile-name"
   ],
   "driver": {
     "protocol": "rog64",
@@ -822,7 +823,8 @@
     "binary Gladius II Origin PNK LTD.dll Lighting.SetEffect (rva 0xd1c8), LoadDefault/LoadDefaultUI, CreateAreaEffect, Sync_Checked (wave and comet only with every area), Define (areas, effects, speeds); lighting.baml (zones, comet random/colour, wave and comet direction)",
     "binary Gladius II Origin PNK LTD.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x11744: 12 01 key-state layout), TriggerButton (rva 0x11cb8: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0x3b7c)",
     "binary Gladius II Origin PNK LTD.dll MainPage, LinkProgram (program linked to a profile), Update (firmware update), config Mouse/ROG Gladius II/config.ini [Support Function]",
-    "binary Gladius II Origin PNK LTD.dll Protocol.SetEffct (13 parameters: 51 28 aa 00 effect brightness double r g b r2 g2 b2 direction random speed), GetEffectInfo_CBFunc (9-byte areas at 4 + 9n, direction 0x20, random 0x21, speed 0x22), Lighting.BreathingColorLevel_Checked (single or double breathing colour); lighting.baml: the logo area check box is hidden"
+    "binary Gladius II Origin PNK LTD.dll Protocol.SetEffct (13 parameters: 51 28 aa 00 effect brightness double r g b r2 g2 b2 direction random speed), GetEffectInfo_CBFunc (9-byte areas at 4 + 9n, direction 0x20, random 0x21, speed 0x22), Lighting.BreathingColorLevel_Checked (single or double breathing colour); lighting.baml: the logo area check box is hidden",
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
   ],
   "notes": "Two DPI presets switched by the DPI key. Two lighting areas offered (scroll wheel and base; the logo area is hidden in the vendor tool) in the PNK LTD layout, whose breathing takes one or two colours. Wave and comet light every area together. Surface calibration and lift-off distance per profile. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path."
 }
