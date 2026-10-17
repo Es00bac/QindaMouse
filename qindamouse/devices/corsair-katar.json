@@ -1,0 +1,134 @@
+{
+  "id": "corsair-katar",
+  "name": "Katar",
+  "vendor": "Corsair",
+  "family": "corsair",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "1b1c",
+      "pid": "1b22",
+      "usage_page": "ffc2"
+    }
+  ],
+  "art": "sym-6",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse1",
+        "ukey": "9c"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse2",
+        "ukey": "9d"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse3",
+        "ukey": "9e"
+      }
+    },
+    {
+      "id": "dpi",
+      "label": "DPI button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseDpiToggle",
+        "ukey": "b7"
+      }
+    }
+  ],
+  "actions": [],
+  "dpi": {
+    "min": 100,
+    "max": 8000,
+    "step": 100,
+    "stages": 5,
+    "per_axis": false,
+    "stage_colors": false
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 1,
+  "driver": {
+    "protocol": "nxp",
+    "storage": "permanent",
+    "module": "modules/katar.dll",
+    "leds": {},
+    "factory": {
+      "dpi": [
+        [
+          400,
+          400,
+          "",
+          true
+        ],
+        [
+          800,
+          800,
+          "",
+          true
+        ],
+        [
+          2000,
+          2000,
+          "",
+          true
+        ],
+        [
+          4000,
+          4000,
+          "",
+          true
+        ],
+        [
+          6000,
+          6000,
+          "",
+          true
+        ]
+      ],
+      "dpi_active": 1,
+      "sniper": [
+        400,
+        400,
+        "",
+        true
+      ]
+    }
+  },
+  "sources": [
+    "config modules/katar.dll manifest: UsbIds, HidProto Nxp2000_mouse, MinDpi/MaxDpi/DpiStep, MaxDpiSlots, IsSwapedDpiWorkaroundNeeded, SupportsIndependentXYDpi, Performances.defaultDpi (factory stages), SupportedLightingTypes.Hardware, LedColors, MaxSupportedPollingRates, PollingRateSupport, Layouts.keyItems (buttons, LEDs)",
+    "binary modules/LegacyProtocols.dll 0x18007b6d0 (attachFeatures): no SupportsHardwareProfiles -> NxpPermanentStorageProfileFeature (DPI, LED colours stored with storage mode Permanent)",
+    "binary modules/LegacyProtocols.dll: framing 0x180065560/0x18005d580, device info 0x18006c3e0, polling 0x18009e120, DPI 0x180078de0/0x180079010/0x180078970, stored LED colour 0x180092300"
+  ],
+  "notes": "The mouse cannot report its DPI, polling or lighting settings (iCUE never reads them either): QindaMouse shows the factory DPI stages from the iCUE manifest and no polling rate until you write your own. Buttons are fixed in firmware: iCUE 4 only remaps them in software. The logo LED is single-coloured; the colour value iCUE stores for it was not traced, so lighting is not offered. iCUE marks this model IsSwapedDpiWorkaroundNeeded, which was not decoded, so X and Y DPI are always set together."
+}

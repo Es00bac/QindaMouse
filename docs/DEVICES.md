@@ -32,6 +32,39 @@ experimental switch, and a backup is saved first.
 | ATK | X1 PRO / X1 PRO MAX | 373b:1016, 373b:1017, 36 shared receivers | 6 | 50–36000 | DPI indicator | 12 | Decoded |
 | ATK | X1 Ultimate | 373b:103d, 36 shared receivers | 5 | 50–42000 | DPI indicator | 12 | Decoded |
 | ATK | X1 Ultra / X1 EXTREME | 373b:102f, 373b:10e9, 36 shared receivers | 6 | 50–42000 | DPI indicator | 12 | Decoded |
+| Corsair | Dark Core RGB Pro | 1b1c:1b80, 2 shared receivers | 8 | 100–18000 | – | – | Decoded |
+| Corsair | Dark Core RGB Pro SE | 1b1c:1b7e, 2 shared receivers | 8 | 100–18000 | – | – | Decoded |
+| Corsair | Glaive RGB | 1b1c:1b34 | 6 | – | – | – | Decoded |
+| Corsair | Glaive RGB Pro | 1b1c:1b74 | 7 | – | – | – | Decoded |
+| Corsair | Harpoon RGB | 1b1c:1b3c | 6 | 250–6000 | – | – | Decoded |
+| Corsair | Harpoon RGB Pro | 1b1c:1b75 | 6 | 200–12000 | – | – | Decoded |
+| Corsair | Harpoon RGB Wireless | 1b1c:1b5e, 2 shared receivers | 6 | 200–10000 | – | – | Decoded |
+| Corsair | Ironclaw RGB | 1b1c:1b5d | 7 | – | – | – | Decoded |
+| Corsair | Ironclaw RGB Wireless | 1b1c:1b4c, 2 shared receivers | 8 | 100–18000 | – | – | Decoded |
+| Corsair | Katar | 1b1c:1b22 | 4 | 100–8000 | – | – | Decoded |
+| Corsair | Katar Elite Wireless | 1b1c:1bba, 1 shared receiver | 6 | 100–26000 | – | – | Decoded |
+| Corsair | Katar Pro | 1b1c:1b93 | 6 | 200–12400 | – | – | Decoded |
+| Corsair | Katar Pro Wireless | 1b1c:1bae, 1 shared receiver | 6 | 200–10000 | – | – | Decoded |
+| Corsair | Katar Pro XT | 1b1c:1bac | 6 | 100–18000 | – | – | Decoded |
+| Corsair | M55 RGB Pro | 1b1c:1b70 | 8 | 200–12400 | – | – | Decoded |
+| Corsair | M65 Pro RGB | 1b1c:1b2e | 8 | 100–12000 | Logo | – | Decoded |
+| Corsair | M65 RGB | 1b1c:1b12 | 8 | 100–8200 | Logo, Scroll wheel | – | Decoded |
+| Corsair | M65 RGB Elite | 1b1c:1b5a | 8 | – | – | – | Decoded |
+| Corsair | M65 RGB Elite IG | 1b1c:1b88 | 8 | – | – | – | Decoded |
+| Corsair | M65 RGB Ultra | 1b1c:1b9e | 8 | 100–26000 | – | – | Decoded |
+| Corsair | M65 RGB Ultra Wireless | 1b1c:1bb5, 1 shared receiver | 8 | 100–26000 | – | – | Decoded |
+| Corsair | M65 RGB Ultra Wireless (white) | 1b1c:1bd6, 1 shared receiver | 8 | 100–26000 | – | – | Decoded |
+| Corsair | Nightsword RGB | 1b1c:1b5c | 9 | – | – | – | Decoded |
+| Corsair | Sabre | 1b1c:1b32 | 7 | 100–6400 | Logo, Scroll wheel | – | Decoded |
+| Corsair | Sabre Pro Champion Series | 1b1c:1b7a | 6 | 100–18000 | – | – | Decoded |
+| Corsair | Sabre RGB | 1b1c:1b2f | 7 | 100–10000 | Logo, Scroll wheel | – | Decoded |
+| Corsair | Sabre RGB Laser | 1b1c:1b19 | 7 | 100–8200 | Logo, Scroll wheel | – | Decoded |
+| Corsair | Sabre RGB Optical | 1b1c:1b14 | 7 | 100–6400 | Logo, Scroll wheel | – | Decoded |
+| Corsair | Sabre RGB Pro Champion Series | 1b1c:1b79 | 6 | 100–18000 | – | – | Decoded |
+| Corsair | Sabre RGB Pro Wireless | 1b1c:1b98, 1 shared receiver | 6 | 100–26000 | – | – | Decoded |
+| Corsair | Scimitar | 1b1c:1b1e | 17 | 100–12000 | Logo | – | Decoded |
+| Corsair | Scimitar Pro RGB | 1b1c:1b3e | 17 | – | – | – | Decoded |
+| Corsair | Scimitar RGB Elite | 1b1c:1b8b | 17 | – | – | – | Decoded |
 | Delux | M800/M900 PRO series (PAW3395) | 4 shared receivers | 6 | 50–26000 | DPI indicator | 16 | Decoded |
 | Delux | M800/M900 PRO series (PAW3950) | 4 shared receivers | 6 | 50–30000 | DPI indicator | 16 | Decoded |
 | Fantech | Aria XD7 | 25a7:fa7b, 25a7:fa7c | 6 | 50–26000 | – | 16 | Decoded |
@@ -101,4 +134,4 @@ experimental switch, and a backup is saved first.
 | VXE | R1 SE / R1 SE+ | 373b:12bf, 37 shared receivers | 6 | 200–18000 | DPI indicator | 12 | Decoded |
 | VXE | R1 Ultra | 373b:11d2, 373b:11f9, 36 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded |
 
-91 models.
+124 models.

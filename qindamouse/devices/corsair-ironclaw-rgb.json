@@ -1,0 +1,120 @@
+{
+  "id": "corsair-ironclaw-rgb",
+  "name": "Ironclaw RGB",
+  "vendor": "Corsair",
+  "family": "corsair",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "1b1c",
+      "pid": "1b5d",
+      "usage_page": "ffc2"
+    }
+  ],
+  "art": "ergo-7",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse1",
+        "ukey": "9c"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse2",
+        "ukey": "9d"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse3",
+        "ukey": "9e"
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseDpiToggle",
+        "ukey": "b7"
+      }
+    },
+    {
+      "id": "profile",
+      "label": "Profile button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseProfileSwitch",
+        "ukey": "b8"
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Forward (front thumb button)",
+      "view": "left",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse5",
+        "ukey": "a0"
+      }
+    },
+    {
+      "id": "back",
+      "label": "Back (rear thumb button)",
+      "view": "left",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse4",
+        "ukey": "9f"
+      }
+    }
+  ],
+  "actions": [],
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 1,
+  "driver": {
+    "protocol": "nxp",
+    "storage": "hardware-profiles",
+    "module": "modules/ironclaw_rgb.dll"
+  },
+  "sources": [
+    "config modules/ironclaw_rgb.dll manifest: UsbIds, HidProto Nxp2000_mouse, SupportsHardwareProfiles, MaxSupportedPollingRates, PollingRateSupport, Layouts.keyItems (buttons, LEDs)",
+    "binary modules/LegacyProtocols.dll 0x18007b6d0 (attachFeatures): SupportsHardwareProfiles -> NxpRestrictedHardwareProfileStorageFeature (profile files, not decoded); NxpPollingRateFeature for PollingRateSupport",
+    "binary modules/LegacyProtocols.dll: framing 0x180065560/0x18005d580, device info 0x18006c3e0, polling 0x18009e120"
+  ],
+  "notes": "This mouse keeps DPI, lighting and buttons in hardware-profile files on the mouse, whose format is not decoded yet: QindaMouse only reads its firmware version and sets the polling rate (which the mouse does not report)."
+}

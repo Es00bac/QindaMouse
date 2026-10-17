@@ -1,0 +1,319 @@
+{
+  "id": "corsair-scimitar",
+  "name": "Scimitar",
+  "vendor": "Corsair",
+  "family": "corsair",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "1b1c",
+      "pid": "1b1e",
+      "usage_page": "ffc2"
+    }
+  ],
+  "art": "mmo-12-side",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse1",
+        "ukey": "9c"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse2",
+        "ukey": "9d"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse3",
+        "ukey": "9e"
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI button, front",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse6",
+        "ukey": "a1"
+      }
+    },
+    {
+      "id": "dpi-down",
+      "label": "DPI button, rear",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse7",
+        "ukey": "a2"
+      }
+    },
+    {
+      "id": "side-1",
+      "label": "G1",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG1",
+        "ukey": "ab"
+      }
+    },
+    {
+      "id": "side-2",
+      "label": "G2",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG2",
+        "ukey": "ac"
+      }
+    },
+    {
+      "id": "side-3",
+      "label": "G3",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG3",
+        "ukey": "ad"
+      }
+    },
+    {
+      "id": "side-4",
+      "label": "G4",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG4",
+        "ukey": "ae"
+      }
+    },
+    {
+      "id": "side-5",
+      "label": "G5",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG5",
+        "ukey": "af"
+      }
+    },
+    {
+      "id": "side-6",
+      "label": "G6",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG6",
+        "ukey": "b0"
+      }
+    },
+    {
+      "id": "side-7",
+      "label": "G7",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG7",
+        "ukey": "b1"
+      }
+    },
+    {
+      "id": "side-8",
+      "label": "G8",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG8",
+        "ukey": "b2"
+      }
+    },
+    {
+      "id": "side-9",
+      "label": "G9",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG9",
+        "ukey": "b3"
+      }
+    },
+    {
+      "id": "side-10",
+      "label": "G10",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG10",
+        "ukey": "b4"
+      }
+    },
+    {
+      "id": "side-11",
+      "label": "G11",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG11",
+        "ukey": "b5"
+      }
+    },
+    {
+      "id": "side-12",
+      "label": "G12",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseG12",
+        "ukey": "b6"
+      }
+    }
+  ],
+  "actions": [],
+  "dpi": {
+    "min": 100,
+    "max": 12000,
+    "step": 100,
+    "stages": 5,
+    "per_axis": true,
+    "stage_colors": true
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 1,
+  "lighting": {
+    "zones": [
+      {
+        "id": "logo",
+        "label": "Logo",
+        "modes": [
+          "off",
+          "steady"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": false
+      }
+    ]
+  },
+  "driver": {
+    "protocol": "nxp",
+    "storage": "permanent",
+    "module": "modules/scimitar.dll",
+    "leds": {
+      "logo": "MouseLogoLed"
+    },
+    "factory": {
+      "dpi": [
+        [
+          800,
+          800,
+          "#ff0000",
+          true
+        ],
+        [
+          1500,
+          1500,
+          "#ffffff",
+          true
+        ],
+        [
+          3000,
+          3000,
+          "#00ff00",
+          true
+        ],
+        [
+          6000,
+          6000,
+          "#ffff00",
+          true
+        ],
+        [
+          9000,
+          9000,
+          "#00bfff",
+          true
+        ]
+      ],
+      "dpi_active": 1,
+      "sniper": [
+        400,
+        400,
+        "#008080",
+        true
+      ]
+    }
+  },
+  "sources": [
+    "config modules/scimitar.dll manifest: UsbIds, HidProto Nxp2000_mouse, MinDpi/MaxDpi/DpiStep, MaxDpiSlots, IsSwapedDpiWorkaroundNeeded, SupportsIndependentXYDpi, Performances.defaultDpi (factory stages), SupportedLightingTypes.Hardware, LedColors, MaxSupportedPollingRates, PollingRateSupport, Layouts.keyItems (buttons, LEDs)",
+    "binary modules/LegacyProtocols.dll 0x18007b6d0 (attachFeatures): no SupportsHardwareProfiles -> NxpPermanentStorageProfileFeature (DPI, LED colours stored with storage mode Permanent)",
+    "binary modules/LegacyProtocols.dll: framing 0x180065560/0x18005d580, device info 0x18006c3e0, polling 0x18009e120, DPI 0x180078de0/0x180079010/0x180078970, stored LED colour 0x180092300"
+  ],
+  "notes": "The mouse cannot report its DPI, polling or lighting settings (iCUE never reads them either): QindaMouse shows the factory DPI stages from the iCUE manifest and no polling rate until you write your own. Buttons are fixed in firmware: iCUE 4 only remaps them in software."
+}

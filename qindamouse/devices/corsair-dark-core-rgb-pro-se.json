@@ -1,0 +1,161 @@
+{
+  "id": "corsair-dark-core-rgb-pro-se",
+  "name": "Dark Core RGB Pro SE",
+  "vendor": "Corsair",
+  "family": "corsair",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "1b1c",
+      "pid": "1b7e",
+      "usage_page": "ff42",
+      "usage": "0001"
+    },
+    {
+      "vid": "1b1c",
+      "pid": "1b7f",
+      "usage_page": "ff42",
+      "usage": "0001",
+      "label": "wireless receiver",
+      "receiver": true
+    },
+    {
+      "vid": "1b1c",
+      "pid": "1ba6",
+      "usage_page": "ff42",
+      "usage": "0001",
+      "label": "SLIPSTREAM receiver",
+      "receiver": true
+    }
+  ],
+  "art": "ergo-7",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse1",
+        "ukey": "9c"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse2",
+        "ukey": "9d"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse3",
+        "ukey": "9e"
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI button, front",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse6",
+        "ukey": "a1"
+      }
+    },
+    {
+      "id": "dpi-down",
+      "label": "DPI button, rear",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse7",
+        "ukey": "a2"
+      }
+    },
+    {
+      "id": "profile",
+      "label": "Profile button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "MouseProfileSwitch",
+        "ukey": "b8"
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Forward (front thumb button)",
+      "view": "left",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse5",
+        "ukey": "a0"
+      }
+    },
+    {
+      "id": "back",
+      "label": "Back (rear thumb button)",
+      "view": "left",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "key": "Mouse4",
+        "ukey": "9f"
+      }
+    }
+  ],
+  "actions": [],
+  "dpi": {
+    "min": 100,
+    "max": 18000,
+    "step": 1,
+    "stages": 3,
+    "per_axis": true,
+    "stage_colors": false
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000,
+    2000
+  ],
+  "profiles": 1,
+  "driver": {
+    "protocol": "bragi",
+    "module": "modules/dark_core_rgb_pro_se.dll",
+    "xy_properties": true,
+    "battery": true
+  },
+  "sources": [
+    "config modules/dark_core_rgb_pro_se.dll manifest: UsbIds, NativeDongle, SlipstreamWizardConnectDeviceImage, HidProto Bragi_mouse, MinDpi/MaxDpi/DpiStep, MaxDpiSlots, SupportsIndependentXYDpi, DpiStageColorEditable/DpiColorSupport, PollingRateSupport, MaxSupportedPollingRates, SupportsGetBatteryLevel, Layouts.keyItems (buttons)",
+    "binary iCUE.dll: collections 0x1808adc30 (0xff42 usage 1), header 0x181537e90/0x181537d50, SetProperty 0x181530a70, GetProperty 0x181536320",
+    "binary iCUE.dll: DPI read 0x180c23bb0, commit 0x180c23620/0x180c23410, current stage 0x180c21940 (property 1e), stage table 0x1828a9a98, polling 0x180c10f70 case 0x1d",
+    "binary iCUE.dll: subdevices 0x180c0dc10 (UsbPid 12), ConnectedSubdevicesBitmap 36 decoder 0x1815a0440",
+    "binary iCUE.dll: BatteryLevel 0f per mille 0x1815a0800"
+  ],
+  "notes": "DPI stages, their colours and the polling rate are read from the mouse and only changed values are written. Buttons and lighting live in hardware-profile files QindaMouse cannot decode yet. The mouse has hardware profiles; switching profile on the mouse may load other DPI settings. Through its receiver the mouse must be switched on to be found."
+}
