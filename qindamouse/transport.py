@@ -1,11 +1,12 @@
 """Transports between a driver and a hidraw node.
 
-``HidTransport`` talks to hardware through hidapi. ``RecordingTransport``
+``HidTransport`` talks to hardware through the kernel's hidraw interface. ``RecordingTransport``
 records what a driver sends and replays scripted replies; offline tests and
 the demo driver use it, so a driver's I/O is testable without a mouse.
 """
 from __future__ import annotations
 
+import errno
 import time
 from collections import deque
 
@@ -15,21 +16,22 @@ class TransportError(RuntimeError):
 
 
 class HidTransport:
+    """A hidraw node, through the kernel's hidraw ioctls (no hidapi)."""
+
     def __init__(self, path: bytes | str, timeout_ms: int = 1000):
         self.path = path if isinstance(path, bytes) else path.encode()
         self.timeout_ms = timeout_ms
         self._dev = None
 
     def open(self) -> None:
-        import hid
-        dev = hid.device()
+        from .hidraw import HidrawDevice, HidrawError
         try:
-            dev.open_path(self.path)
-        except OSError as exc:
-            raise TransportError(
-                f"cannot open {self.path.decode(errors='replace')}: {exc}. "
-                "Check the udev rule and close other tools using the mouse.") from exc
-        self._dev = dev
+            self._dev = HidrawDevice(self.path)
+        except HidrawError as exc:
+            hint = (" Install the QindaMouse udev rule and reconnect the mouse."
+                    if exc.errno in (errno.EACCES, errno.EPERM) else
+                    " Close other tools using the mouse.")
+            raise TransportError(f"{exc.strerror}.{hint}") from exc
 
     def close(self) -> None:
         if self._dev is not None:
@@ -41,22 +43,31 @@ class HidTransport:
             raise TransportError("device is not open")
         return self._dev
 
+    def _call(self, fn, *args):
+        from .hidraw import HidrawError
+        try:
+            return fn(*args)
+        except HidrawError as exc:
+            raise TransportError(exc.strerror) from exc
+
     def send_feature(self, data: bytes) -> None:
-        if self._need().send_feature_report(bytes(data)) < 0:
-            raise TransportError("feature report write failed")
+        self._call(self._need().send_feature, bytes(data))
 
     def get_feature(self, report_id: int, length: int) -> bytes:
-        data = self._need().get_feature_report(report_id, length)
+        data = self._call(self._need().get_feature, report_id, length)
         if not data:
             raise TransportError(f"feature report 0x{report_id:02x} read failed")
-        return bytes(data)
+        return data
 
     def write(self, data: bytes) -> None:
-        if self._need().write(bytes(data)) < 0:
-            raise TransportError("output report write failed")
+        self._call(self._need().write, bytes(data))
 
     def read(self, length: int, timeout_ms: int | None = None) -> bytes:
-        return bytes(self._need().read(length, timeout_ms or self.timeout_ms))
+        return self._call(self._need().read, length,
+                          self.timeout_ms if timeout_ms is None else timeout_ms)
+
+    def drain(self) -> None:
+        self._call(self._need().drain)
 
     def sleep(self, ms: int) -> None:
         time.sleep(ms / 1000)
@@ -104,6 +115,9 @@ class RecordingTransport:
 
     def read(self, length: int, timeout_ms: int | None = None) -> bytes:
         return self._reply("read", None, length)
+
+    def drain(self) -> None:
+        pass
 
     def sleep(self, ms: int) -> None:
         self.sent.append(("delay", ms.to_bytes(4, "little")))

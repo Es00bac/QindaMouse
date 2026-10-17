@@ -34,20 +34,16 @@ def spec(device_id: str) -> DeviceSpec:
 
 
 def enumerate_nodes() -> list[HidNode]:
-    """Every hidraw interface hidapi can see (empty if hidapi is missing)."""
-    try:
-        import hid
-    except ImportError:
-        return []
+    """Every hidraw interface the kernel exposes, read from sysfs."""
+    from .hidraw import enumerate_hidraw
     nodes = []
-    for d in hid.enumerate():
+    for info in enumerate_hidraw():
+        page, usage = info.usages[0] if info.usages else (None, None)
         nodes.append(HidNode(
-            path=d["path"], vid=d["vendor_id"], pid=d["product_id"],
-            interface=d.get("interface_number"),
-            usage_page=d.get("usage_page") or None, usage=d.get("usage") or None,
-            product=d.get("product_string") or "",
-            manufacturer=d.get("manufacturer_string") or "",
-            serial=d.get("serial_number") or ""))
+            path=info.path, vid=info.vid, pid=info.pid, interface=info.interface,
+            usage_page=page, usage=usage, product=info.product,
+            manufacturer=info.manufacturer, serial=info.serial,
+            bus=info.bus, usages=info.usages, report_ids=info.report_ids))
     return nodes
 
 

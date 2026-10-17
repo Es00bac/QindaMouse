@@ -27,7 +27,7 @@ class WriteBlocked(DriverError):
 
 @dataclass(frozen=True)
 class HidNode:
-    """One hidraw interface, as enumerated by hidapi."""
+    """One hidraw interface, as enumerated from sysfs."""
     path: bytes
     vid: int
     pid: int
@@ -37,6 +37,9 @@ class HidNode:
     product: str = ""
     manufacturer: str = ""
     serial: str = ""
+    bus: int = 3                  # 3 USB, 5 Bluetooth
+    usages: tuple = ()            # (page, usage) of every top-level collection
+    report_ids: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -45,8 +48,8 @@ class WriteStep:
 
     ``op`` is ``feature`` (send_feature_report), ``output`` (write),
     ``get-feature`` (a read the protocol needs mid-write, e.g. a handshake),
-    ``delay`` (``data`` empty, ``ms`` set), or ``call`` for bridge drivers
-    (``data`` unused, ``target``/``args`` name the D-Bus call).
+    ``delay`` (``data`` empty, ``ms`` set), or ``call`` for in-process
+    operations such as the demo driver (``target``/``args`` name it).
     """
     op: str
     data: bytes = b""

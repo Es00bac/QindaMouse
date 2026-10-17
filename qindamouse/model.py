@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, field
 
 from . import actions as act
 
-SUPPORT_LEVELS = ("verified", "read-verified", "decoded", "bridge")
+SUPPORT_LEVELS = ("verified", "read-verified", "decoded")
 LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
                   "neon", "flash", "custom")
 
@@ -42,12 +42,16 @@ class UsbMatch:
     def matches(self, node) -> bool:
         if (node.vid, node.pid) != (self.vid, self.pid):
             return False
-        for name in ("interface", "usage_page", "usage"):
-            want = getattr(self, name)
-            have = getattr(node, name, None)
-            if want is not None and have is not None and want != have:
-                return False
-        return True
+        have = getattr(node, "interface", None)
+        if self.interface is not None and have is not None and self.interface != have:
+            return False
+        if self.usage_page is None and self.usage is None:
+            return True
+        collections = getattr(node, "usages", ()) or (
+            (getattr(node, "usage_page", None), getattr(node, "usage", None)),)
+        return any((self.usage_page is None or page == self.usage_page) and
+                   (self.usage is None or usage == self.usage)
+                   for page, usage in collections)
 
 
 @dataclass(frozen=True)

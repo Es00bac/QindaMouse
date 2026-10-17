@@ -6,16 +6,26 @@ spec and an SVG illustration); every controller chip family has one driver.
 The window builds itself from the spec, so adding a mouse whose chip is
 already supported needs no UI code.
 
+**One library, nothing external.** `qindamouse` implements every protocol
+itself, major brands included (Logitech, Razer, Corsair, SteelSeries, ...).
+It does not use or require libratbag, OpenRazer, ckb-next, Solaar, hidapi,
+pyusb, or any daemon or command-line tool: it talks to the kernel's hidraw
+nodes directly (`hidraw.py`: sysfs enumeration and hidraw ioctls). Protocols
+come from vendors' published documentation and from reverse engineering the
+vendors' own Windows software (REA/Ghidra). Code from other Linux projects is
+never copied.
+
 ```
 qindamouse/
   model.py        device spec (what a mouse has) and config (what it is set to)
   actions.py      the action vocabulary a button can be bound to
   driver.py       Driver interface, WriteStep, support levels, the write gate
-  transport.py    hidraw transports: real (hidapi), recording (tests), demo
+  transport.py    transports: hidraw (real), recording (tests)
   registry.py     loads devices/*.json, matches connected hidraw nodes
   art.py          loads and validates the SVG illustrations
   session.py      MouseSession: discover, connect, read, stage, plan, commit, backup
-  drivers/        one module per chip family (areson, holtek, ...) plus bridges
+  hidraw.py       sysfs enumeration, report descriptors, hidraw ioctls
+  drivers/        one module per chip family (areson, holtek, logitech-hidpp, ...)
   devices/        <device-id>.json, one per mouse model
   art/            <art-id>.svg, one per body shape
   ui/             QindaTK QML scene and its QObject backend
@@ -33,8 +43,8 @@ Qt-free and covered by offline tests. Only `ui/` imports PyQt6.
 |---|---|
 | `id` | stable kebab-case id, also the file name |
 | `name`, `vendor` | shown in the UI |
-| `family` | driver id (`areson`, `holtek`, `ratbag`, ...) |
-| `support` | `verified`, `read-verified`, `decoded`, `bridge` (see below) |
+| `family` | driver id (`areson`, `holtek`, `logitech-hidpp`, ...) |
+| `support` | `verified`, `read-verified`, `decoded` (see below) |
 | `usb` | list of `{vid, pid, interface?, usage_page?, usage?, label?}`; hex strings |
 | `art` | SVG file id in `qindamouse/art/` |
 | `buttons` | list of `{id, label, view, group?, default, driver?}` |
@@ -61,7 +71,6 @@ resets it, so writes are gated:
 | `verified` | yes | yes. An owner tested reads and writes on hardware. |
 | `read-verified` | yes | only after the user enables experimental writes for that device |
 | `decoded` | yes | only after the user enables experimental writes for that device |
-| `bridge` | yes | yes. An external daemon (ratbagd, OpenRazer) owns the protocol. |
 
 `driver.WriteGate` enforces this in the core, not the UI. Before the first
 write of a session to a non-`verified` device, `MouseSession` stores the
@@ -98,9 +107,10 @@ I/O. Offline tests compare plans against bytes taken from vendor software or
 captures, and the UI can show a plan before it is sent. `execute` only sends
 what `plan` produced, through the transport, behind the gate.
 
-Bridge drivers (`ratbag`, `openrazer`) talk to an existing Linux daemon over
-D-Bus instead of HID. Their steps are D-Bus calls. Those projects' licences
-are respected by talking to their daemons, not by copying their code.
+Wireless receivers can carry different mice behind one receiver PID; such a
+family's driver can probe a matched node to say which spec is really
+present. Transport operations a driver may plan: `feature`, `output`,
+`get-feature`, `delay`, and `call` (in-process only, such as the demo).
 
 ## SVG illustrations
 
