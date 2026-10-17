@@ -41,9 +41,10 @@ implementations; copy their shape.
   `operations()`: gated, backed up first, with `confirm` text saying what
   happens. Prefer restoring defaults through the spec's `factory` values
   (written like any edit) over a reset command. Never send firmware-update,
-  bootloader, DFU or factory/production calibration commands; document them
-  as "do not send" and list `firmware-update` in `windows` if the vendor
-  software offers it.
+  bootloader, DFU or factory/production calibration commands; note them as
+  "do not send" without decoding them further, and list `firmware-update` in
+  `windows` if the vendor software offers it (QindaMouse does not implement
+  firmware updates).
 - **No new software.** Don't install anything. If a tool is missing, say so in
   your report (installs go through Portage).
 
