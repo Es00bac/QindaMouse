@@ -403,6 +403,8 @@ class GateAndBackupTests(unittest.TestCase):
         # Static derivation from Delux 0x180007720/0x180007830, not a trace.
         self.assertIn(bytes.fromhex("0807000180080281050041050087000068"), reports)
         macro = Macro("AB", [MacroEvent("key", 4, True, 0), MacroEvent("key", 4, False, 0)])
+        self.assertEqual(driver.spec.macros.name_length, 30)
+        self.assertEqual(cx.macro_image(Macro("x" * 30, macro.events), qt_tool=True)[0], 30)
         encoded = cx.macro_image(macro, qt_tool=True)
         self.assertEqual(encoded[:31], bytes.fromhex("024142" + "ff" * 28))
         self.assertEqual(encoded[31:], bytes.fromhex("028104000000410400000089"))

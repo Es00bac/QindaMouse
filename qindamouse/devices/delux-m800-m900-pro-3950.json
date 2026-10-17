@@ -149,7 +149,7 @@
     "slots": 16,
     "max_events": 70,
     "delays": true,
-    "name_length": 15
+    "name_length": 30
   },
   "params": {
     "key.mods": {
