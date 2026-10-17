@@ -176,6 +176,16 @@ BATTERY_LEVEL, BATTERY_VOLTAGE, BATTERY_UNIFIED = 0x1000, 0x1001, 0x1004
 ADJUSTABLE_DPI = 0x2201
 REPORT_RATE, EXTENDED_REPORT_RATE = 0x8060, 0x8061
 ONBOARD_PROFILES = 0x8100
+MODE_STATUS = 0x8090      # [x8090]: fn 0 get (status0, status1), fn 1 set (status, masks)
+BUTTON_SPY = 0x8110       # OMM/G HUB mouse button spy: fn 1 start, fn 2 stop, event status
+SURFACE_TUNING = 0x2240   # G HUB feature_2240_surface_tuning (lghub_agent 0x141dfacb0-...)
+ST_GET_INFO, ST_SET_PARAMS, ST_ENTER, ST_SHUTTER, ST_SQUAL, ST_STOP, ST_EXIT = range(7)
+TUNING_TIMEOUT_S = 30
+
+# 0x8090 status1 bits as G HUB reads them (ToProtoModeStatus, lghub_agent 0x1418458f0):
+# bit 0 hybrid (LIGHTFORCE power saving) vs optical only; bits 1-2 gaming surface mode,
+# 01 on (LOD mode), 10 off (compatibility), 00 auto.
+SURFACE_MODES = {0: "auto", 1: "on", 2: "off"}
 
 # Firmware update: never sent. QindaMouse does not update firmware, and these can
 # leave a mouse in its bootloader. Ids from the LGS firmware updaters' classes
@@ -259,16 +269,19 @@ RATE_INDEX = {0: 125, 1: 250, 2: 500, 3: 1000, 4: 2000, 5: 4000, 6: 8000}   # 0x
 # --- button records (logi_nethidppio.dll decoder 0x18006bf90, encoder 0x18006d280) ---
 BEHAVIOR_REMAP, BEHAVIOR_FUNCTION = 0x80, 0x90       # 0x00/0x10 macros, 0x20 stop all
 REMAP_NONE, REMAP_MOUSE, REMAP_KEY, REMAP_CONSUMER = 0, 1, 2, 3
+CONSUMER_PAGE = 0x0C              # HID page byte of a media-key record
 MOUSE_BITS = {"left": 0x01, "right": 0x02, "middle": 0x04, "back": 0x08, "forward": 0x10}
 BIT_MOUSE = {bit: name for name, bit in MOUSE_BITS.items()}
-# Feature8100/FUNCTION_OPCODES the model can express; the rest (default DPI 0x06,
-# battery 0x0C, profile n 0x0D, performance mode 0x0E, host button 0x0F) are kept as
-# read. G-shift (0x0B) is the layer-shift action (Onboard Memory Manager offers it,
-# HIDAction 0x538c).
+# Feature8100/FUNCTION_OPCODES the model can express; the rest (profile n 0x0D, whose
+# profile number Logitech's codec never serializes, performance mode 0x0E, host button
+# 0x0F) are kept as read. G-shift (0x0B) is the layer-shift action (Onboard Memory
+# Manager offers it, HIDAction 0x538c); default DPI (6) and the battery indicator (0x0C)
+# are G HUB's Mouse.DPI_DEFAULT and Device.BATTERY_LIFE actions (macros.proto).
 FUNCTIONS = {0x01: ("scroll", "left"), 0x02: ("scroll", "right"), 0x03: ("dpi", "up"),
-             0x04: ("dpi", "down"), 0x05: ("dpi", "cycle"), 0x07: ("dpi", "shift"),
-             0x08: ("profile", "up"), 0x09: ("profile", "down"), 0x0A: ("profile", "cycle"),
-             0x0B: ("layer-shift", ""), 0x10: ("scroll", "down"), 0x11: ("scroll", "up")}
+             0x04: ("dpi", "down"), 0x05: ("dpi", "cycle"), 0x06: ("dpi", "default"),
+             0x07: ("dpi", "shift"), 0x08: ("profile", "up"), 0x09: ("profile", "down"),
+             0x0A: ("profile", "cycle"), 0x0B: ("layer-shift", ""), 0x0C: ("battery-check", ""),
+             0x10: ("scroll", "down"), 0x11: ("scroll", "up")}
 FUNCTION_CODES = {pair: code for code, pair in FUNCTIONS.items()}
 FN_NO_ACTION = 0x00
 FN_G_SHIFT = 0x0B
@@ -298,8 +311,8 @@ def decode_button(record: bytes) -> dict | None:
             return act.make("mouse", button=BIT_MOUSE[b2 << 8 | b3])
         if b1 == REMAP_KEY and b3:
             return act.make("key", usage=b3, mods=b2)
-        if b1 == REMAP_CONSUMER and (b2 << 8 | b3):
-            return act.make("consumer", usage=b2 << 8 | b3)
+        if b1 == REMAP_CONSUMER and b2 in (CONSUMER_PAGE, 0) and b3:
+            return act.make("consumer", usage=b3)          # page 0x0C (or a bare usage)
     elif behavior == BEHAVIOR_FUNCTION:
         if b1 == FN_NO_ACTION:
             return act.make("disabled")
@@ -320,8 +333,13 @@ def encode_button(action: dict) -> bytes:
     if kind == "key":
         return bytes((BEHAVIOR_REMAP, REMAP_KEY, action["mods"], action["usage"]))
     if kind == "consumer":
+        # OMM stores HID page << 8 | usage (Assignment.onKeyPressCallback IL_0251-025f),
+        # which the native encoder writes big-endian: Play/Pause is 80 03 0C CD.
         usage = action["usage"]
-        return bytes((BEHAVIOR_REMAP, REMAP_CONSUMER, usage >> 8, usage & 0xFF))
+        if usage > 0xFF:
+            raise NotSupported(f"onboard media keys carry an 8-bit consumer usage, not "
+                               f"0x{usage:x}")
+        return bytes((BEHAVIOR_REMAP, REMAP_CONSUMER, CONSUMER_PAGE, usage))
     code = FUNCTION_CODES.get(_function_key(action))
     if code is not None:
         return bytes((BEHAVIOR_FUNCTION, code, 0xFF, 0xFF))
@@ -329,9 +347,19 @@ def encode_button(action: dict) -> bytes:
 
 
 # --- lighting: an effect id and 10 parameters (Logitech x8070/x8071 documents) ---
-EFFECT_OFF, EFFECT_FIXED, EFFECT_BREATHING, EFFECT_CYCLE = 0, 1, 2, 3
+# Records as Onboard Memory Manager writes them (HIDProfile.SetGenericEffect*,
+# rva 0xa2b0-0xa7bc; parameter positions from logi_nethidppio.dll's EffectData
+# setters and the x8070 effect table). 0x8071 clusters use the same ids for these.
+EFFECT_OFF, EFFECT_FIXED, EFFECT_BREATHING, EFFECT_CYCLE, EFFECT_WAVE = 0, 1, 2, 3, 4
 EFFECT_BREATHING_WAVE = 10
 DEFAULT_PERIOD_MS = 5000          # what Onboard Memory Manager writes
+IDLE_INTENSITY = 50               # OMM's power-save copy: intensity 0x32, colour halved
+SINGLE_CLUSTER_EFFECTS = (EFFECT_OFF, EFFECT_FIXED, EFFECT_CYCLE, EFFECT_WAVE, EFFECT_BREATHING_WAVE)
+# Colour wave direction byte (x8070 effect 4, parameter 8) for the zone directions.
+WAVE_DIRECTIONS = {1: "right", 6: "left", 2: "down", 7: "up", 3: "out", 8: "in"}
+DIRECTION_WAVES = {name: code for code, name in WAVE_DIRECTIONS.items()}
+DIRECTION_WAVES.update({"in": 4, "out": 5})                 # inward, outward
+WAVE_DIRECTIONS.update({4: "in", 5: "out"})
 
 
 def _speed(period_ms: int) -> int:
@@ -356,12 +384,15 @@ def decode_effect(record: bytes) -> ZoneState | None:
     if effect == EFFECT_CYCLE:
         return ZoneState("cycle", (255, 255, 255), min(p[7] or 100, 100),
                          _speed(p[5] << 8 | p[6]))
-    return None                       # breathing (2) speed byte, waves, ...: kept raw
+    if effect == EFFECT_WAVE:
+        return ZoneState("wave", (255, 255, 255), min(p[8] or 100, 100),
+                         _speed(p[9] << 8 | p[6]), (), WAVE_DIRECTIONS.get(p[7], ""))
+    return None                       # breathing (2) speed byte, other effects: kept raw
 
 
 def encode_effect(state: ZoneState) -> bytes:
     """Effect record as Onboard Memory Manager writes it (fixed without ramp,
-    breathing as the waveform effect 10, cycling with a 16-bit period)."""
+    breathing as the waveform effect 10, cycling and wave with a 16-bit period)."""
     r, g, b = state.color
     period = _period(state.speed)
     level = max(1, min(int(state.brightness), 100))
@@ -374,7 +405,24 @@ def encode_effect(state: ZoneState) -> bytes:
                       0, 0, 0))
     if state.mode == "cycle":
         return bytes((EFFECT_CYCLE, 0, 0, 0, 0, 0, period >> 8, period & 0xFF, level, 0, 0))
+    if state.mode == "wave":
+        direction = DIRECTION_WAVES.get(state.direction or "right", 1)
+        return bytes((EFFECT_WAVE, 0, 0, 0, 0, 0, 0, period & 0xFF, direction, level,
+                      period >> 8))
     raise NotSupported(f"Logitech lighting has no {state.mode!r} effect here")
+
+
+def idle_effect(record: bytes) -> bytes:
+    """The power-save copy OMM writes next to an active effect (``set_SelectedColor``
+    0x9954, ``SetGenericEffect*``): the same effect, colour halved, intensity 50."""
+    out = bytearray(record)
+    effect = out[0]
+    if effect in (EFFECT_FIXED, EFFECT_BREATHING_WAVE):
+        out[1:4] = bytes(v // 2 for v in out[1:4])
+    intensity = {EFFECT_BREATHING_WAVE: 7, EFFECT_CYCLE: 8, EFFECT_WAVE: 9}.get(effect)
+    if intensity is not None:
+        out[intensity] = IDLE_INTENSITY
+    return bytes(out)
 
 
 # --- battery: 0x1001 voltage to charge, Logitech's 240 mAh discharge table ---------
@@ -451,12 +499,13 @@ class DeviceState:
     directory: bytes = b""
     slots: list[Slot] = field(default_factory=list)
     mode: int = MODE_ONBOARD
+    mode_status: int = 0                          # 0x8090 status1 as read
 
 
 @register
 class HidppDriver(Driver):
     family = "logitech-hidpp"
-    features = frozenset({"battery"})
+    features = frozenset({"battery", "pairing", "calibration"})
 
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)
@@ -467,7 +516,10 @@ class HidppDriver(Driver):
         self.unknown: dict[tuple[int, str], bytes] = {}      # raw button records kept
         self.raw_effects: dict[tuple[int, str], bytes] = {}  # raw lighting records kept
         self._index = {b.id: int(b.driver["index"]) for b in spec.buttons}
-        self._zone_slot = {z.id: n for n, z in enumerate(spec.zones)}
+        # Lighting slot per zone: spec order (slot 0 the logo or cluster 0, slot 1 the side
+        # or cluster 1, OMM SetLogoLighting/SetSideLighting/SetCluster*), or driver.zone_slots.
+        self._zone_slot = dict((spec.driver or {}).get("zone_slots") or
+                               {z.id: n for n, z in enumerate(spec.zones)})
         # USB PIDs of the mouse itself (wired PID, wireless PID, 0x0003 model ids): they
         # pick per-variant data such as the battery curve.
         self.model_pids: list[int] = [] if node is None else [node.pid]
@@ -619,7 +671,21 @@ class HidppDriver(Driver):
         settings = {}
         if self._has_setting("onboard-mode"):
             settings["onboard-mode"] = state.mode == MODE_ONBOARD
+        settings.update(self._read_mode_status())
         return MouseConfig(profiles, active, {}, {}, settings)
+
+    def _read_mode_status(self) -> dict:
+        wanted = [sid for sid in ("lightforce-mode", "surface-mode") if self._has_setting(sid)]
+        if not wanted or self._feature(MODE_STATUS) is None:
+            return {}
+        status1 = self._call(MODE_STATUS, 0)[1]
+        self.state.mode_status = status1
+        out = {}
+        if "lightforce-mode" in wanted:
+            out["lightforce-mode"] = "hybrid" if status1 & 0x01 else "optical"
+        if "surface-mode" in wanted:
+            out["surface-mode"] = SURFACE_MODES.get(status1 >> 1 & 0x03, "auto")
+        return out
 
     def _binding_slot(self, layout: Layout, key: str) -> int | None:
         """Offset of a binding's 4-byte record: the main layer, or for "<id>@shift" the
@@ -766,15 +832,19 @@ class HidppDriver(Driver):
         slots = [replace(s) for s in self.state.slots]
         flags_changed = False
         mode = None                                   # an explicit on-board memory switch
+        status_steps: list[WriteStep] = []
         for c in sorted(changes, key=lambda c: c.kind != "dpi"):   # stages before DPI shift
             if c.kind == "macro":
                 raise NotSupported("Logitech onboard macros are not decoded yet")
             if c.kind == "active-profile":
                 continue
             if c.kind == "setting" and c.profile < 0:
-                if c.key != "onboard-mode":
+                if c.key == "onboard-mode":
+                    mode = MODE_ONBOARD if c.new else MODE_HOST
+                elif c.key in ("lightforce-mode", "surface-mode"):
+                    status_steps.append(self._mode_status_step(c.key, c.new))
+                else:
                     raise NotSupported(f"{self.spec.name} has no device setting {c.key!r}")
-                mode = MODE_ONBOARD if c.new else MODE_HOST
                 continue
             if c.kind == "setting" and c.key == "profile-enabled":
                 slots[c.profile] = replace(slots[c.profile], enabled=bool(c.new))
@@ -817,7 +887,19 @@ class HidppDriver(Driver):
             steps.append(self._step(OP_SET_MODE, bytes((mode,)),
                                     "use the onboard profiles" if mode == MODE_ONBOARD else
                                     "hand the mouse to the host (on-board memory off)"))
-        return steps, slots, directory
+        return steps + status_steps, slots, directory
+
+    def _mode_status_step(self, setting_id: str, value) -> WriteStep:
+        """0x8090 fn 1 setModeStatus(status0, status1, mask0, mask1) [x8090]; only the
+        masked status1 bits change."""
+        if setting_id == "lightforce-mode":
+            bits, mask = (0x01 if value == "hybrid" else 0x00), 0x01
+        else:
+            code = {v: k for k, v in SURFACE_MODES.items()}.get(value)
+            if code is None:
+                raise NotSupported(f"gaming surface mode {value!r} is auto, on or off")
+            bits, mask = code << 1, 0x06
+        return self._step(1, bytes((0, bits, 0, mask)), f"{setting_id}: {value}", MODE_STATUS)
 
     def _step(self, function: int, params: bytes, label: str,
               feature_id: int = ONBOARD_PROFILES) -> WriteStep:
@@ -918,9 +1000,18 @@ class HidppDriver(Driver):
             record = self.raw_effects.get((n, zone_id))
             if record is None:
                 raise NotSupported("there is no stored custom effect to keep")
-        else:
-            record = encode_effect(state)
+            data[at:at + 11] = record
+            return
+        if state.mode == "wave" and not layout.rgb:
+            raise NotSupported("colour wave is an 0x8071 cluster effect (profile formats 5+)")
+        record = encode_effect(state)
         data[at:at + 11] = record
+        if slot < len(layout.leds_idle):            # power-save copy, as OMM writes it
+            idle = layout.leds_idle[slot]
+            data[idle:idle + 11] = idle_effect(record)
+        if layout.flags is not None and all(data[slot_at] in SINGLE_CLUSTER_EFFECTS
+                                            for slot_at in layout.leds):
+            data[layout.flags] = 0     # no multi-cluster effect left (OMM SetLightingFlag 0xa19c)
 
     def _plan_direct(self, changes) -> list[WriteStep]:
         steps = []
@@ -972,6 +1063,40 @@ class HidppDriver(Driver):
         return steps
 
     # Backups and status --------------------------------------------------------------
+    # Host mode (the input service) ------------------------------------------------------
+    def software_steps(self, enable: bool) -> list[WriteStep]:
+        """What G HUB sends when on-board memory mode is switched off and on again:
+        0x8100 setOnboardMode (2 host, 1 on-board) and the mouse button spy 0x8110,
+        fn 1 startSpy in host mode and fn 2 stopSpy in on-board mode
+        (lghub_agent feature_8110_button_spy 0x1421ad8c0 / 0x1421a7c50). G HUB then
+        also sends fn 4 setRemapping with its own per-assignment table; that table is
+        the input service's to choose, so it is not part of these steps."""
+        if self._feature(ONBOARD_PROFILES) is None:
+            raise NotSupported(f"{self.spec.name} has no on-board/host mode switch")
+        steps = []
+        if enable:
+            steps.append(self._step(OP_SET_MODE, bytes((MODE_HOST,)), "host mode"))
+            if self._feature(BUTTON_SPY) is not None:
+                steps.append(self._step(1, b"", "start the button spy", BUTTON_SPY))
+        else:
+            if self._feature(BUTTON_SPY) is not None:
+                steps.append(self._step(2, b"", "stop the button spy", BUTTON_SPY))
+            steps.append(self._step(OP_SET_MODE, bytes((MODE_ONBOARD,)), "on-board mode"))
+        return steps
+
+    def parse_input(self, report: bytes) -> dict[str, bool] | None:
+        """A 0x8110 button-spy event (software id 0): status = p0 << 8 | p1, bit k is
+        button k + 1 (OMM 0x18018b38f; G HUB event decoder 0x141e45238), and button n
+        is the profile's button record n - 1 (OMM "Identify Button", 0x1f8cc)."""
+        index = self.state.features.get(BUTTON_SPY)
+        if index is None or len(report) < 6 or report[0] not in REPORT_LENGTH:
+            return None
+        if report[1] != self.channel.device or report[2] != index or report[3] & 0x0F:
+            return None
+        status = report[4] << 8 | report[5]
+        return {b.id: bool(status >> self._index[b.id] & 1) for b in self.spec.buttons
+                if self._index[b.id] < 16}
+
     # Operations -----------------------------------------------------------------------
     def _on_receiver(self) -> bool:
         pid = getattr(self.node, "pid", None)
@@ -989,6 +1114,14 @@ class HidppDriver(Driver):
                               "Removes this mouse from the receiver. Pair it again to use it "
                               "wirelessly.", "The mouse will no longer connect through this "
                               "receiver until it is paired again.", "unlink")]
+        if self._feature(SURFACE_TUNING) is not None or (
+                not self.state.features and (self.spec.driver or {}).get("surface_tuning")):
+            ops.append(Operation("surface-tuning", "Tune the sensor to this surface",
+                                 "Calibrates the sensor while you move the mouse in wide, "
+                                 "steady strokes over your mouse pad, then stores the result "
+                                 "in the mouse (G HUB and LGS surface tuning).",
+                                 "Keep moving the mouse over the surface until tuning "
+                                 "finishes.", "crosshair"))
         if self.state.info is None or self.state.info.profile_count_oob:
             ops.append(Operation("restore-profiles", "Restore factory profiles",
                                  "Copies the mouse's factory (ROM) profiles back over its "
@@ -1003,6 +1136,8 @@ class HidppDriver(Driver):
         self.gate.check(self.spec)
         if op_id == "pair":
             return self._pair(progress)
+        if op_id == "surface-tuning":
+            return self._tune_surface(progress)
         if op_id == "unpair":
             reply_channel = Channel(self.transport, CORDED, self.report_ids, timeout_ms=5000,
                                     retries=0)
@@ -1044,6 +1179,46 @@ class HidppDriver(Driver):
         steps += self._write_sector(DIRECTORY, build_directory(slots, info.sector_size),
                                     "profile directory")
         return steps
+
+    def _tune_surface(self, progress) -> str:
+        """0x2240 as G HUB runs it: enter tuning (fn 2), shutter calibration (fn 3) until
+        event 0 (status, shutter), squal calibration (fn 4) until event 1 (status, a, b),
+        exit (fn 6), then store the result with fn 1 [shutter, a, b, 0x01]
+        (feature_2240_surface_tuning 0x1421af420, onShutterCalibrationDone 0x1421af9d0,
+        onSqualCalibrationDone 0x1421afd80, event decoder 0x141dfb2f0)."""
+        index = self._feature(SURFACE_TUNING)
+        if index is None:
+            raise NotSupported(f"{self.spec.name} has no HID++ feature 0x2240")
+        self._call(SURFACE_TUNING, ST_ENTER)
+        results = []
+        try:
+            for step, (function, event, label) in enumerate(
+                    ((ST_SHUTTER, 0, "shutter"), (ST_SQUAL, 1, "surface quality"))):
+                self._call(SURFACE_TUNING, function)
+                payload = self._wait_event(index, event, progress, step, label)
+                if payload is None:
+                    self._call(SURFACE_TUNING, ST_STOP)
+                    return f"Surface tuning timed out during the {label} calibration"
+                if payload[0] != 0:
+                    return f"Surface tuning failed during the {label} calibration " \
+                           f"(status {payload[0]})"
+                results += list(payload[1:2] if event == 0 else payload[1:3])
+        finally:
+            self._call(SURFACE_TUNING, ST_EXIT)
+        self._call(SURFACE_TUNING, ST_SET_PARAMS, bytes(results) + b"\x01")
+        return "Surface tuning stored in the mouse"
+
+    def _wait_event(self, index: int, event: int, progress, step: int, label: str):
+        """The payload of 0x2240 event ``event`` (function nibble, software id 0)."""
+        deadline = time.monotonic() + TUNING_TIMEOUT_S
+        while (left := deadline - time.monotonic()) > 0:
+            if progress:
+                progress(step, 2, f"Move the mouse over the surface ({label})")
+            report = self.transport.read(64, int(min(left, 1.0) * 1000))
+            if report and report[0] in REPORT_LENGTH and report[1] == self.channel.device \
+                    and report[2] == index and report[3] == event << 4:
+                return bytes(report[4:])
+        return None
 
     def _pair(self, progress) -> str:
         """Open the lock (``10 FF 80 B2 01 00 19``), wait for the lock-change

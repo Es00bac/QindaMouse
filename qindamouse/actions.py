@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 MOUSE_BUTTONS = ("left", "right", "middle", "back", "forward")
-DPI_OPS = ("up", "down", "cycle", "shift", "stage")
+DPI_OPS = ("up", "down", "cycle", "shift", "stage", "default")
 PROFILE_OPS = ("up", "down", "cycle", "select")
 SCROLL_DIRS = ("up", "down", "left", "right")
 MACRO_MODES = ("once", "count", "hold", "toggle")
@@ -67,6 +67,7 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
     ActionKind("lighting-toggle", "Toggle lighting", "Lighting"),
     ActionKind("lighting-cycle", "Cycle lighting effect", "Lighting"),
     ActionKind("layer-shift", "Shift layer", "Performance"),   # hold: the spec's layer
+    ActionKind("battery-check", "Show battery level", "Performance"),
 )}
 
 CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")

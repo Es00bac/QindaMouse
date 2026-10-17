@@ -177,11 +177,13 @@
   "actions": [
     "disabled",
     "mouse",
-    "scroll",
     "key",
     "consumer",
     "dpi",
-    "profile"
+    "layer-shift",
+    "scroll",
+    "profile",
+    "battery-check"
   ],
   "dpi": {
     "min": 100,
@@ -303,7 +305,19 @@
         "up",
         "down",
         "cycle",
-        "shift"
+        "shift",
+        "default"
+      ]
+    },
+    "consumer.usage": {
+      "max": 255
+    },
+    "scroll.dir": {
+      "choices": [
+        "up",
+        "down",
+        "left",
+        "right"
       ]
     },
     "profile.op": {
@@ -320,7 +334,9 @@
     "wired 046d:c08d, wireless PID 0x407f: binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('G502 Wireless', 'G502')",
     "receiver 046d:c539: usb.ids 2025.09.15 (public USB ID registry) ('Lightspeed Receiver'); LGS 9.04.49 Resources/G900/Manifest/Device_Manifest.xml probes it",
     "button order: G502 layout, LGS 9.04.49 Resources/G502RGB/Manifest/Device_Manifest.xml",
-    "battery percent from voltage (0x1001): discharge curve in the battery.xml of G HUB depot g502_wireless (pid 0x407f), remaining energy sampled every 10 %"
+    "battery percent from voltage (0x1001): discharge curve in the battery.xml of G HUB depot g502_wireless (pid 0x407f), remaining energy sampled every 10 %",
+    "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g502_wireless (devices_0002.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
+    "factory DPI and report rate: G HUB device depot g502_wireless default_configurations.json / defaults_override.json (1-based defaultIndex)"
   ],
   "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are.",
   "lighting": {
@@ -352,5 +368,86 @@
         "speed": true
       }
     ]
-  }
+  },
+  "layers": [
+    {
+      "id": "shift",
+      "label": "G-shift"
+    }
+  ],
+  "settings": [
+    {
+      "id": "onboard-mode",
+      "label": "On-board memory mode",
+      "type": "bool",
+      "default": true,
+      "scope": "device",
+      "group": "Profiles",
+      "hint": "On: the mouse runs its on-board profiles. Off hands buttons, DPI and lighting to the host, as G HUB's on-board memory switch does (the input service uses it)."
+    },
+    {
+      "id": "profile-enabled",
+      "label": "Profile enabled",
+      "type": "bool",
+      "default": true,
+      "scope": "profile",
+      "group": "Profiles",
+      "hint": "A disabled on-board profile is skipped when the profile button cycles."
+    }
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 400
+        },
+        {
+          "x": 800
+        },
+        {
+          "x": 1600
+        },
+        {
+          "x": 3200
+        },
+        {
+          "x": 6400
+        }
+      ],
+      "active": 3
+    },
+    "polling": 1000
+  },
+  "windows": [
+    "buttons",
+    "layers",
+    "action:mouse",
+    "action:key",
+    "action:consumer",
+    "action:disabled",
+    "action:dpi",
+    "action:layer-shift",
+    "action:scroll",
+    "action:profile",
+    "action:battery-check",
+    "dpi",
+    "polling",
+    "profiles",
+    "lighting",
+    "zone:logo",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "zone:strip",
+    "setting:onboard-mode",
+    "setting:profile-enabled",
+    "battery",
+    "pairing",
+    "reset",
+    "macros",
+    "action:macro",
+    "software-macros",
+    "app-profiles"
+  ]
 }

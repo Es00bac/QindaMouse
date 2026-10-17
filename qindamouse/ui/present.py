@@ -30,6 +30,7 @@ KIND_ICONS = {
     "key": "keyboard", "consumer": "music", "macro": "list-ordered", "dpi": "gauge",
     "profile": "layers", "polling-cycle": "activity", "lighting-toggle": "sun",
     "lighting-cycle": "palette", "layer-shift": "arrow-big-up",
+    "battery-check": "battery",
 }
 KIND_HINTS = {
     "default": "Whatever the firmware does with this button out of the box.",
@@ -39,12 +40,14 @@ KIND_HINTS = {
     "lighting-toggle": "Each press turns the lighting on or off.",
     "lighting-cycle": "Each press steps to the next lighting effect.",
     "layer-shift": "While held, the other buttons use their shift-layer bindings.",
+    "battery-check": "Each press shows the battery level on the mouse's lights.",
 }
 CHOICE_LABELS = {
     "left": "Left", "right": "Right", "middle": "Middle", "back": "Back",
     "forward": "Forward", "up": "Up", "down": "Down", "cycle": "Cycle",
     "shift": "Sniper", "stage": "Stage", "select": "Select", "once": "Once",
     "count": "Repeat", "hold": "While held", "toggle": "Toggle",
+    "default": "Default",
 }
 MODE_LABELS = {
     "off": "Off", "steady": "Steady", "breathing": "Breathing", "cycle": "Spectrum",

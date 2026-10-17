@@ -79,7 +79,7 @@
       "label": "G-shift (ring finger)",
       "view": "top",
       "default": {
-        "kind": "default"
+        "kind": "layer-shift"
       },
       "driver": {
         "index": 5
@@ -285,7 +285,8 @@
     "mouse",
     "key",
     "dpi",
-    "profile"
+    "profile",
+    "layer-shift"
   ],
   "dpi": {
     "min": 200,
@@ -312,7 +313,8 @@
         "up",
         "down",
         "cycle",
-        "shift"
+        "shift",
+        "default"
       ]
     },
     "dpi.dpi": {
@@ -331,6 +333,7 @@
         "id": "side",
         "label": "Side panel",
         "modes": [
+          "off",
           "steady",
           "breathing",
           "cycle",
@@ -346,7 +349,111 @@
     "USB id 046d:c24a: usb.ids 2025.09.15 (public USB ID registry) ('G600 Gaming Mouse'); LGS 9.04.49 Resources/G600/Manifest/Device_Manifest.xml (hid_probe usagepage 0xFF80)",
     "binary LCore.exe 9.04.49 (sha256 10438585...), class G600Device::cG600Device: reports 0xF0 0x14060b060/0x14060b160, 0xF1 0x140608550, profiles 0xF3-0xF5 0x14060a770 (read) and 0x14060a8d0 (write), record fields 0x140613de0, 0x140612870, 0x140618d10, DPI 0x14060b520/0x14060b550, report rate 0x14060b490",
     "button functions: LCore.exe map 0x140618550 and factory defaults 0x14060f8b0",
-    "button order and defaults (profile 1): LGS 9.04.49 Resources/G600/Manifest/Device_Manifest.xml"
+    "button order and defaults (profile 1): LGS 9.04.49 Resources/G600/Manifest/Device_Manifest.xml",
+    "Windows features: LGS 9.04.49 Resources/G600/Manifest/Device_Manifest.xml (onboard view: keystrokes and mouse functions per button; macros only in the host-mode assignment view; backlight; 3 modes) and G HUB core depot devices_0002.json entry g600 (PRIMARY zone OFF/FIXED/CYCLE/BREATHING, onboardProfiles profilesAlwaysActive) with depot g600 default_configurations (LAYER_BASE and LAYER_G assignments)",
+    "factory: LGS G600 manifest <backlight> mode colours (red, white, green) and <pointer> per-mode dpitable and reportrate 500"
   ],
-  "notes": "Decoded from Logitech Gaming Software; writes stay off until you enable experimental writes for this mouse. Each profile's G-shift layer, the G-shift key itself and macros are kept as they are."
+  "notes": "Decoded from Logitech Gaming Software; writes stay off until you enable experimental writes for this mouse. Each profile's G-shift layer, the G-shift key itself and macros are kept as they are.",
+  "layers": [
+    {
+      "id": "shift",
+      "label": "G-shift"
+    }
+  ],
+  "factory": {
+    "polling": 500,
+    "profiles": [
+      {
+        "dpi": {
+          "stages": [
+            {
+              "x": 1200
+            }
+          ],
+          "active": 0
+        },
+        "lighting": {
+          "side": {
+            "mode": "steady",
+            "color": [
+              255,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "dpi": {
+          "stages": [
+            {
+              "x": 1200
+            }
+          ],
+          "active": 0
+        },
+        "lighting": {
+          "side": {
+            "mode": "steady",
+            "color": [
+              255,
+              255,
+              255
+            ]
+          }
+        }
+      },
+      {
+        "dpi": {
+          "stages": [
+            {
+              "x": 400
+            },
+            {
+              "x": 1200
+            },
+            {
+              "x": 2000
+            },
+            {
+              "x": 3200
+            }
+          ],
+          "active": 1
+        },
+        "lighting": {
+          "side": {
+            "mode": "steady",
+            "color": [
+              0,
+              255,
+              0
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "windows": [
+    "buttons",
+    "layers",
+    "action:mouse",
+    "action:key",
+    "action:disabled",
+    "action:dpi",
+    "action:profile",
+    "action:layer-shift",
+    "dpi",
+    "polling",
+    "profiles",
+    "lighting",
+    "zone:side",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "reset",
+    "software-macros",
+    "app-profiles"
+  ]
 }
