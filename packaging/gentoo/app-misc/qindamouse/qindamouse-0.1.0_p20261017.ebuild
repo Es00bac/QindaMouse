@@ -10,6 +10,7 @@ HOMEPAGE="https://github.com/Es00bac"
 EGIT_REPO_URI="file://~/git/QindaMouse.git
 	file://~/work_SPaC3/QindaMouse
 	file://~/work_space/QindaMouse"
+EGIT_BRANCH="input-service"
 # Immutable unreleased source candidate containing the complete package payload.
 EGIT_COMMIT="5e8d58e521a6c7d3877ae5bd1c801bd7329c07fa"
 
