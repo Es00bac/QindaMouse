@@ -1363,8 +1363,18 @@ class SpathaDriver(AsusRogDriver):
 
     # Backups and live status ---------------------------------------------------------
     def backup(self) -> dict:
+        image = self._load()
+        # A macro edit writes outside the profile image. Keep that storage too,
+        # including undecoded and currently unbound records, before the first
+        # experimental write. The vendor's setMacro address expression also
+        # overlaps the last two records with the following profile's area, so
+        # preserve the contiguous address range rather than individual slots.
+        macro_end = sp_macro_address(self._profiles() - 1, max(self.records.values())) + \
+            SP_MACRO_RECORD
         return {"family": self.family, "protocol": "spatha", "start": SP_BASE,
-                "data": self._load().hex()}
+                "data": image.hex(),
+                "macro_start": SP_MACRO_BASE,
+                "macro_data": self._read(SP_MACRO_BASE, macro_end - SP_MACRO_BASE).hex()}
 
     def restore(self, image: dict) -> None:
         self.gate.check(self.spec)
@@ -1373,11 +1383,23 @@ class SpathaDriver(AsusRogDriver):
         if image.get("family") != self.family or image.get("start") != SP_BASE or \
                 len(data) != SP_IMAGE_END - SP_BASE:
             raise DriverError(f"not a {self.spec.name} backup image")
+        macro_data = bytes.fromhex(image.get("macro_data", ""))
+        macro_end = sp_macro_address(self._profiles() - 1, max(self.records.values())) + \
+            SP_MACRO_RECORD
+        if macro_data and (image.get("macro_start") != SP_MACRO_BASE or
+                           len(macro_data) != macro_end - SP_MACRO_BASE):
+            raise DriverError(f"not a {self.spec.name} macro backup image")
         current = self._load()
         steps = [WriteStep("feature", sp_command(SP_WRITE, (SP_BASE + i) & 0xFF,
                                                  (SP_BASE + i) >> 8, data[i]),
                            f"restore 0x{SP_BASE + i:04x}")
                  for i in range(len(data)) if data[i] != current[i]]
+        if macro_data:
+            current_macros = self._read(SP_MACRO_BASE, len(macro_data))
+            steps += [WriteStep("feature", sp_command(SP_WRITE, (SP_MACRO_BASE + i) & 0xFF,
+                                                      (SP_MACRO_BASE + i) >> 8, value),
+                                f"restore macro byte 0x{SP_MACRO_BASE + i:04x}")
+                      for i, value in enumerate(macro_data) if value != current_macros[i]]
         if steps:
             self.execute(steps + self._apply_steps())
 

@@ -33,29 +33,24 @@ small metadata reader, and static tables were recovered by evaluating the
 | `Protocol/Interrupt/InterruptTransfer.dll` | `e2e091692a31…` | rog64 transport (native, image base 0x10000000) |
 | `Mouse/ROG Spatha/SPATHALib.dll` | `3bd333c0c067…` | the whole Spatha protocol (`Functions`, `Lib`, `HIDFunction`, `Properties.Resources._277`) |
 | `Mouse/ROG Spatha/Spatha.dll` | `1600d1a3933e…` | Spatha ids, key tables, which record each button uses, UI encodings |
-| `Mouse/*/Upgrade*/` firmware images | | USB and HID report descriptors (interface, collection, report IDs and sizes) |
 | `Mouse/<model>/config.ini` (UTF-16) | | normal, wireless and bootloader PIDs |
 
-ROG Armoury v1.02.26 (`asus-rog-armoury-v1`) carries older builds of the same
-modules (`GladiusII.dll`, `Pugio.dll`, `SPATHA.dll`); they were only skimmed.
-The Sica updater (`asus-rog-sica-fwupdate`) is a SONiX ISP front end (SN8F2271B,
-SN8F2288, SN8F2255B) that keeps 0b05:181b in bootloader mode; nothing in it is
-used.
+The review evidence is exported on qinda under
+`/mnt/storage/qindamouse-re/evidence/asus-rog/`. `INDEX.md` lists each host
+module, full SHA256, exported member and RVA. The exports include folded CIL
+and the raw IL for protocol classes, plus the vendor's constants, key tables
+and UI pages. Update images, bootloaders and updater checks are outside this
+work and were not examined in this continuation.
 
 ## rog64
 
 ### Transport
 
-- The configuration collection is usage page **0xFF01**, usage 0x0001 (0xFF13 on
-  the Gladius II Wireless cable link and the Strix Carry receiver;
-  `Protocol.LoadDll` passes the page to `GetHidHandle`). In the bundled firmware
-  it is a separate HID interface with **no report IDs**: 64-byte input and
-  64-byte output reports (P502_APP_V0195 hex, linear 0x1a7e6:
-  `06 01 ff 09 01 a1 01 09 02 15 00 26 ff 00 75 08 95 40 81 02 09 03 ... 91 02 c0`),
-  interface 2 of the Gladius II, Pugio, Origin and TUF M5 (configuration
-  descriptors at 0x1a820, 0x1b8f2, 0x19f90; SM9320 image 0x9e44), interface 0 of
-  the Pugio II and Chakram receivers. Specs match by the collection, plus the
-  interface where an image shows it.
+- The host's `Protocol.LoadDll` selects usage page **0xFF01**, usage 1
+  (0xFF13 for Gladius II Wireless cable and Strix Carry receiver). It passes
+  that page to `GetHidHandle`; per-model selectors live in each spec. The
+  existing interface-number annotations predate this host-only review and
+  have not been independently reproduced from a captured descriptor here.
 - `InterruptTransfer_Write` (0x10001530) writes 65 bytes: the report ID the
   collection uses (none, so 0) and the 64-byte packet. On hidraw that is a
   65-byte `write()` starting with 0x00. The read thread (0x10001600) reads 65
@@ -89,16 +84,24 @@ are 0. Values are little-endian.
 Example: Gladius II, profile 1, back button to the A key, then save:
 `00 51 21 00 00 e4 01 04 00 00 ...` and `00 50 03 00 ...` (65-byte writes).
 
-Read but not used by the driver: `12 02` key counters, `12 06` calibration,
-`12 07` battery and sleep settings, `12 08` DPI info (TUF M3), `60 00`/`60 01 nn`
-Aura sync frame, `51 36 00 00 01 ss` key-state reports on/off, `51 37` sleep
-settings, `70 00 dd` DPI indicator (Pugio), `41 01`/`41 00` sync mode (TUF M5).
+Additional commands used by this branch (same framing):
 
-**Do not send.** `51 00 00 00` puts the mouse in its bootloader
-(`EnableBootloaderMode` 0x12888); `50 00` and `50 01` restore the factory
-profiles (`Define.FULL_RECOVERY_PROFILE` = 0, `RECOVERY_PROFILE` = 1; never sent
-by the vendor); `51 35 tt 00 ss dd` runs sensor calibration (`SetCalibration`
-0x12cd0). The driver has no code path to any of them.
+| Request | Purpose | Host evidence |
+|---|---|---|
+| `12 06 00 00` | calibration: bytes 4-7 enabled, type, surface, distance; Pugio II has distance alone at byte 4 | each module's `GetCalibrationInfo_CBFunc` |
+| `51 35 type 00 surface distance` | user-selected surface/LOD, or manual calibration | `SetCalibration`, `Calibration.SaveChanged` |
+| `12 07 00 00` | power and battery; model-specific byte positions in spec | `GetPowerInfo_CBFunc`, `Power.Update` |
+| `51 37 00 00 ...` | sleep and battery alert; model-specific payload in spec | `SetPower`, `Power.SaveChanged` |
+| `51 36 00 00 01 00` | enable host key-state reports `12 01` | `SetKeyLog(0,1)`, `LoadMacroSetting` |
+
+Manual surface calibration is a gated Device operation; it reads the current
+LOD, sends `51 35 01 00 ff distance`, waits up to the vendor's 20 seconds and
+saves the profile. Selecting a preset and its LOD is an ordinary setting
+change. Factory defaults use the spec's recorded defaults and normal writes.
+
+**Do not send.** Firmware-update/bootloader commands and production or factory
+calibration commands are excluded. The vendor's unused factory-profile reset
+commands (`50 00`, `50 01`) are also excluded; no code path sends them.
 
 ### Buttons
 
@@ -151,8 +154,10 @@ restores it. Slots per model (`Protocol.GetKeyInfo_CBFunc`):
 | Strix Impact II | same | v x 100 + 100, 0-61 |
 | TUF M3 | 0-3 DPI, 4 polling, 5 response, 6 snap | v x 100 + 200 up to 48 (5000), then 6000, 7000 |
 
-Polling is 0-3 for 125, 250, 500, 1000 Hz on every model. The driver writes only
-DPI and polling; response, snap, acceleration and angle tuning stay as read.
+Polling is 0-3 for 125, 250, 500, 1000 Hz on every model. The driver also writes the performance settings declared by each model:
+response time (`debounce`), angle snapping, acceleration/deceleration and
+signed angle tuning. The response slider is 12-32 ms in steps of 4, encoded
+as `(milliseconds - 4) / 4`; the UI uses 0-5 and adds 2 before writing.
 DPI presets are fixed in number; which one is active follows the DPI key and is
 not written.
 
@@ -172,9 +177,13 @@ Wave and comet are offered only with the sync box ticked, i.e. area 3; before
 leaving them the vendor sets area 3 to static at brightness 0
 (`Lighting.SetEffect` 0xd1c8) and the driver does the same. Wave speed bytes:
 Gladius II and Origin 0x8c/0x64/0x3f, Pugio 0x8c/0x78/0x64, Pugio II 9/7/5
-(slow/normal/fast). Colour cycle and wave ignore the colour. The newer modules
-send bytes 9-11 as 0; the TUF mice have one area. Specs offer the logo zone
-(the only zone the art shells draw); comet and battery read as `custom`.
+(slow/normal/fast). Colour cycle and wave ignore the colour. The newer modules send the tail fields as 0 when their effect does not use
+them. All physical areas are present in each spec: logo, wheel and base or
+underglow where the vendor offers them; TUF mice have one area. Wave and
+comet use the whole-mouse area 3 and require matching states across zones.
+Comet is code 5, with its random byte distinguishing `comet-random`; battery
+is code 6. PNK LTD uses 9-byte area records, inserting a two-colour flag before
+RGB and a second RGB after it; only breathing accepts the second colour.
 
 ### Profiles
 
@@ -190,8 +199,8 @@ profile, send the changes, save with `50 03`, and finish on the active profile.
 
 - The configuration path is interface 1, top-level collection 3
   (`HIDFunction.ListForHidDevice` 0x257fc looks for `mi_01&col03`): usage page
-  0x08 usage 0x4B in the firmware (mouse image 0x7b98, receiver image 0x553a),
-  carrying feature reports 0x04-0x10. Two are used: **0x0C** (8 bytes) for
+  0x08 usage 0x4B in the inherited selector. The host feature calls establish
+  the report IDs and sizes used below. Two are used: **0x0C** (8 bytes) for
   commands and status, **0x10** (32 bytes) for read data.
 - A command is SET_FEATURE 0x0C with 8 bytes (9 with the ID; zero padded). Its
   status is read back with GET_FEATURE 0x0C: byte 0 is 0xB0 when done (0xB1 and
@@ -220,10 +229,12 @@ exactly that. While loading, the vendor also writes constants to bytes below
 profile to 0x20-0x21; reading does not need those writes, so the driver skips
 them.
 
-**Do not send.** `0C C4 04 00 00 00` starts manual sensor calibration
-(`Lib.WriteData` command 0x50). Firmware updates are a separate tool
-(`Spatha.Update`, `Upgrade_Spatha/`) and its bootloader commands are not used.
-`0C 04 06 02 ff 00` / `00 00` switch key-statistics reports and are not needed.
+Manual sensor calibration is a gated operation, following
+`Calibration.SaveChanged` and `Lib.WriteData` case 0x50: `0C C4 04 00 00 00`
+starts it, surface/LOD become 00/89, normal apply follows and
+`0C C4 04 01 00 00` ends it after seven seconds (`Lib.Cal_Tick`).
+**Do not send.** Firmware-update, bootloader and production calibration paths
+are excluded. Key-statistics controls are not needed for this driver.
 
 ### Memory
 
@@ -240,7 +251,7 @@ Profile layout (`Functions.GetbyteXxxInfo` 0x202b0-0x21428, `Lib.WriteData`):
 | 0x0c | acceleration (low nibble), deceleration (high) |
 | 0x11, 0x37, 0x5d | light zones side, wheel, logo (38 bytes each, below) |
 | 0x83 | 14 button records of 5 bytes |
-| 0xc9 | button response: 0x10 + 8 x (0-6) |
+| 0xc9 | button response: twice the response time in milliseconds |
 | 0xca, 0xcb | sleep timer, battery alert |
 | 0xcc | wireless polling (low nibble): 08 125, 04 250, 02 500, 01 1000 Hz |
 | 0xd0 | calibration surface (0xff off, 0 manual, 2+ preset) |
@@ -256,14 +267,15 @@ Button records (`Functions.GetButtonFWKeyCode` 0x249d4):
 | `04 01 02 0a 0a` | double click |
 | `0b` | DPI switch |
 | `00 00` / `00 01` / `07` / `08` | wheel up, down, left, right |
-| `06 ...` | macro; data at 0x0800 + 0x1800 x profile + 0x200 x record (`Lib.setMacro` 0x29464); not written |
+| `06 00 00 00 xx` | macro; data at 0x0800 + 0x1800 x profile + 0x200 x record (`Lib.setMacro` 0x29464), preserving the final record byte |
 | `ff` | disabled |
 
 Record per button (the vendor reads them through two lookup tables,
 `Functions.GetButtonData` and `GetbyteButtonsInfo2`, that cancel out; the
-factory image confirms it): 0 left, 1 right, 2 middle, 3 back, 4 forward, 5 DPI,
-6-11 the six side keys row by row (front then rear: 9 =, 8 -, 7 0 at the
-factory), 12 wheel up, 13 wheel down. Key positions are from `buttons.baml`.
+factory image confirms it): 0 left, 1 right, 2 middle, 3 rear thumb key, 4 front thumb key, 5 DPI,
+6-11 the remaining six side keys, 12 wheel up, 13 wheel down. These are eight
+thumb keys in total. Record 13 in the factory image is `00 01 27 00 00`:
+only its first two bytes determine wheel down; the retained 27 is unused. Key positions are from `buttons.baml`.
 
 Light zone: byte 0 effect (01 static, 0a breathing, 05 colour cycle, 06
 random, 0c reactive, 0b battery mode, 0e also seen), byte 1 brightness (low
@@ -280,7 +292,29 @@ The factory image ships in `SPATHALib.Properties.Resources._277` (32 KB): profil
 The driver computes each profile's new bytes from the image it read and sends
 `0C DE` for every byte that differs (each acknowledged), then the apply pair.
 Addresses in other profiles are written directly, as the vendor does while
-loading. Selecting a profile uses `ChangeProfile`'s two commands.
+loading. Selecting a profile uses `ChangeProfile`'s two commands. Sensor,
+response and power fields are edited in place, preserving every other byte.
+
+### Macros and backup
+
+`Functions.loadmacrofile` builds a 40-byte header: `00 repeat 00`, LE16 event
+byte length, UTF-16 name byte count, then 34 name bytes. The driver uses the
+name "Macro". Keys 04-65 use the usage byte with bit 7 for release;
+modifiers E0-E7 map to 70-77, mouse bits 1/2/4/8/10 to 78-7c. A delay is
+`01 low high`. Repeat 00 means once, ff toggles, and 01-fe means count minus
+one. A record holds at most 472 event bytes. Unknown encodings stay raw.
+The driver refuses wheel macro events and hold-to-repeat, which this codec
+cannot reproduce.
+
+The vendor expression uses a 0x1800 profile stride but 0x200 per record,
+including records 12 and 13. Those final areas overlap the next profile's
+first two areas. This vendor behavior is an unresolved limitation; conflicting
+cross-profile wheel macro assignments must not be treated as independent.
+
+A backup includes the 0x0100-0x06ff profile image and the contiguous macro
+storage 0x0800-0x9bff. Restoring compares both regions and writes only changed
+bytes, followed by the apply pair. Old backups without `macro_data` restore
+only profiles. Reads use the same bounded `DB` command as profile reads.
 
 ## Mice not added
 
@@ -291,9 +325,56 @@ loading. Selecting a profile uses `ChangeProfile`'s two commands.
 | ROG Gladius (181a), ROG Sica (181b) | native helpers (`IfGladius.dll`, `IfSica.dll`, MFC) speak an older protocol |
 | ROG Strix Impact (1847) | rog64 reads, but settings are written through a flash staging scheme (`1d`, `1e`, `52`, `53` commands) next to a SONiX bootloader (0c45:7900) |
 
-## Bootloaders
+## Windows parity audit
 
-`registry.BOOTLOADERS` lists the bootloader PIDs from each module's
-`config.ini` and `Define` (1850, 1851, 187c, 18b2, 18ce, 18de, 189f, 18a1, 1907,
-1909, 18e2, 18b5, 18e4, 18e6, 1911, 189a) and SONiX 0c45:7900; QindaMouse never
-opens them.
+The `windows` lists follow each module's Buttons, Performance, Lighting,
+Calibration and Power pages; `sources` cites those members per model.
+All 14 models remain `decoded` and require per-device experimental-write
+opt-in. Offline checks establish encodings, not successful hardware operation.
+
+| Models | Implemented configuration paths | Remaining Windows features |
+|---|---|---|
+| Gladius II, Origin, COD, PNK LTD, Pugio | buttons/media/DPI actions, all light areas including wave/comet, performance and surface/LOD, three profiles, defaults | host macros and application profiles; firmware update excluded |
+| Gladius II Core, Strix Impact II | buttons, four DPI stages, polling, light areas, response/snap/accel/decel, profiles/defaults | host macros and application profiles; firmware update excluded |
+| Gladius II Wireless | buttons, DPI/polling, two light areas including battery, angle tuning, surface/LOD, sleep/alert/battery, profiles/defaults | host macros and application profiles; firmware update excluded |
+| Pugio II | buttons including right thumb keys, DPI/polling, three light areas, LOD, sleep/alert/battery, profiles/defaults | host macros and application profiles; firmware update excluded |
+| Strix Carry | buttons, DPI/polling, response/snap/accel/decel, surface/LOD, sleep/battery, profiles/defaults | host macros and application profiles; firmware update excluded |
+| TUF M3 / M5 | buttons, DPI/polling, one light area, response/snap, defaults; M5 profiles | host macros and application profiles; firmware update excluded |
+| Spatha wired / wireless | fourteen binding records, chords, onboard macros, X/Y DPI, polling, three light areas and their colour counts, sensor/power settings, calibration, six profiles/defaults; wireless battery | application profiles; wheel macro overlap above; firmware update excluded |
+
+The rog64 host report hook is present, but the input service is separate work:
+its mere presence does not close software-macro or application-profile gaps.
+No receiver pairing UI was found in these model modules.
+
+## Fact table and verification state
+
+Paths below are relative to the evidence directory. "Host only" in the
+firmware column means device-side images/handlers are outside scope, not
+that the package has been searched for firmware. `static` means checked from
+host listings/tables; it must not be described as an emulated trace. Reference
+execution for managed CIL remains pending. Tests use literal messages and
+vendor factory bytes, with an independent emulated device; the final Astra
+review is kept under `docs/verification/asus-rog-astra.md`.
+
+| Fact | Host evidence | Firmware evidence | Independent offline coverage | State |
+|---|---|---|---|---|
+| 64-byte packets, zero report ID, 65-byte OS write | `InterruptTransfer/` listing, `InterruptTransfer_Write` 0x10001530 | Host only | Rog64PlanTests byte literals | static |
+| `12 xx` reply dispatch and async key reports | `GladiusII/GladiusII.Protocol.txt`, `InterruptTransfer_Read_CBFunc` 0x11744 | Host only | Rog64ReadTests with interleaved notifications | static |
+| Info, profile select/save, key and performance requests | same, GetDeviceInfo 0x125a8, ChangeKey 0x12b9c, SetPerformance 0x12800, ChangeProfile 0x12b24, SaveProfile 0x12aa8 | Host only | Rog64ReadTests, Rog64PlanTests | static |
+| Per-model slots, codes, factory bindings | each `*/keytable.txt`, `*.Buttons.txt` ResetKeyChange, `*.Protocol.txt` GetKeyInfo_CBFunc | Host only | every-model default/rebind test | static |
+| DPI tables, polling and response/snap/accel/tuning | each `*.Performance.txt`, `*/pages.txt`, `*.Protocol.txt` SetPerformance | Host only | DPI/polling, performance and TUF M3 literal tests | static |
+| Effect codes, 5/9-byte area formats, colours, direction/random/speed | each `*.Lighting.txt`, SetEffect/LoadEffectSettings; `*.Protocol.txt` SetEffct | Host only | lighting and PNK/battery literal tests | static |
+| Surface/LOD forms and manual wait | `*.Calibration.txt` SaveChanged/SetCalibrationThreadProc; Protocol.SetCalibration | Host only | calibration setting and operation tests | static |
+| Sleep/alert layout and battery scale | wireless `*.Power.txt` Update/SaveChanged, Protocol.SetPower/GetPowerInfo_CBFunc | Host only | power settings/battery literal tests | static |
+| Host mode `51 36` and key-state offsets | Protocol.LoadMacroSetting, SetKeyLog, InterruptTransfer_Read_CBFunc | Host only | host-mode hooks test | static |
+| Spatha feature IDs/lengths and B0 status/30 ms poll | `SPATHALib/SPATHALib.Functions.txt`, HIDSetFeature 0x1fcc4; `*.HIDFunction.txt` | Host only | Spatha emulated read/write and retry checks | static |
+| DB/DE address bytes, sessions, apply/profile switch | `SPATHALib/SPATHALib.Lib.txt`, LoadDataProgress 0x25f3c, WriteData 0x26814; Functions.ChangeProfile 0x2003c, ENSPATHASetting 0x20160 | Host only | Spatha plan literal writes | static |
+| Profile layout, setting bytes, factory values | Functions.GetbyteXxxInfo 0x202b0-0x21428; Lib.WriteData; embedded `_277` resource/default tables | Host only | factory profiles/settings/defaults tests | static |
+| Five-byte buttons and unused wheel-down tail | Functions.GetButtonFWKeyCode 0x249d4; factory record `00 01 27 00 00` | Host only | wheel records, chords, unknown preservation tests | static |
+| Spatha light effects, brightness nibbles, colour counts | `Spatha/Spatha.Lighting.txt`; Functions.GetbyteLightingInfo; Lib.WriteData | Host only | wired/wireless DPI/polling/light tests | static |
+| Macro header/events/repeats, per-record addresses | Functions.loadmacrofile, Lib.setMacro 0x29464 | Host only | macro literals and raw macro backup round trip | static |
+| Manual surface calibration start/end and seven seconds | `Spatha/Spatha.Calibration.txt` SaveChanged; Lib.WriteData case 0x50, Cal_Tick | Host only | Spatha calibration operation test | static |
+
+Hardware descriptors, USB enumeration on actual mice, all managed reference
+traces and host feature integration remain unverified. These limitations
+must remain visible when deciding whether a feature can be offered.

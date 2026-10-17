@@ -880,6 +880,26 @@ class SpathaTests(unittest.TestCase):
                          bytes.fromhex("0a7e") + bytes.fromhex("ff0000") * 2 +
                          bytes(mouse.mem[0x165:0x15D + 38]))
 
+    def test_backup_restores_macro_storage_as_well_as_profile_records(self):
+        # Lib.setMacro 0x29464 writes events at 0x0800 + 0x1800*p + 0x200*r,
+        # beyond the 0x0100-0x06ff profile image. Include an unknown, unbound
+        # record at the far end so a backup cannot silently miss that storage.
+        mouse = SpathaMouse()
+        mouse.mem[0x9BFD:0x9C00] = bytes.fromhex("102030")
+        driver, config, mouse, _ = spatha_driver(mouse=mouse)
+        before = bytes(mouse.mem[0x800:0x9C00])
+        backup = json.loads(json.dumps(driver.backup()))
+        new = config.copy()
+        new.macros[0] = Macro("A", [MacroEvent("key", 4, True, 25),
+                                     MacroEvent("key", 4, False)])
+        new.profiles[0].buttons["side-1"] = act.make("macro", slot=0, mode="once")
+        driver.write(config, new)
+        self.assertNotEqual(bytes(mouse.mem[0x800:0x9C00]), before)
+        driver.restore(backup)
+        self.assertEqual(bytes(mouse.mem[0x800:0x9C00]), before)
+        self.assertEqual(bytes(mouse.mem[record(0, 4):record(0, 4) + 5]),
+                         bytes.fromhex("0110000000"))
+
 
 if __name__ == "__main__":
     unittest.main()
