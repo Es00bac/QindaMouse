@@ -10,6 +10,7 @@ import copy
 from dataclasses import asdict, dataclass, field
 
 from . import actions as act
+from .verification import metadata_error
 
 SUPPORT_LEVELS = ("verified", "read-verified", "decoded")
 LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
@@ -347,6 +348,9 @@ def spec_from_dict(data: dict) -> DeviceSpec:
                                     f"default: {problem}")
         if spec.factory:
             _check_factory(spec)
+        problem = metadata_error(spec)
+        if problem:
+            raise SpecError(f"{where}: {problem}")
         return spec
     except KeyError as exc:
         raise SpecError(f"{where}: missing field {exc}") from None

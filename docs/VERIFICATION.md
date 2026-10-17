@@ -68,6 +68,19 @@ lab says. The lab decides what the app may offer at all: a feature whose
 writes are not reproduced by a reference trace (or, where no vendor code
 builds them, accepted by the firmware) is listed as a gap, not offered.
 
+An audited spec records missing host proof in its driver data:
+`"write_verification": {"pending": ["buttons", "dpi"], "reason": "..."}`.
+The pending items must appear in the spec's `windows` list and the reason
+must explain the missing evidence. `parity.gaps()` includes those items even
+when a codec exists. While any item is pending, `WriteGate` refuses all
+hardware writes, operations and restores for that model; experimental
+hardware opt-in cannot bypass this prerequisite. The Device page explains
+the block. Reading, staging, inspecting plans and the in-memory demo remain
+available. Clear an item only when its complete write path has the required
+independent proof; a trace of one record does not prove the surrounding
+transport, save sequence or other features. Specs without this metadata
+retain their prior behavior until their family is audited.
+
 ## Firmware updates
 
 QindaMouse does not update firmware, and the update paths are not part of
