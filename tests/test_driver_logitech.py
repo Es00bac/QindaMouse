@@ -234,7 +234,8 @@ class Receiver:
 
 
 def connect(mouse=None, gate=WriteGate({G502.id}), spec=G502, node=None):
-    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []}})
+    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []},
+                                "hardware_transport_pending": ""})
     mouse = mouse or HidppMouse()
     transport = RecordingTransport(mouse)
     driver = HidppDriver(spec, transport, gate, node)
@@ -490,7 +491,7 @@ class WriteTests(unittest.TestCase):
         driver.write(config, new)
         self.assertTrue(reference_sealed(bytes(mouse.sectors[1])))
         self.assertEqual(mouse.active, 2)
-        again = HidppDriver(G502, RecordingTransport(mouse), WriteGate({G502.id}))
+        again = HidppDriver(driver.spec, RecordingTransport(mouse), WriteGate({G502.id}))
         again.open()
         self.assertEqual(again.read().profiles[0].buttons["dpi-up"], act.make("consumer", usage=0xCD))
         self.assertEqual(driver.plan(new, new), [])
@@ -584,8 +585,28 @@ class ReceiverTests(unittest.TestCase):
     NODE = HidNode(b"/dev/hidraw7", 0x046D, 0xC539, interface=2,
                    usages=((0xFF00, 0x01), (0xFF00, 0x02)), report_ids=(0x10, 0x11))
 
+    def test_real_specs_refuse_hardware_entry_points_with_zero_traffic(self):
+        for spec in registry.load_specs().values():
+            if not spec.family.startswith("logitech"):
+                continue
+            with self.subTest(model=spec.id):
+                transport = RecordingTransport()
+                cls = G600Driver if spec.family == "logitech-g600" else HidppDriver
+                driver = cls(spec, transport, WriteGate({spec.id}))
+                for operation in (driver.open, driver.read, driver.status):
+                    with self.assertRaisesRegex(NotSupported, "hardware communication is unavailable"):
+                        operation()
+                self.assertFalse(transport.opened)
+                self.assertEqual(transport.sent, [])
+                if cls is HidppDriver:
+                    self.assertEqual(cls.probe(self.NODE, transport, [spec]), [spec])
+                    with self.assertRaisesRegex(NotSupported, "hardware communication is unavailable"):
+                        driver.channel.call(0, 1, hidpp.PING)
+                    self.assertEqual(transport.sent, [])
+
     def test_probe_returns_the_paired_model_only(self):
-        specs = {s.id: s for s in (G305, GPW, G502)}
+        specs = {s.id: replace(s, driver={**s.driver, "hardware_transport_pending": ""})
+                 for s in (G305, GPW, G502)}
         found = registry.match([self.NODE], specs,
                                opener=lambda node: RecordingTransport(Receiver(0x4079)))
         self.assertEqual([s.id for s, _ in found], [GPW.id])
@@ -641,7 +662,8 @@ class G600Mouse:
 class G600Tests(unittest.TestCase):
     def connect(self, gate=WriteGate({G600.id})):
         mouse = G600Mouse()
-        spec = replace(G600, driver={**G600.driver, "write_verification": {"pending": []}})
+        spec = replace(G600, driver={**G600.driver, "write_verification": {"pending": []},
+                                "hardware_transport_pending": ""})
         driver = G600Driver(spec, RecordingTransport(mouse), gate)
         driver.open()
         return driver, driver.read(), mouse
@@ -844,7 +866,8 @@ class ReviewRegressionTests(unittest.TestCase):
             driver.operation_steps("restore-profiles")
 
     def test_surface_setters_do_not_retry_timeouts(self):
-        spec = replace(G502, driver={**G502.driver, "write_verification": {"pending": []}})
+        spec = replace(G502, driver={**G502.driver, "write_verification": {"pending": []},
+                                "hardware_transport_pending": ""})
         transport = RecordingTransport(lambda op, arg, length: b"")
         driver = HidppDriver(spec, transport, WriteGate({spec.id}))
         driver.state.features[hidpp.SURFACE_TUNING] = 3

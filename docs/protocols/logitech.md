@@ -456,7 +456,11 @@ All models stay `decoded`. The branch records a host-software feature audit,
 not hardware confirmation. Complete HID request/sector/operation traces are
 missing, so `driver.write_verification` marks the write paths pending for
 all 13 models. The shared gate refuses hardware writes even after experimental
-opt-in. Reading, staging, plan inspection and demos remain available.
+opt-in. The family also freezes hardware communication through
+`hardware_transport_pending`: node open, receiver identity probing, read/status,
+requests and report execution refuse before traffic. Four traced assignment
+records do not establish HID framing or complete read/write/operation paths.
+Staging, offline plans and demos remain available.
 
 The table lists static codec coverage and known feature gaps before the
 additional pending-proof gaps. `windows` lists all of these per model.
@@ -528,3 +532,8 @@ in the fact table qualify as Logitech execution observations.
 Profile-name editing remains a `setting:profile-name` gap for HID++ models.
 The decoded UTF-16 field/accessors preserve its bytes; profile selection does
 not implement naming, and QindaMouse currently has no profile-name editor.
+
+All 13 real specs retain the transport freeze until independent traces cover
+complete host paths. Standalone Channel and receiver helpers remain offline
+analysis tools; driver-owned channels enforce the spec lock. Synthetic device
+tests clear that lock explicitly and make no hardware-success claim.

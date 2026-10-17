@@ -161,12 +161,14 @@
         "pairing",
         "reset",
         "macros",
-        "action:macro"
+        "action:macro",
+        "battery"
       ],
       "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
     },
     "factory_defaults_pending": true,
-    "pairing_protocol": "LS2-pending"
+    "pairing_protocol": "LS2-pending",
+    "hardware_transport_pending": "Complete independent HID framing, request/reply and profile/operation sequence traces remain missing. Native four-byte records prove only their exact encoder inputs."
   },
   "params": {
     "dpi.op": {
@@ -196,7 +198,7 @@
     "G HUB devices/pro_x_wireless_mouse.json DEVIO interface046d_c094 confirms wired ID; inherited receiver c547/WPID4093 selectors remain unverified.",
     "Profile-name storage: native OnboardProfile UTF-16 name accessors0x18006cc00/0x18006dd50 and OMM profile management. Names are preserved; QindaMouse has no profile-name editor."
   ],
-  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The wired ID is confirmed by the G HUB model table; inherited receiver/WPID selectors remain unverified. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. LS2 pairing/unpairing operations are unavailable until their generation-specific sequence is independently proved.",
+  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The wired ID is confirmed by the G HUB model table; inherited receiver/WPID selectors remain unverified. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. LS2 pairing/unpairing operations are unavailable until their generation-specific sequence is independently proved. Hardware communication is disabled pending complete host framing and sequence verification; demos and offline plans remain available.",
   "layers": [
     {
       "id": "shift",

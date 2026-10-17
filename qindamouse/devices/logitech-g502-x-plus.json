@@ -257,7 +257,8 @@
         "action:macro",
         "action:wheel-up-down",
         "lighting:signature",
-        "lighting:per-led-animation"
+        "lighting:per-led-animation",
+        "battery"
       ],
       "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
     },
@@ -278,7 +279,8 @@
       "profile",
       "tilt-right",
       "tilt-left"
-    ]
+    ],
+    "hardware_transport_pending": "Complete independent HID framing, request/reply and profile/operation sequence traces remain missing. Native four-byte records prove only their exact encoder inputs."
   },
   "params": {
     "dpi.op": {
@@ -316,7 +318,7 @@
     "G HUB devices/g502x_plus.json DEVIO interface046d_c095 confirms wired ID; inherited WPID4099 and receiver c547 selectors remain unverified, as does model-specific button record order.",
     "Profile-name storage: native OnboardProfile UTF-16 name accessors0x18006cc00/0x18006dd50 and OMM profile management. Names are preserved; QindaMouse has no profile-name editor."
   ],
-  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The wired ID is confirmed by the G HUB model table; receiver/WPID and button record order remain unverified. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. LS2 pairing/unpairing operations are unavailable until their generation-specific sequence is independently proved. The inherited G502 button-to-record mapping is opaque on this model until its own host assignment mapping is proved; binding edits are refused.",
+  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The wired ID is confirmed by the G HUB model table; receiver/WPID and button record order remain unverified. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. LS2 pairing/unpairing operations are unavailable until their generation-specific sequence is independently proved. The inherited G502 button-to-record mapping is opaque on this model until its own host assignment mapping is proved; binding edits are refused. Hardware communication is disabled pending complete host framing and sequence verification; demos and offline plans remain available.",
   "lighting": {
     "zones": [
       {

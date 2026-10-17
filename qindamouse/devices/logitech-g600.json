@@ -354,7 +354,7 @@
     "factory: LGS G600 manifest <backlight> mode colours (red, white, green) and <pointer> per-mode dpitable and reportrate 500",
     "Profile/layer defaults: LGS manifest_G600.xml macroassignmentmetadata generic_assignment shiftstates1-3 normal and4-5 G-shift; absent profile3 G-shift defaults remain opaque."
   ],
-  "notes": "Decoded from Logitech Gaming Software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Both button layers and the G-shift key are editable in offline plans; undecoded macro records remain raw. The Windows onboard/host-mode switch remains an explicit gap.",
+  "notes": "Decoded from Logitech Gaming Software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Both button layers and the G-shift key are editable in offline plans; undecoded macro records remain raw. The Windows onboard/host-mode switch remains an explicit gap. Hardware communication is disabled pending complete host framing and sequence verification; demos and offline plans remain available.",
   "layers": [
     {
       "id": "shift",
@@ -597,6 +597,7 @@
         "side-11": "000008",
         "side-12": "040000"
       }
-    ]
+    ],
+    "hardware_transport_pending": "Complete independent HID framing, request/reply and profile/operation sequence traces remain missing. Native four-byte records prove only their exact encoder inputs."
   }
 }

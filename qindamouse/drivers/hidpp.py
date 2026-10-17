@@ -107,12 +107,13 @@ class Channel:
     """Request/response over one transport for one device index."""
 
     def __init__(self, transport, device: int = CORDED, report_ids=(SHORT, LONG),
-                 timeout_ms: int = 1000, retries: int = 2):
+                 timeout_ms: int = 1000, retries: int = 2, check=None):
         self.transport = transport
         self.device = device
         self.report_ids = tuple(report_ids)
         self.timeout_ms = timeout_ms
         self.retries = retries
+        self.check = check
 
     def exchange(self, request: bytes, resend_on_timeout: bool = True) -> bytes:
         """Send one prepared request; return its reply payload.
@@ -120,6 +121,8 @@ class Channel:
         A busy error (8) is always asked again: the request was not carried
         out. A timeout is asked again only for requests that are safe to repeat.
         """
+        if self.check:
+            self.check()
         for attempt in range(self.retries + 1):
             self.transport.write(request)
             deadline = time.monotonic() + self.timeout_ms / 1000
@@ -546,7 +549,7 @@ class HidppDriver(Driver):
         super().__init__(spec, transport, gate, node)
         ids = tuple(getattr(node, "report_ids", ()) or ())
         self.report_ids = tuple(r for r in (SHORT, LONG, VERY_LONG) if r in ids) or (SHORT, LONG)
-        self.channel = Channel(transport, CORDED, self.report_ids)
+        self.channel = Channel(transport, CORDED, self.report_ids, check=self._check_transport)
         self.state = DeviceState()
         self.unknown: dict[tuple[int, str], bytes] = {}      # raw button records kept
         self.raw_effects: dict[tuple[int, str], bytes] = {}  # raw lighting records kept
@@ -561,8 +564,16 @@ class HidppDriver(Driver):
         self.rom_sectors: dict[int, bytes] = {}           # factory profiles, read on demand
 
     # Receivers ------------------------------------------------------------------
+    def _check_transport(self) -> None:
+        reason = self.spec.driver.get("hardware_transport_pending")
+        if reason:
+            raise NotSupported(f"{self.spec.name}: hardware communication is unavailable "
+                               f"pending protocol verification. {reason}")
+
     @classmethod
     def probe(cls, node, transport, candidates):
+        if any(s.driver.get("hardware_transport_pending") for s in candidates):
+            return list(candidates)
         ids = tuple(getattr(node, "report_ids", ()) or ()) or (SHORT, LONG)
         present = []
         for identity in paired_devices(transport, ids):
@@ -574,6 +585,7 @@ class HidppDriver(Driver):
         return present
 
     def open(self) -> None:
+        self._check_transport()
         super().open()
         getattr(self.transport, "drain", lambda: None)()        # stale input reports
         receiver = any(u.receiver and u.pid == getattr(self.node, "pid", None)
@@ -601,12 +613,14 @@ class HidppDriver(Driver):
 
     def _call(self, feature_id: int, function: int, params: bytes = b"",
               resend_on_timeout: bool = True) -> bytes:
+        self._check_transport()
         index = self._feature(feature_id)
         if index is None:
             raise NotSupported(f"{self.spec.name} has no HID++ feature 0x{feature_id:04x}")
         return self.channel.call(index, function, params, resend_on_timeout=resend_on_timeout)
 
     def _discover(self) -> None:
+        self._check_transport()
         version = self.channel.call(0, 1, PING)
         if version[0] < 2:
             raise NotSupported(f"{self.spec.name} speaks HID++ {version[0]}.{version[1]}; "
@@ -634,6 +648,7 @@ class HidppDriver(Driver):
 
     # Reading -----------------------------------------------------------------------
     def read(self) -> MouseConfig:
+        self._check_transport()
         self._discover()
         info: dict = {}
         self._read_identity(info)
@@ -1149,6 +1164,7 @@ class HidppDriver(Driver):
 
     # Writing ------------------------------------------------------------------------
     def _send(self, step: WriteStep) -> None:
+        self._check_transport()
         if step.op != "output":
             super()._send(step)
             return
@@ -1251,6 +1267,7 @@ class HidppDriver(Driver):
         if op_id not in {op.id for op in self.operations()}:
             raise NotSupported(f"{self.spec.name} has no operation {op_id!r}")
         self.gate.check(self.spec)
+        self._check_transport()
         if op_id == "pair":
             return self._pair(progress)
         if op_id == "surface-tuning":
@@ -1331,6 +1348,7 @@ class HidppDriver(Driver):
 
     def _wait_event(self, index: int, event: int, progress, step: int, label: str):
         """The payload of 0x2240 event ``event`` (function nibble, software id 0)."""
+        self._check_transport()
         deadline = time.monotonic() + TUNING_TIMEOUT_S
         while (left := deadline - time.monotonic()) > 0:
             if progress:
@@ -1344,7 +1362,9 @@ class HidppDriver(Driver):
     def _pair(self, progress) -> str:
         """Open the lock (``10 FF 80 B2 01 00 19``), wait for the lock-change
         notification 0x4A (closed, error code), close the lock on a timeout."""
-        receiver = Channel(self.transport, CORDED, self.report_ids, timeout_ms=2000, retries=0)
+        self._check_transport()
+        receiver = Channel(self.transport, CORDED, self.report_ids, timeout_ms=2000, retries=0,
+                           check=self._check_transport)
         receiver.exchange(pairing_request(PAIR_OPEN, 0, PAIR_TIMEOUT_S), resend_on_timeout=False)
         deadline = time.monotonic() + PAIR_TIMEOUT_S + 5
         paired = None
@@ -1399,6 +1419,7 @@ class HidppDriver(Driver):
         return SOC_TABLE
 
     def status(self) -> dict:
+        self._check_transport()
         out: dict = {}
         try:
             if self._feature(BATTERY_UNIFIED) is not None:

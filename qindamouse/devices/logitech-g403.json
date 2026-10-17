@@ -188,7 +188,8 @@
     },
     "factory_defaults_pending": true,
     "unverified_battery_curve": true,
-    "pairing_protocol": "LS1"
+    "pairing_protocol": "LS1",
+    "hardware_transport_pending": "Complete independent HID framing, request/reply and profile/operation sequence traces remain missing. Native four-byte records prove only their exact encoder inputs."
   },
   "params": {
     "dpi.op": {
@@ -215,7 +216,7 @@
     "G HUB devices/g403_wireless.json receiverPairing.receiverType=LS1; classic pairing opener is limited to that generation.",
     "Profile-name storage: native OnboardProfile UTF-16 name accessors0x18006cc00/0x18006dd50 and OMM profile management. Names are preserved; QindaMouse has no profile-name editor."
   ],
-  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The scroll-wheel light has its own editable zone. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage.",
+  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The scroll-wheel light has its own editable zone. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. Hardware communication is disabled pending complete host framing and sequence verification; demos and offline plans remain available.",
   "lighting": {
     "zones": [
       {

@@ -32,3 +32,53 @@ preserved in the external evidence bundle as `review-r1.json`/`.md`.
 
 No hardware was opened or vendor code executed. Host data and function listings
 were read statically; all updater/device-image paths remained excluded.
+
+
+## Checkpoint after second review
+
+Work stopped at the user's request to conserve the remaining weekly budget.
+The second Astra review inspected 514550e and returned 22 confirmed statements,
+19 findings, including 13 critical/major. The complete result is committed as
+logitech-astra.json/.md and copied to the evidence directory as review-r2.
+It is an unresolved review, not approval of this branch.
+
+The current checkpoint freezes all hardware communication for all 13 models,
+including node open, receiver probing, reads/status and driver-owned channels.
+The receiver registry guard also runs before opening a collection. This
+prevents the incomplete codecs below from producing real traffic. Demos and
+offline plans remain usable. The existing independent fixtures still prove
+four exact four-byte records only.
+
+Outstanding review work:
+
+1. Prevent ROM-backed edits from allocating an occupied user sector; retain
+   original user targets when damaged records display a ROM fallback.
+2. Remove the implicit host-to-onboard switch during an unrelated edit.
+3. Enforce the locked shifted row when its base button is G-shift.
+4. Preserve enabled flags during ROM restoration (enable only the first row
+   when none are enabled, as the vendor directory writer does).
+5. Keep page-zero consumer records opaque; fix the handcrafted Volume Up sample.
+6. Refuse or establish effect period support and quantum; 10596 ms is a
+   QindaMouse percentage calculation and is not vendor reference evidence.
+7. Retain sensor DPI capabilities/ranges and constrain edits; extended X/Y/LOD
+   support cannot be inferred from profile storage format.
+8. Retain feature-type flags and exclude hidden/engineering features.
+9. Refuse per-button Default when model defaults lack provenance.
+10. Resolve G600 manifest 500 Hz versus native onboard reset 1000 Hz context.
+11. Add the distinct host DPI calibration/tuning gap for applicable models.
+12. Disable mutating Busy retries until the no-side-effect assumption is proved.
+13. Correct pairing-timeout attribution, incomplete function exports, static
+    coverage/source annotations, reply-header wording and error-code attribution.
+
+R2's spy-mapping issue was already corrected by e5c6a62 after the reviewed
+snapshot; the regression excludes every unverified physical binding.
+The other issues remain unresolved in this checkpoint. A preliminary codec
+patch is preserved outside Git at evidence/logitech/review-r2-codec-wip.patch.
+It is unvalidated, deliberately not applied, and needs matching tests and
+source review before adoption. Do not treat it as a completed correction.
+
+Validation of the transport checkpoint: 49 targeted Logitech/registry tests
+pass in 0.247 s. The previous full 104-test run at 514550e passed in 108.188 s;
+that predates this checkpoint. No new full UI sweep or Astra review was
+launched after the budget instruction. No hardware was opened or vendor
+binary executed natively.
