@@ -40,7 +40,7 @@ implementations; copy their shape.
 - REA (`rea`, `dev-util/rea-agents`) and Ghidra (`/opt/ghidra`) are installed.
   Keep one warm REA session per agent with the helper in
   `~/work_SPaC3/QindaMouse-re/rea/` (see its README): name your daemon after
-  your family, and stop it and delete `~/.cache/qindamouse-re/<name>/` when done.
+  your family, and stop it and delete `/mnt/storage/qindamouse-re/<name>/` when done.
 - Cheaper routes first: config/INI/JSON/XML files often hold model tables,
   button lists and report layouts; `strings`, `objdump -d -M intel` + grep for
   report IDs and constants; Electron apps keep readable JavaScript in
@@ -48,7 +48,8 @@ implementations; copy their shape.
   reader is enough); .NET assemblies carry type/method names REA can list and
   decompile.
 - Disk and memory: qinda's `/tmp` is a small, often full tmpfs; never write
-  there. At most one Ghidra import at a time per agent; delete Ghidra projects
+  there. Scratch space goes under `/mnt/storage/qindamouse-re/<name>/` (dot-free:
+  Ghidra rejects project paths with a dot-prefixed folder). At most one Ghidra import at a time per agent; delete Ghidra projects
   you no longer need.
 
 ## Deliverables (one branch per family)
