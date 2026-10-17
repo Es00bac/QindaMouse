@@ -70,19 +70,10 @@ builds them, accepted by the firmware) is listed as a gap, not offered.
 
 ## Firmware updates
 
-Firmware updates follow the vendor's own update path and nothing else:
-
-- the image comes from the vendor's official update package, which the
-  owner supplies; QindaMouse does not redistribute images;
-- the image is checked exactly as the vendor's updater checks it (model,
-  version, size, checksum or signature fields), and an image the updater
-  would refuse is refused;
-- the whole update sequence (entering update mode, every transfer,
-  verification, restart) must match the vendor updater's reference trace
-  for that image byte for byte, and its device side must be understood well
-  enough to document recovery when an update is interrupted;
-- it needs its own opt-in, separate from experimental writes, with the
-  vendor's conditions (cable, battery level) enforced;
-- QindaMouse never sends anything to a bootloader that the vendor's updater
-  would not send, and never touches devices other than the one being
-  updated.
+QindaMouse does not update firmware, and the update paths are not part of
+this work: update images, update modes, bootloaders and the updaters' image
+checks are not examined. A model whose vendor software offers updates lists
+`firmware-update` in `windows`, and it stays a gap ("not supported by
+QindaMouse"); owners update with the vendor's own tool. Protocol documents
+keep their "do not send" notes, and `registry.BOOTLOADERS` keeps every
+known bootloader id unmatched.
