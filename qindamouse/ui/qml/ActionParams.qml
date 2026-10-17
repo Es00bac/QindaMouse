@@ -126,7 +126,7 @@ Tk.Flex {
     }
     Tk.Flex {
         objectName: "modifierChips"
-        visible: params.kind === "key"
+        visible: params.kind === "key" || params.kind === "chord"
         direction: Tk.Flex.Row
         wrap: Tk.Flex.Wrap
         gap: Tk.Theme.space.xs
@@ -153,6 +153,30 @@ Tk.Flex {
             currentIndex: params.keyIndex(params.action.usage)
             tooltip: "Pick a key from the list"
             onActivated: function(i) { params.editor.setParam("usage", params.options.keys[i].usage) }
+        }
+    }
+
+    // ---- key combination (up to three keys) ----
+    Repeater {
+        model: params.kind === "chord" ? ["usage", "usage2", "usage3"] : []
+        Tk.PropertyRow {
+            required property string modelData
+            required property int index
+            label: "Key " + (index + 1)
+            Tk.ComboBox {
+                readonly property var choices: index === 0 ? params.options.keys
+                    : [{ "usage": 0, "text": "None" }].concat(params.options.keys)
+                objectName: "chordKey" + (index + 1)
+                model: choices
+                textRole: "text"
+                currentIndex: {
+                    for (let i = 0; i < choices.length; ++i)
+                        if (choices[i].usage === (params.action[modelData] || 0)) return i
+                    return -1
+                }
+                tooltip: "Key pressed with the others"
+                onActivated: function(i) { params.editor.setParam(modelData, choices[i].usage) }
+            }
         }
     }
 

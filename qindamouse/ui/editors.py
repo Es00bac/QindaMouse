@@ -168,7 +168,7 @@ class ButtonEditor(QtCore.QObject):
     @QtCore.pyqtSlot(int)
     def toggleMod(self, bit: int) -> None:  # noqa: N802
         action = self._action()
-        if action["kind"] == "key":
+        if action["kind"] in ("key", "chord"):
             self.setParam("mods", action["mods"] ^ bit)
 
     @QtCore.pyqtSlot()
@@ -280,8 +280,10 @@ class TuningEditor(QtCore.QObject):
                 "brightness": state.brightness, "speed": state.speed,
                 "modes": [{"value": m, "text": present.MODE_LABELS.get(m, m.title()),
                            "iconName": present.MODE_ICONS.get(m, "sun")} for m in z.modes],
-                "hasColor": z.color, "hasBrightness": z.brightness, "hasSpeed": z.speed,
-                "maxColors": z.colors, "colors": [_hex(c) for c in state.colors],
+                "hasColor": z.color and z.mode_colors.get(state.mode) != 0,
+                "hasBrightness": z.brightness, "hasSpeed": z.speed,
+                "maxColors": max(1, z.mode_colors.get(state.mode, z.colors)),
+                "colors": [_hex(c) for c in state.colors],
                 "direction": state.direction or (z.directions[0] if z.directions else ""),
                 "directions": [{"value": d, "text": present.DIRECTION_LABELS.get(d, d.title())}
                                for d in z.directions],
@@ -470,10 +472,12 @@ class TuningEditor(QtCore.QObject):
         if not self._ready():
             return
         zone = next((z for z in self._b.spec.zones if z.id == zone_id), None)
-        if zone is None or not 0 <= index < zone.colors - 1:
+        if zone is None:
             return
         now, _ = self._profiles()
         state = now.lighting.get(zone_id) or ZoneState(mode=zone.modes[0])
+        if not 0 <= index < zone.mode_colors.get(state.mode, zone.colors) - 1:
+            return
         colors = list(state.colors)
         while len(colors) <= index:
             colors.append(state.color)

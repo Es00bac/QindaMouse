@@ -29,7 +29,7 @@ KIND_ICONS = {
     "double-click": "mouse-pointer", "scroll": "move-vertical", "fire": "crosshair",
     "key": "keyboard", "consumer": "music", "macro": "list-ordered", "dpi": "gauge",
     "profile": "layers", "polling-cycle": "activity", "lighting-toggle": "sun",
-    "lighting-cycle": "palette",
+    "lighting-cycle": "palette", "chord": "keyboard",
 }
 KIND_HINTS = {
     "default": "Whatever the firmware does with this button out of the box.",
@@ -38,6 +38,7 @@ KIND_HINTS = {
     "polling-cycle": "Each press steps to the next polling rate.",
     "lighting-toggle": "Each press turns the lighting on or off.",
     "lighting-cycle": "Each press steps to the next lighting effect.",
+    "chord": "Up to three keys pressed together, with any modifiers.",
 }
 CHOICE_LABELS = {
     "left": "Left", "right": "Right", "middle": "Middle", "back": "Back",
@@ -49,13 +50,18 @@ MODE_LABELS = {
     "off": "Off", "steady": "Steady", "breathing": "Breathing", "cycle": "Spectrum",
     "wave": "Wave", "reactive": "Reactive", "neon": "Neon", "flash": "Flash",
     "custom": "Custom",
+    "comet": "Comet", "comet-random": "Comet, random colours", "battery": "Battery level",
+    "random": "Random colours",
 }
 MODE_ICONS = {
     "off": "circle-off", "steady": "sun", "breathing": "wind", "cycle": "palette",
     "wave": "waypoints", "reactive": "zap", "neon": "sparkles", "flash": "zap",
     "custom": "paintbrush",
+    "comet": "orbit", "comet-random": "orbit", "battery": "battery-medium",
+    "random": "shuffle",
 }
-ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash")
+ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash", "comet",
+                  "comet-random", "random")
 VIEW_ORDER = ("top", "left", "right", "front", "bottom")
 VIEW_LABELS = {"top": "Top", "left": "Left side", "right": "Right side",
                "front": "Front", "bottom": "Bottom"}

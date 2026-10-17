@@ -16,6 +16,7 @@ Item {
         return zones.length > 0 ? zones[0] : null
     }
     readonly property bool hueCycling: zone !== null && ["cycle", "wave", "neon"].indexOf(zone.mode) >= 0
+                                       && zone.maxColors <= 1
     readonly property var quickPicks: ["#ff1f3d", "#ff7a00", "#ffd400", "#3dff6e", "#00e5ff",
                                        "#2f6bff", "#8f3dff", "#ff2fd0", "#ffffff"]   // user data, not chrome
 

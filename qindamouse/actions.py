@@ -66,6 +66,11 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
     ActionKind("polling-cycle", "Cycle polling rate", "Performance"),
     ActionKind("lighting-toggle", "Toggle lighting", "Lighting"),
     ActionKind("lighting-cycle", "Cycle lighting effect", "Lighting"),
+    ActionKind("chord", "Key combination", "Keyboard", (
+        Param("usage", "usage", maximum=0xFF, default=0x04),
+        Param("usage2", "usage", maximum=0xFF, default=0),
+        Param("usage3", "usage", maximum=0xFF, default=0),
+        Param("mods", "mods", maximum=0xFF, default=0))),
 )}
 
 CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")
@@ -138,6 +143,11 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
         usage = action.get("usage", 0)
         name = key_name(usage) if key_name else f"0x{usage:02X}"
         return "+".join(mods + [name])
+    if kind == "chord":
+        mods = [n for bit, n in MOD_NAMES if action.get("mods", 0) & bit]
+        usages = [action.get(p, 0) for p in ("usage", "usage2", "usage3")]
+        names = [key_name(u) if key_name else f"0x{u:02X}" for u in usages if u]
+        return "+".join(mods + names)
     if kind == "consumer":
         usage = action.get("usage", 0)
         return consumer_name(usage) if consumer_name else f"Media 0x{usage:03X}"
