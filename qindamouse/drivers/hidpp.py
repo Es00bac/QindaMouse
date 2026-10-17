@@ -1205,7 +1205,8 @@ class HidppDriver(Driver):
             return None
         status = report[4] << 8 | report[5]
         return {b.id: bool(status >> self._index[b.id] & 1) for b in self.spec.buttons
-                if self._index[b.id] < 16}
+                if self._index[b.id] < 16 and
+                b.id not in self.spec.driver.get("unverified_buttons", ())}
 
     def factory_config(self) -> MouseConfig:
         if self.spec.driver.get("factory_defaults_pending"):

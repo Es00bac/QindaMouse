@@ -814,6 +814,13 @@ class ReviewRegressionTests(unittest.TestCase):
             with self.assertRaisesRegex(NotSupported, "no slot"):
                 driver.plan(config, new)
 
+    def test_unverified_binding_offsets_do_not_name_host_spy_events(self):
+        driver, _, _, _ = connect(spec=GPW)
+        driver.state.features[hidpp.BUTTON_SPY] = 8
+        held = driver.parse_input(bytes.fromhex("11ff0800ffff") + bytes(14))
+        self.assertTrue(held["left"])
+        self.assertFalse(set(GPW.driver["unverified_buttons"]) & held.keys())
+
     def test_restore_uses_directory_sectors_and_vendor_fallback(self):
         driver, _, _, _ = connect()
         driver.state.slots[0].sector, driver.state.slots[1].sector = 3, 1
