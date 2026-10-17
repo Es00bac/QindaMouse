@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460">
+  <title>Placeholder MMO mouse, 12-button side panel</title>
+  <g id="view-top" data-viewbox="0 0 300 460">
+    <path id="shell-top" data-tone="body" d="M 150 20 C 240 20 270 110 270 230 C 270 360 230 440 150 440 C 70 440 30 360 30 230 C 30 110 60 20 150 20 Z"/>
+    <path id="btn-left" d="M 145 28 C 80 32 46 100 42 190 L 145 190 Z"/>
+    <path id="btn-right" d="M 155 28 C 220 32 254 100 258 190 L 155 190 Z"/>
+    <rect id="btn-middle" data-tone="dark" x="136" y="70" width="28" height="70" rx="12"/>
+    <rect id="btn-dpi-up" x="138" y="150" width="24" height="16" rx="4"/>
+    <rect id="btn-dpi-down" x="138" y="170" width="24" height="16" rx="4"/>
+    <rect id="btn-profile" x="138" y="300" width="24" height="16" rx="4"/>
+    <rect id="btn-fire" x="40" y="160" width="20" height="40" rx="6"/>
+    <ellipse id="zone-logo" data-tone="accent" cx="150" cy="380" rx="26" ry="18"/>
+  </g>
+  <g id="view-left" data-viewbox="300 0 600 460">
+    <path id="shell-left" data-tone="body" d="M 320 300 C 330 140 470 60 640 70 C 800 80 880 200 880 300 C 880 380 820 420 640 420 L 400 420 C 340 420 315 370 320 300 Z"/>
+    <rect id="btn-side-1" data-tone="panel" x="480" y="120" width="36" height="36" rx="6"/>
+    <rect id="btn-side-2" data-tone="panel" x="522" y="120" width="36" height="36" rx="6"/>
+    <rect id="btn-side-3" data-tone="panel" x="564" y="120" width="36" height="36" rx="6"/>
+    <rect id="btn-side-4" data-tone="panel" x="480" y="162" width="36" height="36" rx="6"/>
+    <rect id="btn-side-5" data-tone="panel" x="522" y="162" width="36" height="36" rx="6"/>
+    <rect id="btn-side-6" data-tone="panel" x="564" y="162" width="36" height="36" rx="6"/>
+    <rect id="btn-side-7" data-tone="panel" x="480" y="204" width="36" height="36" rx="6"/>
+    <rect id="btn-side-8" data-tone="panel" x="522" y="204" width="36" height="36" rx="6"/>
+    <rect id="btn-side-9" data-tone="panel" x="564" y="204" width="36" height="36" rx="6"/>
+    <rect id="btn-side-10" data-tone="panel" x="480" y="246" width="36" height="36" rx="6"/>
+    <rect id="btn-side-11" data-tone="panel" x="522" y="246" width="36" height="36" rx="6"/>
+    <rect id="btn-side-12" data-tone="panel" x="564" y="246" width="36" height="36" rx="6"/>
+  </g>
+</svg>

@@ -1,0 +1,264 @@
+{
+  "id": "utechsmart-venus-mmo",
+  "name": "Venus MMO (wired)",
+  "vendor": "UtechSmart",
+  "family": "holtek",
+  "support": "read-verified",
+  "usb": [
+    {
+      "vid": "04d9",
+      "pid": "fc55"
+    }
+  ],
+  "art": "mmo-12-side",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      }
+    },
+    {
+      "id": "fire",
+      "label": "Fire key",
+      "view": "top",
+      "default": {
+        "kind": "fire",
+        "interval_ms": 40,
+        "count": 3
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI up",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "up",
+        "stage": 0,
+        "dpi": 400
+      }
+    },
+    {
+      "id": "dpi-down",
+      "label": "DPI down",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "down",
+        "stage": 0,
+        "dpi": 400
+      }
+    },
+    {
+      "id": "profile",
+      "label": "Profile switch",
+      "view": "top",
+      "default": {
+        "kind": "profile",
+        "op": "cycle",
+        "profile": 0
+      }
+    },
+    {
+      "id": "side-1",
+      "label": "Side 1",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 30,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-2",
+      "label": "Side 2",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 31,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-3",
+      "label": "Side 3",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 32,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-4",
+      "label": "Side 4",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 33,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-5",
+      "label": "Side 5",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 34,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-6",
+      "label": "Side 6",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 35,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-7",
+      "label": "Side 7",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 36,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-8",
+      "label": "Side 8",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 37,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-9",
+      "label": "Side 9",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 38,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-10",
+      "label": "Side 10",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 39,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-11",
+      "label": "Side 11",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 45,
+        "mods": 0
+      }
+    },
+    {
+      "id": "side-12",
+      "label": "Side 12",
+      "view": "left",
+      "group": "side-panel",
+      "default": {
+        "kind": "key",
+        "usage": 46,
+        "mods": 0
+      }
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "fire",
+    "key",
+    "dpi",
+    "profile",
+    "polling-cycle",
+    "lighting-toggle"
+  ],
+  "dpi": {
+    "min": 200,
+    "max": 16400,
+    "step": 200,
+    "stages": 10,
+    "per_axis": false,
+    "stage_colors": true
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000
+  ],
+  "profiles": 5,
+  "lighting": {
+    "zones": [
+      {
+        "id": "logo",
+        "label": "Lighting",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true
+      }
+    ]
+  },
+  "sources": [
+    "PROTOCOL.md Holtek section (binary hid.exe)",
+    "hardware: reads confirmed in issues #25/#26"
+  ],
+  "notes": "Writes are not yet confirmed on hardware (PR #28)."
+}

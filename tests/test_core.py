@@ -1,0 +1,119 @@
+"""Offline checks of the QindaMouse core: specs, art, actions, session."""
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from qindamouse import actions as act
+from qindamouse import art, registry
+from qindamouse.driver import HidNode, WriteBlocked, WriteGate
+from qindamouse.model import DpiConfig, DpiStage, ZoneState
+from qindamouse.session import DeviceEntry, MouseSession, SessionError
+
+
+class SpecTests(unittest.TestCase):
+    def test_every_spec_loads_and_matches_its_art(self):
+        specs = registry.load_specs()
+        self.assertIn("utechsmart-venus-pro", specs)
+        for spec in specs.values():
+            with self.subTest(spec=spec.id):
+                self.assertEqual(art.check_spec_art(spec), [])
+
+    def test_match_pairs_nodes_with_specs(self):
+        node = HidNode(b"/dev/hidraw9", 0x04D9, 0xFC55, interface=1)
+        found = registry.match([node])
+        self.assertEqual([s.id for s, _ in found], ["utechsmart-venus-mmo"])
+
+
+class ActionTests(unittest.TestCase):
+    def test_make_fills_defaults_and_validates(self):
+        self.assertEqual(act.make("key", usage=0x1E, mods=act.MOD_CTRL),
+                         {"kind": "key", "usage": 0x1E, "mods": 1})
+        with self.assertRaises(act.ActionError):
+            act.make("mouse", button="sixth")
+        with self.assertRaises(act.ActionError):
+            act.validate({"kind": "key", "usage": 0x1E, "bogus": 1})
+
+    def test_describe(self):
+        self.assertEqual(act.describe(act.make("key", usage=0x04, mods=3),
+                                      key_name=lambda u: "A"), "Ctrl+Shift+A")
+        self.assertEqual(act.describe(act.make("dpi", op="stage", stage=2)), "DPI stage 3")
+
+
+class ArtTests(unittest.TestCase):
+    def test_shapes_become_paths(self):
+        views = art.load_art("mmo-12-side")
+        top = views["top"]
+        self.assertIn("left", top.ids("button"))
+        self.assertIn("logo", top.ids("zone"))
+        rect = next(e for e in top.elements if e.id == "btn-middle")
+        self.assertTrue(rect.d.startswith("M ") and rect.d.endswith("Z"))
+
+    def test_forbidden_markup_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "bad.svg").write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg"><g id="view-top" '
+                'data-viewbox="0 0 10 10"><rect id="btn-a" transform="rotate(3)" '
+                'width="1" height="1"/></g></svg>')
+            with self.assertRaises(art.ArtError):
+                art.load_art("bad", Path(tmp))
+
+
+class SessionTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.session = MouseSession(root / "config", root / "data")
+        self.spec = registry.spec("utechsmart-venus-mmo")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_demo_stage_undo_commit(self):
+        s = self.session
+        s.connect(DeviceEntry(self.spec, None))
+        s.set_binding("side-1", act.make("key", usage=0x04, mods=act.MOD_SHIFT))
+        s.set_dpi(DpiConfig([DpiStage(800), DpiStage(1600)], 0))
+        s.set_zone("logo", ZoneState("breathing", (255, 0, 0)))
+        self.assertEqual([c.kind for c in s.changes()], ["button", "dpi", "zone"])
+        self.assertTrue(s.undo())
+        self.assertEqual(len(s.changes()), 2)
+        self.assertTrue(s.redo())
+        steps = s.commit()
+        self.assertEqual(len(steps), 3)
+        self.assertEqual(s.changes(), [])
+        self.assertEqual(s.driver.read().profile().buttons["side-1"]["mods"], act.MOD_SHIFT)
+
+    def test_rejects_what_the_spec_cannot_do(self):
+        s = self.session
+        s.connect(DeviceEntry(self.spec, None))
+        with self.assertRaises(SessionError):
+            s.set_binding("side-1", act.make("macro", slot=0))
+        with self.assertRaises(SessionError):
+            s.set_dpi(DpiConfig([DpiStage(250)], 0))
+        with self.assertRaises(SessionError):
+            s.set_polling(333)
+
+    def test_gate_blocks_decoded_until_opted_in(self):
+        gate = WriteGate()
+        self.assertFalse(gate.allowed(self.spec))
+        with self.assertRaises(WriteBlocked):
+            gate.check(self.spec)
+        self.session.set_experimental(self.spec.id, True)
+        self.assertTrue(MouseSession(self.session.config_dir).gate.allowed(self.spec))
+        self.assertTrue(gate.allowed(registry.spec("utechsmart-venus-pro")))
+
+    def test_export_import_round_trip(self):
+        s = self.session
+        s.connect(DeviceEntry(self.spec, None))
+        s.set_binding("side-2", act.make("mouse", button="back"))
+        path = Path(self.tmp.name) / "export.json"
+        s.export_config(path)
+        s.discard()
+        s.import_config(path)
+        self.assertEqual(s.staged.profile().buttons["side-2"]["button"], "back")
+
+
+if __name__ == "__main__":
+    unittest.main()
