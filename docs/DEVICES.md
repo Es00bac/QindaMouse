@@ -97,42 +97,42 @@ supported only at full parity.
 | Razer | Naga Pro | 1532:008f, 1532:0090 | 15 | – | – | – | Decoded | not audited |
 | Razer | Naga V2 HyperSpeed | 1532:00b4 | 15 | – | – | – | Decoded | not audited |
 | Razer | Naga V2 Pro | 1532:00a7, 1532:00a8 | 15 | – | – | – | Decoded | not audited |
-| Redragon | 2710-G | 04d9:fc62 | 10 | 100–32000 | Lighting | – | Decoded | not audited |
-| Redragon | 2710-H | 04d9:fc30 | 10 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | 2732 3327 | 04d9:fc3b | 9 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | 2776 3327 | 04d9:fc4f | 8 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | 2819 | 04d9:fc5c | 10 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | 2858 | 04d9:fc5e | 21 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | 2866 3327 | 04d9:fc60 | 9 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | 2890 | 04d9:fc65 | 10 | 50–40000 | Lighting | – | Decoded | not audited |
-| Redragon | 2903 3389 | 04d9:fc6b | 8 | 100–32000 | Lighting | – | Decoded | not audited |
-| Redragon | 2903 3395 | 04d9:fc6b | 8 | 50–52000 | Lighting | – | Decoded | not audited |
-| Redragon | 2903 3399 | 04d9:fc6b | 8 | 50–40000 | Lighting | – | Decoded | not audited |
-| Redragon | 2903-1 | 04d9:fc69 | 8 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | 2915 | 04d9:fc75 | 9 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | 2928 | 04d9:fc6e | 8 | 200–12400 | – | – | Decoded | not audited |
-| Redragon | 2931-A V1 | 04d9:fc70 | 8 | 200–12400 | – | – | Decoded | not audited |
-| Redragon | 2935 3395 | 04d9:fc71 | 8 | 50–52000 | Lighting | – | Decoded | not audited |
-| Redragon | Emperor | 04d9:fc4c | 9 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | Lavawolf | 04d9:fc3e | 8 | 100–10000 | Lighting | – | Decoded | not audited |
-| Redragon | Legend 2 | 04d9:fc41 | 21 | 100–32000 | Lighting | – | Decoded | not audited |
-| Redragon | M711 Cobra | 04d9:fc30 | 10 | 100–10000 | Lighting | – | Decoded | not audited |
-| Redragon | M711 Cobra FPS | 04d9:fc30 | 10 | 100–24000 | Lighting | – | Decoded | not audited |
-| Redragon | M711 Cobra FPS (rev. 2) | 04d9:fc30 | 10 | 100–32000 | Lighting | – | Decoded | not audited |
-| Redragon | M715 | 04d9:fc39 | 8 | 100–10000 | Lighting | – | Decoded | not audited |
-| Redragon | M716 | 04d9:fc3a | 9 | 100–10000 | Lighting | – | Decoded | not audited |
-| Redragon | M719 Invader | 04d9:fc4f | 8 | 100–10000 | Lighting | – | Decoded | not audited |
-| Redragon | M720-RGB | 04d9:fc5d | 9 | 100–10000 | Lighting | – | Decoded | not audited |
-| Redragon | M721-RGB | 04d9:fc5c | 10 | 100–10000 | Lighting | – | Decoded | not audited |
-| Redragon | M808-RGB | 04d9:fc5f | 10 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | M908 Impact | 04d9:fc4d | 20 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | M910 Ranger | 04d9:fc49 | 10 | 200–12400 | Lighting | – | Decoded | not audited |
+| Redragon | 2710-G | 04d9:fc62 | 10 | 100–32000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2710-H | 04d9:fc30 | 10 | 200–12400 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2732 3327 | 04d9:fc3b | 9 | 200–12400 | Lighting | 7 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2776 3327 | 04d9:fc4f | 10 | 200–12400 | Lighting | 7 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2819 | 04d9:fc5c | 11 | 200–12400 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2858 | 04d9:fc5e | 21 | 200–12400 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2866 3327 | 04d9:fc60 | 9 | 200–12400 | Lighting | 7 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2890 | 04d9:fc65 | 11 | 50–40000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2903 3389 | 04d9:fc6b | 8 | 100–32000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2903 3395 | 04d9:fc6b | 8 | 50–52000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2903 3399 | 04d9:fc6b | 8 | 50–40000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2903-1 | 04d9:fc69 | 8 | 200–12400 | Lighting | 7 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2915 | 04d9:fc75 | 9 | 200–12400 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2928 | 04d9:fc6e | 8 | 200–12400 | Lighting | 7 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2931-A V1 | 04d9:fc70 | 8 | 200–12400 | Lighting | 7 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | 2935 3395 | 04d9:fc71 | 8 | 50–52000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | Emperor | 04d9:fc4c | 9 | 200–12400 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | Lavawolf | 04d9:fc3e | 9 | 100–10000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | Legend 2 | 04d9:fc41 | 21 | 100–32000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M711 Cobra | 04d9:fc30 | 10 | 100–10000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M711 Cobra FPS | 04d9:fc30 | 10 | 100–24000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M711 Cobra FPS (rev. 2) | 04d9:fc30 | 10 | 100–32000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M715 | 04d9:fc39 | 10 | 100–10000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M716 | 04d9:fc3a | 9 | 100–10000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M719 Invader | 04d9:fc4f | 10 | 100–10000 | Lighting | 7 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M720-RGB | 04d9:fc5d | 9 | 100–10000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M721-RGB | 04d9:fc5c | 11 | 100–10000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M808-RGB | 04d9:fc5f | 10 | 200–12400 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M908 Impact | 04d9:fc4d | 20 | 200–12400 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M910 Ranger | 04d9:fc49 | 11 | 200–12400 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
 | Redragon | M913 Impact Elite | – | 16 | 100–16000 | Logo | 16 | Decoded | not audited |
-| Redragon | M990 Legend | 04d9:fc41 | 21 | 100–24000 | Lighting | – | Decoded | not audited |
-| Redragon | M998-RGB | 04d9:fc5f | 10 | 100–32000 | Lighting | – | Decoded | not audited |
-| Redragon | Perdition | 04d9:fc40 | 20 | 100–24000 | Lighting | – | Decoded | not audited |
-| Redragon | Perdition 3 | 04d9:fc40 | 20 | 200–12400 | Lighting | – | Decoded | not audited |
-| Redragon | Tiger | 04d9:fc2a | 8 | 100–10000 | Lighting | – | Decoded | not audited |
+| Redragon | M990 Legend | 04d9:fc41 | 21 | 100–24000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | M998-RGB | 04d9:fc5f | 10 | 100–32000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | Perdition | 04d9:fc40 | 20 | 100–24000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | Perdition 3 | 04d9:fc40 | 20 | 200–12400 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
+| Redragon | Tiger | 04d9:fc2a | 8 | 100–10000 | Lighting | 20 | Decoded | missing: Macros run by the software, Pointer speed, browser bindings |
 | Trust | GXT 970 Morfix | 145f:02b9 | 14 | 200–10000 | Logo and underglow | 10 | Decoded | not audited |
 | UtechSmart | Venus MMO (wired) | 04d9:fc55 | 19 | 200–16400 | Lighting | – | Read verified | not audited |
 | UtechSmart | Venus Pro | 25a7:fa07, 25a7:fa08 | 16 | 100–16000 | Logo and wheel | 16 | Verified | not audited |
@@ -142,4 +142,4 @@ supported only at full parity.
 | VXE | R1 SE / R1 SE+ | 373b:12bf, 37 shared receivers | 6 | 200–18000 | DPI indicator | 12 | Decoded | not audited |
 | VXE | R1 Ultra | 373b:11d2, 373b:11f9, 36 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded | not audited |
 
-127 models: 0 at full Windows parity, 3 with gaps, 124 not audited yet.
+127 models: 0 at full Windows parity, 38 with gaps, 89 not audited yet.

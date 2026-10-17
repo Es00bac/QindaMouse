@@ -198,6 +198,8 @@ def scroll_report(values: bytes) -> bytes:
 
 def macro_report(slot: int, data: bytes) -> bytes:
     """RDCfg 0x45a9f0: report 04 writing slot ``slot`` (200 bytes) at 0x478 + 200 x slot."""
+    if not 0 <= slot < 20 or len(data) > MACRO_SIZE:
+        raise DriverError("a macro report needs a slot from 0-19 and at most 200 bytes")
     address = ADDR_MACROS + MACRO_SIZE * slot
     return (bytes((RID_MACRO, CMD_WRITE, address & 0xFF, address >> 8, MACRO_SIZE, 0, 0, 0)) +
             data.ljust(MACRO_SIZE, b"\0")).ljust(MACRO_LEN, b"\0")
@@ -832,6 +834,15 @@ class HoltekRedragonDriver(Driver):
         """Write back the records RDCfg writes wherever they differ from the image."""
         self.gate.check(self.spec)
         data = _image_data(image, self.family, IMAGE_END)
+        saved_macros = {}
+        try:
+            for key, raw in image.get("macros", {}).items():
+                slot, body = int(key), bytes.fromhex(raw)
+                if not 0 <= slot < self.slots or len(body) != MACRO_SIZE or slot in saved_macros:
+                    raise ValueError("macro slot or size outside this model's range")
+                saved_macros[slot] = body
+        except (AttributeError, TypeError, ValueError) as exc:
+            raise DriverError(f"invalid macro backup: {exc}") from None
         current_image = self.backup()
         current = bytes.fromhex(current_image["data"])
         steps = []
@@ -846,7 +857,7 @@ class HoltekRedragonDriver(Driver):
                 put(ADDR_LED + 8 * i, 8, f"lighting effect record {i + 1}")
         else:
             for p in range(PROFILES):
-                put(ADDR_LED + 8 * p, 8, f"lighting record {p + 1}")
+                put(ADDR_LED + 8 * p + 1, 7, f"lighting record {p + 1}")
         put(ADDR_POLLING, 6, "polling, profiles 1-3")
         put(ADDR_POLLING + 6, 4, "polling, profiles 4-5")
         if data[ADDR_SCROLL:ADDR_SCROLL + 10] != current[ADDR_SCROLL:ADDR_SCROLL + 10]:
@@ -861,16 +872,14 @@ class HoltekRedragonDriver(Driver):
                 _commit(0x08, ms=100)
         put(ADDR_ACTIVE, 2, "active profile")
         for p, base in enumerate(PROFILE_BASES):
-            for r in range(self.records):
+            for r in sorted(set(self._record.values())):
                 put(base + BUTTONS + 4 * r, 4, f"profile {p + 1} button record {r}")
         macros = []
         now = current_image.get("macros", {})
-        for slot, raw in sorted(image.get("macros", {}).items(), key=lambda kv: int(kv[0])):
-            raw = bytes.fromhex(raw)
-            if int(slot) < self.slots and len(raw) == MACRO_SIZE and \
-                    now.get(slot) != raw.hex():
-                macros += [WriteStep("feature", macro_report(int(slot), raw),
-                                     f"macro {int(slot) + 1}"), WriteStep("delay", ms=100)]
+        for slot, raw in sorted(saved_macros.items()):
+            if now.get(str(slot)) != raw.hex():
+                macros += [WriteStep("feature", macro_report(slot, raw),
+                                     f"macro {slot + 1}"), WriteStep("delay", ms=100)]
         if not steps and not macros:
             return
         commits = [s for mask in COMMIT_ORDER for s in _commit(mask)] if steps else []

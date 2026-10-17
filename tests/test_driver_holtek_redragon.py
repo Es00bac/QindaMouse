@@ -640,6 +640,26 @@ class GateTests(unittest.TestCase):
 
 
 class BackupTests(unittest.TestCase):
+    def test_restore_rejects_invalid_macro_addresses_before_io(self):
+        driver, _, _, transport = driver_for()
+        image = driver.backup()
+        image["macros"] = {"-1": bytes(200).hex()}
+        before = list(transport.sent)
+        with self.assertRaisesRegex(DriverError, "invalid macro backup"):
+            driver.restore(image)
+        self.assertEqual(transport.sent, before)
+
+    def test_restore_preserves_unwritten_lighting_header_and_record_holes(self):
+        spec = registry.spec("redragon-m990-legend")
+        driver, _, mouse, _ = driver_for(spec)
+        image = driver.backup()
+        mouse.mem[0x448] = 0xA5
+        hole = 0x40 + 0x42 + 4 * 7
+        mouse.mem[hole:hole + 4] = bytes.fromhex("deadbeef")
+        driver.restore(image)
+        self.assertEqual(mouse.mem[0x448], 0xA5)
+        self.assertEqual(mouse.mem[hole:hole + 4], bytes.fromhex("deadbeef"))
+
     def test_backup_restore_round_trip(self):
         memory = factory()
         rec = 0x100 + 0x42 + 4 * 8                          # profile 1, side-3 plays slot 6
