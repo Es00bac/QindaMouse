@@ -682,6 +682,17 @@ class G600Tests(unittest.TestCase):
         self.assertEqual(driver.read().profiles[0].buttons["side-1@shift"],
                          act.make("key", usage=0x14, mods=2))
 
+    def test_unknown_lighting_rate_is_preserved_and_cannot_be_guessed(self):
+        driver, _, mouse = self.connect()
+        mouse.profiles[0][4] = 0xBC
+        config = driver.read()
+        new = config.copy()
+        new.profiles[0].lighting["side"].color = (1, 2, 3)
+        self.assertEqual(driver.plan(config, new)[1].data[1 + 4], 0xBC)
+        new.profiles[0].lighting["side"].speed = 25
+        with self.assertRaisesRegex(NotSupported, "not independently verified"):
+            driver.plan(config, new)
+
 
 if __name__ == "__main__":
     unittest.main()
