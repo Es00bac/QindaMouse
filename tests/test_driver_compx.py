@@ -347,6 +347,19 @@ class ProbeTests(unittest.TestCase):
 
 
 class GateAndBackupTests(unittest.TestCase):
+    def test_native_qt_record_traces_match_names_delays_and_exact_frame_tails(self):
+        def record(case):
+            fixture = json.loads((Path(__file__).parent / "fixtures/compx" / (case + ".json")).read_text())
+            self.assertEqual(fixture["oracle"]["kind"], "ghidra-pcode-host")
+            self.assertEqual(fixture["reports"], [])  # queue/encoder observation, no HID sink
+            return bytes.fromhex(fixture["observations"][0]["data"])
+        driver, old, _ = connect("delux-m800-m900-pro-3395", cid=93, mid=1)
+        shortcut = driver._binding(act.make("key", usage=5), 4)[0]
+        self.assertEqual(shortcut, record("qt-shortcut-final-eight-bytes"))
+        macro = Macro("AB", [MacroEvent("key", 4, True, 0), MacroEvent("key", 4, False, 0)])
+        self.assertEqual(cx.macro_image(macro, qt_tool=True), record("qt-macro-ascii-ab-zero-delays"))
+        self.assertEqual(driver._macro_writes(0, macro)[-1][0], record("qt-macro-final-three-bytes"))
+
     def test_registered_spec_refuses_unverified_io_even_with_opt_in(self):
         spec = registry.spec("vxe-r1")
         transport = RecordingTransport()

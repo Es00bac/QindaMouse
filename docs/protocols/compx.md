@@ -181,7 +181,7 @@ remains unavailable pending qualifying independent reference traces.
 | DPI/colour record serialization | Je/et | source VM accepts pre-encoded registers; conversion gap |
 | composite settings and DPI light | at/st/ct/tt/Ze/ht | source VM builder only; shorter/controller writes unproved |
 | reset09 + sixteen ATK slot clears | resetDevice/_resetMacro | exact 65-report source VM capture; controller/device effects unproved |
-| Qt record maps, names, count/delay rules and tails | named HIDUsb exports and ProtocolDataUpdate | static review plus regression tests; no native trace yet |
+| Qt record maps, names, count/delay rules and tails | named HIDUsb exports and ProtocolDataUpdate | two isolated native encoder/queue paths and regression tests; other branches static |
 | model filters, DPI tables, semantic encoders, macro scope, retries/selector/pairing timing | missing controller/table exports | gaps; not established by class fixtures |
 | full read/backup/restore/Apply/reset | missing complete transactions | gaps; unavailable |
 
@@ -212,3 +212,22 @@ unavailable. Independent sleep fields are no longer coupled. All remaining
 controller/model proof gaps are explicit metadata that blocks hardware.
 No spec is promoted above `decoded`, and no full parity or hardware
 confirmation is claimed.
+
+## Native Qt encoder cases
+
+`lab/cases/compx.json` runs the Delux DLL's own x86-64 instructions in the
+strict Ghidra p-code runner. `qt-shortcut-final-eight-bytes` observes the
+17-byte frame at offset 3 of a preallocated host queue record built by
+0x180007720. `qt-macro-final-three-bytes` exercises that same helper for the
+last three macro bytes at 0x328. Vendor checksum 0x18000f060 executes in both.
+`qt-macro-ascii-ab-zero-delays` executes MacroKeyToBuffer 0x180009890 with
+ASCII name AB, key A down/up and zero delays, observing its 43-byte image.
+Only memcpy and the post-construction MSVC cookie check are stubbed.
+
+Fixtures under `tests/fixtures/compx/` record the binary and canonical case
+SHA256, ABI inputs, Ghidra version, instruction count, helper calls and bytes.
+These are encoder/queue **record** observations, not HID sink captures or
+complete transactions. No device, worker thread or native vendor code runs.
+They independently reproduce the corrected Qt name/delay and final-length
+examples; they do not resolve macro scope, controller order, model filters or
+other outstanding proof. Hardware availability remains unchanged.
