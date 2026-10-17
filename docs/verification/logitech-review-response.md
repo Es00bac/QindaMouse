@@ -72,10 +72,40 @@ Outstanding review work:
 
 R2's spy-mapping issue was already corrected by e5c6a62 after the reviewed
 snapshot; the regression excludes every unverified physical binding.
-The other issues remain unresolved in this checkpoint. A preliminary codec
-patch is preserved outside Git at evidence/logitech/review-r2-codec-wip.patch.
-It is unvalidated, deliberately not applied, and needs matching tests and
-source review before adoption. Do not treat it as a completed correction.
+
+## Second-review remediation
+
+All 13 critical/major findings of the second review were addressed on this
+branch; the preliminary `review-r2-codec-wip.patch` was reviewed, partly
+adopted and partly replaced (its disposition is noted per finding). The
+minor documentation findings were fixed alongside.
+
+| Finding | Resolution |
+|---|---|
+| ROM-backed edit can overwrite an occupied sector | Adopted the patch's CRC-fallback fix (the damaged user sector stays the slot's writable target) but replaced the blanket refusal with a guarded allocation: an edit to a ROM-backed profile takes the lowest user sector no directory entry and no other edit claims, the directory is rewritten through the vendor's own write path, and the plan refuses when no such sector exists. The absence of an exported vendor allocation rule is documented as policy, provenance, not pending. |
+| Ordinary edit silently switches to onboard mode | Adopted: the implicit `setOnboardMode` is gone; mode changes only through the `onboard-mode` setting or the host-mode hooks, as OMM's write path does. |
+| Shifted row of a G-shift button can be overwritten | Adopted with a final-state validation: while a button's base record is G-shift its shifted row must hold the same record; plans that break the lock are rejected (OMM OnAssignmentChanged IL_0191-01e7). |
+| ROM restoration enables every profile | Adopted exactly: each entry keeps its enabled state and the first is enabled only when none is (ProfileDirectory.Write IL_0062-0073). |
+| Page-zero records decoded as consumer actions | Adopted: only page 0x0C decodes; the fabricated test record became the vendor-backed `80030ce9` and a separate test keeps `800300e9` raw. |
+| Lighting periods without capability/quantum | Replaced the patch's blanket refusal with the vendor path: x8070 getZoneEffectInfo / x8071 getInfo are read, period writes require the 16-bit-period capability bit and snap onto the reported `effectPeriod` grid (Table 7), and unread effects keep their stored periods. |
+| DPI/LOD writes unconstrained by the sensor | Replaced the blanket refusal with capability reads: x2202 fn 1 flags, per-direction fn 2 ranges and the LOD gate of OMM's `get_SupportsAdvancedDPI`; X values must lie in the advertised ranges, asymmetric Y and LOD edits need their capability bits, and 0x2201-only mice fall back to X checking. |
+| Feature-type restrictions discarded | Adopted with the doc's bit values: hidden (0x40) and engineering (0x20) features are absent from every configuration path; obsolete (0x80) stays usable. |
+| Spy decoding used unverified mappings | Already fixed by e5c6a62 before the remediation; regression retained. |
+| Per-button Default bypassed default verification | Adopted: Default on a decoded binding is refused while a model's factory defaults are pending; only a preserved raw record is restored. |
+| G600 factory polling 500 vs 1000 | Resolved by context: the factory record follows the mouse's own restore-defaults (offset 10 cleared → 1000 Hz); the manifest's 500 Hz is LGS's host-side initialization value. Spec and tests updated. |
+| Missing DPI calibration/tuning gap | Added `dpi-calibration` to the windows audit of G502 X PLUS and PRO X SUPERLIGHT 2 with the G HUB `dpiCalibrationLimits` provenance and the 0x2202 fn 8-10 citations. |
+| Busy retry guarantee too strong | Adopted: mutating requests are never resent (neither after Busy nor timeout); reads keep their retries. The document labels the retry rule as QindaMouse policy. |
+| Pairing timeout attribution; incomplete exports; coverage table; source annotations; reply-header/error wording | Fixed in the document and specs: 25 s is policy with the G HUB timeout-0 opener cited; the static coverage table moves G502 X / X PLUS buttons to remaining gaps; G600's absent-depot claim and the 4099/4093 "unverified" labels were corrected against the G HUB tables; the reply repeats bytes 1-3 with the report id free to differ, and error 5 carries both wordings. The two truncated evidence exports are re-exportable from the preserved binaries; noted for the evidence bundle. |
+
+Under the corrected verification policy, `write_verification.pending` now
+names only genuinely unresolved encodings per model (onboard macro records
+everywhere; the opaque G502 X / X PLUS binding maps and their extra effects;
+the decomposition effect; the DPI indicator; the five unknown battery curves;
+the G600 onboard/host switch). Everything else decoded from vendor sources
+and covered by offline reference tests is verified; the missing hardware
+traces remain provenance in the protocol document, and the transport freeze
+stays as explicit checkpoint policy. A third Astra review of these changes
+has not been run yet.
 
 Validation of the transport checkpoint: 49 targeted Logitech/registry tests
 pass in 0.247 s. The previous full 104-test run at 514550e passed in 108.188 s;

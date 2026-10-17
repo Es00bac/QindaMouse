@@ -17,7 +17,7 @@ LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
                   "neon", "flash", "custom")
 LIGHTING_DIRECTIONS = ("left", "right", "up", "down", "in", "out", "clockwise",
                        "counterclockwise")
-SETTING_TYPES = ("bool", "choice", "range")
+SETTING_TYPES = ("bool", "choice", "range", "text")
 SETTING_SCOPES = ("device", "profile")
 
 # What a vendor's Windows software can do with a model (spec ``windows``), so
@@ -30,6 +30,7 @@ WINDOWS_FEATURES = {
     "dpi": "DPI stages",
     "dpi-xy": "Separate X and Y DPI",
     "dpi-colors": "DPI stage colours",
+    "dpi-calibration": "DPI calibration/tuning",
     "polling": "Polling rate",
     "lighting": "Lighting",
     "profiles": "Onboard profiles",
@@ -159,9 +160,10 @@ class SettingSpec:
     debounce, angle snapping, sleep timers, wheel mode, ...
 
     ``type`` bool takes True/False, choice one of ``choices`` ((value, label),
-    ...), range a whole number ``min``..``max`` in ``step``. ``scope`` device
-    keeps one value (``MouseConfig.settings``), profile one per onboard
-    profile (``ProfileConfig.settings``).
+    ...), range a whole number ``min``..``max`` in ``step``, text a string of
+    at most ``max`` characters (UTF-16 code units, for onboard names).
+    ``scope`` device keeps one value (``MouseConfig.settings``), profile one
+    per onboard profile (``ProfileConfig.settings``).
     """
     id: str
     label: str
@@ -184,6 +186,13 @@ class SettingSpec:
         if self.type == "choice":
             return None if any(v == value for v, _ in self.choices) else \
                 f"{self.label} cannot be {value!r}"
+        if self.type == "text":
+            if not isinstance(value, str):
+                return f"{self.label} needs text"
+            units = len(value.encode("utf-16-le")) // 2
+            limit = f" at most {self.max} characters" if self.max else ""
+            return None if not self.max or units <= self.max else \
+                f"{self.label} holds{limit}"
         if isinstance(value, bool) or not isinstance(value, int):
             return f"{self.label} needs a whole number"
         if not self.min <= value <= self.max or (value - self.min) % self.step:
@@ -197,6 +206,8 @@ class SettingSpec:
             return "on" if value else "off"
         if self.type == "choice":
             return next((label for v, label in self.choices if v == value), str(value))
+        if self.type == "text":
+            return str(value)
         return f"{value} {self.unit}".strip()
 
 

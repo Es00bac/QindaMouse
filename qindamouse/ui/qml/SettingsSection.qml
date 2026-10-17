@@ -74,6 +74,18 @@ Tk.Flex {
                             tooltip: row.modelData.label
                             onValueModified: function(v) { section.tuning.setSetting(row.modelData.id, v) }
                         }
+                        Tk.TextField {
+                            visible: row.modelData.type === "text"
+                            Tk.Flex.grow: 1
+                            objectName: "setting_" + row.modelData.id + "_text"
+                            text: row.modelData.type === "text" ? row.modelData.value : ""
+                            maximumLength: row.modelData.max || 0
+                            placeholderText: row.modelData.max
+                                                 ? "Up to " + row.modelData.max + " characters"
+                                                 : ""
+                            tooltip: row.modelData.label
+                            onEditingFinished: section.tuning.setSetting(row.modelData.id, text)
+                        }
                         Tk.Badge { visible: row.modelData.changed === true; text: "Staged"; variant: "warning" }
                     }
                 }

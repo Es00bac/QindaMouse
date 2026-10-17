@@ -147,35 +147,10 @@
     ],
     "write_verification": {
       "pending": [
-        "buttons",
-        "layers",
-        "action:mouse",
-        "action:key",
-        "action:consumer",
-        "action:disabled",
-        "action:dpi",
-        "action:layer-shift",
-        "action:profile",
-        "action:battery-check",
-        "dpi",
-        "dpi-xy",
-        "polling",
-        "profiles",
-        "setting:onboard-mode",
-        "setting:profile-enabled",
-        "setting:polling-wired",
-        "setting:lod",
-        "setting:lod-shift",
-        "setting:bunny-hopping",
-        "setting:lightforce-mode",
-        "setting:surface-mode",
-        "pairing",
-        "reset",
         "macros",
-        "action:macro",
-        "battery"
+        "action:macro"
       ],
-      "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
+      "reason": "Unresolved protocol encodings: onboard macro sector records stay opaque (kept raw, edits refused)."
     },
     "factory_defaults_pending": true,
     "pairing_protocol": "LS2-pending",
@@ -209,7 +184,8 @@
     "unconfirmed: receiver 046d:c54d (no Logitech software source here); check lsusb and report",
     "2-8 kHz report rates: Logitech HID++ document x8061 (rate indexes 4-6)",
     "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry pro_x_2_wireless_mouse (decrypted devices_0016.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
-    "Profile-name storage: native OnboardProfile UTF-16 name accessors0x18006cc00/0x18006dd50 and OMM profile management. Names are preserved; QindaMouse has no profile-name editor."
+    "Profile names: native OnboardProfile UTF-16 accessors 0x18006cc00 (get: first unit 0xFFFF = unset, read to the NUL unit) and 0x18006dd50 (set: 23 usable code units, NUL-padded 24-unit field); exposed as the profile-name setting.",
+    "Windows DPI calibration/tuning: ghub/devices/pro_x_2_wireless_mouse.json capabilities.dpiCalibrationLimits (min 100, max 3200); agent.exe 0x141df8870/0x141df8a70/0x141df8c20 implement 0x2202 fn 8-10 (getDpiCalibrationInfo, startDpiCalibration, setDpiCalibration). A host tuning path distinct from 0x2240 surface tuning."
   ],
   "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. Its receiver id is not confirmed yet; 2-8 kHz is offered in offline plans only when device/connection capability bitmaps permit it. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. LS2 pairing/unpairing operations are unavailable until their generation-specific sequence is independently proved. Hardware communication is disabled pending complete host framing and sequence verification; demos and offline plans remain available.",
   "layers": [
@@ -363,6 +339,16 @@
         ]
       ],
       "hint": "On tunes the sensor for gaming surfaces; Off for compatibility with any surface."
+    },
+    {
+      "id": "profile-name",
+      "label": "Profile name",
+      "type": "text",
+      "default": "",
+      "scope": "profile",
+      "group": "Profiles",
+      "max": 23,
+      "hint": "Up to 23 characters, stored on the mouse"
     }
   ],
   "windows": [
@@ -378,6 +364,7 @@
     "action:battery-check",
     "dpi",
     "dpi-xy",
+    "dpi-calibration",
     "polling",
     "profiles",
     "setting:onboard-mode",

@@ -118,8 +118,11 @@ class Channel:
     def exchange(self, request: bytes, resend_on_timeout: bool = True) -> bytes:
         """Send one prepared request; return its reply payload.
 
-        A busy error (8) is always asked again: the request was not carried
-        out. A timeout is asked again only for requests that are safe to repeat.
+        Retries are QindaMouse policy, not a vendor guarantee: only requests
+        that are safe to repeat (reads) are resent, after a timeout and after
+        a Busy error. A mutating request is never resent: the 2012
+        specification describes Busy as "cannot answer now", which does not
+        establish that the request left nothing behind.
         """
         if self.check:
             self.check()
@@ -134,7 +137,8 @@ class Channel:
                 try:
                     payload = reply_to(request, reply)
                 except HidppError as exc:
-                    if exc.code == 8 and exc.version == 20 and attempt < self.retries:
+                    if resend_on_timeout and exc.code == 8 and exc.version == 20 \
+                            and attempt < self.retries:
                         self.transport.sleep(20)
                         break
                     raise
@@ -178,7 +182,9 @@ def pairing_request(action: int, index: int = 0, timeout: int = 0) -> bytes:
 ROOT, FEATURE_SET, FIRMWARE, NAME = 0x0000, 0x0001, 0x0003, 0x0005
 BATTERY_LEVEL, BATTERY_VOLTAGE, BATTERY_UNIFIED = 0x1000, 0x1001, 0x1004
 ADJUSTABLE_DPI = 0x2201
+EXTENDED_ADJUSTABLE_DPI = 0x2202   # x2202: capabilities, per-direction ranges, LOD list
 REPORT_RATE, EXTENDED_REPORT_RATE = 0x8060, 0x8061
+COLOR_LED_EFFECTS, RGB_EFFECTS = 0x8070, 0x8071
 ONBOARD_PROFILES = 0x8100
 MODE_STATUS = 0x8090      # [x8090]: fn 0 get (status0, status1), fn 1 set (status, masks)
 BUTTON_SPY = 0x8110       # OMM/G HUB mouse button spy: fn 1 start, fn 2 stop, event status
@@ -190,6 +196,20 @@ TUNING_TIMEOUT_S = 30
 # bit 0 hybrid (LIGHTFORCE power saving) vs optical only; bits 1-2 gaming surface mode,
 # 01 on (LOD mode), 10 off (compatibility), 00 auto.
 SURFACE_MODES = {0: "auto", 1: "on", 2: "off"}
+
+# Feature-type bits of the Root/FeatureSet replies [x0000 Table 2, x0001]:
+# bit 6 hidden ("should not be known/managed/used by end user configuration SW"),
+# bit 5 engineering (hidden and disabled for user software). Onboard Memory
+# Manager's Add8070Options skips a feature with option bit 0x40 (IL_0022-0030).
+# Obsolete features (bit 7) stay usable: they are advertised for older software.
+FEATURE_HIDDEN = 0x40 | 0x20
+# x2202 getSensorCapabilities flags: bit 0 Y-DPI, bit 1 LOD, bit 2 calibration,
+# bit 3 profile support. OMM get_SupportsAdvancedDPI (rva 0x8a88) requires the
+# feature, the capabilities read and one of the Y/LOD bits before editing them.
+CAP_DPI_Y, CAP_LOD = 0x01, 0x02
+# x8070/x8071 effect-capability bit for a 16-bit period (Table 7's cycling and
+# wave periods must be multiples of the reported effectPeriod).
+CAP_PERIOD16 = 0x8000
 
 # Firmware update: never sent. QindaMouse does not update firmware, and these can
 # leave a mouse in its bootloader. Ids from the LGS firmware updaters' classes
@@ -269,6 +289,26 @@ LAYOUTS = {1: Layout(), 2: Layout(leds=(0xD0, 0xDB)), 3: Layout(leds=(0xD0, 0xDB
 RATE_PERIODS = {1: 1000, 2: 500, 4: 250, 8: 125}       # formats 1-5 (enum ReportRate)
 LOD_VALUES = (1, 2, 3)            # lift-off distance per stage: low, medium, high (OMM DPI::InitializeDPI)
 RATE_INDEX = {0: 125, 1: 250, 2: 500, 3: 1000, 4: 2000, 5: 4000, 6: 8000}   # 0x8061
+NAME_UNITS = 24                   # the name component: 24 UTF-16LE code units (0x30 bytes)
+
+
+def decode_name(field: bytes) -> str:
+    """A profile name as the native getter (dll 0x18006cc00) reads it: 0xFFFF
+    in the first unit means unset; otherwise the UTF-16LE text up to the first
+    0x0000 unit."""
+    units = [field[n] << 8 | field[n + 1] for n in range(0, len(field) - 1, 2)]
+    if not units or units[0] == 0xFFFF:
+        return ""
+    end = units.index(0) if 0 in units else len(units)
+    return bytes(field[:2 * end]).decode("utf-16-le", "replace")
+
+
+def encode_name(name: str) -> bytes:
+    """The native setter (dll 0x18006dd50): the name as UTF-16LE, truncated to
+    23 code units, then NUL units fill the 24-unit field (the last unit is
+    always 0)."""
+    raw = str(name).encode("utf-16-le", "replace")[:NAME_UNITS * 2 - 2]
+    return raw.ljust(NAME_UNITS * 2, b"\x00")
 
 # --- button records (logi_nethidppio.dll decoder 0x18006bf90, encoder 0x18006d280) ---
 BEHAVIOR_REMAP, BEHAVIOR_FUNCTION = 0x80, 0x90       # 0x00/0x10 macros, 0x20 stop all
@@ -315,8 +355,11 @@ def decode_button(record: bytes) -> dict | None:
             return act.make("mouse", button=BIT_MOUSE[b2 << 8 | b3])
         if b1 == REMAP_KEY and b3:
             return act.make("key", usage=b3, mods=b2)
-        if b1 == REMAP_CONSUMER and b2 in (CONSUMER_PAGE, 0) and b3:
-            return act.make("consumer", usage=b3)          # page 0x0C (or a bare usage)
+        if b1 == REMAP_CONSUMER and b2 == CONSUMER_PAGE and b3:
+            # The word is page << 8 | usage (OMM Assignment.onKeyPressCallback
+            # IL_0251-0260); only page 0x0C names a consumer usage. A record
+            # with any other page byte stays unknown (kept raw, written back).
+            return act.make("consumer", usage=b3)
     elif behavior == BEHAVIOR_FUNCTION:
         if b1 == FN_NO_ACTION:
             return act.make("disabled")
@@ -376,6 +419,21 @@ def _period(speed: int) -> int:
     return round(1000 + (100 - max(1, min(int(speed), 100))) * 19000 / 99)
 
 
+def snap_period(period_ms: int, quantum: int) -> int:
+    """The nearest representable period: x8070 Table 7 requires cycling and
+    wave periods to be multiples of the effect's ``effectPeriod`` from
+    getZoneEffectInfo/getInfo, so a period the device cannot store is never
+    written (QindaMouse applies the same grid to breathing waveform periods)."""
+    quantum = max(1, int(quantum or 1))
+    return max(quantum, int(round(period_ms / quantum)) * quantum)
+
+
+def period_positions(effect: int) -> tuple[int, ...]:
+    """Where the 16-bit period of ``effect`` sits in its 10 parameter bytes."""
+    return {EFFECT_BREATHING_WAVE: (4, 5), EFFECT_CYCLE: (6, 7),
+            EFFECT_WAVE: (7, 10)}.get(effect, ())
+
+
 def decode_effect(record: bytes) -> ZoneState | None:
     effect, p = record[0], record[1:11]
     if effect == EFFECT_OFF:
@@ -394,11 +452,15 @@ def decode_effect(record: bytes) -> ZoneState | None:
     return None                       # breathing (2) speed byte, other effects: kept raw
 
 
-def encode_effect(state: ZoneState) -> bytes:
+def encode_effect(state: ZoneState, quantum: int | None = None) -> bytes:
     """Effect record as Onboard Memory Manager writes it (fixed without ramp,
-    breathing as the waveform effect 10, cycling and wave with a 16-bit period)."""
+    breathing as the waveform effect 10, cycling and wave with a 16-bit period).
+    ``quantum`` is the effect's period increment from the device's effect
+    information; the period is snapped onto that grid."""
     r, g, b = state.color
     period = _period(state.speed)
+    if quantum:
+        period = snap_period(period, quantum)
     level = max(1, min(int(state.brightness), 100))
     if state.mode == "off":
         return bytes(11)
@@ -430,20 +492,19 @@ def idle_effect(record: bytes, color_edit: bool = False) -> bytes:
     return bytes(out)
 
 
-def patch_effect(record: bytes, state: ZoneState) -> bytes:
+def patch_effect(record: bytes, state: ZoneState, quantum: int | None = None) -> bytes:
     """Patch only edited fields of a known effect, preserving raw periods,
     animation/waveform and other operands that ZoneState cannot represent.
     """
     before = decode_effect(record)
-    encoded = encode_effect(state)
+    encoded = encode_effect(state, quantum)
     if before is None or before.mode != state.mode:
         return encoded
     out = bytearray(record)
     if state.color != before.color and out[0] in (EFFECT_FIXED, EFFECT_BREATHING_WAVE):
         out[1:4] = bytes(state.color)
     if state.speed != before.speed:
-        for at in {EFFECT_BREATHING_WAVE: (4, 5), EFFECT_CYCLE: (6, 7),
-                   EFFECT_WAVE: (7, 10)}.get(out[0], ()):
+        for at in period_positions(out[0]):
             out[at] = encoded[at]
     if state.brightness != before.brightness:
         at = {EFFECT_BREATHING_WAVE: 7, EFFECT_CYCLE: 8, EFFECT_WAVE: 9}.get(out[0])
@@ -531,6 +592,10 @@ class Slot:
 @dataclass
 class DeviceState:
     features: dict[int, int] = field(default_factory=dict)   # feature id -> index
+    feature_flags: dict[int, int] = field(default_factory=dict)  # feature id -> type
+    sensor_caps: int | None = None                # 0x2202 flags, None when unread
+    sensor_dpi: dict[int, tuple] = field(default_factory=dict)  # direction -> (values, ranges)
+    effect_info: dict[int, dict[int, tuple[int, int]]] = field(default_factory=dict)
     info: OnboardInfo | None = None
     directory: bytes = b""
     slots: list[Slot] = field(default_factory=list)
@@ -609,6 +674,10 @@ class HidppDriver(Driver):
         if feature_id in NEVER_SENT:
             raise NotSupported(f"HID++ feature 0x{feature_id:04x} is firmware update; "
                                "QindaMouse never sends it")
+        # A hidden or engineering feature is not a user-configuration path even
+        # when its ID is recognized [x0000/x0001; OMM Add8070Options IL_0022-0030].
+        if self.state.feature_flags.get(feature_id, 0) & FEATURE_HIDDEN:
+            return None
         return self.state.features.get(feature_id)
 
     def _call(self, feature_id: int, function: int, params: bytes = b"",
@@ -626,13 +695,17 @@ class HidppDriver(Driver):
             raise NotSupported(f"{self.spec.name} speaks HID++ {version[0]}.{version[1]}; "
                                "this driver needs HID++ 2.0")
         features = {ROOT: 0}
+        flags = {ROOT: 0}
         index = self.channel.call(0, 0, FEATURE_SET.to_bytes(2, "big"))[0]
         if index:
             features[FEATURE_SET] = index
             for n in range(1, self.channel.call(index, 0)[0] + 1):
                 reply = self.channel.call(index, 1, bytes((n,)))
-                features[reply[0] << 8 | reply[1]] = n
+                feature = reply[0] << 8 | reply[1]
+                features[feature] = n
+                flags[feature] = reply[2]          # the feature type [x0001 getFeatureID]
         self.state.features = features
+        self.state.feature_flags = flags
 
     def _read_sector(self, sector: int, size: int) -> bytes:
         """memoryRead (fn 5) in 16-byte chunks; the last read ends at the sector end."""
@@ -682,6 +755,9 @@ class HidppDriver(Driver):
                     break
         self.state.rate_capabilities.clear()
         self.state.actual_rates = None
+        self.state.sensor_caps = None
+        self.state.sensor_dpi.clear()
+        self.state.effect_info.clear()
         if self._feature(EXTENDED_REPORT_RATE) is not None:
             for connection in (0, 1):
                 try:
@@ -691,13 +767,89 @@ class HidppDriver(Driver):
                     pass  # an unsupported connection stays unavailable
             reply = self._call(EXTENDED_REPORT_RATE, 1)
             self.state.actual_rates = int.from_bytes(reply[:2], "big")
-        if self._feature(ADJUSTABLE_DPI) is not None:
+        self._read_sensor_capabilities(info)
+        self._read_effect_info()
+
+    def _read_sensor_capabilities(self, info: dict) -> None:
+        """What the sensor itself supports: x2202's capability flags, the
+        per-direction DPI ranges and (for the info line) the plain 0x2201 list.
+        Writes are validated against these (OMM get_SupportsAdvancedDPI 0x8a88
+        reads exactly this feature before offering X/Y DPI and LOD)."""
+        if self._feature(EXTENDED_ADJUSTABLE_DPI) is not None:
+            caps = self._call(EXTENDED_ADJUSTABLE_DPI, 1, b"\x00")[2]
+            self.state.sensor_caps = caps
+            for direction in (0, 1):
+                if direction and not caps & CAP_DPI_Y:
+                    continue                     # x2202: Y answers invalid argument
+                try:
+                    self.state.sensor_dpi[direction] = dpi_values(self._sensor_dpi_words(
+                        EXTENDED_ADJUSTABLE_DPI, 2, bytes((0, direction))))
+                except HidppError:
+                    pass
+            values = self.state.sensor_dpi.get(0, ([], []))
+        elif self._feature(ADJUSTABLE_DPI) is not None:
             p = self._call(ADJUSTABLE_DPI, 1, b"\x00")          # sensor 0's DPI list
-            values, ranges = dpi_values(p[n] << 8 | p[n + 1] for n in range(1, len(p) - 1, 2))
-            if ranges:
-                info["sensor_dpi"] = ", ".join(f"{lo}-{hi} step {st}" for lo, st, hi in ranges)
-            elif values:
-                info["sensor_dpi"] = ", ".join(str(v) for v in values)
+            values = dpi_values(p[n] << 8 | p[n + 1] for n in range(1, len(p) - 1, 2))
+            self.state.sensor_dpi[0] = values
+        else:
+            return
+        singles, ranges = values
+        if ranges:
+            info["sensor_dpi"] = ", ".join(f"{lo}-{hi} step {st}" for lo, st, hi in ranges)
+        elif singles:
+            info["sensor_dpi"] = ", ".join(str(v) for v in singles)
+
+    def _sensor_dpi_words(self, feature_id: int, function: int, params: bytes):
+        """x2202 getSensorDpiRanges' 16-bit words: replies carry 13 list bytes
+        each (Table 5) and a value may straddle two replies, so the byte
+        streams are concatenated until the 0x0000 terminator."""
+        stream = bytearray()
+        for page in range(16):
+            reply = self._call(feature_id, function, params + bytes((page,)))
+            stream += bytes(reply[3:16])
+            if 0 in (stream[n] << 8 | stream[n + 1] for n in range(0, len(stream) - 1, 2)):
+                break                          # the end-of-list sentinel
+        words = []
+        for n in range(0, len(stream) - 1, 2):
+            word = stream[n] << 8 | stream[n + 1]
+            if word == 0:
+                break
+            words.append(word)
+        return words
+
+    def _read_effect_info(self) -> None:
+        """Each advertised effect's capabilities and period increment: x8070
+        getZoneEffectInfo (fn 0 zone count, fn 1 zone info, fn 2 effect info)
+        and the same walk over x8071's getInfo (device, cluster, effect)."""
+
+        def effect_reply(p: bytes) -> tuple[int, int, int]:
+            return p[2] << 8 | p[3], p[4] << 8 | p[5], p[6] << 8 | p[7]
+
+        for feature_id in (COLOR_LED_EFFECTS, RGB_EFFECTS):
+            if self._feature(feature_id) is None:
+                continue
+            try:
+                if feature_id == COLOR_LED_EFFECTS:
+                    zones = self._call(feature_id, 0)[0]
+                    counts = [self._call(feature_id, 1, bytes((z,)))[3] for z in range(zones)]
+                    function = 2                     # getZoneEffectInfo
+                else:
+                    zones = self._call(feature_id, 0, b"\xff\xff\x00")[2]
+                    counts = [self._call(feature_id, 0, bytes((c, 0xFF, 0)))[4]
+                              for c in range(zones)]
+                    function = 0                     # getInfo about an effect
+                quanta: dict[int, tuple[int, int]] = {}
+                for a, count in enumerate(counts):
+                    for b in range(count):
+                        try:
+                            effect, caps, period = effect_reply(
+                                self._call(feature_id, function, bytes((a, b))))
+                        except HidppError:
+                            continue
+                        quanta[effect] = (caps, period)
+                self.state.effect_info[feature_id] = quanta
+            except (HidppError, IndexError):
+                continue                       # a device may drop any of these reads
 
     def _read_onboard(self, info: dict) -> MouseConfig:
         state = self.state
@@ -717,9 +869,14 @@ class HidppDriver(Driver):
         state.slots = []
         for n, (sector, enabled, entry) in enumerate(entries[:onboard.profile_count]):
             data = self._read_sector(sector, onboard.sector_size)
-            if sector < ROM_SECTOR and not sealed(data):           # damaged: show ROM copy
-                sector = ROM_SECTOR + min(n + 1, max(onboard.profile_count_oob, 1))
-                data = self._read_sector(sector, onboard.sector_size)
+            if sector < ROM_SECTOR and not sealed(data):
+                # Damaged user sector: show the ROM copy, but keep the original
+                # user sector as the slot's target - it is still this profile's
+                # writable storage, and an edit must repair it in place instead
+                # of allocating a guessed sector elsewhere.
+                source = ROM_SECTOR + min(n + 1, max(onboard.profile_count_oob, 1))
+                data = self._read_sector(source, onboard.sector_size)
+                self.rom_sectors[source] = data
                 info[f"profile_{n + 1}"] = "user sector failed its CRC; showing the ROM profile"
             state.slots.append(Slot(sector, enabled, data, entry))
             if sector >= ROM_SECTOR:
@@ -848,6 +1005,8 @@ class HidppDriver(Driver):
             elif sid == "angle-snapping" and layout.angle_snap is not None:
                 if data[layout.angle_snap] in (0, 1):
                     value = bool(data[layout.angle_snap])
+            elif sid == "profile-name" and layout.name:
+                value = decode_name(data[layout.name:layout.name + NAME_UNITS * 2])
             elif sid == "profile-enabled" and n < len(self.state.slots):
                 value = self.state.slots[n].enabled
             if value is not None and setting.problem(value) is None:
@@ -874,8 +1033,55 @@ class HidppDriver(Driver):
             data[layout.bunny] = value // 10
         elif setting_id == "angle-snapping" and layout.angle_snap is not None:
             data[layout.angle_snap] = int(bool(value))
+        elif setting_id == "profile-name" and layout.name:
+            data[layout.name:layout.name + NAME_UNITS * 2] = encode_name(value)
         else:
             raise NotSupported(f"profile format {fmt} has no {setting_id}")
+
+    def _check_sensor_setting(self, layout: Layout, setting_id: str, value) -> None:
+        """X/Y DPI and LOD are sensor options: the profile layout only shows
+        where they would be stored. OMM's get_SupportsAdvancedDPI (0x8a88)
+        requires the sensor's own 0x2202 capabilities before editing either,
+        and so does QindaMouse."""
+        if setting_id not in ("lod", "lod-shift"):
+            return
+        if self.state.sensor_caps is None or not self.state.sensor_caps & CAP_LOD:
+            raise NotSupported(f"{self.spec.name}: the sensor's lift-off distance support "
+                               "has not been established (0x2202 capabilities unread or "
+                               "absent); LOD edits are refused")
+        if value not in LOD_VALUES:
+            raise NotSupported(f"lift-off distance {value!r} is not 1-3 "
+                               "(x2202 getSensorLodList: 1 low, 2 medium, 3 high)")
+
+    def _check_sensor_dpi(self, dpi: DpiConfig, layout: Layout | None = None) -> None:
+        """Every stage value must be one the sensor itself offers (x2202
+        getSensorDpiRanges per direction, or 0x2201's list); an asymmetric Y
+        value additionally needs the sensor's Y capability and Y range."""
+        if 0 not in self.state.sensor_dpi:
+            raise NotSupported(f"{self.spec.name}: the sensor's DPI list has not been read, "
+                               "so no DPI value can be checked against it")
+        values, ranges = self.state.sensor_dpi[0]
+        for stage in dpi.stages:
+            if not stage.enabled:
+                continue
+            if stage.x not in values and not any(lo <= stage.x <= hi and
+                                                 (stage.x - lo) % step == 0
+                                                 for lo, step, hi in ranges):
+                raise NotSupported(f"{stage.x} DPI is not a resolution the sensor offers")
+        if not any(stage.enabled and stage.y is not None and stage.y != stage.x
+                   for stage in dpi.stages):
+            return
+        if self.state.sensor_caps is None or not self.state.sensor_caps & CAP_DPI_Y:
+            raise NotSupported(f"{self.spec.name}: the sensor's separate Y-DPI support has "
+                               "not been established (0x2202 capabilities unread or absent)")
+        y_values, y_ranges = self.state.sensor_dpi.get(1, ([], []))
+        for stage in dpi.stages:
+            if not stage.enabled or stage.y is None or stage.y == stage.x:
+                continue
+            if stage.y not in y_values and not any(lo <= stage.y <= hi and
+                                                   (stage.y - lo) % step == 0
+                                                   for lo, step, hi in y_ranges):
+                raise NotSupported(f"{stage.y} DPI is not a Y resolution the sensor offers")
 
     def _read_direct(self) -> MouseConfig:
         """A mouse without onboard profiles: its current DPI and report rate."""
@@ -935,25 +1141,28 @@ class HidppDriver(Driver):
             if c.kind == "button":
                 self._put_button(data, layout, c.profile, c.key, c.new)
             elif c.kind == "dpi":
+                self._check_sensor_dpi(c.new, layout)
                 self._put_dpi(data, layout, c.new)
             elif c.kind == "polling":
                 self._put_polling(data, layout, c.new)
             elif c.kind == "zone":
                 self._put_zone(data, layout, c.profile, c.key, c.new)
             elif c.kind == "setting":
+                self._check_sensor_setting(layout, c.key, c.new)
                 self._put_setting(data, layout, c.key, c.new)
+        self._check_gshift_lock(edited, layout)
         steps: list[WriteStep] = []
         # A semantic Default edit can resolve to the bytes already stored.
         edited = {n: data for n, data in edited.items()
                   if seal(bytes(data)) != slots[n].data}
         moved = False
+        taken = {s.sector for s in slots}
         for n, data in sorted(edited.items()):
             target = slots[n].sector
-            if target >= ROM_SECTOR:            # ROM is read-only: copy into user sector n+1
-                target = n + 1
-                if target >= self.state.info.sector_count:
-                    raise NotSupported(f"{self.spec.name} has no free sector for profile {n + 1}")
+            if target >= ROM_SECTOR:      # ROM is read-only: copy into a free user sector
+                target = self._free_sector(taken)
                 moved = True
+            taken.add(target)
             slots[n] = replace(slots[n], sector=target, data=seal(bytes(data)))
             steps += self._write_sector(target, slots[n].data, f"profile {n + 1}")
         directory = self.state.directory
@@ -965,13 +1174,42 @@ class HidppDriver(Driver):
             if c.kind == "active-profile":
                 steps.append(self._step(OP_SET_PROFILE, slots[c.new].sector.to_bytes(2, "big"),
                                         f"activate profile {c.new + 1}"))
-        if mode is None and edited and self.state.mode != MODE_ONBOARD:
-            mode = MODE_ONBOARD                       # edits take effect in on-board mode
+        # No implicit mode switch: OMM's profile write path (HIDProfile.Write
+        # 0x1cca4) sends the sector and the directory only; host and on-board
+        # mode change only through the onboard-mode setting or software_steps.
         if mode is not None and mode != self.state.mode:
             steps.append(self._step(OP_SET_MODE, bytes((mode,)),
                                     "use the onboard profiles" if mode == MODE_ONBOARD else
                                     "hand the mouse to the host (on-board memory off)"))
         return steps + status_steps, slots, directory
+
+    def _free_sector(self, taken: set[int]) -> int:
+        """A user sector no directory entry and no other edit in this plan
+        claims. QindaMouse policy: the profile write path itself (sector plus a
+        rewritten directory, ProfileDirectory.Write) is vendor-established, but
+        no exported vendor code shows how a fresh sector is chosen, so an edit
+        to a ROM-backed profile only ever takes a provably unoccupied sector
+        and refuses when none is left."""
+        for sector in range(1, min(ROM_SECTOR, self.state.info.sector_count)):
+            if sector not in taken:
+                return sector
+        raise NotSupported(f"{self.spec.name} has no user sector left that no profile occupies")
+
+    def _check_gshift_lock(self, edited: dict[int, bytearray], layout: Layout) -> None:
+        """OMM OnAssignmentChanged (rva 0x9244, IL_0191-01e7) disables a G-shift
+        button's shifted row and assigns it the same G-shift action. While a
+        button's base record is G-shift, its shifted row stays locked to it."""
+        for data in edited.values():
+            for button in self.spec.buttons:
+                base = self._binding_slot(layout, button.id)
+                shifted = self._binding_slot(layout, f"{button.id}@shift")
+                if base is None or shifted is None:
+                    continue
+                record = bytes((BEHAVIOR_FUNCTION, FN_G_SHIFT, 0xFF, 0xFF))
+                if bytes(data[base:base + 4]) == record and \
+                        bytes(data[shifted:shifted + 4]) != record:
+                    raise NotSupported(f"{self.spec.binding_label(button.id)}: while it is "
+                                       "G-shift, its shifted row is locked to G-shift too")
 
     def _mode_status_step(self, setting_id: str, value) -> WriteStep:
         """0x8090 fn 1 setModeStatus(status0, status1, mask0, mask1) [x8090]; only the
@@ -1012,6 +1250,14 @@ class HidppDriver(Driver):
         if action.get("kind") == "default":
             record = self.unknown.get((n, key))
             if record is None:
+                # Without a preserved raw record, Default means "the factory
+                # binding" - which is only writable where a source established
+                # it (spec.factory / per-binding provenance). The absent depot
+                # defaults cannot be substituted by a guess.
+                if self.spec.driver.get("factory_defaults_pending"):
+                    raise NotSupported(f"{self.spec.binding_label(key)}: this model's factory "
+                                       "default is unverified, so Default cannot be written; "
+                                       "choose an action instead")
                 default = self.spec.binding_default(key)
                 record = bytes(data[at:at + 4]) if default["kind"] == "default" \
                     else encode_button(default)
@@ -1107,7 +1353,25 @@ class HidppDriver(Driver):
         previous = bytes(data[at:at + 11])
         before = decode_effect(previous)
         mode_changed = before is None or before.mode != state.mode
-        record = patch_effect(previous, state)
+        effect = {"breathing": EFFECT_BREATHING_WAVE, "cycle": EFFECT_CYCLE,
+                  "wave": EFFECT_WAVE}.get(state.mode)
+        quantum = None
+        if (mode_changed or (before is not None and state.speed != before.speed)) and \
+                effect is not None:
+            # Writing period bytes needs the device's own effect information:
+            # the capabilities say whether the slot holds a 16-bit period at
+            # all, and effectPeriod is the grid those bytes must land on
+            # (x8070 Table 7; x8071 getInfo). Without it the raw record stays.
+            caps, increment = self._effect_capabilities(layout, effect)
+            if caps is None:
+                raise NotSupported(f"{self.spec.name}: the {state.mode} effect's period "
+                                   "capabilities have not been read (0x8070/0x8071 effect "
+                                   "information absent); keep the stored effect and speed")
+            if not caps & CAP_PERIOD16:
+                raise NotSupported(f"{self.spec.name}: the {state.mode} effect stores an "
+                                   "8-bit speed, not a 16-bit period QindaMouse can produce")
+            quantum = increment or None
+        record = patch_effect(previous, state, quantum)
         targets = [slot]
         whole_modes = self.spec.driver.get("whole_cluster_modes", ())
         if state.mode in whole_modes:
@@ -1137,10 +1401,19 @@ class HidppDriver(Driver):
             elif whole_modes or all(data[led] in SINGLE_CLUSTER_EFFECTS for led in layout.leds):
                 data[layout.flags] = 0
 
+    def _effect_capabilities(self, layout: Layout, effect: int) -> tuple[int | None, int]:
+        """(capabilities, period increment) the device reported for ``effect``
+        in the feature the profile's slots use: 0x8071 clusters in formats 5+,
+        0x8070 zones in formats 2-4. (None, 0) when it was not read."""
+        feature = RGB_EFFECTS if layout.rgb else COLOR_LED_EFFECTS
+        caps, increment = self.state.effect_info.get(feature, {}).get(effect, (None, 0))
+        return caps, increment
+
     def _plan_direct(self, changes) -> list[WriteStep]:
         steps = []
         for c in changes:
             if c.kind == "dpi":
+                self._check_sensor_dpi(c.new)
                 stages = [s for s in c.new.stages if s.enabled]
                 if len(stages) != 1:
                     raise NotSupported(f"{self.spec.name} without onboard profiles holds one "
@@ -1292,8 +1565,9 @@ class HidppDriver(Driver):
 
     def operation_steps(self, op_id: str) -> list[WriteStep]:
         """Restore user sector s from ROM0x0100+s, or ROM0x0101 when s exceeds
-        the OOB count; retain target s and enable every profile in the directory (OMM HIDProfile.LoadOOBProfile,
-        <LoadOOBProfile>d__174 0x1c9b4; ProfileDirectory.Write 0x1f538)."""
+        the OOB count; retain target s and each entry's enabled state, enabling
+        the first entry only when none is enabled (OMM HIDProfile.LoadOOBProfile
+        0x1c9b4 preserves the entry; ProfileDirectory.Write 0x1f538 IL_0062-0073)."""
         if op_id != "restore-profiles":
             raise NotSupported(f"{self.family}: operation {op_id!r} waits for the mouse")
         info = self.state.info
@@ -1312,7 +1586,9 @@ class HidppDriver(Driver):
                 raise NotSupported(f"profile {n + 1} has no factory copy at 0x{source:04x}")
             data = seal(rom)
             steps += self._write_sector(target, data, f"factory profile {n + 1}")
-            slots.append(replace(slot, enabled=True, data=data))
+            slots.append(replace(slot, data=data))
+        if slots and not any(s.enabled for s in slots):
+            slots[0] = replace(slots[0], enabled=True)
         steps += self._write_sector(DIRECTORY, build_directory(slots, info.sector_size),
                                     "profile directory")
         return steps

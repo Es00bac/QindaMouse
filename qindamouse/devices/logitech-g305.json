@@ -131,25 +131,10 @@
     ],
     "write_verification": {
       "pending": [
-        "buttons",
-        "layers",
-        "action:mouse",
-        "action:key",
-        "action:consumer",
-        "action:disabled",
-        "action:dpi",
-        "action:layer-shift",
-        "action:battery-check",
-        "dpi",
-        "polling",
-        "setting:onboard-mode",
-        "pairing",
-        "reset",
         "macros",
-        "action:macro",
-        "battery"
+        "action:macro"
       ],
-      "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
+      "reason": "Unresolved protocol encodings: onboard macro sector records stay opaque (kept raw, edits refused)."
     },
     "factory_defaults_pending": true,
     "pairing_protocol": "LS1",
@@ -176,7 +161,7 @@
     "button order: LGS 9.04.49 Resources/C085/Manifest/Device_Manifest.xml (six-button layout)",
     "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g305 (devices_0002.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
     "G HUB devices/g305.json receiverPairing.receiverType=LS1; classic pairing opener is limited to that generation.",
-    "Profile-name storage: native OnboardProfile UTF-16 name accessors0x18006cc00/0x18006dd50 and OMM profile management. Names are preserved; QindaMouse has no profile-name editor."
+    "Profile names: native OnboardProfile UTF-16 accessors 0x18006cc00 (get: first unit 0xFFFF = unset, read to the NUL unit) and 0x18006dd50 (set: 23 usable code units, NUL-padded 24-unit field); exposed as the profile-name setting."
   ],
   "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. Hardware communication is disabled pending complete host framing and sequence verification; demos and offline plans remain available.",
   "layers": [
@@ -194,6 +179,16 @@
       "scope": "device",
       "group": "Profiles",
       "hint": "On: the mouse runs its on-board profiles. Off hands buttons, DPI and lighting to the host, as G HUB's on-board memory switch does (the input service uses it)."
+    },
+    {
+      "id": "profile-name",
+      "label": "Profile name",
+      "type": "text",
+      "default": "",
+      "scope": "profile",
+      "group": "Profiles",
+      "max": 23,
+      "hint": "Up to 23 characters, stored on the mouse"
     }
   ],
   "windows": [

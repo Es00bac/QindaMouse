@@ -21,7 +21,10 @@ Profile bytes after the report id (offsets from LCore's accessors on the
 ====== =========================================================================
 0-2    LED colour R, G, B (0x140612870)
 3      bits 0-1: LED effect, 0 steady, 1 breathing, 2 colour cycle
-4      effect rate (0x140618d10)
+4      lighting speed byte, 0-100 (LCore 0x140618d10/0x140618bd0 pass it through
+       unconverted; the control's maximum 100 is set at 0x14060bb4d; LGS's
+       restore-defaults writes 63 for the animated default 0x140617f3c and 0
+       for steady; the firmware's time scale is not published)
 10     report rate: 1000 / (value + 1) Hz (0x14060b490)
 11     DPI shift value, DPI / 50; 0 off (encoder 0x14060b520)
 12     default DPI stage, 1-based
@@ -54,6 +57,8 @@ RGB, EFFECT, RATE_BYTE, SHIFT, DEFAULT, STAGES = 0, 3, 10, 11, 12, 13
 DURATION = 4
 BUTTONS, SHIFT_COLOR, SHIFT_BUTTONS, BUTTON_COUNT = 30, 90, 93, 20
 DPI_STEP, DPI_MAX_CODE = 50, 0xA4
+SPEED_MAX = 100               # the LGS speed control's maximum (LCore 0x14060bb4d)
+SPEED_DEFAULT = 0x3F          # LGS's restore-defaults speed byte (LCore 0x140617f3c)
 EFFECTS = {0: "steady", 1: "breathing", 2: "cycle"}
 EFFECT_CODES = {name: code for code, name in EFFECTS.items()}
 
@@ -168,18 +173,21 @@ class G600Driver(Driver):
         default = data[DEFAULT] - 1
         dpi = DpiConfig(stages, positions.index(default) if default in positions else 0) \
             if stages else None
+        settings = {}
+        if self._has_setting("lighting-speed") and data[DURATION] <= SPEED_MAX:
+            settings["lighting-speed"] = data[DURATION]
         lighting = {}
         if self.spec.zones:
             effect = EFFECTS.get(data[EFFECT] & 0x03, "custom")
             if effect == "steady" and not any(data[RGB:RGB + 3]):
                 effect = "off"                  # G HUB's Off: steady black (see _put_zone)
-            # The effect-rate byte is known, but its time scale is not. Keep
-            # it opaque instead of inventing a percentage conversion.
+            # The speed byte is stored raw; its firmware time scale is not
+            # published, so the zone carries no speed of its own.
             speed = 50
             self.rates[n] = (data[DURATION], speed)
             lighting[self.spec.zones[0].id] = ZoneState(effect, tuple(data[RGB:RGB + 3]), 100,
                                                         speed)
-        return ProfileConfig(buttons, dpi, rate_hz(data[RATE_BYTE]), lighting)
+        return ProfileConfig(buttons, dpi, rate_hz(data[RATE_BYTE]), lighting, settings)
 
     # Planning (pure) --------------------------------------------------------------
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
@@ -203,6 +211,8 @@ class G600Driver(Driver):
                 raise NotSupported("the G600 macro format is not decoded")
             if c.kind == "active-profile":
                 continue
+            if c.kind == "setting" and c.key != "lighting-speed":
+                raise NotSupported(f"the G600 has no setting {c.key!r}")
             data = edited.setdefault(c.profile, bytearray(self.profiles[c.profile]))
             if c.kind == "button":
                 self._put_button(data, c.profile, c.key, c.new)
@@ -212,7 +222,19 @@ class G600Driver(Driver):
                 data[RATE_BYTE] = rate_code(c.new)
             elif c.kind == "zone":
                 self._put_zone(data, c.profile, c.new)
+            elif c.kind == "setting":
+                self._put_setting(data, c.key, c.new)
         return edited
+
+    def _has_setting(self, setting_id: str) -> bool:
+        return any(s.id == setting_id for s in self.spec.settings)
+
+    def _put_setting(self, data: bytearray, setting_id: str, value) -> None:
+        if setting_id != "lighting-speed" or not self._has_setting(setting_id):
+            raise NotSupported(f"the G600 has no setting {setting_id!r}")
+        if not 0 <= int(value) <= SPEED_MAX:
+            raise NotSupported(f"the LGS lighting speed is 0-{SPEED_MAX}, not {value!r}")
+        data[DURATION] = int(value)
 
     def _binding_keys(self) -> list[str]:
         keys = [b.id for b in self.spec.buttons]
@@ -268,7 +290,8 @@ class G600Driver(Driver):
             data[EFFECT] = (data[EFFECT] & 0xFC) | code
         raw, speed = self.rates.get(n, (data[DURATION], None))
         if state.speed != speed:
-            raise NotSupported("the G600 lighting speed encoding is not independently verified")
+            raise NotSupported("the G600 zone carries no separate speed: use the "
+                               "lighting-speed setting (its byte's time scale is unpublished)")
         data[DURATION] = raw
 
     # Writing --------------------------------------------------------------------

@@ -341,7 +341,10 @@ class TuningEditor(QtCore.QObject):
             return
         if setting.type == "bool":
             value = bool(value)
-        elif setting.type == "range" or isinstance(setting.choices[0][0], int):
+        elif setting.type == "text":
+            value = str(value)
+        elif setting.type == "range" or (setting.type == "choice" and
+                                         isinstance(setting.choices[0][0], int)):
             value = int(round(float(value)))
         if setting.scope == "profile":
             now = self._profiles()[0].settings

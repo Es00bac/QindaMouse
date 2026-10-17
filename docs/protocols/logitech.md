@@ -51,21 +51,27 @@ Request: `id, device index, feature index, function << 4 | software id,
 parameters` **[spec2012]** "Requests". Device index 0xFF addresses a corded
 device or a receiver, 1..6 a device behind a receiver **[hidpp10]** "Device
 Index". The software id is 1..15 (0 marks notifications) **[spec2012]**;
-QindaMouse uses 0x0D. A reply repeats bytes 0-3; a short request may get a
-long reply **[spec2012]**. Matching, as Logitech's library does it
-**[dll 0x180115f30]**:
+QindaMouse uses 0x0D. A reply repeats bytes 1-3 (device, feature, fn|swid);
+the report id can differ because a short request may get a long reply
+**[spec2012; dll 0x180115f30 checks exactly those bytes]**. Matching, as
+Logitech's library does it **[dll 0x180115f30]**:
 
 ```
 reply   [rid, dev, feature, fn|swid, payload...]          dev, feature, fn|swid equal the request
 2.0 err [rid, dev, 0xFF, feature, fn|swid, code, ...]     code: 1 unknown, 2 invalid argument,
-                                                          3 out of range, 4 hardware, 5 not allowed,
-                                                          6 invalid feature index, 7 invalid function,
-                                                          8 busy, 9 unsupported  [spec2012 error codes]
+                                                          3 out of range, 4 hardware, 5 Logitech
+                                                          internal (newer feature documents call
+                                                          it NOT_ALLOWED), 6 invalid feature index,
+                                                          7 invalid function, 8 busy, 9 unsupported
+                                                          [spec2012 error codes; x2202 "Errors"]
 1.0 err [0x10, dev, 0x8F, sub-id, register, code, 0]      [hidpp10 ERROR_MSG; dll 0x180155820]
 ```
 
-Busy (8) means the request was not carried out; the driver asks again.
-Timeouts are retried only for reads.
+Busy (8) means the device cannot answer now **[spec2012]** — it does not
+promise the request was not carried out. Retries are therefore QindaMouse
+policy, kept strictly separate from the protocol facts: reads are re-asked
+after a Busy reply or a timeout; every state-changing request (sector writes,
+mode switches, pairing, tuning) is sent once and surfaces the error.
 
 HID++ 1.0 register access (receivers) **[hidpp10]**: `10 dev 81 reg p0 p1 p2`
 (read short), `10 dev 83 reg p0 p1 p2` (read long; reply `11 dev 83 reg r0..r15`),
@@ -84,7 +90,14 @@ The root is always feature index 0 **[x0000]**.
 | FeatureSet fn 0 getCount | – | count (root not included) **[x0001]** |
 | FeatureSet fn 1 getFeatureID | index | id MSB, LSB, type, version **[x0001]** |
 
-`read` asks the ping, then walks FeatureSet once and keeps the table.
+`read` asks the ping, then walks FeatureSet once and keeps the table **and
+each feature's type byte**. The type bitfield **[x0000 Table 2]** marks
+obsolete (0x80), hidden (0x40), engineering (0x20) and deactivatable
+manufacturing/compliance features; "the host should ignore" hidden ones, and
+OMM skips the hidden bit before offering options **[omm IL
+Controllers.Lighting.Add8070Options, rva 0x1ec60, IL_0022-0030]**. QindaMouse
+treats a hidden or engineering feature as absent from every configuration
+path; obsolete features stay usable.
 
 ## Identity
 
@@ -135,6 +148,30 @@ profile (below), so fn 3 is only planned for mice without0x8100. Its fourth zero
 parameter is retained: sensor 0/DPI 800 produces the complete 20-byte request
 `11 ff 05 3d 00 03 20 00 00 00 00 00 00 00 00 00 00 00 00 00` for feature index 5.
 
+### Sensor capabilities: 0x2202
+
+When a mouse advertises ExtendedAdjustableDpi, `read` also asks **[x2202]**:
+
+| fn | Name | Reply as used |
+|---|---|---|
+| 1 | getSensorCapabilities(0) | numDpiLevels, flags: bit 0 Y-DPI, bit 1 LOD, bit 2 calibration, bit 3 profile |
+| 2 | getSensorDpiRanges(0, direction, page) | 13 list bytes per reply (Table 5), a value may straddle replies, 0x0000 ends |
+| 4 | getSensorLodList(0) | per-level LOD, 0 unsupported, 1 low, 2 medium, 3 high |
+
+A profile layout that *can store* X/Y or LOD bytes does not prove the sensor
+offers them: OMM's `get_SupportsAdvancedDPI` **[omm IL rva 0x8a88]** requires
+the 0x2202 feature, the capabilities read and the Y or LOD bit before it
+edits either. QindaMouse keeps the flags and ranges from this read and
+validates every planned DPI edit against them: each X stage must be one of
+the sensor's X values or inside an X range on its step grid; an asymmetric Y
+stage additionally needs the Y capability and the Y ranges; a LOD edit needs
+the LOD bit. A mouse without 0x2202 falls back to 0x2201's list for X values
+and refuses Y-asymmetric and LOD edits. The 0x2202 fns 8-10 (DPI calibration
+information, start, set — G HUB's DPI tuning, agent.exe 0x141df8870/0x141df8a70/
+0x141df8c20) are a separate host feature QindaMouse does not implement; the
+models whose G HUB tables carry `dpiCalibrationLimits` list it as
+`dpi-calibration` in their windows audit.
+
 ## Report rate: 0x8060, 0x8061
 
 0x8060 **[x8060]**: fn 0 rate list (bit n = n+1 ms supported), fn 1 rate (ms),
@@ -174,9 +211,21 @@ fixed uses id1/animation2, breathing id10, cycle id3 and off zero. The
 vendor's mode-selection defaults are 5000 ms/intensity 100. QindaMouse's speed
 control maps 1-100 (100 fastest) to 1-20 s using
 `round(1000 + (100-speed)*19000/99)`; brightness maps to intensity.
-For an unchanged mode, only explicitly edited fields are patched. A colour
-change preserves exact period, waveform, animation, direction and reserved
-bytes; it does not round-trip those raw operands through a percentage. Other effects read as `custom` (or are left out of the zone list)
+Periods are then snapped onto the grid the device itself reports: x8070
+**[x8070 getZoneEffectInfo, Table 7]** (fn 0 zone count, fn 1 zone info with
+the effect count in byte 3, fn 2 each effect's id, capabilities and
+`effectPeriod`) and the same walk over x8071's getInfo **[x8071 Table 7:
+(0xFF,0xFF,0) the cluster count, (cluster,0xFF,0) the effect count in byte 4,
+(cluster,effect,0) the effect's id, capabilities, period in bytes 2-7]**.
+Table 7 requires cycling and wave periods to be multiples of that
+`effectPeriod`; the capability bit 0x8000 says the effect takes a 16-bit
+period at all (without it the slot stores an 8-bit speed QindaMouse cannot
+produce, and the edit is refused). An effect whose information was never read
+keeps its stored period: mode and speed edits that would write period bytes
+are refused rather than guessed. For an unchanged mode, only explicitly
+edited fields are patched. A colour change preserves exact period, waveform,
+animation, direction and reserved bytes; it does not round-trip those raw
+operands through a percentage. Other effects read as `custom` (or are left out of the zone list)
 and their 11 bytes are written back unchanged.
 
 ## Onboard profiles: 0x8100
@@ -233,9 +282,18 @@ with a fresh CRC and only the sectors whose content changed.
 reserved byte 2`, then `FF FF`, the rest 0xFF, the CRC. It must have at least
 one enabled entry. A mouse whose directory is erased or fails its CRC uses its
 ROM profiles 0x0101..; Onboard Memory Manager loads ROM profile `0x0100 + n`
-for profile n **[omm IL HIDProfile LoadOOBProfile, `ldc.i4 256`]**. An edit to
-a profile still in ROM is written to user sector n+1 and a new directory is
-written.
+for profile n **[omm IL HIDProfile LoadOOBProfile, `ldc.i4 256`]** and writes
+each profile back through its own directory entry's sector
+**[omm IL HIDProfile.Write rva 0x1cca4 → Feature8100::WriteProfileData, then
+Controllers.ProfileDirectory.Write rva 0x1f538]**. No exported vendor code
+shows how a fresh user sector is *chosen* for a ROM-backed entry, so
+QindaMouse's allocation is its own policy, on the safe side of that gap: an
+edit to a profile still in ROM takes the lowest user sector that no directory
+entry and no other edit in the same plan claims, the directory is rewritten
+to it, and the plan refuses when no such sector is left — an occupied or
+ambiguous target is never written. A user sector that fails its CRC keeps its
+place as the slot's target (the ROM copy is only shown); an edit repairs the
+sector in place instead of relocating it.
 
 **Profile layouts** (offsets in the sector), Logitech's component table
 **[dll 0x1800e7810 switches on the format and calls 0x1800ea2b0, 0x1800ea4b0,
@@ -258,16 +316,25 @@ stages 0 **[dll 0x18006c3d0 get, 0x18006d5d0 set]**; format 6+ entries are
 `x, y, lift-off` **[dll 0x18006c530, 0x18006d6e0]**. The colour component is
 3 bytes RGB **[dll 0x18006c280]**. The name is UTF-16LE, at most 23
 characters, 0xFFFF in the first unit means unset **[dll 0x18006cc00,
-0x18006dd50]**. LED slots are `effect id, 10 parameters` copied as is
+0x18006dd50]**; the native setter truncates to 23 code units and NUL-pads the
+24-unit field, the getter reads to the first NUL unit — QindaMouse exposes it
+as the profile-scope `profile-name` setting. LED slots are `effect id,
+10 parameters` copied as is
 **[dll 0x18006c720/0x18006d8c0 (0x8070), 0x18006c7b0 (0x8071)]**.
 
 QindaMouse edits report rate, X/Y DPI stages and default stage, the shift
-stage, both button layers and the declared LED slots. DPI slots retain their
-physical order, including disabled slots: default/shift indexes and each
-entry's LOD continue to refer to the same position. Disabling an earlier
-stage does not compact later entries. It also edits profile
-enabled flags in the directory and the settings below. Names, unexposed
-fields and unknown records are kept. For formats with passive LED slots,
+stage, both button layers, the profile name and the declared LED slots. DPI
+slots retain their physical order, including disabled slots: default/shift
+indexes and each entry's LOD continue to refer to the same position.
+Disabling an earlier stage does not compact later entries. Every DPI value
+and any asymmetric Y value are checked against the sensor's own advertised
+ranges (0x2202 above, else 0x2201); LOD edits additionally require the
+sensor's LOD capability, as OMM's own gate does **[omm IL rva 0x8a88]**. It
+also edits profile enabled flags in the directory and the settings below.
+Unexposed fields and unknown records are kept. A profile edit never switches
+the on-board/host mode by itself: OMM's write path sends the sector and the
+directory only, and mode changes go through the `onboard-mode` setting or the
+host-mode hooks. For formats with passive LED slots,
 lighting changes write the corresponding power-save copy as OMM does:
 OMM `set_SelectedColor`0x9954 halves fixed/breathing RGB in the passive copy.
 Selecting breathing via `SetGenericEffectBreathing`0xa550 keeps its RGB and
@@ -276,6 +343,15 @@ operands. G502 X PLUS's host table advertises COLORWAVE under ZONE_ALL;
 `SetGenericEffectColorWave`0xa440 writes both clusters, and
 `SetLightingFlag`0xa19c sets flags 3 for that multi-cluster effect. Ordinary
 cluster-one effects use flags 0. Other unknown multi-cluster effects stay raw.
+
+While a button's base record is G-shift, its shifted row is locked to the
+same G-shift action: OMM's OnAssignmentChanged disables that row and assigns
+it the G-shift record **[omm IL rva 0x9244, IL_0191-01e7]**; QindaMouse
+mirrors the record when the base becomes G-shift and rejects any plan whose
+final layers break the lock. A `Default` binding is written only where a
+source established the factory value (a preserved raw record, or per-model
+factory data): for models whose static defaults are still pending, Default on
+a decoded binding is refused instead of substituting a guess.
 
 **Button records** (4 bytes, Logitech's decoder **[dll 0x18006bf90]** and
 encoder **[dll 0x18006d280]**; values from **[enum Feature8100/BUTTON_BEHAVIOR,
@@ -287,7 +363,7 @@ REMAPPING_OPCODES, FUNCTION_OPCODES, MOUSE_BUTTONS, MODIFIER_KEYS]**):
 | `90 00 ff ff` | OMM No Action: disabled (older `80 00 ff ff` reads as disabled too) |
 | `80 01 mm mm` | mouse buttons, 16-bit mask MSB first: 1 left, 2 right, 4 middle, 8 back, 0x10 forward |
 | `80 02 mods key` | keyboard key: HID modifier bitmask (1 LCtrl … 0x80 RGui; OMM sums these **[omm IL Assignment::onKeyPressCallback]**) and HID usage |
-| `80 03 0c uu` | consumer page 0x0c and 8-bit usage; OMM `Assignment.onKeyPressCallback` IL_0251-025f combines page and usage before the native encoder stores the word MSB first |
+| `80 03 0c uu` | consumer page 0x0c and 8-bit usage; OMM `Assignment.onKeyPressCallback` IL_0251-0260 stores page << 8 \| usage and the native encoder keeps the whole word (dll 0x18006c046-0x18006c05f), so a record with any other page byte — page 0 included — is unknown, kept raw and written back unchanged |
 | `90 fn ff ff` | function: 0 none, 1 tilt left, 2 tilt right, 3 next DPI, 4 previous DPI, 5 cycle DPI, 6 default DPI, 7 DPI shift, 8 next profile, 9 previous profile, 0x0A cycle profiles, 0x0B G-shift, 0x0C battery indicator, 0x0D profile n, 0x0E performance mode, 0x0F host button, 0x10 scroll down, 0x11 scroll up |
 | `ff ff ff ff` or `00 00 ..` | invalid / unset |
 
@@ -352,7 +428,7 @@ from its accessors):
 |---|---|
 | 0-2 | LED colour RGB **[lcore 0x140612870, 0x140618d10]** |
 | 3 | bits 0-1 effect: 0 steady, 1 breathing, 2 colour cycle (3 kept as `custom`) **[lcore 0x140618d10; 0x140608440 treats 1 and 2 as animated]** |
-| 4 | opaque effect-rate byte **[lcore 0x140618d10]**; speed changes refused |
+| 4 | lighting speed byte, 0-100: LGS passes it between its UI and the profile unconverted **[lcore 0x140618d10 (UI → profile byte 4), 0x140618bd0 (profile → UI)], the control's maximum is 100 [lcore 0x14060bb4d], restore-defaults writes 63 for the animated default [lcore 0x140617f3c, 0x1406180fb] and 0 for steady [0x140617f4f and the other branches]**; LGS persists it host-side as `backlight_device/<model>/M<n>/speed` **[lcore 0x14060da08]**. The firmware's byte→time scale is not published, so QindaMouse stores and edits the byte itself (`lighting-speed` setting) and claims no conversion |
 | 10 | rates by code 0..7:1000,500,333,250,200,166,142,125 Hz; integer division, not rounding **[lcore 0x14060b490/b4e0/b4e7]** |
 | 11 | DPI shift: DPI / 50, 0 off **[lcore 0x14060b520 encoder, restore-defaults 0x140617e40]** |
 | 12 | default DPI stage, 1-based |
@@ -361,6 +437,14 @@ from its accessors):
 | 90-92 | G-shift colour (LGS sets it together with the main colour) **[lcore 0x140612870]** |
 | 93-152 | G-shift layer, 20 records **[lcore 0x140613de0]** |
 | 5-9, 17-29 | unknown, written back unchanged |
+
+The factory record follows the mouse's own restore-defaults, not LGS's
+first-run host initialization: the native routine clears profile offset 10 in
+all three profiles **[lcore 0x140617f77-0x140617f82, 0x140618136-0x140618141,
+0x1406182dc-0x1406182e7]** and offset 10 value 0 decodes as 1000 Hz
+**[lcore 0x14060b490]**, so `factory` polling is 1000 Hz; the manifest's
+`<reportrate default="500"/>` is the host-side pointer setting LGS writes
+when it first configures, and is not part of the onboard record.
 
 Button functions: code → LGS's function enum **[lcore 0x140618550; reverse map
 0x1406186c0]**, meanings from LGS's factory defaults **[lcore 0x14060f8b0]**
@@ -401,7 +485,7 @@ report, and 50 ms (LGS starts a 50 ms timer after the write **[lcore
 | Bunny hopping | format 7+ byte 0x25, 10 ms units; exposed 0-1000 ms in 100 ms steps | OMM BunnyHoppingHelper, HIDProfile.get/set_BunnyHoppingTimeout |
 | LIGHTFORCE hybrid / optical | 0x8090 fn 1 payload `00 value 00 01` (bit 0) | Logitech x8090; G HUB ToProtoModeStatus 0x1418458f0 |
 | Gaming surface auto / on / off | 0x8090 fn 1 payload `00 (mode<<1) 00 06`, mode 0/1/2 | same; only masked bits change |
-| Restore factory profiles | directory sector s gets ROM 0x0100+s when s≤OOB count, otherwise ROM 0x0101; preserve target sector s | OMM LoadOOBProfile 0x1c9b4, ProfileDirectory.Write 0x1f538 |
+| Restore factory profiles | directory sector s gets ROM 0x0100+s when s≤OOB count, otherwise ROM 0x0101; preserve target sector s and each entry's enabled state, enabling the first entry only when none is enabled | OMM LoadOOBProfile 0x1c9b4, ProfileDirectory.Write 0x1f538 IL_0062-0073 |
 
 Factory restore is a gated operation. It reads the ROM bytes and preserves
 them apart from the fresh user-sector CRC. OMM LoadOOBProfile0x1c9b4 chooses
@@ -433,14 +517,18 @@ and exits. Failure exits without saving. These are user sensor settings;
 production calibration and firmware paths are excluded. Source: G HUB
 0x1421af420, onShutterCalibrationDone 0x1421af9d0,
 onSqualCalibrationDone0x1421afd80, event decoder0x141dfb2f0. State-changing
-enter/start/stop/exit/save calls never retry a timeout. Busy responses may be
-retried because they indicate the request was not carried out; that policy
-is separate from retransmitting an unacknowledged setter.
+enter/start/stop/exit/save calls never retry a timeout and never retry a
+Busy reply either: the 2012 specification does not promise the request was
+not carried out (see Transport).
 
 ### Receiver pairing
 
 The classic receiver operation opens register 0xB2 for 25 seconds:
-`10 ff 80 b2 01 00 19`. Unpair uses action 3 and the device slot; action 2
+`10 ff 80 b2 01 00 19`. The 25 s window is QindaMouse policy: the receiver
+document permits it, the native builder copies its caller's timeout
+**[dll 0x18010ab20]**, and the inspected G HUB opener sends timeout 0 (the
+receiver's default) instead **[agent.exe 0x14201d490]**. Unpair uses action 3
+and the device slot; action 2
 closes a timed-out lock. It watches receiver 0x4A lock-change and 0x41
 connection notifications. Host sources: Logitech HID++ 1.0 receiver document,
 OMM HIDReceiver.Pair, native request builders 0x18010ab20 and 0x1801000d0.
@@ -453,34 +541,49 @@ considered independently traced merely because its table identifies it.
 ## Windows parity audit and write availability
 
 All models stay `decoded`. The branch records a host-software feature audit,
-not hardware confirmation. Complete HID request/sector/operation traces are
-missing, so `driver.write_verification` marks the write paths pending for
-all 13 models. The shared gate refuses hardware writes even after experimental
-opt-in. The family also freezes hardware communication through
-`hardware_transport_pending`: node open, receiver identity probing, read/status,
-requests and report execution refuse before traffic. Four traced assignment
-records do not establish HID framing or complete read/write/operation paths.
-Staging, offline plans and demos remain available.
+not hardware confirmation. Under the project's verification policy, a
+source-derived byte layout that offline tests reproduce against vendor
+references is verified; a missing hardware trace or a pending re-review is
+provenance, not a gate. `driver.write_verification.pending` therefore names
+only encodings that are actually unresolved, and while any is pending the
+shared gate still refuses that model's hardware writes even after
+experimental opt-in:
 
-The table lists static codec coverage and known feature gaps before the
-additional pending-proof gaps. `windows` lists all of these per model.
+- every HID++ model: onboard macro sector records (kept raw, edits refused);
+- G502 X / X PLUS: all binding offsets of the model (every button edit is
+  refused) and, on X PLUS, the signature and per-LED animation effects;
+- G203: the host "decomposition" lighting effect;
+- PRO Wireless / G903: the separate DPI indicator control;
+- G403 / G502 LS / G703 / G903 / PRO Wireless: the battery voltage-to-charge
+  curve (these report millivolts only);
+- G600: the Windows onboard/host-mode switch.
 
-| Models | Statically decoded configuration paths | Remaining Windows features |
+The family also freezes hardware communication through
+`hardware_transport_pending`: node open, receiver identity probing,
+read/status, requests and report execution refuse before traffic. That freeze
+is the checkpoint's guard while independent execution traces of the complete
+transport remain absent; it is policy, not a codec claim. Staging, offline
+plans and demos remain available.
+
+The table lists decoded configuration paths and remaining feature gaps.
+
+| Models | Decoded configuration paths | Remaining Windows features |
 |---|---|---|
-| G203 | buttons/G-shift, DPI/polling, logo effects including wave, onboard mode, surface tuning | decomposition lighting, onboard macros, host macros and app profiles |
-| G305 | buttons/G-shift, DPI/polling, onboard mode, battery, classic receiver pairing | onboard macros, host macros, app profiles |
-| G403 / G703 | buttons/G-shift, DPI/polling, wheel/logo light areas, angle snap, onboard mode, battery/receiver paths | onboard macros, host macros, app profiles; surface tuning where advertised |
-| G502 HERO / LIGHTSPEED | buttons/G-shift, tilt, DPI/polling, two light slots, profile enable/mode, factory-copy operation; battery/receiver on wireless | onboard macros, host macros, app profiles |
-| PRO Wireless / G903 | supported button slots/G-shift, DPI/polling, logo lighting, profiles/mode, percentage-feature battery/LS1 paths; G903 angle snap | PRO Wireless right/DPI mapping, voltage curve, separate DPI indicator, onboard macros, host macros, app profiles |
-| G502 X / X PLUS | buttons/G-shift, DPI/polling, profile mode/enable; X PLUS X/Y DPI, wired rate, strip effects | wheel-up/down assignment audit, onboard/host macros, app profiles; X PLUS signature/per-LED animation |
-| PRO X SUPERLIGHT | buttons/G-shift, DPI/polling, profile mode/enable, native percentage battery | LS2 pairing, static defaults, onboard/host macros, app profiles |
-| PRO X SUPERLIGHT 2 | buttons/G-shift, X/Y DPI, wired/wireless rates, LOD, bunny hopping, LIGHTFORCE/surface mode, profile mode/enable, battery/receiver paths | onboard/host macros, app profiles; newest receiver pairing proof |
-| G600 | both 20-record button layers and G-shift, DPI/default/shift, polling, side lighting, three profile defaults | onboard/host-mode switch, host macros, app profiles; effect-rate scale and profile 3 G-shift defaults need proof |
+| G203 | buttons/G-shift, DPI/polling, logo effects including wave, profile names, onboard mode, surface tuning | decomposition lighting, onboard macros, host macros and app profiles |
+| G305 | buttons/G-shift, DPI/polling, profile names, onboard mode, battery, classic receiver pairing | onboard macros, host macros, app profiles |
+| G403 / G703 | buttons/G-shift, DPI/polling, wheel/logo light areas, angle snap, profile names, onboard mode, battery/receiver paths | onboard macros, host macros, app profiles, battery percentage curve; surface tuning where advertised |
+| G502 HERO / LIGHTSPEED | buttons/G-shift, tilt, DPI/polling, two light slots, profile names, profile enable/mode, factory-copy operation; battery/receiver on wireless | onboard macros, host macros, app profiles, battery percentage curve (wireless) |
+| PRO Wireless / G903 | supported button slots/G-shift, DPI/polling, logo lighting, profile names, profiles/mode, percentage-feature battery/LS1 paths; G903 angle snap | PRO Wireless right/DPI mapping, voltage curve, separate DPI indicator, onboard macros, host macros, app profiles |
+| G502 X / X PLUS | DPI/polling, profile mode/enable; X PLUS X/Y DPI, wired rate, strip effects | all button mappings (opaque, edits refused), wheel-up/down assignment audit, onboard/host macros, app profiles; X PLUS signature/per-LED animation and DPI calibration |
+| PRO X SUPERLIGHT | buttons/G-shift, DPI/polling, profile names, profile mode/enable, native percentage battery | LS2 pairing, static defaults, onboard/host macros, app profiles |
+| PRO X SUPERLIGHT 2 | buttons/G-shift, X/Y DPI (sensor-gated), wired/wireless rates, LOD (sensor-gated), bunny hopping, profile names, LIGHTFORCE/surface mode, profile mode/enable, battery/receiver paths | DPI calibration, onboard/host macros, app profiles; newest receiver pairing proof |
+| G600 | both 20-record button layers and G-shift, DPI/default/shift, polling, side lighting and its speed byte, three profile defaults | onboard/host-mode switch, host macros, app profiles; profile 3 G-shift defaults stay absent |
 
 All HID++ models also retain static-default gaps while the cited device-depot
-files are absent. Voltage-only models retain battery conversion gaps. The
-G HUB model tables confirm wired c095/c099/c094 IDs; inherited receiver/WPID
-selectors and unproved record mappings stay separately annotated.
+files are absent (`Default` on a decoded binding is refused there). The
+G HUB model tables confirm wired c095/c099/c094 IDs and the 4099/4093 WPIDs;
+inherited receiver selectors and unproved record mappings stay separately
+annotated.
 
 Firmware-update entries remain explicit gaps wherever the audited host
 software offers them. QindaMouse does not implement firmware updates.
@@ -498,18 +601,21 @@ Record traces do not prove transport framing or a whole write sequence.
 | Fact | Vendor host evidence | Firmware evidence | Independent offline coverage | State |
 |---|---|---|---|---|
 | Report IDs/lengths, device/feature/function/software bytes, errors | hidpp-docs/spec2012, usages, x0000; native reply matching 0x180115f30 | Outside scope | FramingTests literal messages/errors | static |
-| Root/feature discovery, identity/name, battery/status/DPI/rate fields | listed Logitech feature documents; native request/accessor citations above | Outside scope | emulated discovery/read and battery/DPI table tests | static |
-| 0x8100 info, directory/profile reads and writes | omm-dll 0x1800e96a0, e3f70, e4330, d9ed0; managed enums | Outside scope | sector-tail, ROM, write/gate, CRC and directory tests | static |
+| Root/feature discovery with type flags, identity/name, battery/status/rate fields | listed Logitech feature documents; native request/accessor citations above | Outside scope | emulated discovery/read and hidden-feature exclusion tests | static |
+| 0x8100 info, directory/profile reads and writes | omm-dll 0x1800e96a0, e3f70, e4330, d9ed0; managed enums | Outside scope | sector-tail, ROM, write/gate, CRC and directory tests; free-sector allocation and enabled-flag regressions | static |
+| 0x2202 sensor capabilities, per-direction ranges, LOD support | hidpp-docs/x2202 fn 1/2/4; OMM get_SupportsAdvancedDPI 0x8a88 | Outside scope | capability-gated X/Y/LOD planning tests | static |
 | CRC CCITT-FALSE, big-endian tail | omm-dll/dll_0x1800e76f0.txt; reader 0x1800e3f70 | Outside scope | standard vector123456789=29b1 and emulated sector checks | static |
 | Profile component offsets formats1-8 | omm-dll/dll_0x1800e7810.txt and ea2b0/ea4b0/ea590/ea780/eab60 | Outside scope | legacy and format 7 X/Y/LOD/rate/bunny tests | static |
+| Profile names: UTF-16LE, 23 usable units, 0xFFFF unset, NUL padding | native accessors 0x18006cc00/0x18006dd50 | Outside scope | profile-name round trip and bound tests | static |
+| ROM-backed edits take an unoccupied sector; damaged sectors keep their target | vendor write path 0x1cca4/0x1f538 (no allocation rule exported); QindaMouse policy | Outside scope | occupied-target, free-sector and damaged-sector regressions | policy, guarded |
 | Key, consumer, G-shift and No Action records for four exact inputs | native encoder0x18006d280; OMM Assignment/HIDAction; lab/cases/logitech.json | Outside scope | FramingTests compares four genuine p-code observations | traced (records only) |
-| Other button function/mouse records and two binding layers | native encoder/decoder0x18006d280/0x18006bf90; managed enum; OMM populateFields/OnAssignmentChanged | Outside scope | layer/function and unknown-preservation tests | static |
-| Active/passive light effect record offsets and periods | hidpp-docs/x8070,x8071; native EffectData accessors; OMM SetGenericEffect*, set_SelectedColor | Outside scope | lighting edit literals and unknown-effect preservation | static |
+| Other button function/mouse records, two binding layers, G-shift lock | native encoder/decoder0x18006d280/0x18006bf90; managed enum; OMM populateFields/OnAssignmentChanged IL_0191-01e7 | Outside scope | layer/function, lock and unknown-preservation tests | static |
+| Active/passive light effect records; period capability and quantum walk | hidpp-docs/x8070 (Tables 5/7), x8071 (Table 7); native EffectData accessors; OMM SetGenericEffect*, set_SelectedColor | Outside scope | quantized lighting literals, capability refusals and preservation tests | static |
 | 0x8090 masks, host spy commands/status | hidpp-docs/x8090; ghub/0x1418458f0_ToProtoModeStatus_bits.txt, 8110 builders/decoder | Outside scope | ExtendedProfileTests mode masks/host spy literals | static |
 | Receiver identity and classic pairing sequence | hidpp-docs/hidpp10_receivers.txt; OMM HIDReceiver.Pair; native10ab20/1000d0 | Outside scope | ReceiverTests identity routing; pairing request builders | static, generation coverage pending |
-| User surface-tuning sequence and events | ghub/0x1421af420*, 0x1421af9d0*, 0x1421afd80*, 0x141dfb2f0*.complete.txt | Outside scope | timeout non-retry regression; full reference execution pending | static |
+| User surface-tuning sequence and events | ghub/0x1421af420*, 0x1421af9d0*, 0x1421afd80*, 0x141dfb2f0*.complete.txt | Outside scope | timeout and Busy non-retry regressions | static |
 | G600 IDs/sizes, status gate and50 ms timer | lgs/manifest_G600.xml; lcore0x14060a770/a8d0/ab0b/b060/b160 | Outside scope | G600 emulated read/write/opt-in tests | static |
-| G600 profile fields, three-byte records and second table | lcore0x140613de0,612870,618550,6186c0,618d10,60b520/550 | Outside scope | G600 literal button/light/DPI/layer tests | static |
+| G600 profile fields, three-byte records, second table, speed byte and factory polling | lcore0x140613de0,612870,618550,6186c0,618d10,60b520/550; speed pass-through 618bd0/618d10, control maximum 60bb4d, default 617f3c, factory rate 617f77-6182e7 + 60b490 | Outside scope | G600 literal button/light/DPI/layer/speed/factory tests | static |
 
 ## Never sent or not confirmed
 
@@ -518,22 +624,28 @@ existing excluded IDs. They are guards only; no update paths were examined
 or added here. Execute-macro requests, non-volatile LED binning writes and
 production calibration are also excluded.
 
-Onboard macros, arbitrary host remapping tables, model-specific DPI indicator
-control and newer receiver pairing are unfinished. G600 effect3 and the
-rate-byte-to-time conversion are not proved; custom bytes are preserved.
-Unconfirmed USB/receiver selectors remain marked in each spec's sources.
+Onboard macros, arbitrary host remapping tables, the G502 X / X PLUS binding
+maps, model-specific DPI indicator control, G600 effect 3, the decomposition /
+signature / per-LED animation effects, the G600 onboard/host switch and newer
+receiver pairing are unfinished. The G600 speed byte's firmware time scale is
+not published, so its setting stores the byte itself. Unconfirmed
+USB/receiver selectors remain marked in each spec's sources.
 
 The first Astra review and its remediation notes are preserved in the evidence
-bundle (`review-r1.json`/`.md`) and `docs/verification/logitech-review-response.md`.
-The generic simulator uses an independent stdlib CCITT-FALSE oracle for sectors;
-it is not a captured vendor transaction. Only the four native record fixtures
-in the fact table qualify as Logitech execution observations.
+bundle (`review-r1.json`/`.md`) and `docs/verification/logitech-review-response.md`;
+the second review (`review-r2.json`/`.md`) and its remediation are recorded in
+the same response document. The generic simulator uses an independent stdlib
+CCITT-FALSE oracle for sectors; it is not a captured vendor transaction. Only
+the four native record fixtures in the fact table qualify as Logitech
+execution observations; everything else is source-derived layout verified
+offline, and the absence of hardware traces is provenance, not a pending item.
 
-Profile-name editing remains a `setting:profile-name` gap for HID++ models.
-The decoded UTF-16 field/accessors preserve its bytes; profile selection does
-not implement naming, and QindaMouse currently has no profile-name editor.
+Profile names are read and written through the profile-scope
+`profile-name` setting (23 code units, UTF-16LE, NUL-padded, 0xFFFF unset);
+the Performance page edits them for the profile being staged.
 
-All 13 real specs retain the transport freeze until independent traces cover
-complete host paths. Standalone Channel and receiver helpers remain offline
+All 13 real specs retain the transport freeze while complete host execution
+traces are absent; it is checkpoint policy rather than a codec claim.
+Standalone Channel and receiver helpers remain offline
 analysis tools; driver-owned channels enforce the spec lock. Synthetic device
 tests clear that lock explicitly and make no hardware-success claim.
