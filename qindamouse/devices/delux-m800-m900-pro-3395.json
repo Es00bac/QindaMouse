@@ -103,7 +103,7 @@
     },
     {
       "id": "dpi",
-      "label": "DPI button (underside)",
+      "label": "DPI button",
       "view": "top",
       "default": {
         "kind": "dpi",
@@ -225,7 +225,50 @@
       3,
       4,
       5
-    ]
+    ],
+    "protocol_variant": "qt",
+    "read_verification": {
+      "status": "pending",
+      "reason": "Controller-level profile selection, macro scope and complete replies are not independently reproduced."
+    },
+    "raw_restore": "unverified",
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "action:disabled",
+        "action:mouse",
+        "action:key",
+        "action:consumer",
+        "action:fire",
+        "action:macro",
+        "action:dpi",
+        "action:scroll",
+        "action:profile",
+        "action:polling-cycle",
+        "action:lighting-toggle",
+        "macros",
+        "dpi",
+        "dpi-xy",
+        "polling",
+        "dpi-colors",
+        "lighting",
+        "zone:dpi",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "setting:motion-sync",
+        "setting:angle-snapping",
+        "setting:ripple-control",
+        "setting:lod",
+        "setting:debounce",
+        "setting:sleep",
+        "setting:performance-mode",
+        "battery",
+        "pairing",
+        "reset"
+      ],
+      "reason": "Complete per-vendor/model write transactions, semantic action encoders, DPI conversion tables and controller timing still need independent reference traces. Source record-class runs prove only the stated builders."
+    }
   },
   "sources": [
     "config delux-gaming-driver 1.0.1.2 setup.d/app/Sys64 usersetting/Config.ini: VID, USB_PID, Wireless*_PID, InterfaceId, CID, [DriveN] MID/Sensor/KeyNumber/DPIRange/DPIMaxGrade",
@@ -323,6 +366,7 @@
     "pairing",
     "reset",
     "app-profiles",
-    "firmware-update"
+    "firmware-update",
+    "setting:macro-names"
   ]
 }

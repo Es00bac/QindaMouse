@@ -1,13 +1,15 @@
 """Offline checks of the CompX driver against an emulated mouse.
 
-The expected frames are the vendor's own: ATK HUB 3.2.28's CompX controller
-(static/filter-B6RHekbD.js, class Wt) run under node against a fake WebHID
-device that echoed every write, for the edits named in ATK below (see
-docs/protocols/compx.md, "Test vectors"). Polling and DPI-count writes are the
-2-byte field writes of the Delux HIDUsb.dll (ProtocolDataUpdate).
+The historical literal ATK vectors have no retained execution provenance and
+are static regression checks only. The separately captured atk-report-classes
+fixture records a narrow source-VM run, including inputs and source ranges.
+It does not execute semantic encoders, DPI lookup tables, reply handling or
+complete controller transactions. factory_image()/CompxMouse use driver
+helpers for behavioral tests and are not independent protocol oracles.
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import unittest
 from collections import deque
@@ -127,8 +129,14 @@ class CompxMouse:
         return b""
 
 
+def offline_spec(spec):
+    return dataclasses.replace(spec, driver={k: v for k, v in spec.driver.items()
+        if k not in ("read_verification", "write_verification", "raw_restore")})
+
+
 def connect(spec_id="vxe-r1", image=None, gate=None, **kw):
-    spec = registry.spec(spec_id)
+    # Deliberately synthetic, with pending hardware proof removed explicitly.
+    spec = offline_spec(registry.spec(spec_id))
     mouse = CompxMouse(factory_image() if image is None else image, **kw)
     driver = CompxDriver(spec, RecordingTransport(mouse), gate or WriteGate({spec.id}))
     return driver, driver.read(), mouse
@@ -181,7 +189,7 @@ class ReadTests(unittest.TestCase):
 
 
 class PlanTests(unittest.TestCase):
-    """Each plan writes the bytes ATK HUB (or Delux) writes for the same edit."""
+    """Static-vector and narrow captured-source comparisons; no device proof."""
 
     def setUp(self):
         self.driver, self.config, self.mouse = connect()
@@ -339,6 +347,76 @@ class ProbeTests(unittest.TestCase):
 
 
 class GateAndBackupTests(unittest.TestCase):
+    def test_registered_spec_refuses_unverified_io_even_with_opt_in(self):
+        spec = registry.spec("vxe-r1")
+        transport = RecordingTransport()
+        driver = CompxDriver(spec, transport, WriteGate({spec.id}))
+        for operation in (driver.read, driver.backup, driver.status):
+            with self.assertRaises(cx.NotSupported):
+                operation()
+        from qindamouse.model import default_config
+        old = default_config(spec)
+        new = old.copy()
+        new.profiles[0].polling = 500
+        with self.assertRaises(WriteBlocked):
+            driver.write(old, new)
+        with self.assertRaises(WriteBlocked):
+            driver.restore({"family": "compx"})
+        with self.assertRaises(WriteBlocked):
+            driver.run_operation("factory-reset")
+        self.assertEqual(transport.sent, [])
+
+    def test_failed_or_invalid_active_selector_never_switches(self):
+        for value in (None, 255):
+            driver, _, mouse = connect()
+            mouse.active = 2
+            exchange = driver._exchange
+            def selected(request):
+                if request[1] == cx.GET_PROFILE:
+                    if value is None:
+                        raise cx.DriverError("selector query failed")
+                    return cx.frame(cx.GET_PROFILE, data=bytes((value,)))
+                return exchange(request)
+            with mock.patch.object(driver, "_exchange", side_effect=selected):
+                for operation in (driver.read, driver.backup):
+                    with self.assertRaises(cx.DriverError):
+                        operation()
+            self.assertEqual(mouse.active, 2)
+
+    def test_vendor_specific_shortcut_tail_and_macro_names_delays(self):
+        driver, old, _ = connect("delux-m800-m900-pro-3395", cid=93, mid=1)
+        reports = planned(driver, old, lambda c: c.profile().buttons.update(
+            forward=act.make("key", usage=5)))
+        # Static derivation from Delux 0x180007720/0x180007830, not a trace.
+        self.assertIn(bytes.fromhex("0807000180080281050041050087000068"), reports)
+        macro = Macro("AB", [MacroEvent("key", 4, True, 0), MacroEvent("key", 4, False, 0)])
+        encoded = cx.macro_image(macro, qt_tool=True)
+        self.assertEqual(encoded[:31], bytes.fromhex("024142" + "ff" * 28))
+        self.assertEqual(encoded[31:], bytes.fromhex("028104000000410400000089"))
+        self.assertEqual(cx.decode_macro(encoded, qt_tool=True), macro)
+        self.assertEqual(driver._macro_writes(0, macro)[-1][0][5], 3)
+        with self.assertRaises(cx.DriverError):
+            cx.macro_image(Macro("AB", [MacroEvent("key", 4)]), qt_tool=True)
+        with self.assertRaises(cx.NotSupported):
+            cx.macro_image(Macro("é", macro.events), qt_tool=True)
+        opaque = bytes.fromhex("01e9" + "ff" * 29) + encoded[31:]
+        self.assertIsNone(cx.decode_macro(opaque, qt_tool=True))
+
+    def test_unequal_scroll_pair_delays_stay_raw(self):
+        raw = cx.MACRO_HEADER + bytes.fromhex("02060100000506000000142d")
+        self.assertIsNone(cx.decode_macro(raw))
+
+    def test_invalid_dpi_light_mode_check_uses_vendor_default(self):
+        driver, _, _ = connect("delux-m800-m900-pro-3395", cid=93, mid=1)
+        image = factory_image()
+        image[0x4c:0x54] = bytes.fromhex("010080d503520154")
+        self.assertEqual(driver._decode_led(image)["dpi"].mode, "breathing")
+
+    def test_light_sleep_keeps_sensor_sleep_independent(self):
+        driver, old, _ = connect()
+        reports = planned(driver, old, lambda c: c.profile().settings.update(sleep=120))
+        self.assertEqual([r[3:5] for r in reports], [bytes.fromhex("00ad")])
+
     def test_independent_source_class_traces(self):
         driver, old, mouse = connect()
         new = old.copy()
@@ -355,7 +433,7 @@ class GateAndBackupTests(unittest.TestCase):
                          bytes.fromhex(SOURCE_TRACES["pair-2-11"]["reports"][0]))
 
     def test_profiles_are_distinct_and_original_selection_is_restored(self):
-        spec = registry.spec("vxe-r1")
+        spec = offline_spec(registry.spec("vxe-r1"))
         mouse = CompxMouse(factory_image())
         mouse.active = 2
         mouse.images[1][0:2] = bytes.fromhex("0253")

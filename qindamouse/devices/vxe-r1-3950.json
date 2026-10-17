@@ -472,7 +472,58 @@
     ],
     "profile_cycle": 255,
     "dpi_led": "dpi",
-    "receiver_zone": "receiver"
+    "receiver_zone": "receiver",
+    "read_verification": {
+      "status": "pending",
+      "reason": "Controller-level profile selection, macro scope and complete replies are not independently reproduced."
+    },
+    "raw_restore": "unverified",
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "action:disabled",
+        "action:mouse",
+        "action:dpi",
+        "action:scroll",
+        "action:profile",
+        "action:key",
+        "action:consumer",
+        "action:fire",
+        "action:macro",
+        "macros",
+        "dpi",
+        "dpi-xy",
+        "dpi-colors",
+        "polling",
+        "profiles",
+        "lighting",
+        "zone:dpi",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "zone:receiver",
+        "lighting:cycle",
+        "lighting:neon",
+        "lighting:spectrum-breathing",
+        "lighting:rainbow",
+        "setting:lod",
+        "setting:performance-mode",
+        "setting:motion-sync",
+        "setting:angle-snapping",
+        "setting:ripple-control",
+        "setting:sensor-rotation",
+        "setting:sensor-angle",
+        "setting:debounce",
+        "setting:sleep",
+        "setting:long-range",
+        "setting:receiver-led",
+        "setting:receiver-light-off",
+        "battery",
+        "pairing",
+        "reset"
+      ],
+      "reason": "Complete per-vendor/model write transactions, semantic action encoders, DPI conversion tables and controller timing still need independent reference traces. Source record-class runs prove only the stated builders."
+    }
   },
   "sources": [
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: CompX filters (VXE R1, VXE R1 PRO, VXE R1 PRO MAX), CID/MID, sensor, flags; CompxDongleFilters (receivers)",
@@ -707,7 +758,7 @@
     },
     {
       "id": "sleep",
-      "label": "Sleep after",
+      "label": "Light sleep after",
       "type": "choice",
       "scope": "profile",
       "group": "Power",
@@ -747,21 +798,10 @@
         ]
       ],
       "driver": {
-        "fields": [
-          {
-            "field": "0x00ad",
-            "scale": 10
-          },
-          {
-            "field": "0x00b7",
-            "scale": 10
-          },
-          {
-            "field": "0x00b5",
-            "const": 1
-          }
-        ]
-      }
+        "field": "0x00ad",
+        "scale": 10
+      },
+      "hint": "Light timeout only; sensor sleep is a separate vendor control."
     },
     {
       "id": "long-range",
@@ -881,6 +921,8 @@
     "pairing",
     "reset",
     "firmware-update",
-    "app-profiles"
+    "app-profiles",
+    "setting:sensor-sleep",
+    "setting:sensor-sleep-enabled"
   ]
 }

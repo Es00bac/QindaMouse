@@ -82,7 +82,7 @@ IMAGE_END = 0x1B00        # backups: everything up to the PAW3955 DPI records
 SETTLE_MS = 8             # HIDUsb waits 8 ms before each request
 TIMEOUT_MS = 1000         # HIDUsb resends after 1 s
 RESET_TIMEOUT_MS = 5000   # HIDUsb waits 5 s for the 09 reply
-ATTEMPTS = 3              # ATK HUB gives up after three retries
+ATTEMPTS = 3              # total attempts; ATK retry controller is not yet exported
 PROFILE_SETTLE_MS = 500   # ATK HUB waits 500 ms after 0f before reading a profile
 PAIR_SECONDS = 30         # ATK HUB polls 06 once a second for 30 s
 
@@ -318,11 +318,11 @@ def shortcut_events(action: dict) -> list[bytes]:
             + [_event(UP, T_MODIFIER, b) for b in bits] + [_event(UP, T_KEY, usage)])
 
 
-def shortcut_block(events: list[bytes]) -> bytes:
+def shortcut_block(events: list[bytes], *, qt_tool: bool = False) -> bytes:
     """[count, events..., check], zero-padded to the 10 or 20 bytes ATK HUB writes."""
     body = bytes([len(events)]) + b"".join(events)
     body += bytes((check(body),))
-    return body.ljust(10 if len(body) <= 10 else 20, b"\0")
+    return body if qt_tool else body.ljust(10 if len(body) <= 10 else 20, b"\0")
 
 
 def decode_shortcut(block: bytes) -> dict | None:
@@ -355,7 +355,7 @@ def decode_shortcut(block: bytes) -> dict | None:
 
 # --- macros (ATK HUB setMacro/getMacro; Delux MacroKeyToBuffer) ---------------------------
 
-def macro_image(macro: Macro) -> bytes:
+def macro_image(macro: Macro, *, qt_tool: bool = False) -> bytes:
     """Name field, count, events [state|type, v1, v2, delay hi, delay lo], check.
 
     A wheel step is ATK HUB's pair of scroll events (type 6, no state bits):
@@ -382,31 +382,42 @@ def macro_image(macro: Macro) -> bytes:
         else:
             raise NotSupported(f"CompX macros cannot hold {e.kind} event {e.code}")
         events.append(ev + [e.delay_ms])
-    if not 1 <= len(events) <= 70:
-        raise DriverError("a macro holds 1 to 70 events")
+    minimum = 2 if qt_tool else 1
+    if not minimum <= len(events) <= 70:
+        raise DriverError(f"a macro holds {minimum} to 70 encoded events")
     body = bytearray([len(events)])
     for kind, v1, v2, delay in events:
-        delay = max(1, min(0xFFFF, delay))          # ATK HUB stores at least 1 ms
+        delay = max(0 if qt_tool else 1, min(0xFFFF, delay))
         body += bytes((kind, v1, v2, delay >> 8, delay & 0xFF))
     body.append(check(body))
-    name = macro.name.encode("utf-16-le")[:30]
-    header = (bytes([len(name)]) + name).ljust(31, b"\xff") if name else MACRO_HEADER
+    try:
+        name = macro.name.encode("ascii" if qt_tool else "utf-16-le")
+    except UnicodeEncodeError:
+        raise NotSupported("Qt-tool macro names currently support ASCII only; the Windows "
+                           "local code page is unknown") from None
+    if len(name) > 30:
+        raise DriverError("the macro name exceeds its 30-byte field")
+    header = (bytes([len(name)]) + name).ljust(31, b"\xff") if (qt_tool or name) else MACRO_HEADER
     return header + bytes(body)
 
 
-def decode_macro(raw: bytes) -> Macro | None:
+def decode_macro(raw: bytes, *, qt_tool: bool = False) -> Macro | None:
+    if len(raw) < 0x21:
+        return None
     count = raw[0x1F]
-    if not 1 <= count <= 70 or len(raw) < 0x21 + 5 * count \
+    if not (2 if qt_tool else 1) <= count <= 70 or len(raw) < 0x21 + 5 * count \
             or not valid(raw[0x1F:0x21 + 5 * count]):
         return None
     name = ""
-    if 0 < raw[0] <= 30 and raw[0] % 2 == 0 and raw[:31] != MACRO_HEADER:
+    if (qt_tool or raw[:31] != MACRO_HEADER) and raw[0]:
+        if raw[0] > 30 or (not qt_tool and raw[0] % 2):
+            return None
         try:
-            name = raw[1:1 + raw[0]].decode("utf-16-le")
+            name = raw[1:1 + raw[0]].decode("ascii" if qt_tool else "utf-16-le")
         except UnicodeDecodeError:
-            name = ""
+            return None  # preserve the complete raw slot rather than lose its name
         if not name.isprintable():
-            name = ""
+            return None
     events: list[MacroEvent] = []
     pending_scroll = None
     for i in range(count):
@@ -414,13 +425,13 @@ def decode_macro(raw: bytes) -> Macro | None:
         delay = hi << 8 | lo
         down, kind = status & 0xC0, status & 0x0F
         if pending_scroll is not None:            # the zero step that ends a wheel step
-            if (status, v1, v2) != (T_SCROLL, 0, 0):
+            if (status, v1, v2) != (T_SCROLL, 0, 0) or delay != pending_scroll[1]:
                 return None
-            events.append(MacroEvent("scroll", pending_scroll, True, delay))
+            events.append(MacroEvent("scroll", pending_scroll[0], True, delay))
             pending_scroll = None
             continue
         if status == T_SCROLL and v1 in (1, 0xFF) and v2 == 0:
-            pending_scroll = 1 if v1 == 1 else -1
+            pending_scroll = (1 if v1 == 1 else -1, delay)
             continue
         if down not in (DOWN, UP):
             return None
@@ -534,6 +545,7 @@ class CompxDriver(Driver):
         self.cid_mid: tuple[int, int] | None = None
         self.link: int | None = None
         self.firmware: str | None = None
+        self.qt_tool = spec.driver.get("protocol_variant") == "qt"
         self.active: int = 0                       # onboard profile active on the mouse
         self._rx: bytes | None = None              # receiver light record (18/19 data)
 
@@ -661,7 +673,16 @@ class CompxDriver(Driver):
         return "rgb" if self.link in (5, 8) else None
 
     # Reading -------------------------------------------------------------------
+    def _require_read_reference(self) -> None:
+        if "read_verification" in self.spec.driver:
+            proof = self.spec.driver["read_verification"]
+            if not isinstance(proof, dict) or proof.get("status") != "verified":
+                raise NotSupported(f"{self.spec.name}: readback is unavailable pending "
+                                   "independent controller traces for profile selection, "
+                                   "macro scope and complete reply decoding")
+
     def read(self) -> MouseConfig:
+        self._require_read_reference()
         cid, mid, self.link = self.identify(self.transport)
         self.cid_mid = (cid, mid)
         self.model = dict(self.spec.driver.get("models", {}).get(f"{cid},{mid}", {}))
@@ -698,11 +719,11 @@ class CompxDriver(Driver):
         return MouseConfig(profiles, self.active, macros, info, settings)
 
     def _active_profile(self, count: int) -> int:
-        try:                                         # ATK HUB getProfile (0-based)
-            profile = self._exchange(frame(GET_PROFILE))[6]
-        except DriverError:
-            return 0
-        return profile if profile < count else 0
+        # Never visit profiles unless the selector to restore is known.
+        profile = self._exchange(frame(GET_PROFILE))[6]
+        if not 0 <= profile < count:
+            raise DriverError(f"{self.spec.name}: invalid active-profile reply {profile}")
+        return profile
 
     def _read_profile(self, profile: int) -> ProfileConfig:
         image = self._read(0, CONFIG_END)
@@ -779,7 +800,7 @@ class CompxDriver(Driver):
         if kind == 0x05:
             action = decode_shortcut(block) if (v1, v2) == (0, 0) and block else None
             try:
-                encoded = shortcut_block(shortcut_events(action)) if action else b""
+                encoded = shortcut_block(shortcut_events(action), qt_tool=self.qt_tool) if action else b""
                 return action if encoded and block[:len(encoded)] == encoded else None
             except NotSupported:
                 return None
@@ -854,7 +875,7 @@ class CompxDriver(Driver):
         if zone is not None:
             brightness_levels, speed_levels = self._led_levels()
             led = image[DPI_LED:DPI_LED + 8]
-            mode, brightness, speed, enable = led[0], led[2], led[4], led[6]
+            mode, brightness, speed, enable = led[0] if valid(led[0:2]) else 2, led[2], led[4], led[6]
             name = next((n for n, m in LED_MODES.items() if m == mode), "steady")
             if valid(led[6:8]) and enable == 0:
                 name = "off"
@@ -892,7 +913,7 @@ class CompxDriver(Driver):
             if not 1 <= count <= 70:
                 continue
             raw = self._read(base, 0x21 + 5 * count)
-            macro = decode_macro(raw)
+            macro = decode_macro(raw, qt_tool=self.qt_tool)
             if macro is not None:
                 macros[slot] = macro
         return macros
@@ -943,7 +964,7 @@ class CompxDriver(Driver):
         """The writes for one button: a key's shortcut block first, then its record."""
         at = BUTTONS + 4 * index
         if action["kind"] in ("key", "consumer"):
-            block = shortcut_block(shortcut_events(action))
+            block = shortcut_block(shortcut_events(action), qt_tool=self.qt_tool)
             return [*_writes(SHORTCUTS + 0x20 * index, block),
                     frame(WRITE, at, record(0x05, 0, 0))]
         return [frame(WRITE, at, record(*self._record(action)))]
@@ -1052,6 +1073,8 @@ class CompxDriver(Driver):
         s = codec.setting
         self._check_setting(codec, value)
         label = f"{s.label}: {s.text(value)}"
+        if any(f.get("field") in (0xbd, 0xbf) for f in codec.fields):
+            raise NotSupported("sensor rotation needs a verified combined four-byte record")
         if codec.command is not None:
             if codec.receiver and codec.receiver != self._receiver_kind():
                 raise NotSupported(f"{s.label} is set through the mouse's receiver; "
@@ -1107,8 +1130,8 @@ class CompxDriver(Driver):
         if macro is None or not macro.events:          # ATK HUB's _resetMacro image
             return [(w, f"macro {slot + 1}: clear")
                     for w in _writes(base, MACRO_HEADER + b"\0", MACRO_SIZE)]
-        image = macro_image(macro)
-        padded = min(MACRO_SIZE, -(-len(image) // DATA_LEN) * DATA_LEN)
+        image = macro_image(macro, qt_tool=self.qt_tool)
+        padded = None if self.qt_tool else min(MACRO_SIZE, -(-len(image) // DATA_LEN) * DATA_LEN)
         return [(w, f"macro {slot + 1}") for w in _writes(base, image, padded)]
 
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
@@ -1255,6 +1278,7 @@ class CompxDriver(Driver):
     # Backups and live status ---------------------------------------------------------
     def backup(self) -> dict:
         """Every onboard profile's EEPROM image (0x0000-0x1aff), back on the active one."""
+        self._require_read_reference()
         self.identify(self.transport)
         count = max(1, self.spec.profiles)
         active = self._active_profile(count) if count > 1 else 0
@@ -1274,6 +1298,8 @@ class CompxDriver(Driver):
     def restore(self, image: dict) -> None:
         """Write back every 10-byte chunk that differs from the image, profile by profile."""
         self.gate.check(self.spec)
+        if self.spec.driver.get("raw_restore") == "unverified":
+            raise NotSupported("raw CompX restore is unavailable: vendor tools write only decoded records")
         if image.get("family") != self.family or image.get("start", 0) != 0:
             raise DriverError("not a CompX backup image")
         current = self.backup()
@@ -1305,6 +1331,7 @@ class CompxDriver(Driver):
             self.execute(steps)
 
     def status(self) -> dict:
+        self._require_read_reference()
         count = max(1, self.spec.profiles)
         return {"active_profile": self._active_profile(count) if count > 1 else 0,
                 **self._status()}

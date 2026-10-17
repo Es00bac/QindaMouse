@@ -1,0 +1,183 @@
+{
+ "summary": "Review does not pass. I found incorrect vendor-specific bytes, decoding errors, profile-selection errors, and unsupported verification/parity claims. This was a read-only static review with isolated driver-only checks; no vendor code, devices, device APIs, or network were used.",
+ "confirmed": [
+  "Framing: report ID 08, 17-byte reports, big-endian EEPROM addresses, ten payload bytes, and checksum (0x55 \u2212 sum(bytes 0..15)) modulo 256 agree with frame(). Checked ATK Ke [30444,31505), Delux HIDUsb.dll 0x18000f060, 0x18000f160, 0x18000fe50 and writer 0x180012190.",
+  "Delux matches pending commands and compares all 17 bytes for write acknowledgements: HIDUsb.dll 0x180011c8d\u20130x180011cc5. The driver implements command matching, checksum validation, write-echo validation, and additional read-address/length checks.",
+  "Delux's writer uses an eight-clock-tick pause, 1,000 ms normal timeout and 5,000 ms reset timeout. Checked UsbReaderWriterServer, particularly 0x18001264e and its exported listing. Retry-count wording is addressed below.",
+  "Request constructors agree for identify 01 with length 8/four challenge bytes, driver-status 02 with length 1, online 03, battery 04, reset 09, profile-get 0e, profile-set 0f with length 1, version 12, simple receiver LED 14/15, and long-range 16/17. Checked the corresponding Delux UsbServer exports and ATK Le, Dt, Tt, Ge and Xe excerpts.",
+  "Battery fields are percentage, charging byte and a big-endian 16-bit voltage value. Checked Delux GetDeviceBatteryStatus at 0x180006fd0; _status() reads the first two fields consistently.",
+  "The common EEPROM record locations, strides and checksums through 0x00b9, shortcut blocks at 0x0100 with stride 0x20, and sixteen macro slots at 0x0300 with stride 0x180 match Delux MouseConfigParser 0x180007060 and ProtocolDataParser 0x1800074a0.",
+  "Delux independently supports two-byte scalar writes and four-byte DPI/colour/button writes. Checked ProtocolDataUpdate's worker at 0x1800079c0. This supports those packet shapes, but does not establish every ATK-specific sequence.",
+  "Shortcut state/type masks, three-byte event records and count/check placement agree with Delux 0x1800096b0/0x180009790. Macro count at 0x1f, five-byte events, big-endian delays and checksum placement agree with 0x180009890/0x180009970. Name encoding and vendor-specific limits have findings below.",
+  "ATK DPI-light mode/brightness/speed/enable fields and off encoding match tt [42779,44327). Delux's ten brightness values match DELUX Gaming Driver.exe 0x1400f5fb0; its speed handler is 0x1400f61b0.",
+  "ATK Ne [33377,34869) establishes receiver RGB field ordering and brightness/speed 0/5/9 and sleep 1/5/10 mappings. Dt establishes CID/MID pairing payloads. Delux's CID-only pairing layout, including length 2 with CID in the third payload byte, matches 0x1800104e0. Pairing status 2=failure and 3=success matches DELUX.exe 0x140087ef0.",
+  "ATK resetDevice/_resetMacro excerpts describe reset followed by four ten-byte writes to each of sixteen macro slots. The driver's reset plan and the 65-report source fixture have that structure. Delux's reset request is command 09 with no payload.",
+  "All listed Delux and Pulsar USB PIDs match their permitted Config.ini files. Matching sections by MID, rather than Drive section number, also confirms the represented sensors and six-stage limits. Pulsar model-name branches were checked directly at Pulsar.exe 0x14000e115 onward.",
+  "The 21 exported ATK class/method hashes match their bodies and fixture metadata. All 128 literal/fixture reports checked have ID 08, length 17 and checksum sum 0x55. These are structural/provenance-consistency checks, not newly executed vendor traces.",
+  "All 18 specs remain decoded. Firmware-update entries remain unsupported gaps and are not defects. The four Delux/Pulsar specs also leave lift-off, debounce, sleep, sensor mode and application-profile automation unimplemented rather than supplying those settings.",
+  "Checked binary SHA256s: Delux HIDUsb.dll abbc0a8175fe91471ae6e082abacd69137ac725f22079104478e6ff0b7a9e6e1; DELUX Gaming Driver.exe fa2d44b7bc61e421970205ab3b4e80b3dd98602815751a9e9d25896154ff0a52; Pulsar HIDUsb.dll 4629f26b3d69aef37bdfffe44a0feef51421562e4897495e75dcfa00b014fe9b; Pulsar.exe 2c720dbef8ed531800e937e00f39f8abfda6a919db36f8e562158ef0b7046aba."
+ ],
+ "findings": [
+  {
+   "severity": "critical",
+   "location": "[compx.py:392](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:392); docs/protocols/compx.md:203",
+   "statement": "Delux macro names are incorrectly encoded and decoded as UTF-16LE.",
+   "evidence_shows": "MacroKeyToBuffer at 0x180009890 copies a byte-counted name without Unicode conversion. DELUX.exe's button-name parser constructs a QByteArray and calls QString::fromLocal8Bit at 0x140047a18; see DELUX.exe_0x14004a790.txt:322\u2013340. An isolated driver check decoded the vendor-style name bytes 02 41 42 ('AB') as '\u4241'. Encoding 'AB' instead produces 04 41 00 42 00. The document's UTF-16 attribution to MacroKeyToBuffer is therefore wrong.",
+   "suggested_fix": "Implement and document vendor-specific name handling, preserve unrepresentable raw names, and test actual vendor name bytes. Do not impose a universal UTF-16-based 15-character limit."
+  },
+  {
+   "severity": "critical",
+   "location": "[compx.py:321](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:321); compx.py:1103",
+   "statement": "Delux and Pulsar shortcut/macro writes incorrectly use ATK's padded final-chunk length.",
+   "evidence_shows": "Delux ProtocolDataUpdate passes 3n+2 shortcut bytes and 5n+0x21 macro bytes to 0x180007830; its final helper 0x180007720 stores the actual remainder as len. Pulsar does the same at 0x18000a024/0x18000a2a9 through 0x180008120 and 0x180008010. For forward\u2192B, the driver sends 08070001800a0281050041050087000066; the statically derived Qt-tool report is 0807000180080281050041050087000068. A two-event macro similarly ends with len 3, while the driver sends len 10 and writes seven extra zeros.",
+   "suggested_fix": "Separate vendor packetization. Use actual shortcut/macro lengths for the Qt tools and retain padded writes only where ATK evidence establishes them."
+  },
+  {
+   "severity": "critical",
+   "location": "[compx.py:700](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:700)",
+   "statement": "A failed active-profile query silently substitutes profile 0, causing mislabelled reads and an incorrect final selection.",
+   "evidence_shows": "With the physical selector initially 2 and GET_PROFILE failing, an isolated read() check returned profile mappings (0\u21922, 1\u21921, 2\u21922, 3\u21923), reported active=0, and finished by selecting 0. _active_profile() also substitutes zero for out-of-range replies. This contradicts the original-selector restoration guarantee at compx.md:284\u2013290.",
+   "suggested_fix": "Require a valid active-selector response before visiting profiles or creating a multi-profile backup. Fail without switching when the original selector is unknown."
+  },
+  {
+   "severity": "critical",
+   "location": "[compx.py:858](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:858)",
+   "statement": "DPI-light mode is decoded without checking its field checksum.",
+   "evidence_shows": "Delux BufferToDPILed 0x180007310 and ProtocolDataParser 0x1800074a0 accept the mode byte only when its check is valid; otherwise their default is mode 2. The driver uses led[0] regardless. For 01 00 80 d5 03 52 01 54, it reports steady although the mode field is invalid and Delux resolves it to breathing.",
+   "suggested_fix": "Validate the mode field. Apply the documented vendor default or retain an explicit unknown state and preserve its raw bytes."
+  },
+  {
+   "severity": "critical",
+   "location": "[compx.py:389](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:389)",
+   "statement": "ATK's minimum delay is applied to Qt-tool macros, changing valid zero-delay bytes.",
+   "evidence_shows": "Delux MacroKeyToBuffer 0x180009890 copies each delay's high and low bytes directly, including zero; BufferToMacroKey preserves them. macro_image() unconditionally changes zero to one. Thus reading a zero-delay macro and editing its name or another event rewrites that delay. The same generic implementation also permits one-event macros although the documented Delux parser accepts only 2\u201370.",
+   "suggested_fix": "Make delay normalization and event-count acceptance vendor-specific, and verify Qt macro read/edit/write behavior against independent byte fixtures."
+  },
+  {
+   "severity": "critical",
+   "location": "[compx.py:416](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:416)",
+   "statement": "Scroll-macro decoding discards the first event's delay.",
+   "evidence_shows": "The documented five-byte event format and Delux 0x180009890/0x180009970 retain a separate delay for every event. decode_macro() remembers only the scroll direction, then uses the terminating zero event's delay. A checksum-valid pair with delays 5 and 20 decoded to one 20-ms scroll event and re-encoded as delays 20 and 20 in an isolated check.",
+   "suggested_fix": "Preserve both delays, or treat unequal-delay scroll pairs as unsupported raw records rather than decoding them lossily."
+  },
+  {
+   "severity": "major",
+   "location": "[compx.py:1293](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:1293)",
+   "statement": "Backup restoration writes undecoded fields and packet sequences without a vendor equivalent.",
+   "evidence_shows": "restore() writes every changed ten-byte chunk throughout 0x0000\u20130x1aff, with no decoded-field or record-check validation. An isolated backup differing only at undecoded address 0x00f0 generated 08070000f00a7e000000000000000000ce. Delux 0x1800079c0 instead constructs specific configuration records. This contradicts compx.md:148\u2013149 and 332\u2013333 about writing only decoded fields and preserving unknown fields.",
+   "suggested_fix": "Restrict restoration to established vendor record builders and sequences, or keep unrestricted raw restoration unavailable pending independent host evidence."
+  },
+  {
+   "severity": "major",
+   "location": "[compx.py:1063](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:1063)",
+   "statement": "Independent two-byte angle and angle-enable writes are unsupported by the cited evidence.",
+   "evidence_shows": "ATK ct [59520,60184) creates one four-byte record containing angle and enable. Its supplied fixture sends 08070000bd04f1640154000000000000db for \u221215/enabled. The driver sends a two-byte angle packet ending in checksum 32, or a separate write at 0xbf. Delux's cited 0x1800079c0 scalar-setting implementation stops at 0xb9 and does not establish these shorter angle writes.",
+   "suggested_fix": "Use the evidenced four-byte builder while preserving the companion value, or retain this setting as a gap until the shorter sequence has qualifying host evidence."
+  },
+  {
+   "severity": "major",
+   "location": "[compx.py:688](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:688); compx.py:1121",
+   "statement": "Device-wide macro storage is assumed without evidence and conflicts with the documented per-profile EEPROM model.",
+   "evidence_shows": "read() reads macro slots only for the initially active profile. plan() writes changed macros once, before any profile switches. The document describes EEPROM operations as acting on the active profile, and the test mouse also keeps separate complete images per profile. The permitted ATK excerpt omits the controller's profile/macro loading code that could establish an exception for globally shared macros.",
+   "suggested_fix": "Establish macro scope from host configuration code. If macros are per-profile, read and write them under the corresponding selector; otherwise document and independently verify the shared-storage exception."
+  },
+  {
+   "severity": "major",
+   "location": "[compx.py:724](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:724); ATK/VXE specs' sleep settings",
+   "statement": "The single sleep setting loses independent sensor-sleep state and its combined write policy is unverified.",
+   "evidence_shows": "The specs combine light timeout 0xad, sensor timeout 0xb7 and forced sensor-enable=1 at 0xb5. Reading consults only the primary field at 0xad. ATK at and st expose these as separate values; Delux's SetSensorSleepTime and SetSensorSleepSwitch exports also update separate fields. Consequently a disabled sensor sleep or a different sensor timeout is not represented. No supplied controller-level trace establishes the proposed three-write coupling.",
+   "suggested_fix": "Represent the independent state, or prove the vendor's combined-control semantics and preserve companion values outside that operation."
+  },
+  {
+   "severity": "major",
+   "location": "[compx.md:345](~/work_SPaC3/QindaMouse-parity-compx/docs/protocols/compx.md:345)",
+   "statement": "The fact table grants trace coverage beyond what the supplied runs establish.",
+   "evidence_shows": "atk-report-classes.json contains 20 source-VM cases with source hashes/ranges, inputs and reports. It has no native binary/function-address execution provenance required by this review. Its builders do not execute input-report handling, shortcut construction, macro-event construction, DPI conversion or pairing-status decoding. The button cases supply already-encoded triples to Ae/rt. Rows covering input framing, key blocks, macro modes and pairing status therefore cannot acquire those execution claims from these cases. The document correctly calls the existing runs source VM, but their coverage remains narrower than the table.",
+   "suggested_fix": "Split facts by what actually ran, retain accurate source-VM labels, and leave native/controller/decoder coverage as gaps until qualifying captured runs and provenance exist."
+  },
+  {
+   "severity": "major",
+   "location": "[test_driver_compx.py:25](~/work_SPaC3/QindaMouse-parity-compx/tests/test_driver_compx.py:25); docs/protocols/compx.md:272",
+   "statement": "The historical literal vectors and several expected values lack the claimed independent execution provenance.",
+   "evidence_shows": "The ATK dictionary attributes its bytes to Wt running against fake WebHID, but supplies no corresponding captured run, pinned executable/source identity, inputs and function locations. The supplied source-class runner does not perform that Wt run or the claimed exhaustive DPI comparison. factory_image() uses cx.field(), cx.encode_stage(), cx.record() and cx.MACRO_HEADER; the fake replies use cx.check()/cx.frame(); assertions at lines 300 and 307\u2013309 also construct expectations with the driver. These are useful self-consistency tests, not independent protocol oracles.",
+   "suggested_fix": "Keep behavioral tests clearly labelled, and add separately captured vendor fixtures for decoding and complete outgoing reports. Mark historical execution claims unverified until their provenance is supplied."
+  },
+  {
+   "severity": "major",
+   "location": "[compx.py:194](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:194); docs/protocols/compx.md:213",
+   "statement": "The ATK DPI conversion algorithms and complete lookup tables are not established by the permitted ATK export.",
+   "evidence_shows": "atk-configuration-classes.txt contains Je/et, which accept already-encoded values, but omits de, ue, le and ge. It cannot verify the 200-entry SE/3311 table, its doubled range, the Ultra conversion rules or the claimed exhaustive 10\u201342000 comparison. Delux/Pulsar DPIRange records corroborate their value ranges and flags, not the missing ATK lookup tables or exhaustive execution claim.",
+   "suggested_fix": "Export the host conversion functions/tables and retain reproducible runs across their boundaries. Keep affected DPI coverage as a gap until independently established."
+  },
+  {
+   "severity": "major",
+   "location": "[compx.md:94](~/work_SPaC3/QindaMouse-parity-compx/docs/protocols/compx.md:94); all 14 ATK/VXE specs",
+   "statement": "ATK identification, polling and model-specific capability tables are missing from the review evidence.",
+   "evidence_shows": "The sole permitted ATK export omits ze, the filter tables, CompxDongleFilters, polling/link enums and demoMode's rate list. It therefore does not establish the claimed CID/MID/link offsets and meanings, ATK PID/model/sensor assignments, four-profile counts, noDpiRGB/noBottomButton flags, receiver-light PID overrides, rate restrictions or model/version gates. Likewise, the UI value tables for lift-off, debounce, rotation and scroll guard are absent. These values actively control driver writes and feature availability.",
+   "suggested_fix": "Supply narrowly scoped host tables and callers for each relied-on value and gate; retain unsupported model/feature combinations as gaps."
+  },
+  {
+   "severity": "major",
+   "location": "[compx.md:153](~/work_SPaC3/QindaMouse-parity-compx/docs/protocols/compx.md:153); compx.py:105",
+   "statement": "The ATK action meanings, factory defaults and shortcut construction rules are not proved by raw-record class traces.",
+   "evidence_shows": "The export lacks Kt.buttonKeysValue, the key menus, combination encoder, Ue and the shortcut/controller methods. Ae.createDataView and rt.createOne merely serialize supplied numbers. Supplying [6,2,254] in tools/compx_trace.js proves serialization of that triple, not that the vendor maps 'hold' to 254. The same limitation affects profile selectors/cycle, several button classes, modifier ordering, limits and the asserted factory bindings.",
+   "suggested_fix": "Export the semantic encoders/default tables and capture calls using user-level actions rather than preselected wire values."
+  },
+  {
+   "severity": "major",
+   "location": "[compx.py:85](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/drivers/compx.py:85)",
+   "statement": "The ATK three-attempt, 500-ms profile-settle and one-second/30-second pairing timing claims lack their cited host code.",
+   "evidence_shows": "The permitted ATK excerpts omit Ot.transferForResultAsync, profile preview and pairing polling. The source-VM fixture captures builders and reset output, not those timings. Delux establishes different retry behavior; its exported SetTimerStart starts a 100-ms timer and does not by itself prove the asserted ATK polling schedule.",
+   "suggested_fix": "Provide the specific host control-flow excerpts and execution timing evidence, and label these constants as unverified choices until then."
+  },
+  {
+   "severity": "major",
+   "location": "[compx.md:318](~/work_SPaC3/QindaMouse-parity-compx/docs/protocols/compx.md:318); the 18 specs' Windows audits",
+   "statement": "Implemented features are counted as covered despite missing required write-trace coverage.",
+   "evidence_shows": "docs/VERIFICATION.md:61\u201365 explicitly requires untraced writes to remain gaps and unavailable. The specs offer DPI, shortcuts, macros, field settings and operations whose complete vendor reports/sequences are not covered by the supplied fixtures. Being decoded, having a write opt-in, or agreeing with static bytes does not satisfy that policy. The firmware-update gaps are correct and are not part of this defect.",
+   "suggested_fix": "Make coverage depend on qualifying evidence for the actual vendor/model write path, and leave remaining features as explicit gaps until that evidence exists."
+  },
+  {
+   "severity": "major",
+   "location": "[pulsar-x2-crazylight.json:467](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/devices/pulsar-x2-crazylight.json:467); pulsar-xlite-crazylight.json:467",
+   "statement": "Both Pulsar specs claim DPI coverage while excluding the vendor's fine DPI values.",
+   "evidence_shows": "Both specify min=50 and step=50. Every represented MID's Config.ini DPIRange starts '10,10000,10', then uses 50-unit and 100-unit ranges. Values such as 10, 20 and 410 are vendor-supported but excluded by these specs. Their notes themselves describe the 10-unit range.",
+   "suggested_fix": "Represent the piecewise supported DPI values, or explicitly record incomplete DPI coverage instead of treating the whole feature as covered."
+  },
+  {
+   "severity": "minor",
+   "location": "[compx.md:9](~/work_SPaC3/QindaMouse-parity-compx/docs/protocols/compx.md:9); compx.md:303",
+   "statement": "The claim that all three tools agree on everything below hides additional vendor differences.",
+   "evidence_shows": "Besides macro names and packet tails, Delux CS_UsbServer_SetDongleRGBBarMode at 0x180011730 sends command 18 with six populated colour/effect fields and uses input byte 6 as an enable condition; it does not populate ATK's sleep byte. Delux GetSlaveVersion at 0x180011640 sends b3, whereas the document lists 1d generically. Delux and Pulsar function addresses also differ\u2014for example the checksum workers are 0x18000f060 and 0x1800114c0.",
+   "suggested_fix": "Qualify statements and addresses by vendor/version and document the differing command payloads."
+  },
+  {
+   "severity": "minor",
+   "location": "[compx.md:45](~/work_SPaC3/QindaMouse-parity-compx/docs/protocols/compx.md:45)",
+   "statement": "Delux is described as resending up to five times, but the writer counts five total sends.",
+   "evidence_shows": "UsbReaderWriterServer increments its counter after WriteFile and continues waiting/retrying only while the count is below five; see the exported listing at lines 254\u2013280. That is an initial send plus at most four resends. The driver comment also calls its three total attempts 'three retries'.",
+   "suggested_fix": "Distinguish total attempts from retries in the document and driver comments."
+  },
+  {
+   "severity": "minor",
+   "location": "[compx.md:17](~/work_SPaC3/QindaMouse-parity-compx/docs/protocols/compx.md:17); compx.md:130\u2013143",
+   "statement": "Several auxiliary protocol statements remain unsupported within the permitted evidence.",
+   "evidence_shows": "The supplied host excerpts do not establish the Tecknet/Venus transport comparison, command 10's complete reply layout, command 03's RF-ID reply fields, bhop/button-mode bit meanings, the article-light record at 0x54, RF timing at 0xbb, or the PAW3955/dynamic-sensitivity/centre/fast-trigger map and encoding. The relevant enums, controllers or tables are absent; out-of-scope vendor paths were not opened.",
+   "suggested_fix": "Mark each statement unverified or attach an allowed host-only excerpt supporting it. Keep firmware/update material excluded."
+  },
+  {
+   "severity": "minor",
+   "location": "[delux-m800-m900-pro-3950.json:106](~/work_SPaC3/QindaMouse-parity-compx/qindamouse/devices/delux-m800-m900-pro-3950.json:106); delux-m800-m900-pro-3395.json:106",
+   "statement": "The grouped Delux specs assert an underside DPI button for every model despite their own top-button model entries.",
+   "evidence_shows": "The shared button label is 'DPI button (underside)', while driver.models identifies MID 5/6 as having a top DPI button. compx.md:325\u2013326 says these differing layouts are not asserted more precisely than the evidence establishes.",
+   "suggested_fix": "Use a neutral label or model-specific button metadata."
+  },
+  {
+   "severity": "note",
+   "location": "/mnt/storage/qindamouse-re/evidence/compx",
+   "statement": "Some evidence files are failed export responses or excerpts of the wrong function.",
+   "evidence_shows": "The Get/SetDongleRGBBarMode exports contain RPC errors because the actual exports have a CS_ prefix. The three Macro repeat-handler files contain failed lookups; their cited binary addresses contain return stubs. Pulsar.exe_0x1400ed467.txt exports FUN_1400e67b0, whereas the documented model-name selection is at 0x14000e115. Direct static binary inspection recovered some facts, but these files are not supporting listings.",
+   "suggested_fix": "Regenerate the host-only evidence with resolved function names/addresses and reject error responses when assembling the evidence bundle."
+  }
+ ]
+}
