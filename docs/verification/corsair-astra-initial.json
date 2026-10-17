@@ -1,0 +1,146 @@
+{
+ "summary": "Static review found encoding, decoding, timing, and audit discrepancies. All 21 recording-only tests pass, but they do not establish vendor execution coverage. All 33 registry models remain write-blocked. No files were changed, vendor code executed, or devices/network accessed. Update-related material was excluded from verification.",
+ "confirmed": [
+  "Binary SHA256 values match the documented prefixes: LegacyProtocols.dll = 903cdc5e434f812220a161bc7fe816f436101761d2ba1c02c6711543f4850ede; iCUE.dll = 42f8146caad8f5a5814d9b4e80d312552ddce432c59c7debf934ff025cc8c45a. Their version resources identify 4.33.138.",
+  "Supporting binary SHA256 values: UniversalKey.dll = 130f4b2ec014efda7c8c33ab96501f4e09fd38bc61ba175787e098acfaae47fa; DeviceCommands.dll = a347d6f74d01418a65d6c20f5c11c6adeaba5af35d449988095f9af1bd2bb0f7.",
+  "NXP messages contain 64 bytes, with type at offset 0, command at offset 1, and initially zeroed arguments. Checked LegacyProtocols.dll 0x180065560 and 0x1800ff0c0. The reviewed short-command paths insert no checksum.",
+  "NXP report-number prefixing agrees with the host adapters: LegacyProtocols.dll 0x18005d970, 0x1800e79e0, 0x1800ea600 and 0x1800e72b0.",
+  "The NXP message-type and in-scope command tables agree with the binary Qt metadata at LegacyProtocols.dll 0x1801398a0.",
+  "NXP usage page ffc2, P00 feature transport on usage 2, and P04/P05 output/input usages 4/3 agree with 0x1800628c0 and 0x180063580. The three-attempt, trimmed-request echo comparison agrees with 0x180061180.",
+  "NXP stage subcommands d1\u2013d5/d0, storage conversion, little-endian X/Y offsets, RGB offsets, enabled-stage bit positions, and normal current-stage mapping agree with 0x180078de0, 0x18005a220, 0x180079010 and 0x180078040. The documented 1600\u00d73200 example has the correct numeric and colour bytes.",
+  "NXP stage-record \u2192 enabled-mask \u2192 current-stage ordering agrees with 0x180077710 and 0x180079530. The driver explicitly rewrites all staged records, as the document states.",
+  "NXP polling values 125\u219208, 250\u219204, 500\u219202 and 1000\u219201, at message offset 4, agree with 0x18009dd10 and 0x18009e120.",
+  "Stored NXP LED subcommands 10/11/12/13, permanent storage byte, and RGB ordering agree with 0x180092300. The driver implements its documented off and brightness transformations.",
+  "The NXP permanent-storage versus hardware-profile distinction is supported by attachFeatures at 0x18007b6d0 and the manifests. The permanent-profile read handler explicitly reports that reading is unimplemented at 0x18009d160.",
+  "Bragi usage page ff42, command-channel usage 1, and notification usage 2 agree with iCUE.dll 0x180c00b30, 0x180c007f0, 0x180c01dc0 and 0x180c027d0.",
+  "The two-byte Bragi codec itself has the documented address, reply-request and error fields. Checked iCUE.dll 0x181537e90, 0x181537d50 and initializers 0x18041e480\u20130x18041e4e0. This does not establish which codec every model uses.",
+  "Bragi in-scope command/property/status IDs agree with iCUE.dll metadata at 0x181c766e0. SetProperty carries a two-byte property and four-byte value; GetProperty replies carry status plus four value bytes. Checked 0x181536600, 0x18151cea0 and 0x18151cde0.",
+  "Bragi error labels 1='Device is busy' and 15='Malformed report' are independently supported by the permitted iCUE.dll at 0x181510360; excluded updater evidence was unnecessary.",
+  "Bragi stage-property mappings, manifest-controlled single versus XY selection, BGR0 colour encoding, and sniper mask bit 31 agree with 0x1802335d0, 0x180c23620, 0x180c23bb0, 0x1815a0b80, 0x1815a0510 and 0x180c23410.",
+  "Bragi normal stage indices 0\u20134, polling positions 1\u20137, battery division by ten, and major/minor/u16-build version decoding agree with 0x18042f2a0, 0x18022f840, 0x180c0f800, 0x1815a0800 and 0x180c138b0.",
+  "All 33 specs' primary USB identities, protocol assignments, DPI numeric limits, native-dongle entries, and stored factory DPI presets agree with their corresponding permitted _manifests/<module>.json files. There are 18 NXP and 15 Bragi models. Represented button IDs agree with UniversalKey.dll's table around 0x18001e4c2\u20130x18001ea4f.",
+  "Scimitar's 4\u00d73 key layout and the cited G-key coordinates agree with _manifests/scimitar.json. The documented omitted buttons agree with the corresponding manifests and specs.",
+  "Test expectations are literal values assembled by test-local helpers, not imported driver encoders. They remain hand-authored static expectations. All listed host-write features are pending; the real-spec gate test confirms experimental opt-in cannot bypass that block. Firmware-update entries correctly remain gaps."
+ ],
+ "findings": [
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/corsair.py:282; docs/protocols/corsair.md:143",
+   "statement": "The NXP device-info fallback assigns a version to the wrong field.",
+   "evidence_shows": "LegacyProtocols.dll 0x18006c3e0 keeps the primary version result zero in its fallback branches; 0x18006c469 places bytes 6\u20137 in the second result field. The driver instead uses bytes 6\u20137 as firmware whenever bytes 8\u20139 are zero. An in-memory reply containing only 05 03 at offsets 6\u20137 produces firmware='3.05'.",
+   "suggested_fix": "Mirror the host parser's branch conditions and field assignments, and add independent expectations for its fallback cases."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/corsair.py:351",
+   "statement": "NXP planning accepts DPI values outside the model's supported range.",
+   "evidence_shows": "_manifests/scimitar.json specifies MaxDpi=12000. Planning DpiStage(14000) nevertheless produces 00 07 13 d1 01 00 b0 36 b0 36 \u2026 . Unlike the Bragi path, the NXP encoder checks only stage count and enabled state, not numeric limits.",
+   "suggested_fix": "Validate model DPI limits, increments and axis capabilities before constructing NXP reports."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/corsair.py:424; qindamouse/drivers/corsair.py:508",
+   "statement": "A Bragi colour property rejected as unsupported can subsequently be written.",
+   "evidence_shows": "The document promises unsupported colour properties are never written. After the Katar Pro simulator returns status 5 for property 2f, adding a colour still produces 00 08 01 2f 00 56 34 12 00. Neither the planner nor the restore allowlist excludes properties rejected during reading. Status 5 is PropertyNotSupported in iCUE.dll 0x181c766e0.",
+   "suggested_fix": "Track supported writable properties from successful reads and reject colour plans/restores for unsupported properties."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/corsair.py:331",
+   "statement": "An invalid Bragi current-stage value is silently reported as stage 1.",
+   "evidence_shows": "With property 1e equal to ff, _bragi_read returns active=0. iCUE.dll 0x1815a0580 returns an invalid result (-1) when the value is absent from the mapping initialized at 0x18042f2a0. The driver's fallback invents a valid current stage and can suppress a subsequent requested stage-1 write.",
+   "suggested_fix": "Represent an unknown/invalid current stage explicitly or fail the read; do not substitute stage 1."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/corsair.py:361; docs/protocols/corsair.md:165",
+   "statement": "NXP DPI changes force the hidden sniper stage enabled rather than preserving it.",
+   "evidence_shows": "The driver initializes every enabled-stage mask to 01. LegacyProtocols.dll 0x180079010 derives bit 0 from the supplied sniper enabled state and can clear it. If that state was disabled, an unrelated normal-stage edit changes it. Factory defaults being enabled do not establish the current device state.",
+   "suggested_fix": "Obtain an authoritative complete enabled-state configuration or explicitly stage the sniper state; do not describe forcing bit 0 as preservation."
+  },
+  {
+   "severity": "major",
+   "location": "docs/protocols/corsair.md:156; qindamouse/drivers/corsair.py:367",
+   "statement": "The NXP XY flag is incorrectly equated with X and Y being numerically different.",
+   "evidence_shows": "LegacyProtocols.dll 0x180078f2f\u20130x180078f38 copies the boolean at DpiData+0x0c into message offset 4; it does not compare the coordinates. The manifests separately represent independentXY. The driver uses int(x != y), losing an independently selected but equal-valued axis state.",
+   "suggested_fix": "Document the explicit independence flag and preserve that state in the configuration model, or clearly limit the supported representation."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/corsair.py:214; qindamouse/drivers/corsair.py:475",
+   "statement": "NXP writes omit the vendor's inter-command timing.",
+   "evidence_shows": "The DPI, polling and stored-colour builders pass ReportOptions containing a 10 ms post-command interval. LegacyProtocols.dll 0x18005ff80 records that interval and waits for the remaining time before the next operation through 0x180060c60. Corsair plans contain no delay steps, and execute sends them consecutively.",
+   "suggested_fix": "Implement and document the host timing behavior, and verify sequencing with a recording clock before clearing write-verification gaps."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/corsair.py:73; qindamouse/drivers/corsair.py:157; qindamouse/drivers/corsair.py:207",
+   "statement": "Model-level transport choices remain assumptions used by live read/probe paths.",
+   "evidence_shows": "Bragi length 64, report ID 0, two-byte codec selection and bitmap-bit-to-address mapping are explicitly unresolved in the document. iCUE.dll 0x181537f40 selects between codecs, while 0x1815a0440 only converts a bitmap and does not establish address numbering. NXP selects transport from descriptor usage instead of the version string read by 0x18005edd0. The simulators repeat these assumptions.",
+   "suggested_fix": "Keep these as explicit verification gaps and establish each model's complete transport and receiver path independently before treating reads or writes as verified."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/corsair.py:261",
+   "statement": "Optional Bragi reads suppress every status error, not just PropertyNotSupported.",
+   "evidence_shows": "_try_get catches all BragiStatus exceptions. An in-memory status-7 HardwareError becomes None, just like status 5. The host status table distinguishes these failures, and docs/protocols/corsair.md:300 specifically describes status 5 as the unsupported-colour case.",
+   "suggested_fix": "Suppress only the explicitly supported optional-property status; propagate hardware, state, argument and other failures."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/corsair.py:288; qindamouse/drivers/corsair.py:302",
+   "statement": "The driver labels fabricated white lighting values as factory settings.",
+   "evidence_shows": "_factory_profile assigns every offered zone steady white at 100% brightness without consulting model lighting defaults. The copied factory data contains DPI presets, and the cited permanent-profile read handler at LegacyProtocols.dll 0x18009d160 supplies no lighting readback. No checked source establishes these white defaults.",
+   "suggested_fix": "Represent unread lighting as unknown or as an explicitly identified staging placeholder, and require an explicit colour selection before deriving writes from it."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/devices/corsair-m55-rgb-pro.json:169; qindamouse/devices/corsair-nightsword-rgb.json:180; qindamouse/devices/corsair-glaive-rgb.json:142; qindamouse/devices/corsair-m65-rgb-elite.json:166",
+   "statement": "The Windows-feature inventory omits advertised host configuration controls.",
+   "evidence_shows": "The corresponding permitted manifests contain AmbidextrousCapabilities for M55, WeightTuningCapabilities for Nightsword, DpiBrightnessAvailable and SupportsNxpButtonResponseOptimization for Glaive, and response-optimization/version-gated debounce capabilities for M65 Elite/Elite IG. These controls are absent from the audit facts and windows lists, so parity cannot expose their gaps.",
+   "suggested_fix": "Add model-specific inventory entries and unresolved gaps for these controls, retaining applicable version conditions."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/corsair.md:371",
+   "statement": "The statement that NXP buttons are firmware-fixed and iCUE only remaps them in software is too broad.",
+   "evidence_shows": "NXP models with SupportsHardwareProfiles have a distinct hardware-profile path. LegacyProtocols.dll contains NxpHwpActionsSerializer::serialize at 0x1800ba8a0 and profile-package serialization at 0x1800a24b0. The document and driver introduction elsewhere acknowledge hardware-profile button records.",
+   "suggested_fix": "Restrict the software-only statement to the applicable permanent-storage models and describe hardware-profile models separately."
+  },
+  {
+   "severity": "minor",
+   "location": "qindamouse/drivers/corsair.py:76",
+   "statement": "The claim that every vendor property call uses timeout 750 ms is unsupported by the inspected calls.",
+   "evidence_shows": "Ordinary property reads and DPI stage writes construct options from the 20-valued constant at iCUE.dll 0x181c77790. The normal SubdeviceImpl hook at 0x180c13ed0 raises the response timeout to at least 200 ms. The enabled-mask setter explicitly substitutes 750 from 0x181c77798. These are not one universal 750 ms timeout.",
+   "suggested_fix": "Label 750 ms as a QindaMouse policy choice or reproduce the applicable vendor options; document the distinction."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/corsair.md:59; tests/test_driver_corsair.py",
+   "statement": "The fact table overstates error and timeout test coverage.",
+   "evidence_shows": "The test file contains a refused-property status-3 case, but no timeout test or reply-header error-nibble test. The simulator never produces a header error, and its read method ignores timeout_ms.",
+   "suggested_fix": "Correct the coverage description and add focused malformed-header, optional-status and timeout checks without calling them vendor traces."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/corsair.md:158",
+   "statement": "The current-stage table omits the vendor's restriction on permanently selecting the sniper stage.",
+   "evidence_shows": "LegacyProtocols.dll 0x180078970 returns without constructing a report when the stage is SniperDpi (5) and storage mode is Permanent (1). The table presents sniper wire index 0 with an unrestricted storage byte. The current driver does not expose this selection.",
+   "suggested_fix": "Document the temporary/permanent restriction alongside the current-stage mapping."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/corsair.md:218",
+   "statement": "The cited Bragi bitfield initializer address does not initialize the stated two-byte header fields.",
+   "evidence_shows": "iCUE.dll 0x18041e420 initializes 0x1828ec034. The error, reply-request, command-high-bit and address definitions at 0x1828ec044/040/03c/038 are initialized at 0x18041e480/4a0/4c0/4e0 respectively. Their actual masks agree with the documented layout.",
+   "suggested_fix": "Replace the initializer citation with the exact addresses for the documented fields."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/corsair.md:7; tests/test_driver_corsair.py:27",
+   "statement": "Complete vendor execution coverage remains absent, despite static agreement and passing tests.",
+   "evidence_shows": "No Corsair lab case or reference-fixture directory is present, and the supplied evidence contains static listings/tables rather than a captured host-function run with binary identity, address, inputs and output. Bragi function listings are also absent from the export directory; this review checked their permitted DLL addresses by static disassembly. The document correctly acknowledges the execution gap.",
+   "suggested_fix": "Retain the write block until genuine host-function traces cover framing, records, sequencing and timing. Do not promote these simulator results to traced status."
+  }
+ ]
+}

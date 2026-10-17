@@ -160,82 +160,160 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00b6", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00b7", TAG+="uaccess", MODE="0660"
 # M65 RGB
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b12", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b12", TAG+="uaccess", MODE="0660"
 # Sabre RGB Optical
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b14", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b14", TAG+="uaccess", MODE="0660"
 # Sabre RGB Laser
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b19", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b19", TAG+="uaccess", MODE="0660"
 # Scimitar
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b1e", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b1e", TAG+="uaccess", MODE="0660"
 # Katar
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b22", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b22", TAG+="uaccess", MODE="0660"
 # M65 Pro RGB
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b2e", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b2e", TAG+="uaccess", MODE="0660"
 # Sabre RGB
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b2f", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b2f", TAG+="uaccess", MODE="0660"
 # Sabre
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b32", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b32", TAG+="uaccess", MODE="0660"
 # Glaive RGB
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b34", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b34", TAG+="uaccess", MODE="0660"
 # Harpoon RGB
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b3c", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b3c", TAG+="uaccess", MODE="0660"
 # Scimitar Pro RGB
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b3e", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b3e", TAG+="uaccess", MODE="0660"
 # Ironclaw RGB Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b4c", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b4c", TAG+="uaccess", MODE="0660"
 # M65 RGB Elite
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b5a", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b5a", TAG+="uaccess", MODE="0660"
 # Nightsword RGB
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b5c", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b5c", TAG+="uaccess", MODE="0660"
 # Ironclaw RGB
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b5d", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b5d", TAG+="uaccess", MODE="0660"
 # Harpoon RGB Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b5e", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b5e", TAG+="uaccess", MODE="0660"
 # Harpoon RGB Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b65", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b65", TAG+="uaccess", MODE="0660"
 # Ironclaw RGB Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b66", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b66", TAG+="uaccess", MODE="0660"
 # M55 RGB Pro
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b70", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b70", TAG+="uaccess", MODE="0660"
 # Glaive RGB Pro
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b74", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b74", TAG+="uaccess", MODE="0660"
 # Harpoon RGB Pro
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b75", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b75", TAG+="uaccess", MODE="0660"
 # Sabre RGB Pro Champion Series
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b79", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b79", TAG+="uaccess", MODE="0660"
 # Sabre Pro Champion Series
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b7a", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b7a", TAG+="uaccess", MODE="0660"
 # Dark Core RGB Pro SE
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b7e", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b7e", TAG+="uaccess", MODE="0660"
 # Dark Core RGB Pro SE
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b7f", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b7f", TAG+="uaccess", MODE="0660"
 # Dark Core RGB Pro
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b80", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b80", TAG+="uaccess", MODE="0660"
 # Dark Core RGB Pro
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b81", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b81", TAG+="uaccess", MODE="0660"
 # M65 RGB Elite IG
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b88", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b88", TAG+="uaccess", MODE="0660"
 # Scimitar RGB Elite
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b8b", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b8b", TAG+="uaccess", MODE="0660"
 # Katar Pro
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b93", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b93", TAG+="uaccess", MODE="0660"
 # Katar Pro Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b94", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b94", TAG+="uaccess", MODE="0660"
 # Sabre RGB Pro Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b98", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b98", TAG+="uaccess", MODE="0660"
 # M65 RGB Ultra
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1b9e", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1b9e", TAG+="uaccess", MODE="0660"
 # Dark Core RGB Pro, Dark Core RGB Pro SE, Harpoon RGB Wireless, Ironclaw RGB Wireless, Katar Elite Wireless, M65 RGB Ultra Wireless, M65 RGB Ultra Wireless (white), Sabre RGB Pro Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1ba6", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1ba6", TAG+="uaccess", MODE="0660"
 # Katar Pro XT
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1bac", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1bac", TAG+="uaccess", MODE="0660"
 # Katar Pro Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1bae", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1bae", TAG+="uaccess", MODE="0660"
 # M65 RGB Ultra Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1bb5", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1bb5", TAG+="uaccess", MODE="0660"
 # Katar Elite Wireless
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1bba", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1bba", TAG+="uaccess", MODE="0660"
 # M65 RGB Ultra Wireless (white)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", ATTRS{idProduct}=="1bd6", TAG+="uaccess", MODE="0660"
+# USB protocol string descriptors (standard GET_DESCRIPTOR only).
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1b1c", ATTR{idProduct}=="1bd6", TAG+="uaccess", MODE="0660"
 # X3
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1d57", ATTRS{idProduct}=="201b", TAG+="uaccess", MODE="0660"
 # R1, X3

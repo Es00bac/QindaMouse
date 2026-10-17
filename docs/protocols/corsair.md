@@ -4,13 +4,43 @@ Decoded from CORSAIR iCUE 4.33.138 (offline MSI, catalogue entry
 `corsair-icue4`, sha256 `67331160...fe206`), without hardware. Driver:
 `qindamouse/drivers/corsair.py`; specs `corsair-*.json` (33 models).
 
+**Current status (2026-10-17): supported operations use vendor static evidence.**
+All 33 models have had trace-only read/write gates removed. Exact source
+analysis, disassembly, manifest tables and offline emulation establish the
+implemented protocol; physical-device confirmation and another model review
+are not prerequisites. USB string 4 selects NXP P00/P04/P05. USB string 5
+selects Bragi BPnn protocol flags; the actual HID descriptor supplies its
+report lengths and IDs. Operations still lacking a correct encoder are
+refused specifically, as listed under Gaps below.
+
+The continuation report is `../verification/corsair-source-completion.md`.
+Earlier review JSON files describe older revisions and remain historical.
+
+The per-model source facts and Windows lists are in
+`docs/verification/corsair-windows-audit.json`. The audit includes the host
+action vocabulary, software macros and application profiles; per-model
+DPI, axis and colour controls; hardware-profile capability; angle snapping,
+lift height, calibration, tilt gestures/calibration, wireless power and
+pairing controls; handedness, weight tuning, DPI-indicator brightness, NXP
+button-response optimization and version-conditioned debounce; and every
+advertised lighting zone/effect. Exact capability objects and version
+conditions are retained in the audit JSON. A manifest's
+generic RGB registry alone does not establish that a model has lighting;
+the inventory also checks layout LEDs and explicit nonprotected QuickGroups.
+Harpoon RGB/Pro and Katar Pro XT explicitly expose `MouseDpi` as a lighting
+group despite sharing that LED with DPI indication. Dark Core Pro/SE expose
+six separate side-accent groups, and Glaive RGB/Pro expose an edge group.
+Unresolved hardware profile files, live lighting, host action handling,
+sensor/power commands and framing remain visible gaps. Model-specific
+factory configuration has not been fully decoded, so no partial factory
+reset is advertised as complete.
+
 ## Sources
 
 | Binary | sha256 (first 8) | Image base | What it holds |
 |---|---|---|---|
 | `modules/LegacyProtocols.dll` | `903cdc5e` | `0x180000000` | the NXP ("Nxp2000") protocol, exported C++ names |
 | `iCUE.dll` | `42f8146c` | `0x180000000` | the Bragi protocol (`bragiprotocol`), device features, manifest registry |
-| `BragiFwUpd.exe` | `fdd29522` | `0x140000000` | Bragi transport (firmware updater, same `bragiprotocol` library) |
 | `UniversalKey.dll` | | `0x180000000` | key and LED ids (`UniversalKey::Id`) |
 | `DeviceCommands.dll` | | | command enums (`DpiIndex`, `DeviceStorageMode`) |
 | `modules/<model>.dll` | | | one per model: the JSON device manifest (`:/devices/<model>_manifest.cuebmf`) |
@@ -19,8 +49,29 @@ Decoded from CORSAIR iCUE 4.33.138 (offline MSI, catalogue entry
 and values come from the Qt meta-object tables (`Q_ENUM_NS`), which list
 every key with its value; the meta-object address is given once per enum.
 LegacyProtocols.dll and the iCUE.dll functions named here were decompiled
-with Ghidra (REA); the rest of iCUE.dll and BragiFwUpd.exe were read as
-objdump disassembly.
+with Ghidra (REA). Earlier notes below contain historical updater
+attributions; those paths were not inspected or emulated during this
+handoff and are excluded as current verification oracles. The current
+review is restricted to host configuration DLLs, extracted manifests and
+their exported host function listings. Firmware/update images, updater
+checks and bootloader paths are outside scope.
+
+## Source and offline verification status
+
+| Fact group | Exact host source | Validation |
+|---|---|---|
+| NXP messages and report-ID prefix | `LegacyProtocols.dll` `0x1800ff0c0`, `0x180065560`, `0x1800e79e0` | literal report tests and three historical constructor records |
+| NXP P00/P04/P05 selection | indexed USB string 4, `0x18005edd0`; collection/report selection `0x1800628c0`, `0x180063580` | string selection overrides misleading collection hints; unsupported versions send nothing |
+| NXP DPI/polling/stored colours | `0x180078de0`, `0x180079010`, `0x180078970`, `0x18009e120`, `0x180092300` | exact bytes, increments, storage byte, delay and unknown-mask preservation tests |
+| Bragi protocol flags | string 5 `0x180bff960`; parser `0x1815152e0`; codec `0x181537f40` | compact/extended and numbered/unnumbered combinations |
+| Bragi report IDs and lengths | output `0x180c52a70`; input `0x180c51aa0`; HID caps `0x180c390b0` | literal 32-byte output/48-byte input descriptors, correct output ID2/input ID1 with R |
+| Bragi property values and reply checks | `0x181530a70`, `0x180c23620`, `0x180c23410`, `0x1815a0b80` | stored read/write/restore, status/error, model limits and ordering tests |
+| Receiver identification | addressed UsbPid property 12; header address validation | read-only discovery validates each responding address; no bitmap-offset guess |
+| Model capabilities and factory DPI | per-model embedded configuration manifests | registry, art and factory-preset tests |
+
+These are source-backed conclusions. Recording tests emulate the documented
+protocol; they are not described as native vendor execution. No firmware or
+updater path was examined or run for this continuation.
 
 ## Which mice use which protocol
 
@@ -64,9 +115,9 @@ modules/<model>.dll` manifest). What QindaMouse does with each:
   answer up to three times. P00 accepts the first feature report read back;
   P04/P05 accept the first input report that starts with the request's
   bytes (trailing zeros trimmed). A set has no reply.
-- hidraw cannot read string descriptor 4, so QindaMouse picks P04/P05
-  handling when the node's report descriptor has a `(0xffc2, 4)` collection,
-  P00 otherwise.
+- The driver reads USB string descriptor 4 and accepts P00/P04/P05,
+  using the same version split. Descriptor usage is not substituted for the
+  version. Other protocol versions fail before configuration requests.
 
 ### Commands (`nxp_msg::CommandId`)
 
@@ -91,15 +142,16 @@ modules/<model>.dll` manifest). What QindaMouse does with each:
 | 30 | ButtonDebounceAlgorithm | no |
 | 40 | Mapping | no |
 
-Firmware update goes through a mass-storage bootloader ("Set opmode to flash
-drive", `/firmware.bin`, logging category `cue.mod.nxp.fw_update.bootloader`,
-`NxpFirmwareUpdateFeature`); nothing here enters it.
+Update, mode-switch and erase commands remain outside this audit and are never sent.
 
 ### GetDeviceInfo (`0e 01`)
 
 Request `00 0e 01` (zero-padded). Reply, mouse parser `binary
-LegacyProtocols.dll 0x18006c3e0`: bytes 8-9 firmware version, 10-11
-bootloader version (little endian; bytes 6-7 when both are 0). Versions are
+LegacyProtocols.dll 0x18006c3e0`: when both words are nonzero, bytes 8-9
+are the first version and bytes 10-11 the second. Otherwise the first result
+is zero and the second gets the sole nonzero word; bytes 6-7 supply only the
+second result when both primary words are zero. QindaMouse labels the first
+firmware and second bootloader, without inventing a firmware fallback. Versions are
 BCD, high byte major, low byte minor (`0x1800ecca0`): `05 03` is "3.05".
 
 ### DPI (`07 13 ...`, `NxpDpiFeature::runCommand 0x180078350`)
@@ -110,18 +162,27 @@ storage byte is 1 for Permanent (`0x18005a220`). `DpiIndex`: Dpi1..Dpi5 =
 
 | Bytes | Meaning | Source |
 |---|---|---|
-| `07 13 <sub> <st> <xy> <x lo> <x hi> <y lo> <y hi> <r> <g> <b>` | stage record; sub d1..d5 for stages 1-5, d0 for the sniper stage; `xy` 1 when X and Y differ | `0x180078de0` |
+| `07 13 <sub> <st> <xy> <x lo> <x hi> <y lo> <y hi> <r> <g> <b>` | stage record; sub d1..d5 for stages 1-5, d0 for sniper; `xy` copies the independent-XY flag at `DpiData+0x0c`, even for equal coordinates | `0x180078de0`, copy `0x180078f2f`–`0x180078f38` |
 | `07 13 05 <st> <mask>` | enabled stages: bit 1..5 = stages 1..5, bit 0 = sniper | `0x180079010` |
-| `07 13 02 <st> <n>` | current stage: 1..5 for stages 1..5, 0 for the sniper | `0x180078970`, map `0x180078040` |
+| `07 13 02 <st> <n>` | current stage: 1..5 for stages 1..5, 0 for sniper; host builder refuses permanent sniper selection | `0x180078970`, map `0x180078040` |
 
 Example: stage 2 = 1600 x 3200 DPI, colour 112233, permanent:
 `07 13 d2 01 01 40 06 80 0c 11 22 33` (zero-padded to 64 bytes).
 
 iCUE commits changed stage records first, then the mask, then the current
-stage (`CommitDpis 0x180077710`, `0x180079530`). QindaMouse cannot read the
-records back, so it writes all of the staged stages, the mask (sniper bit 0
-kept set) and the current stage whenever the DPI settings change, and never
-writes the sniper record. `07 13 d8..dd` (`0x1800792e0`) is a temporary
+stage (`CommitDpis 0x180077710`, `0x180079530`). NXP cannot read these records
+back. With explicit authoritative `info.nxp_dpi_state`, the driver can write
+the full set while preserving sniper enable and equal-valued independent
+axes. Without that state, production edits write only the changed stage
+records and an explicitly changed current-stage index. An explicit Y value
+selects independent axes, including equal-valued independent axes; an absent
+Y selects linked axes. The edited record replaces its displayed X/Y/colour
+values, initially shown as manifest factory assumptions. Unedited records
+and the sniper record remain untouched. Changing stage count or enable flags
+is specifically refused because it would overwrite an unknown sniper mask
+bit. This is a missing state/representation issue, not a missing trace or
+hardware-confirmation requirement.
+`07 13 d8..dd` (`0x1800792e0`) is a temporary
 DPI-indicator colour command and is not used.
 
 ### Polling (`07 0a 00 00 <interval>`)
@@ -129,6 +190,12 @@ DPI-indicator colour command and is not used.
 `0x18009e120`, map `0x18009dd10`: 125 Hz 08, 250 Hz 04, 500 Hz 02, 1000 Hz 01.
 `NxpPollingRateFeature` is attached for every manifest with
 `PollingRateSupport` (StandardProperty `0xbf`, `0x18007d890`).
+
+The DPI, polling and stored-colour builders specify a 10 ms post-command
+interval (`ReportOptions`, scheduler `0x18005ff80` / `0x180060c60`). NXP
+plans include a full 10 ms delay after every command; the vendor scheduler
+waits for the interval remaining on its elapsed clock. This conservative
+policy has a recording-clock test and is established from the static scheduler.
 
 ### Stored LED colours (`07 13 <sub> 01 <r> <g> <b>`)
 
@@ -138,7 +205,7 @@ Backlight interface of vtable `0x180127c78`): MouseFrontLed 10, MouseLogoLed
 Specs offer the LEDs the art can show (`logo`, `wheel`) as off/steady;
 brightness scales the colour, off writes `00 00 00`. The Katar's logo LED is
 single-coloured (manifest `LedColors: Red`); the value iCUE stores for it was
-not traced, so its spec has no lighting.
+not established by the current colour encoder, so its spec has no lighting.
 
 ### What iCUE keeps on the mouse
 
@@ -152,8 +219,9 @@ profile file format is not decoded. Every other NXP mouse gets
 stores the LED colours, side light, lift height, angle snapping and DPI with
 storage mode Permanent (`0x18009d7b0`) and whose "read" logs "Read hardware
 profile not implemented". iCUE never reads these settings back, so
-QindaMouse cannot either: `read` shows the manifest's factory DPI stages
-(`Performances.defaultDpi`) and no polling rate.
+QindaMouse cannot either. Synthetic codec reads show the manifest's factory
+DPI presets (`Performances.defaultDpi`) explicitly as assumed; lighting and
+polling remain unknown. Firmware information is read through the source-selected transport.
 
 ## Bragi
 
@@ -163,24 +231,24 @@ QindaMouse cannot either: `read` shows the manifest's factory DPI stages
   0x1808adc30` called from `0x180bff9ae`; `0x180c027d0` tests the page):
   usage 1 input and output (the command channel, `0x180c00b30`,
   `0x180c007f0`) and usage 2 input (notifications, `0x180c01dc0`).
-  BragiFwUpd's defaults are VID 1b1c, usage page 0xff42 (option help
-  strings).
-- A message starts at byte 0 of the report buffer (IO adapter vtable
-  `0x181987918`, allocator `0x180c38b00`, offset 0, zero-filled
-  `0x180c38cf0`); the HID layer adds the report id (`BragiFwUpd.exe
-  0x140074580`: buffer = report id + data, WriteFile). QindaMouse sends
-  unnumbered output reports (`00` + 64 bytes) and reads 64-byte input
-  reports. iCUE sizes the report from the HID caps; 64 is assumed here.
-- Request header (two bytes, writer `0x181537e90`, bitfields
-  `0x1828ec02c`-`0x1828ec044` set up at `0x18041e420`): byte 0 bits 0-2
-  address, bit 3 "reply expected", bits 4-7 zero; byte 1 command (bit 7
-  zero). Every request here sets bit 3: `08` for the mouse itself or a
-  receiver, `09`-`0f` for subdevices 1-7. A three-byte form (address byte,
-  flag byte, command) exists for devices whose protocol flag (byte 5,
-  `0x180bdc720`, codec choice `0x181537f40`) is set; the mice here are
-  assumed to use the two-byte form.
+- The protocol is read from USB string descriptor 5 (`0x180bff960`).
+  `0x1815152e0` requires `BP` plus two decimal digits, optionally followed by
+  `+` and flags R/H. H selects a three-byte header via `0x181537f40`;
+  without H the compact header is used. Unknown flags are refused.
+- R selects **output report ID2 and reply report ID1**, not report ID0
+  (`0x180c52a70`, `0x180c51aa0`). Without R reports are unnumbered.
+  The body sizes come from the actual HID report descriptor, matching the
+  vendor HID caps logic at `0x180c390b0`. Hidraw output prepends ID2 or zero;
+  input includes ID1 only for numbered reports. There is no fixed live
+  64-byte assumption. Descriptor/protocol disagreement stops before command I/O.
+- Compact requests contain `08|address, command`; bits0-2 are address and
+  bit3 asks for a reply (`0x181537e90`). Extended requests contain
+  `address, 01, command` (`0x181537de0`), with 7-bit address and command.
+  Extended replies contain `address, flags, command, status`. Nonzero
+  extended flags are treated as errors; the vendor's inconsistent low-nibble
+  error getter is not used to silently accept them.
 - Reply header (`0x181537d50`): byte 0 bits 0-2 address, bits 4-7 error
-  (BragiFwUpd `0x14008d390`: 1 "Device is busy", 0f "Malformed report");
+  (`iCUE.dll 0x181510360`: 1 "Device is busy", 0f "Malformed report");
   byte 1 the command echoed; byte 2 status. Every sender checks command,
   address, error and status (SetProperty `0x181530a70`, checks at
   `0x181530c05`-`0x181530c29`).
@@ -213,8 +281,7 @@ QindaMouse cannot either: `read` shows the manifest's factory DPI stages
 
 Also **do not send**: SetProperty OperatingMode (03) with Bootloader (3) or
 McuBootloader (5) (`bragiprotocol::Properties::OperatingMode`, meta-object
-rva `0x1c79258`; firmware updates run in Bootloader mode, manifest
-`FirmwareUpdateOptions.imageInfos.Firmware.allowedOperatingModes`), and any
+rva `0x1c79258`), and any
 write to the files Firmware 3, Bootloader 4, PairingId 5,
 WirelessEncryptionKey 6 or PairingIdV2 35 (`bragiprotocol::FileId`).
 QindaMouse never sets OperatingMode at all.
@@ -256,6 +323,16 @@ and, on wireless models, the battery 0f. This is the order of iCUE's
 GetStoredDpiMode (`0x180c23bb0`): mask, per stage values and colour, then
 the current stage. A colour property the mouse does not support
 (status 5) reads as no colour and is never written.
+Only PropertyNotSupported is optional: hardware/state/argument failures
+propagate. An invalid active-stage value fails the read instead of becoming
+stage 1. Planning and restore require each property to have been read
+successfully in the current driver instance.
+
+The codec's 750 ms response timeout is a conservative QindaMouse policy.
+Host options vary: ordinary property/DPI calls use the 20-valued constant
+at `iCUE.dll 0x181c77790`, the normal subdevice hook `0x180c13ed0` raises
+the response timeout to at least 200 ms, and the enabled-mask setter uses
+750 from `0x181c77798`. No universal vendor 750 ms claim is made.
 
 Example (wired, firmware 2.5.16):
 `00 08 02 13 00` -> `00 02 00 02 05 10 00`.
@@ -268,6 +345,12 @@ the current stage (SetCurrentDpiIndex, property 1e), then the polling rate.
 The mask keeps every bit QindaMouse does not show (the sniper stage, bit 31,
 and bits above the model's stages). `execute` checks each answer and stops
 at the first error or non-zero status.
+Integer DPI values must meet each model's minimum, maximum and increment.
+For the M65 Ultra models whose swapped-axis workaround is unresolved,
+unequal coordinates are rejected and both X/Y fields are sent together
+with equal values. Restore applies the same numeric and paired-axis limits,
+rejects unknown colour padding or invalid active/polling values, and orders
+each stage's values then its colour before proceeding to the next stage.
 
 | Change | Request (after the `00` report number) |
 |---|---|
@@ -288,18 +371,17 @@ again.
 
 ### Receivers
 
-Behind a receiver (`Bragi_dongle`) the mouse is a subdevice. The receiver
-itself is address 0; subdevices are numbered 1-7
-(`WirelessEncryptionStatusSubdevice1`-`7`), which is what the 3-bit address
-field holds. `probe` asks the receiver for ConnectedSubdevicesBitmap, then
-each connected subdevice for its UsbPid, which is the mouse's own wired PID
-(iCUE looks the manifest up by it, `0x180c0dc10`; the receiver manifests
-list it as `NativeSubDevices`):
+Behind a receiver (`Bragi_dongle`), address 0 identifies the receiver.
+The driver reads ConnectedSubdevicesBitmap as an empty/nonempty indication,
+then identifies nonzero addresses through each addressed UsbPid read. It
+scans addresses1-7 for compact headers and1-32 for extended headers. Only
+successful PID responses matching the mouse manifest select a route;
+InvalidDeviceAddress/unsupported-property replies are skipped. This avoids
+assuming that bitmap bit n is address n. The vendor's connected-info file
+parser assigns sequential records index+1 (`0x180c598e0`), but the exact
+bitmap offset is not needed by this identification algorithm. All discovery
+requests are property reads, with no mode, pairing or file operation.
 
-    00 08 02 36 00  ->  00 02 00 02 00 00 00     subdevice 1 connected
-    00 09 02 12 00  ->  01 02 00 ba 1b 00 00     subdevice 1 is 1bba (Katar Elite Wireless)
-
-The driver then addresses that subdevice (`09 ...`) for everything else.
 Specs list each model's `NativeDongle` and, for models with a SLIPSTREAM
 pairing wizard (`SlipstreamWizardConnectDeviceImage`), the SLIPSTREAM
 receiver 1ba6, as `receiver` entries.
@@ -325,9 +407,10 @@ Mouse5 forward (the rear and front thumb buttons), Mouse6/Mouse7 the front
 and rear DPI buttons, MouseDpiToggle the single DPI button, Mouse8 sniper,
 MouseProfileSwitch/ProfileUp the profile button, G1-G12 the side panel.
 Each button's `driver` data names its iCUE key and UniversalKey id. All
-buttons read as `default`: NXP mice keep their button functions in firmware
-(iCUE 4 remaps them in software only) and Bragi mice in hardware-profile
-files that are not decoded.
+buttons read as `default`, meaning their records are unknown. Permanent-storage
+NXP models use host remapping; NXP hardware-profile models have a separate
+action serializer (`NxpHwpActionsSerializer::serialize 0x1800ba8a0`, profile
+package `0x1800a24b0`). Those files and Bragi profile files are not decoded.
 
 Each model's manifest lists its keys and LEDs (`Layouts.US.keyItems`) with
 pixel positions per view (`AttachmentPoints`). The Scimitar's
@@ -345,21 +428,18 @@ G10-G12 form four columns from front to rear, each numbered from the bottom
 | `sym-6` | Katar, Katar Pro, Katar Pro XT, Katar Pro Wireless, Katar Elite Wireless | |
 | `ambi-5` | M55 RGB Pro | |
 
-## Bootloaders
+## Excluded commands
 
-No Corsair mouse or receiver manifest sets `BootloaderUsbId`
-(StandardProperty `0x15d`) or lists update USB ids, so no Corsair id was
-added to `registry.BOOTLOADERS`. NXP mice update through a mass-storage mode
-(not a HID device); Bragi devices update in OperatingMode Bootloader on
-their own PID. The commands that enter either are listed as "do not send"
-above.
+Mode transitions, update paths and images are outside this audit. Existing
+known bootloader exclusions remain in the registry; no new update-path
+claim or identifier is derived here. QindaMouse sends none of the mode,
+erase, update or factory commands noted above.
 
 ## Gaps
 
-- NXP settings cannot be read back; the factory stages from the manifest are
-  shown and every DPI write rewrites all stages.
-- NXP P00 versus P04/P05 is chosen from the report descriptor, not from the
-  "P0n" string descriptor iCUE reads.
+- NXP settings cannot be read back. Enabled-stage mask/count changes require
+  the unknown sniper enable bit and are refused without authoritative state.
+  Edited stage records and current-stage selection work independently.
 - NXP hardware-profile files (FileOperations 17) and the Dark Core RGB's RF
   framing are not decoded.
 - The manifest flag `IsSwapedDpiWorkaroundNeeded` (M65 RGB, Sabre, Sabre RGB
@@ -367,10 +447,22 @@ above.
   iCUE.dll or LegacyProtocols.dll; those specs always set X and Y together.
 - The Katar's `DpiStorageType: Additional` is not used by LegacyProtocols'
   DPI commit (`0x180077710`); it is treated like the others.
-- Bragi report size (64), the two-byte header form and report id 0 are
-  assumptions (see Transport); subdevice n = bitmap bit n is inferred.
 - Bragi buttons, macros and lighting live in hardware-profile files
   (`bragiprotocol::hwp`, LayoutHeader Profile f11e, AssignmentMap ac3d,
   RemapAction 076e, MacroAction 30ac, lightings); not decoded. On mice with
   hardware profiles a profile switch may load other DPI settings.
 - Bragi BatteryStatus (10) is not decoded, so charging is not shown.
+- Host software macros, application profiles and text/program bindings lack
+  a usable trigger route: opaque default firmware bindings cannot be reserved
+  as unique evdev triggers, firmware trigger assignment is not implemented,
+  and the family has no host-mode hook. These remain explicit parity gaps.
+
+## Linux access
+
+The generated udev rules grant the active desktop user access to hidraw and
+the exact Corsair USB device IDs. Indexed protocol strings use only standard
+device-to-host GET_DESCRIPTOR requests, through USBDEVFS_CONTROL. Linux
+`usbdev_do_ioctl` requires an O_RDWR descriptor even for those reads; the
+reader never claims interfaces, detaches drivers, resets a device, or sends
+vendor control requests. Its parent USB identity is checked against the
+matched hidraw node. Missing permissions produce a specific transport error.

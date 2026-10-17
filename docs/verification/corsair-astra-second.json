@@ -1,0 +1,72 @@
+{
+ "summary": "Found two major codec issues, three minor discrepancies and two acknowledged verification gaps. All 33 registry specs still block hardware writes. No files changed; no vendor code, device APIs or network access executed.",
+ "confirmed": [
+  "Binary SHA256 values match the documented prefixes: LegacyProtocols.dll = 903cdc5e434f812220a161bc7fe816f436101761d2ba1c02c6711543f4850ede; iCUE.dll = 42f8146caad8f5a5814d9b4e80d312552ddce432c59c7debf934ff025cc8c45a.",
+  "NXP messages contain 64 bytes, with type at offset 0, command at offset 1 and an initially zero payload. Direct static disassembly of LegacyProtocols.dll 0x1800ff0c0 confirms this. The host feature adapter prefixes the report number at 0x1800e79e0.",
+  "NXP message-type and host-configuration command values match the binary Qt metadata at LegacyProtocols.dll 0x1801398a0. The driver's used commands are GetDeviceInfo 01, SetPollingRate 0a and MousePerformanceAsFunc 13.",
+  "NXP P00 feature transport and P04/P05 output/input transport agree with LegacyProtocols.dll 0x1800628c0 and 0x180063580. Get requests allow three reply attempts and compare the trimmed request prefix for non-P00 transport at 0x180061180; sets do not read an acknowledgement at 0x180061460.",
+  "NXP GetDeviceInfo version offsets, single-word fallback and valid BCD formatting agree with LegacyProtocols.dll 0x18006c3e0 and 0x1800ecca0, and with the driver's parsing code.",
+  "NXP permanent storage byte 01, d1\u2013d5/d0 stage mapping, independent-XY flag, little-endian coordinates, RGB order, enabled-mask bits and current-stage mapping agree with 0x18005a220, 0x180078de0, 0x180079010, 0x180078970 and 0x180078040. The documented stage-2 example and literal test bytes match these static builders.",
+  "NXP polling encodings 08/04/02/01 and stored LED subcommands 10\u201313 agree with 0x18009dd10, 0x18009e120 and 0x180092300. The builders request 10 ms intervals; 0x18005ff80 subtracts elapsed time. The driver's full post-command delay is correctly described as its own conservative policy.",
+  "The NXP permanent-storage versus hardware-profile distinction agrees with attachFeatures at 0x18007b6d0. The permanent-profile read handler at 0x18009d160 explicitly reports that reading is unimplemented. Factory presets are consequently identified as assumptions, not device readback.",
+  "Bragi usage page ff42, command usage 1 and notification usage 2 agree with iCUE.dll 0x180c00b30, 0x180c007f0 and 0x180c01dc0. Two-byte header bit assignments agree with initializers 0x18041e480\u20130x18041e4e0 and writer 0x181537e90; codec selection remains model-dependent at 0x181537f40.",
+  "Bragi configuration command IDs, property IDs and ordinary status values match iCUE.dll metadata at 0x181c766e0. SetProperty serializes six payload bytes at 0x18151cea0; GetProperty requests use two bytes and replies contain status plus four value bytes at 0x1815353e0 and 0x18151cde0. Reply command, address, error and status checks are present at 0x181530c05 onward.",
+  "Bragi stage-property mappings match the initializer at 0x1802335d0 for table 0x1828a9a98. Current-stage values 0\u20134 match the initializer at 0x18042f2a0. Stage enable bits and sniper bit 31 agree with 0x180c23410 and 0x181524070/0x181524080.",
+  "Bragi BGR00 colours, major/minor/u16-build version parsing and battery division by ten agree with iCUE.dll 0x1815a0b80, 0x1815a0510, 0x180c138b0 and 0x1815a0800. Polling values are one-based positions in the documented rate table, initialized at 0x18022f840.",
+  "Bragi timeout constants are 20 and 750 at 0x181c77790/0x181c77798; the subdevice hook raises the response timeout to at least 200 at 0x180c13ed0. The document correctly avoids claiming a universal vendor timeout of 750 ms.",
+  "Across all 33 specs, protocol assignments, wired USB identities, NativeDongle/SLIPSTREAM entries, represented DPI limits and factory DPI data agree with the corresponding permitted _manifests files. Button keys and numeric IDs agree with manifest layouts and UniversalKey_Id_table.txt; the corresponding binary initialization is at UniversalKey.dll 0x18001e4c2 onward.",
+  "The recording tests build expected reports from their own literal bytes, rather than importing the driver's report builders. Their synthetic replies establish self-consistency, not vendor execution. The three constructor fixtures have matching case provenance, binary SHA256, explicit inputs, 12-instruction execution metadata, no helper stubs and captured 64-byte records; they contain no HID reports. No vendor execution was rerun.",
+  "For every spec, write_verification.pending contains every listed Windows feature except firmware-update. parity.gaps includes pending features, and WriteGate checks pending proof before experimental opt-in. Driver read/status/probe paths suppress live requests. Firmware-update remains an unsupported gap and is not a review defect."
+ ],
+ "findings": [
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/corsair.py:445",
+   "statement": "Bragi DPI planning ignores the model's DPI increment and accepts unsupported intermediate values.",
+   "evidence_shows": "The permitted _manifests/harpoon_rgb_wireless.json specifies MinDpi=200 and DpiStep=200, matching its spec. The Bragi planner checks only minimum and maximum. An isolated invocation of the actual QindaMouse encoder accepted 201 DPI and produced the prefix 00 08 01 18 00 c9 00 00 00. Katar Pro, Katar Pro Wireless and M55 also have increments greater than one. This reproduction was QindaMouse execution, not a vendor trace; current registry gates prevent transmission.",
+   "suggested_fix": "Validate integer DPI values against min/max and (value - min) % step before building Bragi reports. Add rejection cases for the affected models."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/corsair.py:442; docs/protocols/corsair.md:436",
+   "statement": "The M65 Ultra axis restriction is not enforced by the Bragi codec.",
+   "evidence_shows": "All three M65 Ultra specs set per_axis=false while retaining xy_properties=true because the manifest's IsSwapedDpiWorkaroundNeeded remains unresolved. The document says these models always set X and Y together. The planner checks xy_properties but never per_axis: changing an 800/800 stage to 800/1600 produced only Y property 24, prefix 00 08 01 24 00 40 06 00 00. The permitted m65_rgb_ultra.json manifest contains the unresolved workaround flag.",
+   "suggested_fix": "Reject unequal coordinates for restricted models and enforce the documented paired-axis policy. Keep independent-axis support pending until the workaround is understood."
+  },
+  {
+   "severity": "minor",
+   "location": "qindamouse/drivers/corsair.py:575",
+   "statement": "Restore does not follow the vendor stage ordering claimed by its comment.",
+   "evidence_shows": "iCUE.dll 0x180c23620 writes each stage's X/Y or single value and then that stage's colour, with the colour send at 0x180c239ab before advancing the stage loop. Restore numerically sorts property IDs, producing 23,24,25,26,2f,30 for two XY stages instead of 23,24,2f,25,26,30. The round-trip test checks final values but not this sequence. No device failure from this reordering is established.",
+   "suggested_fix": "Order restored properties by stage, followed by mask, current stage and polling, and check the sequence explicitly."
+  },
+  {
+   "severity": "minor",
+   "location": "qindamouse/devices/corsair-dark-core-rgb-pro.json:223; qindamouse/devices/corsair-dark-core-rgb-pro-se.json:223",
+   "statement": "The Windows audits omit the six selectable side-accent lighting zones.",
+   "evidence_shows": "The permitted dark_core_rgb_pro.json and dark_core_rgb_pro_se.json manifests contain MouseSideAccent1Led through MouseSideAccent6Led in their layouts and MouseSideAccent1\u20136 in QuickGroups. These LEDs are not in ProtectedLeds. Both Windows lists contain only wheel and logo zones, contradicting the document's claim to inventory every advertised zone.",
+   "suggested_fix": "Add the six side-accent zones to both Windows inventories and pending lists, and update corsair-windows-audit.json."
+  },
+  {
+   "severity": "minor",
+   "location": "qindamouse/devices/corsair-harpoon-rgb.json:181; qindamouse/devices/corsair-harpoon-rgb-pro.json; qindamouse/devices/corsair-katar-pro-xt.json:143",
+   "statement": "The audit drops lighting capabilities when a selectable lighting LED is named MouseDpiLed.",
+   "evidence_shows": "The permitted harpoon_rgb.json, harpoon_rgb_pro.json and katar_pro_xt.json manifests explicitly expose QuickGroups=[MouseDpi], a layout LED and DirectLightings. Their SupportedLightingTypes list software effects; Katar Pro XT additionally lists hardware Static and Rainbow. These are stronger evidence than a generic RGB registry alone, yet the specs omit lighting, its zone and all lighting effects from windows.",
+   "suggested_fix": "Distinguish protected indication LEDs from LEDs shared between DPI indication and lighting. Record the explicitly advertised lighting controls as gaps for these three models."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/corsair.md:55; tests/test_driver_corsair.py:184; tests/fixtures/corsair",
+   "statement": "Complete configuration transactions still lack emulated vendor trace coverage.",
+   "evidence_shows": "The only supplied Corsair fixtures execute LegacyProtocols.dll 0x1800ff0c0 and observe empty message records. They do not exercise DPI/polling/colour payload construction, report prefixes, transport calls, response parsing or timing. There are no Bragi reference fixtures. Literal recording-test expectations are appropriately labelled static and do not close these gaps.",
+   "suggested_fix": "Keep the existing verification gates. Before enabling features, obtain complete host-function traces with binary hashes, inputs and captured transport output, then compare driver plans against them."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/corsair.md:117; docs/protocols/corsair.md:230; qindamouse/drivers/corsair.py:160",
+   "statement": "Model-specific transport selection and receiver routing remain assumptions, as the document acknowledges.",
+   "evidence_shows": "NXP selects transport from descriptor usages instead of the vendor's string-descriptor version query. Bragi assumes report ID 0, 64-byte reports and the two-byte codec for every listed model. The bitmap decoder at iCUE.dll 0x1815a0440 expands bits but does not itself establish that bitmap bit n routes to address n. The recording tests encode these same assumptions.",
+   "suggested_fix": "Retain read, status, probe and write blocking until independent model-specific evidence establishes these choices; do not promote these facts to traced or verified."
+  }
+ ]
+}

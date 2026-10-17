@@ -13,7 +13,7 @@ from .. import art, keys, parity
 from ..diff import Change
 from ..model import DeviceSpec, MouseConfig
 from ..input import codes
-from ..verification import write_block_reason
+from ..verification import metadata_error, write_block_reason
 
 STATE_LABELS = {"error": "Cannot open", "demo": "Demo", "connected": "Open now",
                 "available": "Plugged in"}
@@ -525,7 +525,12 @@ def device_map(entry, config: MouseConfig | None, experimental: bool, writable: 
     verification_reason = "" if entry.demo else write_block_reason(spec)
     support = support_info(spec.support)
     if verification_reason:
-        support.update(summary="Protocol verification pending", detail=verification_reason)
+        if metadata_error(spec):
+            support.update(summary="Protocol metadata needs repair", detail=verification_reason)
+        else:
+            verification_reason = "Some operations are unavailable. " + \
+                spec.driver["write_verification"]["reason"].strip()
+            support.update(summary="Some operations unavailable", detail=verification_reason)
     rows = [{"key": "Vendor", "value": spec.vendor}, {"key": "Model", "value": spec.name},
             {"key": "Driver family", "value": spec.family}]
     if not entry.demo:

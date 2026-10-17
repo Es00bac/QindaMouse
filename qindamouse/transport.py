@@ -72,6 +72,12 @@ class HidTransport:
     def fileno(self) -> int:
         """The open hidraw descriptor (the input service polls it for reports)."""
         return self._need().fd
+    def get_string_descriptor(self, index: int, expected=None) -> str:
+        from .usbstrings import string_descriptor
+        try:
+            return string_descriptor(self.path, index, expected=expected)
+        except (OSError, UnicodeError, ValueError) as exc:
+            raise TransportError(f"cannot read USB protocol string {index}: {exc}") from exc
 
     def sleep(self, ms: int) -> None:
         time.sleep(ms / 1000)
