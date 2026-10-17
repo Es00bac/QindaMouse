@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import com.google.gson.Gson;
@@ -19,8 +21,11 @@ import ghidra.app.emulator.EmulatorHelper;
 import ghidra.app.script.GhidraScript;
 import ghidra.framework.Application;
 import ghidra.pcode.memstate.MemoryFaultHandler;
+import ghidra.pcode.memstate.MemoryBank;
+import ghidra.pcode.memstate.MemoryPage;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.mem.MemoryBlock;
+import ghidra.program.model.lang.Register;
 
 public class VendorTrace extends GhidraScript {
     private EmulatorHelper emu;
@@ -28,6 +33,47 @@ public class VendorTrace extends GhidraScript {
     private String sp, pc, resultReg;
     private JsonArray reports = new JsonArray();
     private JsonArray calls = new JsonArray();
+    private List<long[]> writable = new ArrayList<>();
+
+    private void checkWrite(long offset, int size) {
+        if (size < 0 || offset < 0 || offset + size < offset ||
+                (width == 4 && offset + size > 0x100000000L))
+            throw new IllegalStateException("write address overflows ABI");
+        long until = offset + size, cursor = offset;
+        while (cursor < until) {
+            long next = cursor;
+            for (long[] span : writable)
+                if (span[0] <= cursor && cursor < span[1]) next = Math.max(next, span[1]);
+            if (next == cursor) throw new IllegalStateException("write outside declared memory at " + hex(cursor));
+            cursor = next;
+        }
+    }
+
+    // MemoryPageBank silently allocates pages on stores. A bank wrapper is
+    // therefore necessary: a fault callback alone cannot bound p-code writes.
+    private class BoundedBank extends MemoryBank {
+        private final MemoryBank original;
+        BoundedBank(MemoryBank original) {
+            super(original.getSpace(), original.isBigEndian(), original.getPageSize(), original.getMemoryFaultHandler());
+            this.original = original;
+        }
+        @Override public int getChunk(long offset, int size, byte[] result, boolean stopOnUninitialized) {
+            int got = original.getChunk(offset, size, result, true);
+            if (got != size) throw new IllegalStateException("uninitialized memory read at " + hex(offset) + " length " + size);
+            return got;
+        }
+        @Override public void setChunk(long offset, int size, byte[] value) {
+            checkWrite(offset, size);
+            original.setChunk(offset, size, value);
+        }
+        @Override public void setInitialized(long offset, int size, boolean initialized) {
+            checkWrite(offset, size);
+            original.setInitialized(offset, size, initialized);
+        }
+        @Override protected MemoryPage getPage(long offset) { throw new UnsupportedOperationException(); }
+        @Override protected void setPage(long offset, byte[] value, int skip, int size, int sourceOffset) { throw new UnsupportedOperationException(); }
+        @Override protected void setPageInitialized(long offset, boolean initialized, int skip, int size, int sourceOffset) { throw new UnsupportedOperationException(); }
+    }
 
     private long num(JsonElement e) {
         String s = e.getAsString();
@@ -140,16 +186,33 @@ public class VendorTrace extends GhidraScript {
         emu = new EmulatorHelper(currentProgram);
         // Every input register is deterministic; uninitialized RAM is an error.
         emu.setMemoryFaultHandler(new MemoryFaultHandler() {
-            public boolean unknownAddress(Address a, boolean write) { return false; }
+            public boolean unknownAddress(Address a, boolean write) {
+                throw new IllegalStateException("unknown memory address " + a);
+            }
             public boolean uninitializedRead(Address a, int size, byte[] buf, int offset) {
-                if (a.getAddressSpace().isRegisterSpace() || a.getAddressSpace().isUniqueSpace()) {
-                    Arrays.fill(buf, offset, offset + size, (byte)0);
-                    return true;
-                }
-                return false;
+                throw new IllegalStateException("uninitialized memory read at " + a + " length " + size);
             }
         });
         try {
+            for (JsonElement item : c.getAsJsonArray("memory")) {
+                JsonObject m = item.getAsJsonObject();
+                long base = num(m.get("address"));
+                int size = m.has("size") ? (int)num(m.get("size")) : m.get("data").getAsString().length() / 2;
+                writable.add(new long[]{base, base + size});
+            }
+            var state = emu.getEmulator().getMemState();
+            var space = currentProgram.getAddressFactory().getDefaultAddressSpace();
+            state.setMemoryBank(new BoundedBank(state.getMemoryBank(space)));
+            // Zero physical storage first. A lazy fault callback receives a
+            // suffix that may include initialized subregister bytes, so it
+            // must never fill that suffix and erase a preceding CH/AH write.
+            for (Register reg : currentProgram.getLanguage().getRegisters()) {
+                Register base = reg.getBaseRegister();
+                if (!base.isProcessorContext() && base.getAddress().getAddressSpace().isRegisterSpace()) {
+                    int size = base.getMinimumByteSize();
+                    state.setChunk(new byte[size], base.getAddress().getAddressSpace(), base.getAddress().getOffset(), size);
+                }
+            }
             for (JsonElement item : c.getAsJsonArray("memory")) {
                 JsonObject m = item.getAsJsonObject();
                 byte[] initial = m.has("data") ? bytes(m.get("data").getAsString()) : new byte[0];
@@ -164,7 +227,17 @@ public class VendorTrace extends GhidraScript {
                 System.arraycopy(initial, 0, data, 0, initial.length);
                 emu.writeMemory(addr(num(m.get("address"))), data);
             }
-            for (Map.Entry<String, JsonElement> reg : c.getAsJsonObject("registers").entrySet())
+            var registers = new ArrayList<>(c.getAsJsonObject("registers").entrySet());
+            // Alias ordering must not depend on JSON object insertion order:
+            // initialize wider registers first, then more specific aliases.
+            registers.sort((a, b) -> {
+                Register ra = currentProgram.getLanguage().getRegister(a.getKey());
+                Register rb = currentProgram.getLanguage().getRegister(b.getKey());
+                if (ra == null || rb == null) throw new IllegalArgumentException("unknown initial register");
+                int order = Integer.compare(rb.getBitLength(), ra.getBitLength());
+                return order != 0 ? order : a.getKey().compareTo(b.getKey());
+            });
+            for (Map.Entry<String, JsonElement> reg : registers)
                 emu.writeRegister(reg.getKey(), new BigInteger(Long.toUnsignedString(num(reg.getValue()))));
             emu.writeRegister(pc, num(c.get("entry")));
             emu.enableMemoryWriteTracking(true);

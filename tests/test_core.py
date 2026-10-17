@@ -374,7 +374,7 @@ class ParityContractTests(unittest.TestCase):
         from qindamouse.model import SpecError
         factory = {"dpi": {"stages": [{"x": 800}, {"x": 1600}], "active": 1}, "polling": 500,
                    "lighting": {"logo": {"mode": "steady", "color": [255, 0, 0]}}}
-        spec = _mmo_with(factory=factory, settings=SETTINGS)
+        spec = _mmo_with(factory=factory, settings=SETTINGS, family="test-factory-contract")
         s = self.session
         s.connect(DeviceEntry(spec, None))
         self.assertEqual([st.x for st in s.staged.profile().dpi.stages], [800, 1600])

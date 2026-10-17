@@ -134,7 +134,7 @@ supported only at full parity.
 | Redragon | Perdition 3 | 04d9:fc40 | 20 | 200–12400 | Lighting | – | Decoded | not audited |
 | Redragon | Tiger | 04d9:fc2a | 8 | 100–10000 | Lighting | – | Decoded | not audited |
 | Trust | GXT 970 Morfix | 145f:02b9 | 14 | 200–10000 | Logo and underglow | 10 | Decoded | not audited |
-| UtechSmart | Venus MMO (wired) | 04d9:fc55 | 19 | 200–16400 | Lighting | – | Read verified | not audited |
+| UtechSmart | Venus MMO (wired) | 04d9:fc55 | 21 | 200–16400 | Lighting | 15 | Read verified | missing: Button remapping, Disabled bindings, Mouse button bindings, Keyboard key bindings, Media key bindings, Macro bindings, Rapid fire bindings, Repeated press bindings, DPI bindings, Profile bindings, Scroll bindings, Step polling rate bindings, Cycle lighting effect bindings, Onboard macros, DPI stages, Polling rate, Onboard profiles, Lighting, logo lighting zone, off lighting effect, steady lighting effect, breathing lighting effect, cycle lighting effect, wave lighting effect, flash lighting effect, Restore factory settings, Macros run by the software, browser bindings, Pointer speed, Wheel scroll lines, Double click speed, Pointer acceleration, Open mail from the vendor host software, Microphone mute from the vendor host software |
 | UtechSmart | Venus Pro | 25a7:fa07, 25a7:fa08 | 16 | 100–16000 | Logo and wheel | 16 | Verified | not audited |
 | VXE | R1 | 37 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded | not audited |
 | VXE | R1 / R1 PRO / R1 PRO MAX (PAW3950 Ultra) | 373b:1271, 373b:1272, 373b:1273, 36 shared receivers | 6 | 50–42000 | DPI indicator | 12 | Decoded | not audited |
@@ -142,4 +142,4 @@ supported only at full parity.
 | VXE | R1 SE / R1 SE+ | 373b:12bf, 37 shared receivers | 6 | 200–18000 | DPI indicator | 12 | Decoded | not audited |
 | VXE | R1 Ultra | 373b:11d2, 373b:11f9, 36 shared receivers | 6 | 100–30000 | DPI indicator | 12 | Decoded | not audited |
 
-127 models: 0 at full Windows parity, 3 with gaps, 124 not audited yet.
+127 models: 0 at full Windows parity, 4 with gaps, 123 not audited yet.

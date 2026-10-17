@@ -1,0 +1,141 @@
+{
+ "summary": "Do not clear the write-verification gate. Several planned writes differ from the vendor builders, and some reads invent values. The existing gate correctly blocks configuration writes. Review used static inspection and isolated, in-memory Python encoder checks; no files were modified, vendor code executed, devices accessed, or network used.",
+ "confirmed": [
+  "The permitted hid.exe matches SHA256 7fae6f5b6f7f18fa95444a3b531f15de4750e77b44a87c204696af50463de88d and image base 0x400000. Its model initializer at 0x406bf0 contains VID/PID 04d9:fc55 and usage pages 000c/ffa0.",
+  "The inspected F2/F3 builders use the documented address/count header and data offset 8, without a protocol checksum. Report lengths include the ID: 2/16 bytes, 3/64 bytes, and macro upload 4/1024 bytes. Sources: hid.exe 0x40eef0, 0x40f800, 0x412ed5.",
+  "Active profile is read at 0x2c and written as [profile, 0], optionally followed by 02 f1 02 01. Sources: hid.exe 0x40eef0 and 0x410140.",
+  "Polling codes occupy 0x32+2p. The vendor writes six bytes at 0x32 and four at 0x38, with zero spare bytes and optional commit 02 f1 02 08. Codes 08/04/02/01 correspond to 125/250/500/1000 Hz. Sources: hid.exe 0x40f990/0x410230; ldcfg.exe 0x40e030.",
+  "The five profile bases exactly match the binary table at hid.exe 0x47e5bc. Current stage is at base+2; stage records have six-byte spacing from base+4. The vendor stage writer sends five bytes per entry. Sources: 0x40f800, 0x40fb00, 0x40fc60.",
+  "All 61 DPI_RAW constants match hid.exe 0x47e4c8. All 106 supported DPI encodings and their decodes matched independently calculated vendor table addresses. The documented ladder and range-4/raw-5c exception agree with 0x40fb00, 0x40f800 and ldcfg.exe 0x4175a0.",
+  "Button records are four bytes at base+0x42+4i. Vendor UI indices 18/19 map to hardware indices 22/23. Sources: hid.exe 0x412f10 and 0x40efb0.",
+  "The documented disabled, mouse, DPI, wheel, profile, media, key, polling-step and lighting-cycle record constants match hid.exe table 0x47d470. Repeat targets 81/82/84, 10-ms interval units, macro flags 80/40 and toggle count ffff agree with 0x412f10.",
+  "The factory 92 03 01 00 record is absent from the vendor function table. The driver preserves unrecognized button records and does not rewrite untouched bindings. Sources: table 0x47d470; holtek.py decode_record(), read() and plan().",
+  "Lighting addresses, RGB ordering, six mode pairs, brightness byte, and the preceding two zero bytes at 0x446 match hid.exe 0x40fe30/0x40f5c0. Brightness steps and BreathState values 8/5/2 are supported by ldcfg.exe 0x40e030/0x40f2e0; percentages are application mappings.",
+  "Macro slots start at 0x478 with 200-byte spacing; MacroSet.MSDB lists slots 0\u201314. Four 50-byte reads, three-byte key/mouse/delay records, and the A-down/50-ms/A-up example are supported by hid.exe 0x411f00/0x412b50 and ldcfg.exe 0x424a30/0x428790/0x430ba0. Names are stored in host files.",
+  "RSProfile1\u20135.pfd confirm 500 Hz, DPI indices 9/19/39/71/106, current stage 1, breathing mode, medium brightness/speed, and red/blue/green/magenta/yellow profile colors.",
+  "F5 00/F5 01 and 100-ms waits are confirmed at hid.exe 0x410420. Read-all brackets are visible at 0x413830; macro-upload brackets are confirmed by disassembly at 0x4142b0.",
+  "The two saved active-profile fixtures contain matching binary and case hashes, inputs, function address, instruction counts and captured reports. The inspected lab runner captures emulator memory rather than generating driver expectations. Their bytes agree with disassembly of 0x410140. They were not rerun during this review.",
+  "The spec has 32 Windows audit entries: 31 explicitly pending, while software-macros remains a gap because the driver does not provide it. WriteGate rejects pending writes even after experimental opt-in; execute() and restore() check it. Backup actually covers 0x0000\u20130x102f."
+ ],
+ "findings": [
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/holtek.py:58",
+   "statement": "The planned DPI and lighting commits differ from the vendor setting builders.",
+   "evidence_shows": "COMMIT_DPI inherits 02 f1 02 04, while hid.exe 0x40fb00 optionally sends 02 f1 02 02. COMMIT_LED inherits 02 f1 02 08, while the lighting wrapper at 0x410940 explicitly sends 02 f1 02 04 at 0x41099c. The added enter/exit/reset sequence and legacy delays also lack complete vendor proof. The document acknowledges part of this discrepancy; the code still constructs it.",
+   "suggested_fix": "Replace the legacy transaction with independently established vendor sequences before enabling writes. Cover complete plans, including commits, timing and session boundaries."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/holtek.py:457",
+   "statement": "The public DPI reader replaces unrecognized encodings with invented DPI values.",
+   "evidence_shows": "When decode_stage() returns None, _decode_dpi() applies raw*44 and nearest_dpi(). Neither cited vendor reader nor document establishes that formula. For raw 81/range 04, the vendor reader produces index 108 and ldcfg.exe's display formula yields 17100; this driver reports 16400. Invalid range flags likewise become ordinary numeric stages despite the document saying they remain unknown.",
+   "suggested_fix": "Represent unsupported encodings explicitly as unknown while retaining their raw bytes. Do not substitute an estimated DPI or silently clamp the vendor decode."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/holtek.py:519",
+   "statement": "Changing a steady light to fast breathing can send speed byte 00 instead of 02.",
+   "evidence_shows": "A steady record 01 02 03 01 00 01 03 decodes to speed=100 through the fallback calculation. Planning breathing with speed=100 then preserves raw level 00 because the displayed speeds compare equal. An isolated encoder check produced payload 01 02 03 02 00 01. The documented fast setting and ldcfg.exe 0x40e030 select BreathState=2.",
+   "suggested_fix": "Re-encode speed when changing between modes with different speed semantics. Preserve opaque raw values only when their original meaning remains applicable."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/devices/utechsmart-venus-mmo.json:130",
+   "statement": "Default/reset button writes do not reproduce the supplied Windows default profiles.",
+   "evidence_shows": "All five RSProfile files assign side buttons 1\u201310 usages 1e\u201327; the spec assigns 59\u201362. Vendor side buttons 11/12 are 57/56, versus 56/57 in the spec. The vendor default fire branch in 0x412f10 produces 99 81 03 00, whereas the spec's 10-ms default produces 99 81 03 01 when no saved opaque record exists. _button_packets() uses these spec defaults.",
+   "suggested_fix": "Separate historically captured hardware defaults from Windows reset defaults, with independent provenance for both. Make the intended reset operation use the corresponding verified records."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/holtek.py:664",
+   "statement": "Restore writes ranges and opaque bytes that the inspected vendor configuration builders do not establish as writable.",
+   "evidence_shows": "restore() writes whole 0x40-byte DPI regions, button headers plus 24 records, and lighting blocks beginning at 0x446. A changed first-stage value can therefore trigger an eight-byte write starting at 0x40, including the stage-count header. Vendor 0x40fb00 writes five bytes at base+4+6s; 0x40fc60 writes two at base+2; 0x412f10 writes individual mapped button records. Normal planning also replays unknown DPI spare bytes and opaque default records without vendor-output proof.",
+   "suggested_fix": "Restore through a verified field/address allowlist and vendor-sized builders. Keep opaque replay paths blocked until their complete reports have independent evidence."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/holtek.py:518",
+   "statement": "The common lighting-speed mapping is not established for flash mode.",
+   "evidence_shows": "hid.exe 0x40fe30 uses BreathState for breathing/spectrum/wave but a distinct FlashState field for flash, with different clamping. Configuration loading at 0x40b840 explicitly reads both fields. The cited ldcfg.exe speed controls modify BreathState, while the driver applies one SPEEDS table to every animated mode.",
+   "suggested_fix": "Audit and document flash's separate speed path. Keep flash-speed changes pending rather than treating BreathState evidence as proof for FlashState."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/holtek.py:271",
+   "statement": "Macro delay encoding exceeds the behavior established by the cited vendor recorder.",
+   "evidence_shows": "ldcfg.exe 0x424a30 rounds elapsed milliseconds down to tens, clamps milliseconds to 65535, then divides by ten. The driver instead allows 65535 units per record and splits longer delays. For 70000 ms it emits 06 58 1b; the cited vendor path emits 06 99 19. It also rounds a positive sub-10-ms delay upward instead of omitting the rounded-zero delay.",
+   "suggested_fix": "Constrain or normalize delays to a proven vendor path, and document the limits. Require evidence for larger values and split-delay sequences before offering them."
+  },
+  {
+   "severity": "major",
+   "location": "docs/protocols/holtek.md:29",
+   "statement": "The claim that the complete 1024-byte macro report is zero-padded is not supported by the actual builder.",
+   "evidence_shows": "At hid.exe 0x412b8b\u20130x412b9c, memset clears 1024 bytes starting one byte before the report ID. At 0x412ec7\u20130x412ed5, the sender transmits 1024 bytes starting at the ID. The final transmitted byte is therefore outside that clearing operation and aliases the filename buffer populated at 0x412cd8 on the upload branch. macro_report() and its literal test force that byte to zero.",
+   "suggested_fix": "Document the trailing-byte uncertainty and keep full-report equivalence pending. Establish the complete captured buffer before claiming all padding bytes match; do not copy incidental stack data into the driver."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/devices/utechsmart-venus-mmo.json:94",
+   "statement": "Rebinding hardware record 19 has no corresponding vendor write path in the reviewed evidence.",
+   "evidence_shows": "The spec exposes the profile-switch button at hardware index 19. Vendor Apply at 0x413430 iterates UI indices 0\u201319, and 0x412f10 remaps 18/19 to hardware 22/23. Its resulting write set excludes hardware index 19. A historical read of that record does not establish vendor support for rewriting it.",
+   "suggested_fix": "Keep this button's rebinding capability explicitly unsupported until a matching host configuration writer is established."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/holtek.py:445",
+   "statement": "The active-profile fallback and clamping rely on an unverified interpretation of 0x3d.",
+   "evidence_shows": "The permitted vendor reader at 0x40eef0 reads 0x2c only. The driver falls back to 0x3d, masks bit 7 and clamps the result to profile 4. If both bytes are ff, it reports profile 5 rather than unknown. The reviewed evidence provides no host reader or original capture proving this fallback.",
+   "suggested_fix": "Return an unknown/read error for invalid active-profile data unless independent evidence establishes the fallback and its validity checks."
+  },
+  {
+   "severity": "major",
+   "location": "tests/test_driver_holtek.py:74",
+   "statement": "The supposedly vendor-derived 16400-DPI default fixture contains the wrong raw byte.",
+   "evidence_shows": "RSProfile1\u20135.pfd store index 106. hid.exe 0x40fb00 reads its raw byte at 0x47e3f4+106*4 = 0x47e59c, which contains 7c. The test installs 81 instead. Its expected 16400 result passes only because the driver's fallback invents that value.",
+   "suggested_fix": "Replace the default record with independently verified 01 7c 04 00 00 00 and separately test unsupported encodings without accepting guessed values."
+  },
+  {
+   "severity": "major",
+   "location": "tests/test_driver_holtek.py:259",
+   "statement": "Some expected reports come from QindaMouse's legacy implementation rather than an independent oracle.",
+   "evidence_shows": "test_buttons() obtains its expected sequence through old_sends(), VenusSession and holtek_protocol helpers. Fixture addresses and default records also reuse hp constants. These checks can preserve shared mistakes, including the legacy transaction. The source comments distinguish static tests from traces, but that does not make these expectations independent.",
+   "suggested_fix": "Keep legacy comparisons as regression tests and add independently sourced report fixtures for addresses, defaults and complete transactions."
+  },
+  {
+   "severity": "major",
+   "location": "tests/test_driver_holtek_redragon.py:3",
+   "statement": "The Redragon test header claims execution coverage that the reviewed trace artifacts do not provide.",
+   "evidence_shows": "It says button, DPI, lighting, polling, current-stage, active-profile, commit and session builders were executed and their reports captured. The available holtek-redragon manifest and fixtures cover only scroll at 0x458580 and macro clearing at 0x45a9f0. The claimed builders' expectations are inline literals without corresponding execution artifacts. RDCfg.exe is outside this review's permitted vendor paths and was not opened.",
+   "suggested_fix": "Label these vectors as static/unverified unless genuine SHA-bound runs with inputs and captured outputs are supplied for the named builders."
+  },
+  {
+   "severity": "minor",
+   "location": "qindamouse/devices/utechsmart-venus-mmo.json:575",
+   "statement": "The Windows audit omits separate mail and microphone-function gaps.",
+   "evidence_shows": "The document acknowledges both unavailable functions, but windows contains only action:browser for these host actions. Vendor table 0x47d470 contains 8e 01 ff 26 and 8e 01 ff 3a; dispatcher 0x411310 routes them to the mail handler 0x402670 and microphone handler 0x410e10. parity.gaps() can report only listed entries.",
+   "suggested_fix": "Add explicit audit entries for the missing host functions and leave them unsupported."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/holtek.md:15",
+   "statement": "The cited general.ini is not an English lighting-label source.",
+   "evidence_shows": "The permitted app/images/0409/strings/general.ini contains Korean labels and only 75 lines. It has no lighting-label section. The spec additionally cites general.ini 80\u201388 for lighting, which cannot refer to this file's lines.",
+   "suggested_fix": "Correct the language description and remove or replace the unsupported lighting-label citation with an identified, permitted source."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/holtek.md:3",
+   "statement": "Interface 2 and historical hardware-read claims remain unconfirmed within the supplied evidence.",
+   "evidence_shows": "The inspected vendor model selection establishes VID/PID and usage collections, not the USB interface number. Historical default bytes and read verification are referenced through legacy constants and issue descriptions, without original captures in the reviewed material.",
+   "suggested_fix": "Attach the original descriptor/read captures and their provenance when independently verifying these claims; retain their historical status meanwhile."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/holtek.md:114",
+   "statement": "Execution coverage remains limited to one active-profile value with and without its optional commit.",
+   "evidence_shows": "The two Venus fixtures cover object+0x58 = 3 at 0x410140. They do not establish F5 timing, full Apply, restoration, button variants, DPI, lighting or macro uploads. Static agreement and the isolated Python checks performed here do not expand trace coverage.",
+   "suggested_fix": "Retain all existing pending write-proof entries until complete relevant host paths are independently traced."
+  }
+ ]
+}

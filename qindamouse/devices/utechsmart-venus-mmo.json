@@ -54,9 +54,7 @@
       "label": "Fire key",
       "view": "top",
       "default": {
-        "kind": "fire",
-        "interval_ms": 10,
-        "count": 3
+        "kind": "default"
       },
       "driver": {
         "index": 3
@@ -100,7 +98,8 @@
         "profile": 0
       },
       "driver": {
-        "index": 19
+        "index": 19,
+        "write_pending": "no corresponding vendor configuration writer for hardware record19"
       }
     },
     {
@@ -134,7 +133,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 89,
+        "usage": 30,
         "mods": 0
       },
       "driver": {
@@ -148,7 +147,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 90,
+        "usage": 31,
         "mods": 0
       },
       "driver": {
@@ -162,7 +161,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 91,
+        "usage": 32,
         "mods": 0
       },
       "driver": {
@@ -176,7 +175,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 92,
+        "usage": 33,
         "mods": 0
       },
       "driver": {
@@ -190,7 +189,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 93,
+        "usage": 34,
         "mods": 0
       },
       "driver": {
@@ -204,7 +203,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 94,
+        "usage": 35,
         "mods": 0
       },
       "driver": {
@@ -218,7 +217,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 95,
+        "usage": 36,
         "mods": 0
       },
       "driver": {
@@ -232,7 +231,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 96,
+        "usage": 37,
         "mods": 0
       },
       "driver": {
@@ -246,7 +245,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 97,
+        "usage": 38,
         "mods": 0
       },
       "driver": {
@@ -260,7 +259,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 98,
+        "usage": 39,
         "mods": 0
       },
       "driver": {
@@ -274,7 +273,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 86,
+        "usage": 87,
         "mods": 0
       },
       "driver": {
@@ -288,7 +287,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 87,
+        "usage": 86,
         "mods": 0
       },
       "driver": {
@@ -351,7 +350,7 @@
     "binary hid.exe 0x412b50/0x4142b0 and 0x411f00: macro slots at 0x478 + 200 n, uploaded as one 1024-byte report 4 between F5 00 and F5 01, read as 4 x 50 bytes",
     "binary ldcfg.exe 0x424a30, 0x428790: macro events [84|04 usage 00], [81|01 mask 00], [06 lo hi] (10 ms units); 63 events; LoopType options (0x420fd0)",
     "binary hid.exe 0x40fb00, 0x40fc60, 0x40f800 and table 0x47e4c8; ldcfg.exe 0x4176ae: DPI entries [enabled raw range 0 0], range 0/1/4, labels 200-16400; current stage at base+2",
-    "binary hid.exe 0x40fe30, 0x40f5c0; ldcfg.exe 0x40e030, 0x40f2e0 and general.ini 80-88/26-32: lighting [R G B m1 level m2] at 0x449+8p, brightness at 0x44f+8p, effects breathing/full/rainbow/wave/flash/off",
+    "binary hid.exe 0x40fe30, 0x40f5c0; ldcfg.exe 0x40e030, 0x40f2e0: lighting [R G B m1 level m2] at 0x449+8p, brightness at 0x44f+8p, effects breathing/full/rainbow/wave/flash/off",
     "binary hid.exe 0x40eef0, 0x410140: active profile at 0x2c, written with F1 02 01",
     "binary hid.exe 0x410230 and 0x40f990: polling code per profile at 0x32 + 2p (F3 0x32 profiles 1-3, F3 0x38 profiles 4-5, then F1 02 08); ldcfg.exe 0x40e030: 125/250/500/1000 Hz = 08/04/02/01",
     "binary hid.exe 0x410420: F5 is a session bracket, only F5 00 and F5 01 (read-all 0x413830, write-all 0x413430, macro upload 0x4142b0)",
@@ -361,7 +360,7 @@
     "hardware: reads confirmed in issues #25/#26; issue #27's mouse holds the vendor's 94/95 and 8f records",
     "trace lab/cases/holtek.json: SHA-bound Ghidra execution of hid.exe 0x410140, profile 3 with and without its commit; full transaction remains pending"
   ],
-  "notes": "Writes are not yet confirmed on hardware. Every write session runs inside hid.exe's F5 00 / F5 01 bracket and ends with a reset; the mouse reconnects. Macros go up one slot at a time as hid.exe sends them. DPI values follow the vendor's ladder (200-6200 in 100s, 6400-12400 in 200s, 12600-16200 in 300s, 16400); other values snap to the nearest. Browser, mail and microphone-mute bindings are run by the vendor software on the host and read as Factory default here.",
+  "notes": "Historical hardware reads retain their original provenance. Host record encoders are static evidence; complete Apply, macro upload and raw restore are unavailable until independently reproduced. Windows default side keys differ from the older captured keypad bindings. The vendor default fire record99810300 has no supported zero-interval action representation. Browser, mail and microphone functions remain host-side gaps.",
   "params": {
     "key.mods": {
       "mask": 15
@@ -604,7 +603,9 @@
     "setting:pointer-speed",
     "setting:wheel-scroll-lines",
     "setting:double-click-speed",
-    "setting:pointer-acceleration"
+    "setting:pointer-acceleration",
+    "host-mail",
+    "microphone-mute"
   ],
   "driver": {
     "write_verification": {
