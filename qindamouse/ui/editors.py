@@ -82,9 +82,10 @@ class ButtonEditor(QtCore.QObject):
     def reset_for_device(self) -> None:
         spec = self._b.spec
         self.endCapture()
-        self._selected = spec.buttons[0].id if spec and spec.buttons else ""
+        first = spec.buttons[0] if spec and spec.buttons else None
+        self._selected = first.id if first else ""
         names = [v["name"] for v in self._b.views]
-        self._view = names[0] if names else ""
+        self._view = first.view if first and first.view in names else (names[0] if names else "")
 
     def refresh(self, pulse: str = "") -> None:
         s, spec = self._b.session, self._b.spec
@@ -238,6 +239,9 @@ class TuningEditor(QtCore.QObject):
         self._polling: dict = {"supported": False}
         self._lighting: dict = {"zones": []}
 
+    def _ready(self) -> bool:
+        return self._b.spec is not None and self._b.session.staged is not None
+
     def _profiles(self):
         s = self._b.session
         p = self._b.edit_profile
@@ -245,7 +249,7 @@ class TuningEditor(QtCore.QObject):
 
     def refresh(self) -> None:
         spec = self._b.spec
-        if spec is None or self._b.session.staged is None:
+        if not self._ready():
             self._dpi, self._polling, self._lighting = ({"supported": False},
                                                         {"supported": False}, {"zones": []})
             self.changed.emit()
@@ -308,6 +312,8 @@ class TuningEditor(QtCore.QObject):
         return int(min(max(d.min + steps * d.step, d.min), d.max - (d.max - d.min) % d.step))
 
     def _edit_dpi(self, change) -> None:
+        if not self._ready():
+            return
         now, _ = self._profiles()
         if now.dpi is None:
             return
@@ -349,6 +355,8 @@ class TuningEditor(QtCore.QObject):
 
     @QtCore.pyqtSlot(int)
     def setDpiCount(self, count: int) -> None:  # noqa: N802
+        if not self._ready() or self._b.spec.dpi is None:
+            return
         limit = self._b.spec.dpi.stages
 
         def change(dpi):
@@ -380,6 +388,8 @@ class TuningEditor(QtCore.QObject):
     # -- polling ---------------------------------------------------------------
     @QtCore.pyqtSlot(int)
     def setPolling(self, hz: int) -> None:  # noqa: N802
+        if not self._ready():
+            return
         now, _ = self._profiles()
         if hz != now.polling:
             self._commit("Polling rate",
@@ -387,6 +397,8 @@ class TuningEditor(QtCore.QObject):
 
     # -- lighting --------------------------------------------------------------
     def _edit_zone(self, zone_id: str, **fields) -> None:
+        if not self._ready():
+            return
         now, _ = self._profiles()
         zone = next((z for z in self._b.spec.zones if z.id == zone_id), None)
         if zone is None:

@@ -368,3 +368,16 @@ def live_status(raw: dict, config: MouseConfig | None) -> dict:
     return {"battery": -1 if battery is None else battery, "charging": bool(raw.get("charging")),
             "activeProfile": -1 if active is None else active,
             "dpi": -1 if dpi is None else dpi, "dpiStage": -1 if stage is None else stage}
+
+
+def can_switch_profile(driver, config: MouseConfig | None) -> bool:
+    """Whether the driver can make another profile active (a pure trial plan)."""
+    if driver is None or config is None or len(config.profiles) < 2:
+        return False
+    trial = config.copy()
+    trial.active_profile = (config.active_profile + 1) % len(config.profiles)
+    try:
+        driver.plan(config, trial)
+    except Exception:  # NotSupported: the profile follows the mouse's own button
+        return False
+    return True

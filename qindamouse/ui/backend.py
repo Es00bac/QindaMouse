@@ -75,12 +75,15 @@ class MouseBackend(QtCore.QObject):
         self._status_timer.timeout.connect(self._poll_status)
         self._hotplug_timer = QtCore.QTimer(self, interval=HOTPLUG_MS)
         self._hotplug_timer.timeout.connect(self._hotplug)
+        self._started = False
         if not demo_only:
+            self._nodes_signature = self._signature()
             self._hotplug_timer.start()
         app = QtCore.QCoreApplication.instance()
         if app is not None:
             app.installEventFilter(self)
         self.scan()
+        self._started = True
 
     # -- helpers for the editors ----------------------------------------------
     @property
@@ -147,16 +150,34 @@ class MouseBackend(QtCore.QObject):
 
     @QtCore.pyqtSlot()
     def scan(self) -> None:
-        """Rebuild the device list: connected mice first, then demo mice."""
+        """Rebuild the device list: connected mice first, then demo mice.
+
+        A mouse that vanished is closed; one that appears while no mouse is
+        open is opened, and announced while a demo is open.
+        """
         found: list[DeviceEntry] = []
         if not self._demo_only:
             try:
                 found = self.session.discover(include_demo=False)
             except Exception as exc:  # sysfs or a driver's probe failed
                 self.log(f"Device scan failed: {exc}", "error")
-        found += [DeviceEntry(s, None) for s in self._demo_specs]
-        self._entries = {e.key: e for e in found}
+        new = [e for e in found if e.key not in self._entries]
+        self._entries = {e.key: e for e in found + [DeviceEntry(s, None) for s in self._demo_specs]}
+        entry = self.session.entry
+        if entry is not None and not entry.demo and entry.key not in self._entries:
+            self.session.disconnect()
+            self.log(f"{entry.spec.name} disconnected")
+            self.notified.emit("warning", "Mouse disconnected",
+                               f"{entry.spec.name} was unplugged; staged changes were dropped.")
+            self._connected()
+            entry = None
         self._rebuild_rows()
+        if new and self._started:
+            if entry is None:
+                self.connectDevice(new[0].key)
+            elif entry.demo:
+                self.notified.emit("info", "Mouse plugged in",
+                                   f"{new[0].spec.name} is ready; pick it in the device menu.")
 
     def _rebuild_rows(self) -> None:
         current = self.session.entry.key if self.session.entry else ""
@@ -164,25 +185,21 @@ class MouseBackend(QtCore.QObject):
                          for e in self._entries.values()]
         self.devicesChanged.emit()
 
+    @staticmethod
+    def _signature() -> tuple:
+        try:
+            return tuple(sorted((n.path, n.vid, n.pid) for n in registry.enumerate_nodes()))
+        except OSError:
+            return ()
+
     def _hotplug(self) -> None:
+        """Rescan when the set of hidraw nodes changes (plug, unplug, receiver pairing)."""
         if self._busy["active"]:
             return
-        try:
-            nodes = registry.enumerate_nodes()
-        except OSError:
-            return
-        signature = tuple(sorted((n.path, n.vid, n.pid) for n in nodes))
-        if signature == self._nodes_signature:
-            return
-        self._nodes_signature = signature
-        entry = self.session.entry
-        self.scan()
-        if entry is not None and not entry.demo and entry.key not in self._entries:
-            self.session.disconnect()
-            self.notified.emit("warning", "Mouse disconnected",
-                               f"{entry.spec.name} was unplugged; staged changes were dropped.")
-            self.log(f"{entry.spec.name} disconnected")
-            self._connected()
+        signature = self._signature()
+        if signature != self._nodes_signature:
+            self._nodes_signature = signature
+            self.scan()
 
     @QtCore.pyqtProperty(str, notify=deviceChanged)
     def currentKey(self):  # noqa: N802
@@ -220,7 +237,8 @@ class MouseBackend(QtCore.QObject):
                 self.log(f"Illustration {spec.art}: {exc}", "error")
         staged = self.session.staged
         self.edit_profile = staged.active_profile if staged else 0
-        self._can_set_active = self._probe_active_profile()
+        self._can_set_active = present.can_switch_profile(self.session.driver,
+                                                          self.session.device_config)
         self._status = {}
         self.buttons.reset_for_device()
         self.macros.reset_for_device()
@@ -282,19 +300,6 @@ class MouseBackend(QtCore.QObject):
         self._rebuild_staging()
 
     # -- profiles --------------------------------------------------------------
-    def _probe_active_profile(self) -> bool:
-        """Whether the driver can switch the active profile (a pure trial plan)."""
-        s = self.session
-        if s.driver is None or len(s.device_config.profiles) < 2:
-            return False
-        trial = s.device_config.copy()
-        trial.active_profile = (trial.active_profile + 1) % len(trial.profiles)
-        try:
-            s.driver.plan(s.device_config, trial)
-        except Exception:  # NotSupported: the profile follows the mouse's button
-            return False
-        return True
-
     @QtCore.pyqtProperty("QVariantMap", notify=stagingChanged)
     def profiles(self):
         staged, device = self.session.staged, self.session.device_config
