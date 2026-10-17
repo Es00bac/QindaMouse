@@ -1,0 +1,92 @@
+# Adding a chip family: the protocol workflow
+
+How a mouse family is decoded from its vendor's Windows software and added to
+QindaMouse. Read `docs/DESIGN.md` (the contract) and `docs/ART.md` (the
+illustrations) first. `qindamouse/drivers/areson.py` and `holtek.py` with
+`tests/test_driver_areson.py` / `test_driver_holtek.py` are the reference
+implementations; copy their shape.
+
+## Rules
+
+- **One library.** Drivers use the standard library and `self.transport` only.
+  No hidapi, pyusb, D-Bus, daemons or external programs, at runtime or in tests.
+- **Sources.** Protocols come from the vendor's own software (reverse engineered
+  with REA/Ghidra, objdump, or by reading Electron JavaScript / .NET metadata
+  and the tool's config files) and from vendor-published documentation. Never
+  copy or closely follow code from other projects (libratbag, OpenRazer,
+  ckb-next, Solaar, rivalcfg, OpenRGB, the Linux kernel, ...). Record where
+  every fact comes from: spec `sources`, and `binary <file> 0xADDR` /
+  `config <file>` / `vendor doc <name>` notes in the protocol document.
+- **No hardware is attached.** Never open a real hidraw node. Never run vendor
+  binaries (not under Wine either). Everything is verified offline.
+- **Write safety.** New specs are `"support": "decoded"`, so writes need the
+  user's per-device opt-in. Reads only send the requests needed to read state
+  (plus any non-destructive session start the vendor tool itself performs).
+  Firmware records the driver cannot decode read as `{"kind": "default"}`, keep
+  their raw bytes in the driver, and are written back unchanged; `plan` only
+  writes what changed. Refuse anything not understood with `NotSupported`.
+  Use spec `params` limits so the UI never offers values the firmware cannot
+  store. Never send factory-reset, firmware-update, bootloader or calibration
+  commands; if a protocol has them, document them as "do not send".
+- **No new software.** Don't install anything. If a tool is missing, say so in
+  your report (installs go through Portage).
+
+## Inputs on qinda
+
+- Vendor utilities: `~/work_SPaC3/QindaMouse-vendor/<entry>/` (`unpacked/`,
+  `_analysis.txt`), catalogue in `CATALOGUE.md` / `catalogue.json` there. The
+  folder may be a symlink to `/mnt/storage/qindamouse-vendor`. Treat it as
+  read-only: don't write into it.
+- REA (`rea`, `dev-util/rea-agents`) and Ghidra (`/opt/ghidra`) are installed.
+  Keep one warm REA session per agent with the helper in
+  `~/work_SPaC3/QindaMouse-re/rea/` (see its README): name your daemon after
+  your family, and stop it and delete `~/.cache/qindamouse-re/<name>/` when done.
+- Cheaper routes first: config/INI/JSON/XML files often hold model tables,
+  button lists and report layouts; `strings`, `objdump -d -M intel` + grep for
+  report IDs and constants; Electron apps keep readable JavaScript in
+  `resources/app.asar` (a JSON header + concatenated files; a 20-line Python
+  reader is enough); .NET assemblies carry type/method names REA can list and
+  decompile.
+- Disk and memory: qinda's `/tmp` is a small, often full tmpfs; never write
+  there. At most one Ghidra import at a time per agent; delete Ghidra projects
+  you no longer need.
+
+## Deliverables (one branch per family)
+
+Work in your own worktree from `origin/main`:
+
+    git -C ~/work_space/QindaMouse fetch origin
+    git -C ~/work_space/QindaMouse worktree add \
+        ~/work_space/QindaMouse-<family> -b proto-<family> origin/main
+
+1. `qindamouse/drivers/<family>.py` registered in `drivers/__init__.py`:
+   `read`, pure `plan`, `execute` (only if the protocol must check replies; it
+   must call `self.gate.check(self.spec)` first), `backup`/`restore` where a raw
+   image can be read, `status` for battery/active profile if cheap.
+2. `qindamouse/devices/<vendor>-<model>.json` per model: exact USB ids with the
+   configuration interface (`interface` and/or `usage_page`), buttons with ids
+   from the chosen art shell (`docs/ART.md`) and each button's record
+   index/address in its `driver` data, real factory defaults, DPI/polling/
+   lighting/macro capacities, `actions` and `params` limits, `sources`.
+   If no art shell fits a model, use the closest one, and describe the real
+   layout (button count and positions) in your report so a shell can be drawn.
+3. `docs/protocols/<family>.md`: framing, every command used (with example
+   bytes), record formats, address maps, checksums, quirks, sources.
+4. `tests/test_driver_<family>.py`: an emulated device behind
+   `RecordingTransport` (see the Areson tests). Cover read, one plan per kind
+   of edit compared against bytes taken from the vendor software (tables,
+   captures, or disassembly), unknown-record preservation, and the gate.
+   Keep it focused; no exhaustive suites.
+5. Run `python3 tools/gen_udev_rules.py` and commit the regenerated
+   `packaging/linux/70-qindamouse.rules`.
+6. Run `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 -m unittest -q
+   tests.test_core tests.test_hidraw tests.test_udev tests.test_art
+   tests.test_ui tests.test_driver_<family>`; everything must pass.
+7. Commit with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` as
+   the last line, `git push origin proto-<family>`. Do not merge into main.
+
+## Report
+
+Models added (id, USB ids, art shell, what works), features decoded vs not,
+the evidence behind each protocol fact (one line each), anything uncertain,
+art requests, test results, and tools you lacked.
