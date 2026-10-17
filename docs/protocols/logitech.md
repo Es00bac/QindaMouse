@@ -524,3 +524,7 @@ bundle (`review-r1.json`/`.md`) and `docs/verification/logitech-review-response.
 The generic simulator uses an independent stdlib CCITT-FALSE oracle for sectors;
 it is not a captured vendor transaction. Only the four native record fixtures
 in the fact table qualify as Logitech execution observations.
+
+Profile-name editing remains a `setting:profile-name` gap for HID++ models.
+The decoded UTF-16 field/accessors preserve its bytes; profile selection does
+not implement naming, and QindaMouse currently has no profile-name editor.

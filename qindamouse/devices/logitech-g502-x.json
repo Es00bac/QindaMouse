@@ -261,7 +261,8 @@
     "binary logi_nethidppio.dll (in OnboardMemoryManager_2.6.1749.exe, sha256 a7f30b8c...): 0x8100 functions, profile layouts 0x1800e7810, button records 0x18006bf90/0x18006d280, CRC 0x1800e76f0",
     "Logitech HID++ 2.0 documents (cpg-docs, Logitech Google Drive): x0000, x0001, x0003, x0005, x8060, x8061, x8070",
     "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g502x (decrypted devices_0004.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
-    "G HUB devices/g502x.json DEVIO interface046d_c099 confirms wired ID; per-model button-to-record mapping remains unverified."
+    "G HUB devices/g502x.json DEVIO interface046d_c099 confirms wired ID; per-model button-to-record mapping remains unverified.",
+    "Profile-name storage: native OnboardProfile UTF-16 name accessors0x18006cc00/0x18006dd50 and OMM profile management. Names are preserved; QindaMouse has no profile-name editor."
   ],
   "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The wired ID is confirmed by the G HUB model table; button record order still requires per-model evidence. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. The inherited G502 button-to-record mapping is opaque on this model until its own host assignment mapping is proved; binding edits are refused.",
   "layers": [
@@ -311,6 +312,7 @@
     "action:macro",
     "software-macros",
     "app-profiles",
-    "action:wheel-up-down"
+    "action:wheel-up-down",
+    "setting:profile-name"
   ]
 }

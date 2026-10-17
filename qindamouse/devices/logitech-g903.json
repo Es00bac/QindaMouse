@@ -276,7 +276,8 @@
     "HERO: 046d:c091, wireless PID 0x4087: binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('G903')",
     "side buttons in pairs: LGS 9.04.49 Resources/G900/Manifest/Device_Manifest.xml",
     "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g903, g903_hero (devices_0001/0002.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
-    "G HUB devices/g903.json receiverPairing.receiverType=LS1; classic pairing opener is limited to that generation."
+    "G HUB devices/g903.json receiverPairing.receiverType=LS1; classic pairing opener is limited to that generation.",
+    "Profile-name storage: native OnboardProfile UTF-16 name accessors0x18006cc00/0x18006dd50 and OMM profile management. Names are preserved; QindaMouse has no profile-name editor."
   ],
   "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. DPI down and the wheel tilts are kept as they are (ambi-5 has one DPI key and no tilt). Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage.",
   "lighting": {
@@ -364,6 +365,7 @@
     "action:macro",
     "software-macros",
     "app-profiles",
-    "zone:dpi"
+    "zone:dpi",
+    "setting:profile-name"
   ]
 }
