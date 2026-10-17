@@ -5,7 +5,7 @@ import numpy as np
 
 from geom import R, above, band, below, curve
 from parts import (GAP, LEFT, TOP, box, channel, face_inset, follow, glint, hull, pill, ramp, rect_pts,
-                   side_base, wheel, ycurve)
+                   side_base, wheel, wheel_steps, ycurve)
 from svgw import Doc
 
 
@@ -42,8 +42,9 @@ def build():
     top.path("btn-left", left.grow(-GAP / 2).opened(4))
     top.path("btn-right", right.grow(-GAP / 2).opened(4))
     wheel(top, 150, 78, 68)
-    pill(top, "btn-dpi-up", 150, 166, 20, 15, 5)
-    pill(top, "btn-dpi-down", 150, 186, 20, 15, 5)
+    wheel_steps(top, 150, 78, 146)
+    pill(top, "btn-dpi-up", 150, 173.5, 20, 15, 5)
+    pill(top, "btn-dpi-down", 150, 193.5, 20, 15, 5)
     top.note("lighting")
     chev = [(150, 318), (178, 346), (178, 372), (150, 346), (122, 372), (122, 346)]
     top.rounded("zone-logo", [(chev, 3)], "dark")

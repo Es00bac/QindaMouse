@@ -6,7 +6,7 @@ from PyQt6.QtCore import QPointF
 
 from geom import R, above, band, below, curve
 from parts import (GAP, LEFT, TOP, box, channel, face_inset, follow, glint, ramp, ring, side_base,
-                   wheel, ycurve)
+                   wheel, wheel_steps, ycurve)
 from svgw import Doc
 
 
@@ -45,8 +45,9 @@ def build():
     top.path("btn-left", left.grow(-GAP / 2).opened(4))
     top.path("btn-right", right.grow(-GAP / 2).opened(4))
     wheel(top, 150, 80, 68)
-    top.rounded("btn-dpi-up", [(tri(150, 170, 26, 17, True), 4)])
-    top.rounded("btn-dpi-down", [(tri(150, 192, 26, 17, False), 4)])
+    wheel_steps(top, 150, 80, 148)
+    top.rounded("btn-dpi-up", [(tri(150, 176.5, 26, 17, True), 4)])
+    top.rounded("btn-dpi-down", [(tri(150, 198.5, 26, 17, False), 4)])
     top.note("lighting")
     top.circles("zone-logo", [(150, 350, 21, True), (150, 350, 13, False), (150, 350, 5, True)], "dark")
 

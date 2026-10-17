@@ -2,8 +2,8 @@
 import numpy as np
 
 from geom import R, above, band, below, curve
-from parts import (GAP, LEFT, RIGHT, TOP, box, channel, face_inset, follow, glint, ramp, side_base,
-                   wheel, ycurve)
+from parts import (GAP, LEFT, RIGHT, TOP, box, channel, face_inset, follow, glint, pod, ramp, side_base,
+                   tilt_wedges, wheel, wheel_light, wheel_steps, ycurve)
 from svgw import Doc
 
 
@@ -38,6 +38,10 @@ def side_view(view, back_id, forward_id):
     view.path("well-thumb", R(band(thumb[(xs > 160) & (xs < 362)], 37)).opened(13), "dark")
     view.path(forward_id, R(band(thumb[(xs > 166) & (xs < 258)], 27)).opened(10))
     view.path(back_id, R(band(thumb[(xs > 264) & (xs < 356)], 27)).opened(10))
+    view.note("lighting: base light along the bottom edge")
+    base = curve([(0, 330), (300, 336), (600, 330)], closed=False)
+    base = base[(base[:, 0] > 66) & (base[:, 0] < 532)] - np.array([0, 2.4])
+    view.path("zone-base", R(band(base, ramp(base, 3.8, 40, 40, 0.6))) & body, "dark")
 
 
 def build():
@@ -50,7 +54,7 @@ def build():
     TF = face_inset(S, 1.5, 12, 10, 10)
     face = R(TF)
     split = curve([(0, 236), (70, 230), (150, 222), (230, 230), (300, 236)], closed=False)
-    chan = channel(150, 222, wide=15, y_open=46)
+    chan = (channel(150, 222, wide=15, y_open=46) | pod(150, 114)).closed(6)   # pod: tilt wedges
     bed = face & above(split)
     cut = below(split - np.array([0, 2.5]))
     left = (bed & box(0, 0, 150, 460)) - chan - cut
@@ -69,9 +73,12 @@ def build():
     top.path("btn-left", left.grow(-GAP / 2).opened(4))
     top.path("btn-right", right.grow(-GAP / 2).opened(4))
     wheel(top, 150, 80, 68)
+    tilt_wedges(top, 150, 114)
+    wheel_steps(top, 150, 80, 148)
     top.circle("well-dpi", 150, 178, 12, "dark", False)
     top.circle("btn-dpi", 150, 178, 9)
     top.note("lighting")
+    wheel_light(top, 150, 80, 68)
     top.circles("zone-logo", [(150, 346, 19, True), (150, 346, 12, False)], "dark")
 
     side_view(doc.view("left", LEFT), "btn-back", "btn-forward")

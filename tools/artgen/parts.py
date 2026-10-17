@@ -212,3 +212,61 @@ def cluster(view, ident, caps, pad=6.0, rim=2.5, zone=None, corner=0.0):
         view.path("rim-" + ident.split("-", 1)[1], well.grow(rim) - well, "line", False)
     view.path(ident, well, "dark")
     return well
+
+
+# ---------------------------------------------------------------- wheel extras
+STEP = (18.0, 7.0, 5.0)        # wheel up/down chevrons: width, arm rise, thickness
+
+
+def chevron(cx, y_top, up=True, size=STEP):
+    """Corner points of a chevron spanning y_top .. y_top + rise + thickness,
+    apex up (^) or down (v)."""
+    w, h, t = size
+    if up:
+        return [(cx - w / 2, y_top + h), (cx, y_top), (cx + w / 2, y_top + h),
+                (cx + w / 2, y_top + h + t), (cx, y_top + t), (cx - w / 2, y_top + h + t)]
+    return [(cx - w / 2, y_top), (cx, y_top + h), (cx + w / 2, y_top),
+            (cx + w / 2, y_top + t), (cx, y_top + h + t), (cx - w / 2, y_top + t)]
+
+
+def wheel_steps(view, cx, wheel_top, wheel_bottom, gap=GAP):
+    """btn-wheel-up and btn-wheel-down: small chevrons just above and below
+    the wheel. Returns (top of the up chevron, bottom of the down chevron)."""
+    w, h, t = STEP
+    up_top = wheel_top - gap - h - t
+    view.rounded("btn-wheel-up", [(chevron(cx, up_top, True), 1.5)])
+    view.rounded("btn-wheel-down", [(chevron(cx, wheel_bottom + gap, False), 1.5)])
+    return up_top, wheel_bottom + gap + h + t
+
+
+def wheel_light(view, cx, y0, h, w=4.5, ident="zone-wheel"):
+    """Light stripe down the middle of the wheel, drawn over it."""
+    view.rect(ident, cx - w / 2, y0 + 8, w, h - 16, w / 2, "dark")
+
+
+def tilt_wedges(view, cx, cy, wheel_w=22.0, h=36.0, w=11.0, r=2.5):
+    """btn-tilt-left and btn-tilt-right: wedges pointing out from the wheel."""
+    x = wheel_w / 2 + GAP
+    view.rounded("btn-tilt-left", [([(cx - x, cy - h / 2), (cx - x, cy + h / 2), (cx - x - w, cy)], r)])
+    view.rounded("btn-tilt-right", [([(cx + x, cy - h / 2), (cx + x, cy + h / 2), (cx + x + w, cy)], r)])
+
+
+def pod(cx, cy, w=60.0, h=86.0, r=26.0):
+    """Rounded widening of the wheel slot, room for tilt wedges."""
+    return R(rounded(rect_pts(cx, cy, w, h), r))
+
+
+def button_seam(view, SS, body, x_end, x_from=22.0, x_to=330.0, depth=13.0,
+                hook=((24, -6), (38, 3), (43, -4))):
+    """seam-button: the main button's lower edge along the top contour of a
+    side view, hooking up into the contour just after x_end. Returns the line."""
+    edge = lambda p: (p[:, 1] < 300) & (p[:, 0] > x_from) & (p[:, 0] < x_to)  # noqa: E731
+    yc = ycurve(follow(SS, edge))
+    line = follow(SS, edge, depth)
+    line = line[line[:, 0] < x_end]
+    end = line[-1]
+    (dx0, dy0), (dx1, dy1), (dx2, dy2) = hook
+    line = curve(list(line[::14]) + [end, (end[0] + dx0, end[1] + dy0), (end[0] + dx1, yc(end[0] + dx1) + dy1),
+                                     (end[0] + dx2, yc(end[0] + dx2) + dy2)], closed=False)
+    view.path("seam-button", R(band(line, ramp(line, 2.4, fade_in=50))) & body.grow(-1.2), "dark", False)
+    return line

@@ -73,19 +73,27 @@ the mouse (underglow) comes first.
 **Buttons** are `btn-<button id>`, one closed shape matching the visible key
 cap (that shape is the hover and click area), at least 4 units from any other
 button in its view (the test fails below 2). Shared ids mean the same thing in
-every shell: `btn-left`, `btn-right`, `btn-middle` (wheel click), `btn-dpi-up`,
-`btn-dpi-down`, `btn-dpi` (single DPI cycle), `btn-back`, `btn-forward`,
-`btn-side-<n>`. A button that appears again on the right side takes a `-right`
-suffix (`btn-back-right`).
+every shell: `btn-left`, `btn-right`, `btn-middle` (wheel click),
+`btn-wheel-up` and `btn-wheel-down` (small chevrons just above and below the
+wheel, in every shell with a wheel), `btn-tilt-left`, `btn-tilt-right`,
+`btn-dpi-up`, `btn-dpi-down`, `btn-dpi` (single DPI cycle), `btn-profile`,
+`btn-scroll-mode`, `btn-back`, `btn-forward`, `btn-sniper` and `btn-dpi-target`
+(thumb DPI shift keys), `btn-side-<n>`. A button that appears again on the
+right side takes a `-right` suffix (`btn-back-right`). Shells carry optional
+buttons that not every model has; a spec lists the ones its mouse has and the
+UI draws the others as plain shell.
 
 **Side key numbering.** Grids are numbered along rows, top row first, front
 to back within a row: `btn-side-1` is top-front. Two staggered columns
 alternate front, rear, front, ... from the top. A ring starts at the top-front
-key and runs clockwise as seen in the left view.
+key and runs clockwise as seen in the left view. When long keys run along the
+top of a thumb panel they come first (front, then rear), then the keys below.
 
 **Zones** are `zone-<zone id>`, one element per view (several subpaths are
-fine). Common ids: `zone-logo` (palm badge), `zone-strip` (side strip),
-`zone-side` (side key backlight), `zone-underglow` (light under the base).
+fine). Common ids: `zone-logo` (palm badge), `zone-wheel` (light stripe on the
+wheel, drawn over `btn-middle`), `zone-dpi` (DPI indicator LED), `zone-strip`
+(side strip), `zone-side` (side light or key backlight), `zone-base` (light
+along the base edge), `zone-underglow` (light under the base).
 
 ## Adding a shell
 
@@ -108,6 +116,8 @@ DPI up/down behind the wheel and a profile button on the palm.
 | top | `btn-right` | right button |
 | top | `btn-fire` | fire key, the narrow key along the outer edge of the left button |
 | top | `btn-middle` | wheel click |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
 | top | `btn-dpi-up` | DPI up, first key behind the wheel |
 | top | `btn-dpi-down` | DPI down, second key behind the wheel |
 | top | `btn-profile` | profile switch on the palm, just behind the buttons |
@@ -137,6 +147,8 @@ DPI switch and a mode-switch key below the wheel.
 | top | `btn-right` | right button |
 | top | `btn-g-shift` | G-shift, the long ring-finger key along the right edge |
 | top | `btn-middle` | wheel click |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
 | top | `btn-tilt-left` | wheel tilt left, the slim key left of the wheel |
 | top | `btn-tilt-right` | wheel tilt right, the slim key right of the wheel |
 | top | `btn-dpi` | DPI switch below the wheel |
@@ -166,6 +178,8 @@ hub, and two arrow-shaped DPI keys behind the wheel.
 | top | `btn-left` | left button |
 | top | `btn-right` | right button |
 | top | `btn-middle` | wheel click |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
 | top | `btn-dpi-up` | DPI up, the up arrow behind the wheel |
 | top | `btn-dpi-down` | DPI down, the down arrow below it |
 | top | `zone-logo` | round badge on the palm |
@@ -186,6 +200,8 @@ front column is one key taller.
 | top | `btn-left` | left button |
 | top | `btn-right` | right button |
 | top | `btn-middle` | wheel click |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
 | top | `btn-dpi-up` | DPI up, first key behind the wheel |
 | top | `btn-dpi-down` | DPI down, second key behind the wheel |
 | top | `zone-logo` | chevron badge on the palm |
@@ -197,24 +213,108 @@ front column is one key taller.
 | left | `btn-side-6` | rear column, bottom |
 | left | `btn-side-7` | front column, bottom |
 
-### `ergo-7`
+### `mmo-8-side`
 
-Classic right-handed ergonomic gaming mouse: a tilting wheel with a wedge at
-each side, DPI up/down and a profile key behind it, two thumb buttons under
-the left button's edge, a sniper button ahead of them by the thumb tip, a
-palm badge and a light strip along the thumb side.
+Large right-handed MMO in the ROG Spatha mould: a thumb panel with two long
+keys along its top edge over six keys in three rows of two, one DPI key
+behind the wheel, a lit wheel, a palm badge and a side light along the thumb
+rest.
 
 | View | Element | What it is |
 |---|---|---|
 | top | `btn-left` | left button |
 | top | `btn-right` | right button |
 | top | `btn-middle` | wheel click |
-| top | `btn-tilt-left` | wheel tilt left, the wedge left of the wheel |
-| top | `btn-tilt-right` | wheel tilt right, the wedge right of the wheel |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
+| top | `btn-dpi` | DPI key behind the wheel |
+| top | `zone-logo` | triangle badge on the palm |
+| top | `zone-wheel` | light stripe on the wheel |
+| left | `btn-side-1` | long key along the top of the panel, front (forward) |
+| left | `btn-side-2` | long key along the top of the panel, rear (back) |
+| left | `btn-side-3` | key block row 1, front |
+| left | `btn-side-4` | key block row 1, rear |
+| left | `btn-side-5` | key block row 2, front |
+| left | `btn-side-6` | key block row 2, rear |
+| left | `btn-side-7` | key block row 3, front |
+| left | `btn-side-8` | key block row 3, rear |
+| left | `zone-side` | light strip along the thumb rest |
+
+### `mmo-9-side`
+
+Right-handed MMO in the Trust GXT 970 mould: a screwed-on 3 x 3 thumb plate,
+a thumb rest flaring out at the rear left, DPI up/down behind the wheel, a
+palm badge and underglow.
+
+| View | Element | What it is |
+|---|---|---|
+| top | `zone-underglow` | glow ring around the base |
+| top | `btn-left` | left button |
+| top | `btn-right` | right button |
+| top | `btn-middle` | wheel click |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
 | top | `btn-dpi-up` | DPI up, first key behind the wheel |
 | top | `btn-dpi-down` | DPI down, second key behind the wheel |
+| top | `zone-logo` | pentagon badge on the palm |
+| left | `zone-underglow` | glow on the desk under the mouse |
+| left | `btn-side-1` | plate row 1, front |
+| left | `btn-side-2` | plate row 1, middle |
+| left | `btn-side-3` | plate row 1, rear |
+| left | `btn-side-4` | plate row 2, front |
+| left | `btn-side-5` | plate row 2, middle |
+| left | `btn-side-6` | plate row 2, rear |
+| left | `btn-side-7` | plate row 3, front |
+| left | `btn-side-8` | plate row 3, middle |
+| left | `btn-side-9` | plate row 3, rear |
+
+### `ergo-6`
+
+Right-handed ergonomic body (the Razer DeathAdder, ROG Gladius II, Pulsar
+Xlite and ATK X1 class): two thumb buttons under the left button's edge, an
+optional DPI key behind the wheel and an optional DPI target key at the front
+of the thumb area; a lit wheel, a DPI LED, a palm badge and underglow.
+
+| View | Element | What it is |
+|---|---|---|
+| top | `zone-underglow` | glow ring around the base |
+| top | `btn-left` | left button |
+| top | `btn-right` | right button |
+| top | `btn-middle` | wheel click |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
+| top | `btn-dpi` | DPI key behind the wheel (optional) |
+| top | `zone-wheel` | light stripe on the wheel |
+| top | `zone-dpi` | DPI indicator LED behind the DPI key |
+| top | `zone-logo` | shield badge on the palm |
+| left | `zone-underglow` | glow on the desk under the mouse |
+| left | `btn-forward` | front thumb button |
+| left | `btn-back` | rear thumb button |
+| left | `btn-dpi-target` | DPI target (DPI shift) key at the front of the thumb area, optional |
+
+### `ergo-7`
+
+Classic right-handed ergonomic gaming mouse: a tilting, lit wheel with a
+wedge at each side, and behind it a scroll-mode key, DPI up/down and a
+profile key; two thumb buttons under the left button's edge, a sniper button
+ahead of them by the thumb tip, a palm badge and a light strip along the
+thumb side.
+
+| View | Element | What it is |
+|---|---|---|
+| top | `btn-left` | left button |
+| top | `btn-right` | right button |
+| top | `btn-middle` | wheel click |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
+| top | `btn-tilt-left` | wheel tilt left, the wedge left of the wheel |
+| top | `btn-tilt-right` | wheel tilt right, the wedge right of the wheel |
+| top | `btn-scroll-mode` | scroll-mode key, first key behind the wheel |
+| top | `btn-dpi-up` | DPI up, behind the scroll-mode key |
+| top | `btn-dpi-down` | DPI down, behind DPI up |
 | top | `btn-profile` | profile (mode) key, the small round key behind the DPI keys |
 | top | `zone-logo` | triangle badge on the palm |
+| top | `zone-wheel` | light stripe on the wheel |
 | left | `btn-forward` | forward, the front thumb button |
 | left | `btn-back` | back, the rear thumb button |
 | left | `btn-sniper` | sniper (DPI shift), the oval key at the front of the thumb area |
@@ -222,20 +322,49 @@ palm badge and a light strip along the thumb side.
 
 ### `ambi-5`
 
-Symmetric ambidextrous mouse with thumb buttons on both sides and one DPI
-cycle button behind the wheel. The right view mirrors the left one.
+Symmetric ambidextrous mouse with thumb buttons on both sides, a tilting, lit
+wheel and one DPI cycle button behind it, a palm badge and a base light along
+the bottom edge (ROG Strix Impact II front light). The right view mirrors the
+left one.
 
 | View | Element | What it is |
 |---|---|---|
 | top | `btn-left` | left button |
 | top | `btn-right` | right button |
 | top | `btn-middle` | wheel click |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
+| top | `btn-tilt-left` | wheel tilt left, the wedge left of the wheel |
+| top | `btn-tilt-right` | wheel tilt right, the wedge right of the wheel |
 | top | `btn-dpi` | DPI cycle, the round key behind the wheel |
 | top | `zone-logo` | ring badge on the palm |
+| top | `zone-wheel` | light stripe on the wheel |
 | left | `btn-forward` | left side, front thumb button |
 | left | `btn-back` | left side, rear thumb button |
+| left | `zone-base` | base light along the bottom edge |
 | right | `btn-forward-right` | right side, front thumb button |
 | right | `btn-back-right` | right side, rear thumb button |
+| right | `zone-base` | base light along the bottom edge |
+
+### `sym-6`
+
+Symmetric lightweight esports body with a solid shell (the VXE R1, ATK F1 and
+A9, Pulsar X2, Delux and Fantech Aria XD7 class): two left thumb buttons, an
+optional DPI key behind the wheel (specs of mice with the DPI key underneath
+may leave it out), a DPI indicator LED and a palm badge.
+
+| View | Element | What it is |
+|---|---|---|
+| top | `btn-left` | left button |
+| top | `btn-right` | right button |
+| top | `btn-middle` | wheel click |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
+| top | `btn-dpi` | DPI key behind the wheel (optional) |
+| top | `zone-dpi` | DPI indicator LED behind the DPI key |
+| top | `zone-logo` | bar badge on the palm |
+| left | `btn-forward` | front thumb button |
+| left | `btn-back` | rear thumb button |
 
 ### `ultralight-honeycomb`
 
@@ -248,6 +377,8 @@ the rear of the thumb side), light under the base and a small palm badge.
 | top | `btn-left` | left button |
 | top | `btn-right` | right button |
 | top | `btn-middle` | wheel click |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
 | top | `btn-dpi` | DPI cycle behind the wheel |
 | top | `zone-logo` | small hexagon badge at the rear of the palm |
 | left | `zone-underglow` | glow on the desk under the mouse |
@@ -266,6 +397,8 @@ between them.
 | top | `btn-left` | left button, next to the ridge |
 | top | `btn-right` | right button, outer part of the face |
 | top | `btn-middle` | wheel click, between the two buttons |
+| top | `btn-wheel-up` | wheel up, the chevron above the wheel |
+| top | `btn-wheel-down` | wheel down, the chevron below the wheel |
 | top | `btn-dpi` | DPI cycle behind the wheel |
 | left | `btn-forward` | front thumb button, above the thumb rest |
 | left | `btn-back` | rear thumb button |

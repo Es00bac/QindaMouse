@@ -3,7 +3,7 @@ import numpy as np
 
 from geom import R, above, band, below, curve
 from parts import (GAP, LEFT, TOP, box, channel, cluster, face_inset, follow, glint, grid, pill,
-                   poly_n, ramp, side_base, wheel, ycurve)
+                   poly_n, ramp, side_base, wheel, wheel_steps, ycurve)
 from svgw import Doc
 
 
@@ -40,8 +40,9 @@ def build():
     top.path("btn-right", right.grow(-GAP / 2).opened(4))
     top.path("btn-fire", fire)
     wheel(top, 150, 78, 68)
-    pill(top, "btn-dpi-up", 150, 165, 20, 14, 5)
-    pill(top, "btn-dpi-down", 150, 184, 20, 14, 5)
+    wheel_steps(top, 150, 78, 146)
+    pill(top, "btn-dpi-up", 150, 173, 20, 14, 5)
+    pill(top, "btn-dpi-down", 150, 192, 20, 14, 5)
     pill(top, "btn-profile", 150, 234.5, 32, 13, well=2.5)
     top.note("lighting")
     top.rounded("zone-logo", [(poly_n(150, 350, 22, 6), 3), (poly_n(150, 350, 13, 6), 2)], "dark")

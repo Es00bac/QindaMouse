@@ -3,7 +3,7 @@ import numpy as np
 
 from geom import R, above, band, below, curve
 from parts import (GAP, LEFT, TOP, face_inset, follow, glint, left_of, pill, ramp, right_of,
-                   side_base, ycurve)
+                   side_base, wheel_steps, ycurve)
 from svgw import Doc
 
 
@@ -22,7 +22,7 @@ def build():
     flank = R(S) - right_of(ridge + np.array([-1, 0]))
     split = curve([(80, 214), (150, 226), (220, 240), (300, 252)], closed=False)
     div = curve([(178, 0), (178, 60), (180, 160), (184, 260)], closed=False)
-    chan = R(band(div, 4)) | R(band(curve([(180, 66), (181, 194)], closed=False), 30)).opened(10)
+    chan = R(band(div, 4)) | R(band(curve([(180, 50), (181, 194)], closed=False), 30)).opened(10)
     bed = face & above(split)
     cut = below(split - np.array([0, 2.5]))
     left = (bed & left_of(div)) - chan - cut
@@ -42,6 +42,7 @@ def build():
     top.path("btn-left", left.grow(-GAP / 2).opened(4))
     top.path("btn-right", right.grow(-GAP / 2).opened(4))
     top.rect("btn-middle", 170, 74, 20, 64, 9)
+    wheel_steps(top, 180, 74, 138)
     bars = [band(np.array([[174, y], [186, y]]), 1.5) for y in np.arange(83, 132, 6.5)]
     top.path("tread", R(*bars), "dark", False)
     pill(top, "btn-dpi", 181, 176, 20, 15, 5.5, well=2.5)
