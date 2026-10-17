@@ -57,14 +57,17 @@ CHOICE_LABELS = {
 MODE_LABELS = {
     "off": "Off", "steady": "Steady", "breathing": "Breathing", "cycle": "Spectrum",
     "wave": "Wave", "reactive": "Reactive", "neon": "Neon", "flash": "Flash",
-    "custom": "Custom",
+    "tail": "Tail", "rave": "Rave", "flicker": "Flicker", "random": "Random",
+    "reaction": "Reaction", "custom": "Custom",
 }
 MODE_ICONS = {
     "off": "circle-off", "steady": "sun", "breathing": "wind", "cycle": "palette",
     "wave": "waypoints", "reactive": "zap", "neon": "sparkles", "flash": "zap",
-    "custom": "paintbrush",
+    "tail": "wind", "rave": "palette", "flicker": "zap", "random": "sparkles",
+    "reaction": "zap", "custom": "paintbrush",
 }
-ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash")
+ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash",
+                  "tail", "rave", "flicker", "random", "reaction")
 VIEW_ORDER = ("top", "left", "right", "front", "bottom")
 VIEW_LABELS = {"top": "Top", "left": "Left side", "right": "Right side",
                "front": "Front", "bottom": "Bottom"}

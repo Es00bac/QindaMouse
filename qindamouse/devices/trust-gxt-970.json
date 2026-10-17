@@ -207,7 +207,9 @@
     "double-click",
     "scroll",
     "fire",
+    "repeat",
     "key",
+    "chord",
     "consumer",
     "macro",
     "dpi",
@@ -240,7 +242,11 @@
           "breathing",
           "cycle",
           "neon",
-          "wave"
+          "wave",
+          "tail",
+          "flicker",
+          "random",
+          "reaction"
         ],
         "color": true,
         "brightness": false,
@@ -293,11 +299,29 @@
       "min": 1,
       "max": 255
     },
+    "repeat.button": {
+      "choices": [
+        "right",
+        "middle",
+        "back",
+        "forward",
+        "key"
+      ]
+    },
+    "repeat.interval_ms": {
+      "min": 5,
+      "max": 255
+    },
+    "repeat.count": {
+      "min": 1,
+      "max": 255
+    },
     "dpi.op": {
       "choices": [
         "up",
         "down",
-        "cycle"
+        "cycle",
+        "lock"
       ]
     },
     "macro.slot": {
@@ -418,6 +442,69 @@
         "0xe6",
         "0xe7"
       ]
+    },
+    "dpi.dpi": {
+      "choices": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1100,
+        1200,
+        1300,
+        1400,
+        1500,
+        1600,
+        1700,
+        1800,
+        1900,
+        2000,
+        2100,
+        2200,
+        2300,
+        2400,
+        2500,
+        2600,
+        2700,
+        2800,
+        2900,
+        3000,
+        3100,
+        3200,
+        3300,
+        3400,
+        3500,
+        3600,
+        3700,
+        3800,
+        3900,
+        4000,
+        4100,
+        4200,
+        4300,
+        4400,
+        4500,
+        4600,
+        4700,
+        4800,
+        4900,
+        5000,
+        5500,
+        6000,
+        6500,
+        7000,
+        7500,
+        8000,
+        8500,
+        9000,
+        9500,
+        10000
+      ]
     }
   },
   "driver": {
@@ -435,7 +522,11 @@
       "breathing": 3,
       "cycle": 1,
       "neon": 5,
-      "wave": 9
+      "wave": 9,
+      "tail": 4,
+      "flicker": 7,
+      "random": 8,
+      "reaction": 10
     },
     "dpi_tables": {
       "11": [
@@ -530,7 +621,10 @@
     "binary trust-gxt970 Trust GXT 970.exe 0x413890/0x413940/0x4139f0: settings write (11, length 0x7b), button table (12, 0x50), macro buffer (30, 0x200)",
     "binary trust-gxt970 Trust GXT 970.exe 0x417710: Apply_M_STD_8948_1 order (macros, button table, settings read-modify-write); 0x415410 settings fill; 0x415b50 lighting fill",
     "binary trust-gxt970 Trust GXT 970.exe 0x414180/0x413f80: button record and media bitmap converters (scroll left/right 13 ff/13 01)",
-    "binary trust-gxt970 Trust GXT 970.exe 0x46dc50: built-in PMW3327 table 200-6200/100, 6500-12000/500, 12400 = raw 1-74"
+    "binary trust-gxt970 Trust GXT 970.exe 0x46dc50: built-in PMW3327 table 200-6200/100, 6500-12000/500, 12400 = raw 1-74",
+    "config trust-gxt970 Cfg.ini/text.xml: LedOpt list and tc_ms_led4=Tail, tc_ms_led7=Flicker (the audit's 'rave'), tc_ms_led8=Random; ShowReaction=1 with tc_ms2_led13=Response names effect code 10 'reaction' (the audit's neutral 'effect-10'); no LOD/LODVal/DebounceUi keys exist, so the audit's setting:lod and setting:debounce lines are withdrawn (apply 0x417710 gates LOD on LOD!=0 and the debounce tables stay empty)",
+    "binary trust-gxt970 Trust GXT 970.exe 0x414180/0x415b50: the 0xa4 burst family and 0xa6 DPI lock as in MO 0x4147c0; per-effect parameter bytes 0x2e/0x30/0x34/0x4b/0x6c/0x73/0x74/0x75 and the code-10 colour at 0x76-0x78",
+    "config trust-gxt970 Cfg.ini factory: [SENSOR_1] DPI=800,1600,2400,3200,4000,5000 with DC colours, DR=0x500 (500 Hz), DEFLEVEL=1; [MS] LEDParam effect 0 (off)"
   ],
   "notes": "Configuration writes are unavailable pending protocol verification; experimental opt-in cannot override this. Logical side keys follow the configuration slots; exact side-plate geometry is not confirmed by this review. No button/macro readback is established through the decoded vendor path: they read as Factory default, and any button change writes the whole table with the shown bindings. PMW3327 units reach 12400 DPI; the spec offers the PMW3325 range. Lighting brightness and speed are kept as read.",
   "windows": [
@@ -546,7 +640,6 @@
     "action:consumer",
     "action:macro",
     "action:dpi",
-    "action:dpi-lock",
     "action:polling-cycle",
     "action:lighting-toggle",
     "macros",
@@ -562,17 +655,82 @@
     "lighting:neon",
     "lighting:wave",
     "lighting:tail",
-    "lighting:rave",
+    "lighting:flicker",
     "setting:lighting-brightness",
     "setting:lighting-speed",
     "setting:lighting-direction",
     "setting:lighting-palette",
-    "setting:debounce",
-    "setting:lod",
     "reset",
     "zone:logo",
     "lighting:random",
     "action:recoil",
-    "lighting:effect-10"
-  ]
+    "lighting:reaction"
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 800,
+          "enabled": true,
+          "color": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "x": 1600,
+          "enabled": true,
+          "color": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "x": 2400,
+          "enabled": true,
+          "color": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "x": 3200,
+          "enabled": true,
+          "color": [
+            255,
+            255,
+            0
+          ]
+        },
+        {
+          "x": 4000,
+          "enabled": true,
+          "color": [
+            0,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 5000,
+          "enabled": true,
+          "color": [
+            255,
+            0,
+            255
+          ]
+        }
+      ],
+      "active": 0
+    },
+    "polling": 500,
+    "lighting": {
+      "logo": {
+        "mode": "off"
+      }
+    }
+  }
 }

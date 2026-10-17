@@ -14,7 +14,8 @@ from .verification import metadata_error
 
 SUPPORT_LEVELS = ("verified", "read-verified", "decoded")
 LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
-                  "neon", "flash", "custom")
+                  "neon", "flash", "tail", "rave", "flicker", "random",
+                  "reaction", "custom")
 LIGHTING_DIRECTIONS = ("left", "right", "up", "down", "in", "out", "clockwise",
                        "counterclockwise")
 SETTING_TYPES = ("bool", "choice", "range")

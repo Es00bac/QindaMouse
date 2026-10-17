@@ -30,6 +30,7 @@ from .areson import _image_data
 CMD_ID, DATA_ID = 0x05, 0x04
 CMD_LEN, DATA_LEN = 6, 0x208
 CMD_PSD, CMD_READ_CONFIG = 0x01, 0x11            # profile 1 (0x21, 0x31: profiles 2, 3)
+CMD_DEBOUNCE = 0x1A            # MO FindDev 0x413050 reads it; Apply 0x417730 writes it
 WRITE_CONFIG, WRITE_BUTTONS, WRITE_MACRO = 0x11, 0x12, 0x30
 CONFIG_STORED = 0x7b       # declared length field; device persistence is not established
 CONFIG_SENT = 0x8c         # bytes the vendor copies into that write
@@ -99,7 +100,7 @@ def macro_report(buffer_id: int, data: bytes) -> bytes:
     return _data_report(WRITE_MACRO, 0x200, bytes((buffer_id,)) + bytes(data))
 
 
-def encode_action(action: dict) -> bytes:
+def encode_action(action: dict, dpi_table: dict | None = None) -> bytes:
     """The four-byte button record the vendor converter (CDrv8948) builds."""
     action = act.normalize(action)
     kind = action["kind"]
@@ -113,9 +114,33 @@ def encode_action(action: dict) -> bytes:
         if action["button"] != "left" or not 1 <= action["interval_ms"] <= 255 or not 1 <= action["count"] <= 255:
             raise NotSupported("Sinowealth fire supports left click with one-byte interval/count")
         return bytes((0x31, 0x01, action["interval_ms"], action["count"]))
+    if kind == "repeat":
+        # The 0xa4 special (MO 0x4147c0 / GXT 0x414180) bursts any mouse button
+        # or a key: [31, mask, interval, count] / [32, usage, interval, count].
+        # Its domains are the Fire key's (text.xml: Loop 1-255, Intervals 5-255).
+        if not 5 <= action["interval_ms"] <= 255 or not 1 <= action["count"] <= 255:
+            raise NotSupported("Sinowealth repeat takes a 5-255 ms interval and a 1-255 count")
+        if action["button"] == "key":
+            if action["usage"] not in KEY_USAGES:
+                raise NotSupported(f"key usage 0x{action['usage']:02x} is outside the "
+                                   "vendor conversion table")
+            return bytes((0x32, action["usage"], action["interval_ms"], action["count"]))
+        if action["button"] not in MOUSE_MASKS:
+            raise NotSupported(f"Sinowealth repeats a mouse button or a key, not "
+                               f"{action['button']!r}")
+        return bytes((0x31, MOUSE_MASKS[action["button"]], action["interval_ms"], action["count"]))
     if kind == "scroll":
         return bytes((*SCROLL[action["dir"]], 0, 0))
     if kind == "key":
+        if action["usage"] not in KEY_USAGES:
+            raise NotSupported(f"key usage 0x{action['usage']:02x} is outside the vendor conversion table")
+        return bytes((0x21, action["mods"], action["usage"], 0))
+    if kind == "chord":
+        # The vendor's "Key Combination" (tc_combokey) is one key plus
+        # modifiers in the same record type 0x21; its converter holds no
+        # second plain key.
+        if action["usage2"] or action["usage3"]:
+            raise NotSupported("Sinowealth key combinations hold one key plus modifiers")
         if action["usage"] not in KEY_USAGES:
             raise NotSupported(f"key usage 0x{action['usage']:02x} is outside the vendor conversion table")
         return bytes((0x21, action["mods"], action["usage"], 0))
@@ -128,6 +153,14 @@ def encode_action(action: dict) -> bytes:
         return bytes(record)
     if kind == "dpi" and action["op"] in DPI_OPS:
         return bytes((0x41, DPI_OPS[action["op"]], 0, 0))
+    if kind == "dpi" and action["op"] == "lock":
+        # The 0xa6 special ("DPI Lock", tc_snipe): [42, raw register of the
+        # chosen DPI] from the sensor's DPIHW table (MO 0x4147c0 / GXT 0x414180).
+        if dpi_table is None:
+            raise NotSupported("DPI lock needs the mouse's sensor table; read it first")
+        if action["dpi"] not in dpi_table:
+            raise NotSupported(f"DPI {action['dpi']} is not a register of this sensor's ladder")
+        return bytes((0x42, dpi_table[action["dpi"]], 0, 0))
     if kind == "polling-cycle":
         return bytes((0x50, 0x04, 0, 0))
     if kind == "lighting-toggle":
@@ -197,6 +230,8 @@ class SinowealthDriver(Driver):
                     table[dpi] = raw
                     raw += 1
             self._tables[int(code)] = table
+        self._debounce_cmd = bool(data.get("debounce_command"))
+        self.debounce = None            # ms, as the 0x1a command reports (MO)
 
     # Transport ---------------------------------------------------------------
     def _ask(self, code: int) -> bytes:
@@ -238,13 +273,20 @@ class SinowealthDriver(Driver):
         sensor = self.config[1] & 0x3F
         if sensor not in self._tables:
             raise DriverError(f"{self.spec.name}: sensor code 0x{sensor:02x} is not decoded")
+        device = {"sensor": f"0x{sensor:02x}"}
+        if self._debounce_cmd:
+            # MO FindDev 0x413050: ask command 0x1a, take byte 1; outside 2-8
+            # the tool itself falls back to 5.
+            value = self._ask(CMD_DEBOUNCE)[1]
+            self.debounce = value if 2 <= value <= 8 else 5
+            device["debounce"] = self.debounce
         buttons = {b.id: {"kind": "default"} for b in self.spec.buttons}
         lighting = {}
         if self.spec.zones:
             lighting[self.spec.zones[0].id] = self._decode_light(self.config)
         profile = ProfileConfig(buttons, self._decode_dpi(self.config),
                                 POLLING.get(self.config[2] & 0x0F), lighting)
-        return MouseConfig([profile], 0, {}, {"sensor": f"0x{sensor:02x}"})
+        return MouseConfig([profile], 0, {}, device)
 
     def _dpi_value(self, raw: int, sensor: int, enabled: bool = True) -> int:
         values = [dpi for dpi, value in self._tables[sensor].items() if value == raw]
@@ -380,6 +422,7 @@ class SinowealthDriver(Driver):
 
     def _button_table(self, buttons: dict) -> bytes:
         table = [NO_FUNCTION] * BUTTON_SLOTS
+        dpi_table = self._tables.get(self.config[1] & 0x3F) if self.config else None
         for b in self.spec.buttons:
             action = buttons.get(b.id, {"kind": "default"})
             if action.get("kind") == "default":
@@ -389,15 +432,16 @@ class SinowealthDriver(Driver):
                 raise NotSupported(problem)
             if action.get("kind") == "macro":
                 raise NotSupported("macro binding allocation is unavailable pending vendor sequence proof")
-            table[self._slot[b.id] - 1] = encode_action(action)
+            table[self._slot[b.id] - 1] = encode_action(action, dpi_table)
         return b"".join(table)
 
     def _images(self, old: MouseConfig, new: MouseConfig):
-        """(settings block or None, button table or None, {buffer id: macro bytes})."""
+        """(settings block or None, button table or None, {buffer id: macro bytes},
+        extra command steps such as the debounce write)."""
         if not self.config:
             raise DriverError(f"read the {self.spec.name} before planning a write")
         config = bytearray(self.config)
-        table, macros = None, {}
+        table, macros, extra = None, {}, []
         for c in diff(old, new):
             if c.kind == "button":
                 table = self._button_table(new.profile().buttons)
@@ -409,13 +453,21 @@ class SinowealthDriver(Driver):
                 config[2] = config[2] & 0xF0 | POLLING_CODES[c.new]
             elif c.kind == "zone":
                 self._apply_light(config, c.new)
+            elif c.kind == "setting":
+                if c.key != "debounce" or not self._debounce_cmd:
+                    raise NotSupported(f"{self.spec.name}: setting {c.key} has no vendor write here")
+                if not 2 <= c.new <= 8:
+                    raise NotSupported("the vendor debounce command takes 2-8 ms")
+                # MO Apply 0x417730: command 0x1a with the value, then Sleep(20).
+                extra = [WriteStep("feature", _command(CMD_DEBOUNCE, c.new), "debounce"),
+                         WriteStep("delay", ms=20)]
             elif c.kind == "macro":
                 raise NotSupported("macro uploads are unavailable pending the vendor's binding-driven "
                                    "sequential allocation and complete transaction trace")
             elif c.kind == "active-profile":
                 raise NotSupported(f"the {self.spec.name} has one profile")
         config[0] = MARKER
-        return (bytes(config) if bytes(config) != self.config else None), table, macros
+        return (bytes(config) if bytes(config) != self.config else None), table, macros, extra
 
     def warnings(self, old: MouseConfig, new: MouseConfig) -> list[str]:
         kinds = {c.kind for c in diff(old, new)}
@@ -438,8 +490,8 @@ class SinowealthDriver(Driver):
 
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
         """Cached byte preview only; write() rereads before building settings."""
-        config, table, _ = self._images(old, new)
-        steps = []
+        config, table, _, extra = self._images(old, new)
+        steps = list(extra)
         if table is not None:
             steps += [WriteStep("feature", buttons_report(table), "buttons"),
                       WriteStep("delay", ms=self._gap)]
@@ -455,10 +507,15 @@ class SinowealthDriver(Driver):
 
     def write(self, old, new, progress=None):
         self.gate.check(self.spec)  # proof/opt-in check precedes even read commands
-        config, table, _ = self._images(old, new)  # reject unsupported inputs before I/O
-        if config is None and table is None:
+        config, table, _, extra = self._images(old, new)  # reject unsupported inputs before I/O
+        if config is None and table is None and not extra:
             return []
-        steps = []
+        steps = list(extra)
+        if extra:
+            super().execute(extra, progress)
+            self.debounce = new.settings.get("debounce", self.debounce)
+        if config is None and table is None:
+            return steps
 
         def refresh():
             fresh = self._read_config()
@@ -481,7 +538,7 @@ class SinowealthDriver(Driver):
                 self.transport.sleep(self._gap)
                 steps.append(WriteStep("delay", ms=self._gap))
                 refresh()  # GXT0x417710 reads after button writes
-            config, _, _ = self._images(old, new)
+            config, _, _, _ = self._images(old, new)
             if config is not None:
                 part = self._settings_steps(config)
                 super().execute(part, progress)
