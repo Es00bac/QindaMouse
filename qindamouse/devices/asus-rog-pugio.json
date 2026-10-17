@@ -9,8 +9,7 @@
       "vid": "0b05",
       "pid": "1846",
       "usage_page": "ff01",
-      "usage": "0001",
-      "interface": 2
+      "usage": "0001"
     }
   ],
   "art": "ambi-5",
@@ -860,41 +859,9 @@
       "manual": true
     },
     "write_verification": {
-      "pending": [
-        "buttons",
-        "action:mouse",
-        "action:double-click",
-        "action:scroll",
-        "action:key",
-        "action:consumer",
-        "action:dpi",
-        "action:disabled",
-        "dpi",
-        "polling",
-        "lighting",
-        "zone:logo",
-        "zone:wheel",
-        "zone:base",
-        "lighting:steady",
-        "lighting:breathing",
-        "lighting:cycle",
-        "lighting:reactive",
-        "lighting:wave",
-        "lighting:comet",
-        "lighting:comet-random",
-        "profiles",
-        "setting:debounce",
-        "setting:angle-snapping",
-        "setting:acceleration",
-        "setting:deceleration",
-        "setting:surface",
-        "setting:lod",
-        "calibration",
-        "reset"
-      ],
-      "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
-    },
-    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available."
+      "pending": [],
+      "reason": "Configuration encodings are verified from vendor CIL/native source and offline byte-reference tests; unavailable host features remain Windows parity gaps."
+    }
   },
   "sources": [
     "binary Pugio.dll (ROG Armoury II 3.00.44, Mouse/ROG Pugio): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
@@ -907,7 +874,8 @@
     "binary Pugio.dll MainPage, LinkProgram (program linked to a profile)",
     "binary Pugio.dll Calibration.LoadSettings/SaveChanged: lift-off distance stored 1 low, 2 middle, 3 high; surface codes 9 (Balteus Qi), 0x0a (Balteus), 7, 8, 0-5; Performance.LoadUIDefault (DPI 1600/400)",
     "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
-    "Exposed lighting UI callchain, Pugio.Lighting: Button_Click RVA0x15768, SetEffect RVA0x1a0d8. Defaults follow this handler, not an unused similarly named helper."
+    "Exposed lighting UI callchain, Pugio.Lighting: Button_Click RVA0x15768, SetEffect RVA0x1a0d8. Defaults follow this handler, not an unused similarly named helper.",
+    "Collection framing: InterruptTransfer.GetHidHandle 0x10001260 selects VID/PID plus usage/page and reads the output report ID from HidP output caps; input/output IDs and lengths are selected from the runtime HID descriptor."
   ],
-  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Two DPI presets switched by the DPI key. Three lighting areas (logo, scroll wheel, base); wave and comet light every area together. Surface calibration and lift-off distance per profile; with calibration off the lift-off distance is fixed at Low. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
+  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Two DPI presets switched by the DPI key. Three lighting areas (logo, scroll wheel, base); wave and comet light every area together. Surface calibration and lift-off distance per profile; with calibration off the lift-off distance is fixed at Low. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path."
 }

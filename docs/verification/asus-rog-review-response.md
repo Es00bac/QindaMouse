@@ -49,3 +49,52 @@ Complete managed host traces remain absent. All 14 specs retain pending write
 features and a transport freeze; these corrections do not make hardware
 communication available. No hardware was opened and no vendor binary was
 executed natively.
+
+
+## Source-based completion (2026-10-17)
+
+The current user policy supersedes the hardware/native-trace gates described
+in the historical responses above. Exact vendor CIL/native source, tables
+and independent offline references suffice. All 14 transport freezes and
+all-feature pending lists were removed. Specific unsupported encodings stay
+refused: Spatha five-minute sleep, unsupported macro usages/modes and
+conflicting macro aliases; rog64 unsupported DPI/effect forms and hidden
+pairing controls. Host profile labels/macros/application profiles remain
+explicit parity gaps. No hardware-confirmation opt-in is required after the
+shared integration policy is applied.
+
+The source audit found and repaired actual collection/wrapper defects:
+
+| Source fact | Result |
+|---|---|
+| InterruptTransfer.GetHidHandle 0x10001260 compares VID/PID and HidP usage/page, then copies the first output-cap ReportID at 0x1000147b-0147f | Removed inherited interface-2 filters. Select separate 64-byte output/input IDs from the runtime descriptor, with malformed and ambiguous layouts refused; do not hardcode ID zero. Unnumbered Linux input keeps its body; numbered input is checked and stripped. |
+| SPATHALib.HIDFunction.ListForHidDevice 0x257fc selects mi_01&col03 | Preserve interface 1; remove the unproved usage 08/4b filter. Validate descriptor feature IDs 0x0c/0x10. |
+| HIDSetFeature 0x1fcc4/1fd54 passes nine bytes; bare SetFeature 0x1fc64 passes 0x805 despite short caller arrays | Keep the defined nine-byte DB/DE/DF form. Preserve bare control operands and zero-pad to the descriptor's actual feature size; do not manufacture bytes beyond the managed array or infer wire length from unsafe API arguments. |
+| GetFeature 0x20208 raw IL 0037-0053 initializes the requested ID, calls HidD_GetFeature and returns the API buffer verbatim | Keep B0 at status byte zero exactly as HIDSetFeature tests it. No speculative report-ID removal is applied. Folded pseudo code is not reliable for side-effect ordering; raw IL was checked. |
+| Lib.WriteData 0x26814 starts with LoadProfileNum, writes the selected profile's changed bytes and invokes ENSPATHASetting | Refresh active register before writes; select/apply each edited profile and restore the desired active profile. Backup restoration uses the same wrapper. Previously inactive-profile writes applied whichever profile was active. |
+| LoadDataProgress 0x25f3c supplies address-based DB reads and a C4 14 session pair, alongside host-policy initialization and DPI clamping | Keep the read primitive/session pair while preserving existing settings; an observational load performs no DE initialization/clamping writes. This is an explicit policy difference from Armoury's application setup, not an unresolved transport codec. |
+
+`artifacts/asus-rog/get-hid-handle.asm.txt` exports every connected normal/error
+block from 0x10001260 through 0x100014d4. It includes source binary SHA256
+`e2e091692a3123256cfce4c77eb3523a8277986b27f1b9afb6b7dfff1cf48fda`;
+the text artifact SHA256 is
+`3c6e031f8eac4393df0177b6bd705f7b450868eed91134697413e928ffbf92b6`.
+All vendor trees were read-only.
+
+No model-wide transport fact is left waiting for a hardware test or native
+execution. Runtime descriptor retrieval/format errors refuse that collection
+before opening; this is ordinary framing validation, not a support label or
+confirmation requirement. Bare control padding is bounded descriptor-based
+policy; undefined native wrapper bytes are not claimed as reproduced vendor
+output.
+
+Validation: `python3 -m unittest tests.test_driver_asus_rog tests.test_core
+ tests.test_hidraw -q` passed 82 tests (47 ASUS, 27 core/registry, eight HID
+metadata tests; 0.942 s). Added literal typed/unnumbered descriptor and padding
+checks, byte-zero B0 status checks, selector checks, and a simulator that
+rejects profile writes/commits unless that profile is selected, including an
+external profile change and backup restoration. Existing static factory,
+macro-alias, retry, lighting, calibration and preservation regressions pass.
+`git diff --check` passed. No UI code changed; the integration task runs the
+combined UI sweep. No mouse/event/uinput device was opened, no vendor code
+was executed, no package was installed and no model review/worker launched.

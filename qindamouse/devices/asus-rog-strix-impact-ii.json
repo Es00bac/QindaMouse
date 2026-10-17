@@ -598,35 +598,9 @@
       "wheel": 10
     },
     "write_verification": {
-      "pending": [
-        "buttons",
-        "action:mouse",
-        "action:double-click",
-        "action:scroll",
-        "action:key",
-        "action:consumer",
-        "action:dpi",
-        "action:disabled",
-        "dpi",
-        "polling",
-        "lighting",
-        "zone:logo",
-        "zone:wheel",
-        "zone:base",
-        "lighting:steady",
-        "lighting:breathing",
-        "lighting:cycle",
-        "lighting:reactive",
-        "profiles",
-        "setting:debounce",
-        "setting:angle-snapping",
-        "setting:acceleration",
-        "setting:deceleration",
-        "reset"
-      ],
-      "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
-    },
-    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available."
+      "pending": [],
+      "reason": "Configuration encodings are verified from vendor CIL/native source and offline byte-reference tests; unavailable host features remain Windows parity gaps."
+    }
   },
   "sources": [
     "binary P506.dll (ROG Armoury II 3.00.44, Mouse/ROG STRIX IMPACT II): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
@@ -634,7 +608,8 @@
     "binary P506.dll performance.baml: DPI sliders 0-61, DPI = value x 100 + 100",
     "binary P506.dll Performance.SaveChanged/LoadDefault (51 31 items 0-3 DPI, 4 polling, 5 response, 6 snap, 7-8 acceleration), Lighting.SetEffect/LoadDefault (logo, wheel, front), Protocol.InterruptTransfer_Read_CBFunc (12 01 layout), TriggerButton, LinkProgram, Update",
     "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
-    "Exposed lighting UI callchain, P506.Lighting: Button_Click RVA0x1495c, LoadDefaultUI RVA0x185c0, SetEffect RVA0x18e3c. Defaults follow this handler, not an unused similarly named helper."
+    "Exposed lighting UI callchain, P506.Lighting: Button_Click RVA0x1495c, LoadDefaultUI RVA0x185c0, SetEffect RVA0x18e3c. Defaults follow this handler, not an unused similarly named helper.",
+    "Collection framing: InterruptTransfer.GetHidHandle 0x10001260 selects VID/PID plus usage/page and reads the output report ID from HidP output caps; input/output IDs and lengths are selected from the runtime HID descriptor."
   ],
-  "notes": "Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas (logo, scroll wheel, front light). Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
+  "notes": "Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas (logo, scroll wheel, front light). Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
 }

@@ -682,32 +682,9 @@
       "battery": 6
     },
     "write_verification": {
-      "pending": [
-        "buttons",
-        "action:mouse",
-        "action:double-click",
-        "action:scroll",
-        "action:key",
-        "action:consumer",
-        "action:dpi",
-        "action:disabled",
-        "dpi",
-        "polling",
-        "profiles",
-        "setting:debounce",
-        "setting:angle-snapping",
-        "setting:acceleration",
-        "setting:deceleration",
-        "setting:surface",
-        "setting:lod",
-        "setting:sleep",
-        "calibration",
-        "reset",
-        "battery"
-      ],
-      "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
+      "pending": [],
+      "reason": "Configuration encodings are verified from vendor CIL/native source and offline byte-reference tests; unavailable host features remain Windows parity gaps."
     },
-    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available.",
     "read_retry": {
       "interval_ms": 500,
       "pids": [
@@ -720,7 +697,8 @@
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
     "binary P508.dll Protocol.LoadDll: 0b05:18b4 on usage page 0xFF13; Performance.DPI_ValueChanged: DPI = value x 50 + 50, sliders 0-143",
     "binary P508.dll Performance.SaveChanged/LoadDefault/.cctor (DPI_Default per profile 31/7, 43/11, 63/15; items 2 polling, 3 response 12-32 ms, 4 snap, 5-6 acceleration), Calibration (surface codes, distances, off = ff ff 01, manual), Protocol.SetPower (51 37 00 00 sleep 00), GetPower_WirelessInfo_CBFunc (12 07: 4 sleep, 6 power level), Power.UpdatePowerLevelUI (0-4 = 0-100 %), InterruptTransfer_Read_CBFunc, TriggerButton, LinkProgram, Update; no lighting page",
-    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor."
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
+    "Collection framing: InterruptTransfer.GetHidHandle 0x10001260 selects VID/PID plus usage/page and reads the output report ID from HidP output caps; input/output IDs and lengths are selected from the runtime HID descriptor."
   ],
-  "notes": "Two DPI presets switched by the DPI key, with different factory values per profile. No lighting. Surface calibration, lift-off distance and the sleep timer are stored per profile. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
+  "notes": "Two DPI presets switched by the DPI key, with different factory values per profile. No lighting. Surface calibration, lift-off distance and the sleep timer are stored per profile. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
 }

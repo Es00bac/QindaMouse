@@ -9,8 +9,6 @@
       "vid": "0b05",
       "pid": "1824",
       "interface": 1,
-      "usage_page": "0008",
-      "usage": "004b",
       "label": "wireless receiver"
     }
   ],
@@ -1577,46 +1575,10 @@
     "connection": "wireless",
     "write_verification": {
       "pending": [
-        "buttons",
-        "action:mouse",
-        "action:double-click",
-        "action:scroll",
-        "action:key",
-        "action:chord",
-        "action:consumer",
-        "action:dpi",
-        "action:disabled",
-        "action:macro",
-        "macros",
-        "dpi",
-        "dpi-xy",
-        "polling",
-        "lighting",
-        "zone:side",
-        "zone:wheel",
-        "zone:logo",
-        "lighting:steady",
-        "lighting:breathing",
-        "lighting:cycle",
-        "lighting:random",
-        "lighting:reactive",
-        "lighting:battery",
-        "profiles",
-        "setting:angle-snapping",
-        "setting:surface",
-        "setting:lod",
-        "setting:debounce",
-        "setting:acceleration",
-        "setting:deceleration",
-        "setting:sleep",
-        "setting:battery-alert",
-        "calibration",
-        "reset",
-        "battery"
+        "setting:sleep-5m"
       ],
-      "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
-    },
-    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available."
+      "reason": "The vendor five-minute sleep choice aliases two minutes; that choice is refused."
+    }
   },
   "sources": [
     "binary SPATHALib.dll (ROG Armoury II 3.00.44, Mouse/ROG Spatha): Lib.LoadDataProgress rva 0x25f3c (C4 14 session, DF 19 profile register, DB reads of 20 bytes from 0x0100 to 0x0704), Lib.WriteData rva 0x26814 (profile record offsets, DE byte writes, ENSPATHASetting), Functions.ChangeProfile rva 0x2003c, Functions.GetButtonFWKeyCode rva 0x249d4 (button records)",
@@ -1627,7 +1589,8 @@
     "binary Spatha.dll Buttons.SaveChanged (14 buttons incl. scroll up 0x1e8 -> record 12 and scroll down 0x1e9 -> record 13), Performance/Calibration/Power/Lighting pages (performance.baml: X-Y sensitivity, button response 8 ms hidden; calibration.baml lift-off slider 0-9, 9 sent as 8; power.baml sleep and battery warning; lighting.baml breathing with two colours, colour cycle palette), Calibration.CreatePresetSurfaceList/.cctor (11 surfaces), MainPage, LinkProgram, Update",
     "binary SPATHALib.Properties.Resources._277: factory image (profiles 1-5 breathing red, magenta, blue, green, orange; profile 6 colour cycle; record 13 = 00 01 27 00 00)",
     "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
-    "Host Spatha.Power.SaveChanged RVA0x1f6ec and LoadSettings RVA0x1f7f8 -> SPATHALib.Lib.WriteData RVA0x26814 IL_1712/1728: five-minute UI index3 stores raw02, not05. Five minutes is refused rather than reinterpreted as a proved duration."
+    "Host Spatha.Power.SaveChanged RVA0x1f6ec and LoadSettings RVA0x1f7f8 -> SPATHALib.Lib.WriteData RVA0x26814 IL_1712/1728: five-minute UI index3 stores raw02, not05. Five minutes is refused rather than reinterpreted as a proved duration.",
+    "Collection framing: SPATHALib.HIDFunction.ListForHidDevice 0x257fc selects mi_01&col03; Linux uses interface 1, with feature IDs 0x0c/0x10 validated against its HID descriptor. Bare control buffers are zero-padded to the descriptor feature size; the unsafe 0x805 managed API length is not a wire-size constant."
   ],
-  "notes": "Fourteen programmable buttons: left, right, wheel click, wheel up and down, the DPI key behind the wheel, forward and back along the top of the thumb area, and six keys below them in three rows of two (factory: 9 =, 8 -, 7 0). Buttons can send key combinations of up to three keys and play macros stored in the mouse (one copy per button). Three lighting zones (side, scroll wheel, logo) with brightness kept separately for wired and wireless use. A Spatha in its bootloader (bcdDevice 0xD000) is refused. Wireless mode has its own polling rate and brightness, stored beside the wired ones. Key/chord bindings accept at most three input codes total, including modifiers. Macro usage 0x32 and toggle/hold playback remain unsupported; raw records are preserved. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
+  "notes": "Fourteen programmable buttons: left, right, wheel click, wheel up and down, the DPI key behind the wheel, forward and back along the top of the thumb area, and six keys below them in three rows of two (factory: 9 =, 8 -, 7 0). Buttons can send key combinations of up to three keys and play macros stored in the mouse (one copy per button). Three lighting zones (side, scroll wheel, logo) with brightness kept separately for wired and wireless use. A Spatha in its bootloader (bcdDevice 0xD000) is refused. Wireless mode has its own polling rate and brightness, stored beside the wired ones. Key/chord bindings accept at most three input codes total, including modifiers. Macro usage 0x32 and toggle/hold playback remain unsupported; raw records are preserved."
 }

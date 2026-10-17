@@ -897,44 +897,9 @@
       "battery_mod": 5
     },
     "write_verification": {
-      "pending": [
-        "buttons",
-        "action:mouse",
-        "action:double-click",
-        "action:scroll",
-        "action:key",
-        "action:consumer",
-        "action:dpi",
-        "action:disabled",
-        "dpi",
-        "polling",
-        "lighting",
-        "zone:logo",
-        "zone:wheel",
-        "zone:base",
-        "lighting:steady",
-        "lighting:breathing",
-        "lighting:cycle",
-        "lighting:reactive",
-        "lighting:wave",
-        "lighting:comet",
-        "lighting:comet-random",
-        "lighting:battery",
-        "profiles",
-        "setting:debounce",
-        "setting:angle-snapping",
-        "setting:acceleration",
-        "setting:deceleration",
-        "setting:lod",
-        "setting:sleep",
-        "setting:battery-alert",
-        "reset",
-        "pairing",
-        "battery"
-      ],
-      "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
+      "pending": [],
+      "reason": "Configuration encodings are verified from vendor CIL/native source and offline byte-reference tests; unavailable host features remain Windows parity gaps."
     },
-    "hardware_transport_pending": "Actual collection selectors/report IDs, Linux framing and complete host read/write sequences lack independent verification. Offline codecs and plans remain available.",
     "read_retry": {
       "interval_ms": 10,
       "pids": [
@@ -955,7 +920,8 @@
     "binary ROG PUGIO II.dll Protocol.SetPower (51 37 00 00 sleep saving blink), GetPower_WirelessInfo_CBFunc (12 07: 4 battery, 5 sleep, 6 blink), Power page (power.baml: sleep 1/2/3/5/10 min/never, blinking at 0-100 %; dongle pairing and power saving controls hidden), power_WirelessProc (battery level = byte 4 mod 5)",
     "binary ROG PUGIO II.dll Performance (performance.baml: button response 4 and 8 ms hidden, 12-32 ms stored 2-7; DPI 0-159)",
     "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
-    "Exposed lighting UI callchain, ROG_PUGIO_II.Lighting: Button_Click RVA0x146e4, LoadDefaultUI RVA0x1a090, SetEffect RVA0x1a92c. Defaults follow this handler, not an unused similarly named helper."
+    "Exposed lighting UI callchain, ROG_PUGIO_II.Lighting: Button_Click RVA0x146e4, LoadDefaultUI RVA0x1a090, SetEffect RVA0x1a92c. Defaults follow this handler, not an unused similarly named helper.",
+    "Collection framing: InterruptTransfer.GetHidHandle 0x10001260 selects VID/PID plus usage/page and reads the output report ID from HidP output caps; input/output IDs and lengths are selected from the runtime HID descriptor."
   ],
-  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas; wave and comet light every area together; battery mode shows the charge. Lift-off distance, sleep timer and the low-battery warning are stored per profile. Pairing is a button combination on the mouse (left button and DPI key for 3 s); the vendor tool's pairing control is hidden. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. DPI preset settings are decoded, but DPI button actions and random-comet configuration are not present in the vendor key/effect setting paths. Hidden receiver-pairing controls exist in the vendor module; exposed support and host command flow are unverified. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path. Hardware communication is disabled until collection framing and complete host sequences are independently verified; demo editing and offline plans remain available."
+  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas; wave and comet light every area together; battery mode shows the charge. Lift-off distance, sleep timer and the low-battery warning are stored per profile. Pairing is a button combination on the mouse (left button and DPI key for 3 s); the vendor tool's pairing control is hidden. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. DPI preset settings are decoded, but DPI button actions and random-comet configuration are not present in the vendor key/effect setting paths. Hidden receiver-pairing controls exist in the vendor module; exposed support and host command flow are unverified. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path."
 }

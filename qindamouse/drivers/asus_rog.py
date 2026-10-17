@@ -2,8 +2,8 @@
 
 ``rog64``   Armoury II's protocol for the Gladius II generation (2017-2019):
             64-byte output reports on the vendor collection (usage page 0xFF01,
-            0xFF13 on some wireless links). The inherited zero report ID is
-            unverified without the collection descriptor. Every request is
+            0xFF13 on some wireless links). Report IDs are selected from the
+            collection's descriptor, as the host does with HidP caps. Every request is
             answered by a 64-byte input report that echoes its first two bytes.
             The mouse holds a few profiles; every get and set applies to the
             active one, so other profiles are reached by selecting them first
@@ -117,20 +117,6 @@ class AsusRogDriver(Driver):
         self.unknown_zones: dict[tuple[int, str], object] = {}
         self.settings = {s.id: s for s in spec.settings}
 
-    def _check_transport(self) -> None:
-        reason = self.spec.driver.get("hardware_transport_pending")
-        if reason:
-            raise NotSupported(f"{self.spec.name}: hardware communication is unavailable "
-                               f"pending protocol verification. {reason}")
-
-    def open(self) -> None:
-        self._check_transport()
-        super().open()
-
-    def _send(self, step) -> None:
-        self._check_transport()
-        super()._send(step)
-
     def write(self, old, new, progress=None):
         steps = super().write(old, new, progress)
         for c in diff(old, new):
@@ -173,6 +159,26 @@ def rog_packet(*head: int, payload: bytes = b"") -> bytes:
     return (bytes(head).ljust(4, b"\x00") + payload).ljust(REPORT_LEN, b"\x00")
 
 
+def rog_report_ids(descriptor: bytes) -> tuple[int, int]:
+    """Report IDs of the 64-byte command/reply capabilities. ASUS's native
+    GetHidHandle reads the output ID from HidP caps rather than hardcoding 0.
+    Linux exposes that same capability data in the HID report descriptor.
+    Different input/output IDs are legal; ambiguous formats are refused.
+    """
+    from ..hidraw import report_sizes
+    try:
+        reports = report_sizes(descriptor)
+    except ValueError as exc:
+        raise NotSupported(str(exc)) from None
+    ids = []
+    for kind in ("output", "input"):
+        candidates = [rid for rid, size in reports[kind].items() if size == REPORT_LEN]
+        if len(candidates) != 1:
+            raise NotSupported("ROG requires one unambiguous 64-byte output and input report")
+        ids.append(candidates[0])
+    return tuple(ids)
+
+
 class Rog64Driver(AsusRogDriver):
     timeout_ms = 3000          # the vendor waits 3 s for every reply (TIME_OUT)
     calibration_ms = 20000     # ... and 20 s for 51 35 (Protocol.SetCalibration)
@@ -180,7 +186,17 @@ class Rog64Driver(AsusRogDriver):
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)
         d = spec.driver
-        self.report_id = int(d.get("report_id", 0))  # inherited descriptor assumption
+        self._framing_error = ""
+        descriptor = getattr(node, "report_descriptor", b"")
+        ids = tuple(getattr(node, "report_ids", ()) or ())
+        if descriptor:
+            self.report_id, self.input_report_id = rog_report_ids(descriptor)
+        else:
+            self.report_id = ids[0] if len(ids) == 1 else int(d.get("report_id", 0))
+            self.input_report_id = self.report_id
+            if node is not None:
+                self._framing_error = ("ROG configuration requires the collection report descriptor "
+                                       "to select its 64-byte input/output reports")
         retry = d.get("read_retry", {})
         self.resend_ms = int(retry.get("interval_ms", 0)) if node and \
             node.pid in {_int(pid) for pid in retry.get("pids", [])} else 0
@@ -202,13 +218,22 @@ class Rog64Driver(AsusRogDriver):
         self.zone_effects: dict[tuple[int, str], str] = {}   # modes as read/written
 
     # Transport ---------------------------------------------------------------
+    def open(self) -> None:
+        self._check_framing()
+        super().open()
+
+    def _check_framing(self) -> None:
+        if self._framing_error:
+            raise NotSupported(self._framing_error)
+
     def _frame(self, packet: bytes) -> bytes:
+        self._check_framing()
         return bytes([self.report_id]) + packet
 
     def _request(self, packet: bytes, page: int | None = None,
                  timeout_ms: int | None = None) -> bytes:
         """Send one request; return the input report that answers it."""
-        self._check_transport()
+        self._check_framing()
         t = self.transport
         t.drain()
         t.write(self._frame(packet))
@@ -222,9 +247,11 @@ class Rog64Driver(AsusRogDriver):
                 raise DriverError(f"{self.spec.name}: no answer to "
                                   f"{packet[0]:02x} {packet[1]:02x}")
             reply = t.read(REPORT_LEN + 1, max(1, min(50, int(left * 1000))))
-            if self.report_id and reply[:1] == bytes([self.report_id]):
+            if self.input_report_id:
+                if reply[:1] != bytes([self.input_report_id]):
+                    continue
                 reply = reply[1:]
-            if len(reply) >= 8 and reply[0] == packet[0] and reply[1] == packet[1] \
+            if len(reply) == REPORT_LEN and reply[0] == packet[0] and reply[1] == packet[1] \
                     and (page is None or reply[2] == page) \
                     and not (self.notices and reply[:3] == bytes((GET, GET_DEVICE, 0x04))):
                 return reply   # wireless models send 12 00 04 xx as a battery warning
@@ -677,7 +704,6 @@ class Rog64Driver(AsusRogDriver):
     # Writing ---------------------------------------------------------------------
     def execute(self, steps, progress=None) -> None:
         self.gate.check(self.spec)
-        self._check_transport()
         steps = list(steps)
         for index, step in enumerate(steps):
             if progress:
@@ -760,7 +786,9 @@ class Rog64Driver(AsusRogDriver):
         byte per button (1 = held) in the spec's ``keystate`` layout, and the
         wheel byte (1 = up, 2 = down)."""
         data = bytes(report)
-        if self.report_id and data[:1] == bytes([self.report_id]):
+        if self.input_report_id:
+            if data[:1] != bytes([self.input_report_id]):
+                return None
             data = data[1:]
         if len(data) < 8 or data[0] != GET or data[1] != GET_KEYSTATE or not self.keystate:
             return None
@@ -919,6 +947,24 @@ class SpathaDriver(AsusRogDriver):
         super().__init__(spec, transport, gate, node)
         self.wireless = spec.driver.get("connection") == "wireless"
         self.records = {b.id: int(b.driver["record"]) for b in spec.buttons}
+        self.control_length = SP_CMD_LEN
+        self._framing_error = ""
+        descriptor = getattr(node, "report_descriptor", b"")
+        self._check_mode()
+        if node is not None and not descriptor:
+            self._framing_error = ("Spatha configuration requires its collection report descriptor "
+                                   "to size control feature reports")
+        if descriptor:
+            from ..hidraw import report_sizes
+            try:
+                features = report_sizes(descriptor)["feature"]
+            except ValueError as exc:
+                raise NotSupported(str(exc)) from None
+            if SP_CMD not in features or SP_DATA not in features:
+                raise NotSupported("Spatha configuration needs feature reports 0x0c and 0x10")
+            self.control_length = features[SP_CMD] + 1
+            if not SP_CMD_LEN <= self.control_length <= 0x3FFF:
+                raise NotSupported("Spatha's control report cannot hold its command safely")
         self.image = b""
         self.macro_data: dict[int, bytes] = {}   # physical address -> area bytes
 
@@ -928,10 +974,26 @@ class SpathaDriver(AsusRogDriver):
             raise NotSupported(f"{self.spec.name} is in its bootloader (firmware update mode); "
                                "QindaMouse does not talk to it")
 
+    def open(self) -> None:
+        self._check_mode()
+        self._check_framing()
+        super().open()
+
+    def _check_framing(self) -> None:
+        if self._framing_error:
+            raise NotSupported(self._framing_error)
+
+    def _control_command(self, *body: int) -> bytes:
+        # Bare SetFeature helpers pass 0x805 despite allocating only 5-7 bytes.
+        # Preserve their defined operands; pad to the descriptor's actual
+        # feature size, never read/copy beyond a short managed source array.
+        self._check_framing()
+        return sp_command(SP_CONTROL, *body).ljust(self.control_length, b"\x00")
+
     def _command(self, packet: bytes, reply_id: int = SP_CMD, length: int = SP_DATA_LEN,
                  accept=lambda r: True, poll_ms: int | None = None) -> bytes:
         """Send a command and poll its status report until it reads done."""
-        self._check_transport()
+        self._check_framing()
         t = self.transport
         for _ in range(self.attempts):
             t.send_feature(packet)
@@ -960,15 +1022,15 @@ class SpathaDriver(AsusRogDriver):
 
     def _session(self, mode: int, flag: int) -> None:
         """C4 14: 02 00 before the vendor loads profiles, 01 01 after (no status)."""
-        self._check_transport()
-        self.transport.send_feature(sp_command(SP_CONTROL, 0x14, 0x00, mode, flag))
+        self.transport.send_feature(self._control_command(0x14, 0x00, mode, flag))
         self.transport.sleep(300)
 
     def _load(self) -> bytes:
         """Read the profile region with the vendor's DB commands.
 
-        The omitted initialization/clamping writes in LoadDataProgress have
-        not been proved unnecessary. This read shortcut remains unverified.
+        DB is the source-established address-based read primitive. Keep
+        the session pair but preserve device state: omit Armoury's host-policy
+        initialization constants and profile-DPI clamping from observation.
         """
         self._check_mode()
         self._session(0x02, 0x00)
@@ -1352,46 +1414,57 @@ class SpathaDriver(AsusRogDriver):
             if not self.spec.macros:
                 raise NotSupported(f"{self.spec.name} cannot store macros")
             steps += self._macro_steps(old, new)
+        macro_profiles = {p for p, profile in enumerate(new.profiles)
+                          if any(a.get("kind") == "macro" and
+                                 (old.macros.get(a["slot"]) != new.macros.get(a["slot"]) or
+                                  old.profiles[p].buttons.get(button) != a)
+                                 for button, a in profile.buttons.items())}
+        current = getattr(self, "active", old.active_profile)
         for profile in range(self._profiles()):
             mine = [c for c in changes if c.profile == profile]
-            if not mine:
+            if not mine and profile not in macro_profiles:
                 continue
             start = profile * SP_SIZE
             before = self.image[start:start + SP_SIZE]
             after = self._profile_bytes(profile, before, mine, old.profiles[profile],
                                         new.profiles[profile])
+            profile_steps = []
             for offset in range(SP_SIZE):
                 if after[offset] != before[offset]:
                     at = SP_BASE + start + offset
-                    steps.append(WriteStep("feature", sp_command(SP_WRITE, at & 0xFF, at >> 8,
-                                                                 after[offset]),
-                                           f"profile {profile + 1} byte 0x{offset:02x}"))
-        if steps:
-            steps += self._apply_steps()
-        if old.active_profile != new.active_profile:
-            p = new.active_profile
-            steps += [WriteStep("feature", sp_command(SP_WRITE, SP_PROFILE_REGISTER & 0xFF,
-                                                      SP_PROFILE_REGISTER >> 8,
-                                                      SP_PROFILES << 4 | p),
-                                f"profile register: profile {p + 1}"),
-                      WriteStep("delay", ms=50),
-                      WriteStep("feature", sp_command(SP_CONTROL, 0x07, p),
-                                f"select profile {p + 1}"),
-                      WriteStep("delay", ms=50)]
+                    profile_steps.append(WriteStep("feature", sp_command(
+                        SP_WRITE, at & 0xFF, at >> 8, after[offset]),
+                        f"profile {profile + 1} byte 0x{offset:02x}"))
+            if profile_steps or profile in macro_profiles:
+                if current != profile:
+                    steps += self._profile_steps(profile)
+                steps += profile_steps + self._apply_steps()
+                current = profile
+        if current != new.active_profile:
+            steps += self._profile_steps(new.active_profile)
         return steps
 
-    @staticmethod
-    def _apply_steps() -> list[WriteStep]:
+    def _profile_steps(self, profile: int) -> list[WriteStep]:
+        """Functions.ChangeProfile: register, acknowledgement and two waits."""
+        return [WriteStep("feature", sp_command(SP_WRITE, SP_PROFILE_REGISTER & 0xFF,
+                                                SP_PROFILE_REGISTER >> 8,
+                                                SP_PROFILES << 4 | profile),
+                          f"profile register: profile {profile + 1}"),
+                WriteStep("delay", ms=50),
+                WriteStep("feature", self._control_command(0x07, profile),
+                          f"select profile {profile + 1}"),
+                WriteStep("delay", ms=50)]
+
+    def _apply_steps(self) -> list[WriteStep]:
         """ENSPATHASetting: C4 00 twice, 300 ms apart (no status)."""
-        return [WriteStep("feature", sp_command(SP_CONTROL), "apply settings"),
+        return [WriteStep("feature", self._control_command(), "apply settings"),
                 WriteStep("delay", ms=300),
-                WriteStep("feature", sp_command(SP_CONTROL), "apply settings"),
+                WriteStep("feature", self._control_command(), "apply settings"),
                 WriteStep("delay", ms=300)]
 
     # Writing ---------------------------------------------------------------------
     def execute(self, steps, progress=None) -> None:
         self.gate.check(self.spec)
-        self._check_transport()
         self._check_mode()
         steps = list(steps)
         image = bytearray(self.image)
@@ -1417,6 +1490,11 @@ class SpathaDriver(AsusRogDriver):
         self.image = bytes(image)
 
     def write(self, old, new, progress=None):
+        # Lib.WriteData starts with LoadProfileNum. A front-panel/external
+        # profile change must not make us commit a different staged profile.
+        self.active = self._register(SP_PROFILE_REGISTER) & 0x0F
+        if self.active >= self._profiles():
+            raise DriverError(f"{self.spec.name}: invalid active profile {self.active}")
         steps = super().write(old, new, progress)
         for p, profile in enumerate(new.profiles):        # macro areas as written
             for button_id, action in profile.buttons.items():
@@ -1457,7 +1535,7 @@ class SpathaDriver(AsusRogDriver):
         if not self.image:
             raise DriverError(f"{self.spec.name}: read the mouse before calibrating")
         p = getattr(self, "active", 0)
-        steps = [WriteStep("feature", sp_command(SP_CONTROL, 0x04, 0x00, 0x00, 0x00),
+        steps = [WriteStep("feature", self._control_command(0x04, 0x00, 0x00, 0x00),
                            "start manual calibration")]
         for offset, value in ((SP_SURFACE, 0x00), (SP_LOD, 0x89)):
             at = SP_BASE + p * SP_SIZE + offset
@@ -1467,15 +1545,15 @@ class SpathaDriver(AsusRogDriver):
                                        f"profile {p + 1} byte 0x{offset:02x}"))
         return steps + self._apply_steps() + [
             WriteStep("delay", ms=self.calibration_ms - 600),
-            WriteStep("feature", sp_command(SP_CONTROL, 0x04, 0x01, 0x00, 0x00),
+            WriteStep("feature", self._control_command(0x04, 0x01, 0x00, 0x00),
                       "end manual calibration")]
 
     # Backups and live status ---------------------------------------------------------
     def backup(self) -> dict:
         image = self._load()
         # A macro edit writes outside the profile image. Keep that storage too,
-        # including undecoded and currently unbound records, before the first
-        # experimental write. The vendor's setMacro address expression also
+        # including undecoded and currently unbound records, before writing.
+        # The vendor's setMacro address expression also
         # overlaps the last two records with the following profile's area, so
         # preserve the contiguous address range rather than individual slots.
         macro_end = sp_macro_address(self._profiles() - 1, max(self.records.values())) + \
@@ -1499,25 +1577,38 @@ class SpathaDriver(AsusRogDriver):
                            len(macro_data) != macro_end - SP_MACRO_BASE):
             raise DriverError(f"not a {self.spec.name} macro backup image")
         current = self._load()
-        steps = [WriteStep("feature", sp_command(SP_WRITE, (SP_BASE + i) & 0xFF,
-                                                 (SP_BASE + i) >> 8, data[i]),
-                           f"restore 0x{SP_BASE + i:04x}")
-                 for i in range(len(data)) if data[i] != current[i]]
+        selected = desired = self.active
+        macro_steps = []
         if macro_data:
             current_macros = self._read(SP_MACRO_BASE, len(macro_data))
-            steps += [WriteStep("feature", sp_command(SP_WRITE, (SP_MACRO_BASE + i) & 0xFF,
-                                                      (SP_MACRO_BASE + i) >> 8, value),
-                                f"restore macro byte 0x{SP_MACRO_BASE + i:04x}")
-                      for i, value in enumerate(macro_data) if value != current_macros[i]]
+            macro_steps = [WriteStep("feature", sp_command(SP_WRITE, (SP_MACRO_BASE + i) & 0xFF,
+                                                           (SP_MACRO_BASE + i) >> 8, value),
+                                    f"restore macro byte 0x{SP_MACRO_BASE + i:04x}")
+                           for i, value in enumerate(macro_data) if value != current_macros[i]]
+        steps = list(macro_steps)
+        for profile in range(self._profiles()):
+            profile_steps = []
+            for i in range(profile * SP_SIZE, (profile + 1) * SP_SIZE):
+                if data[i] != current[i]:
+                    at = SP_BASE + i
+                    profile_steps.append(WriteStep("feature", sp_command(
+                        SP_WRITE, at & 0xFF, at >> 8, data[i]), f"restore 0x{at:04x}"))
+            if profile_steps or macro_steps:
+                if selected != profile:
+                    steps += self._profile_steps(profile)
+                steps += profile_steps + self._apply_steps()
+                selected = profile
+        if selected != desired:
+            steps += self._profile_steps(desired)
         if steps:
-            self.execute(steps + self._apply_steps())
+            self.execute(steps)
 
     def status(self) -> dict:
         self._check_mode()
         out = {"active_profile": self._register(SP_PROFILE_REGISTER) & 0x0F}
         if self.wireless:
             try:
-                reply = self._command(sp_command(SP_CONTROL, 0x11),
+                reply = self._command(self._control_command(0x11),
                                       length=9, poll_ms=50,
                                       accept=lambda r: len(r) >= 5 and r[4] <= 100 and
                                       r[4] % 5 == 0)

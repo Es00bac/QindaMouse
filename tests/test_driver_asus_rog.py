@@ -27,7 +27,7 @@ from unittest.mock import patch
 
 from qindamouse import actions as act
 from qindamouse import registry
-from qindamouse.driver import DriverError, HidNode, NotSupported, WriteBlocked, WriteGate
+from qindamouse.driver import DriverError, HidNode, NotSupported, WriteGate
 from qindamouse.driver import WriteStep
 from qindamouse.drivers.asus_rog import (AsusRogDriver, Rog64Driver, SpathaDriver, rog_packet,
                                          sp_command, sp_macro_image)
@@ -159,8 +159,7 @@ class RogMouse:
 
 
 def rog_driver(spec=GLADIUS, mouse=None, gate=None):
-    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []},
-                                "hardware_transport_pending": ""})
+    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []}})
     mouse = mouse or RogMouse(spec)
     transport = RecordingTransport(mouse)
     driver = AsusRogDriver(spec, transport, gate or WriteGate({spec.id}))
@@ -180,7 +179,7 @@ SAVE = "50 03 00 00 00 00 00 00 00 00 00 00"
 
 class Rog64ReadTests(unittest.TestCase):
     def test_carry_retry_is_explicit_and_waits_500ms(self):
-        spec = replace(CARRY, driver={**CARRY.driver, "hardware_transport_pending": ""})
+        spec = CARRY
         now = [0.0]
         sends = []
         def responder(op, arg, length):
@@ -191,7 +190,8 @@ class Rog64ReadTests(unittest.TestCase):
                     return bytes.fromhex("12050000").ljust(64, b"\x00")
                 now[0] += .25
             return b""
-        node = HidNode(b"synthetic", 0x0b05, 0x18b4)
+        node = HidNode(b"synthetic", 0x0b05, 0x18b4,
+                       report_descriptor=bytes.fromhex("7508954091028102"))
         driver = AsusRogDriver(spec, RecordingTransport(responder), node=node)
         with patch("qindamouse.drivers.asus_rog.time.monotonic", lambda: now[0]):
             driver._request(rog_packet(0x12, 5), timeout_ms=1000)
@@ -463,13 +463,9 @@ class Rog64OperationTests(unittest.TestCase):
     def test_manual_calibration(self):
         """Calibration.SetCalibrationThreadProc: 51 35 01 00 ff <distance>, then
         SaveProfile; the mouse answers when calibration is done."""
-        driver, config, mouse = rog_driver(gate=WriteGate())
+        driver, config, mouse = rog_driver()
         self.assertEqual([op.id for op in driver.operations()], ["calibrate"])
         count = len(mouse.requests)
-        with self.assertRaises(WriteBlocked):
-            driver.run_operation("calibrate")
-        self.assertEqual(len(mouse.requests), count)
-        driver.gate.experimental.add(GLADIUS.id)
         mouse.profiles[0]["calibration"] = [1, 0, 0x0A, 2]       # Balteus Qi, high
         driver.run_operation("calibrate")
         self.assertEqual([r[:6].hex(" ") for r in mouse.requests[count:]],
@@ -686,15 +682,11 @@ class Rog64RecordTests(unittest.TestCase):
         claimed.profiles[0].buttons["back"] = act.make("mouse", button="back")
         self.assertIn("51 21 00 00 e4 01 23 01 00 00 00 00", packets(driver.plan(claimed, new)))
 
-    def test_writes_need_the_opt_in_and_acknowledgements(self):
-        driver, config, mouse = rog_driver(gate=WriteGate())
+    def test_writes_require_acknowledgements(self):
+        driver, config, mouse = rog_driver()
         new = config.copy()
         new.profiles[0].buttons["back"] = act.make("disabled")
         count = len(mouse.requests)
-        with self.assertRaises(WriteBlocked):
-            driver.write(config, new)
-        self.assertEqual(len(mouse.requests), count)
-        driver.gate.experimental.add(GLADIUS.id)
         mouse.silent = True
         with self.assertRaisesRegex(DriverError, "no answer"):
             driver.write(config, new)
@@ -766,8 +758,7 @@ class SpathaMouse:
 
 
 def spatha_driver(spec=SPATHA, mouse=None, gate=None, node=None):
-    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []},
-                                "hardware_transport_pending": ""})
+    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []}})
     mouse = mouse or SpathaMouse()
     transport = RecordingTransport(mouse)
     driver = AsusRogDriver(spec, transport, gate or WriteGate({spec.id}), node=node)
@@ -785,18 +776,19 @@ def record(profile: int, index: int) -> int:
 
 
 class SpathaTests(unittest.TestCase):
-    def test_real_specs_refuse_open_and_reads_without_transport_activity(self):
+    def test_real_specs_read_without_historical_transport_freeze(self):
         for spec in registry.load_specs().values():
             if spec.family != "asus-rog":
                 continue
             with self.subTest(model=spec.id):
-                transport = RecordingTransport()
-                driver = AsusRogDriver(spec, transport, WriteGate({spec.id}))
-                for operation in (driver.open, driver.read, driver.status):
-                    with self.assertRaisesRegex(NotSupported, "hardware communication is unavailable"):
-                        operation()
-                self.assertFalse(transport.opened)
-                self.assertEqual(transport.sent, [])
+                mouse = SpathaMouse() if spec.driver["protocol"] == "spatha" else RogMouse(spec)
+                transport = RecordingTransport(mouse)
+                driver = AsusRogDriver(spec, transport)
+                driver.open()
+                self.assertTrue(driver.read().profiles)
+                driver.close()
+                self.assertNotIn("hardware_transport_pending", spec.driver)
+                self.assertNotIn("communication is disabled", spec.notes)
 
     def test_record_transition_preserves_vendor_unused_slots(self):
         # SPATHALib.Lib.WriteData case43 IL25c7/2654 leaves these slots alone.
@@ -838,16 +830,16 @@ class SpathaTests(unittest.TestCase):
         self.assertEqual([int.from_bytes(v, "little") for op, v in transport.sent if op == "delay"],
                          [30, 50])
 
-    def test_real_specs_refuse_untraced_writes_even_after_opt_in(self):
+    def test_pending_metadata_names_actual_unsupported_choice_only(self):
+        from qindamouse.verification import pending_features
+        from qindamouse.parity import gaps
         for spec in registry.load_specs().values():
             if spec.family != "asus-rog":
                 continue
             with self.subTest(model=spec.id):
-                transport = RecordingTransport()
-                driver = AsusRogDriver(spec, transport, WriteGate({spec.id}))
-                with self.assertRaisesRegex(WriteBlocked, "pending protocol verification"):
-                    driver.execute([WriteStep("output", bytes(65))])
-                self.assertEqual(transport.sent, [])
+                expected = ("setting:sleep-5m",) if spec.driver["protocol"] == "spatha" else ()
+                self.assertEqual(pending_features(spec), expected)
+                self.assertIn("setting:profile-name", gaps(spec))
 
     def test_static_factory_resource_matches_all_six_profiles(self):
         fixture = json.loads((Path(__file__).parent / "fixtures/asus-rog/spatha-factory-profiles.json").read_text())
@@ -917,7 +909,7 @@ class SpathaTests(unittest.TestCase):
         driver.write(config, new)
         self.assertEqual(driver.active, 3)
         self.assertEqual([int.from_bytes(data, "little") for op, data in transport.sent if op == "delay"],
-                         [50, 50, 50])
+                         [30, 50, 50, 50])
         driver.run_operation("calibrate")
         self.assertEqual((mouse.mem[0x4d0], mouse.mem[0x402]), (0, 0x89))
         self.assertEqual(mouse.mem[0x1d0], 0xff)
@@ -930,8 +922,7 @@ class SpathaTests(unittest.TestCase):
         # turn _read's progress loop into an endless sequence of empty chunks.
         def responder(op, arg, length):
             return bytes.fromhex("b00001") if op == "get-feature" else b""
-        spec = replace(SPATHA, driver={**SPATHA.driver, "write_verification": {"pending": []},
-                                "hardware_transport_pending": ""})
+        spec = replace(SPATHA, driver={**SPATHA.driver, "write_verification": {"pending": []}})
         transport = RecordingTransport(responder)
         driver = AsusRogDriver(spec, transport, WriteGate({spec.id}))
         with self.assertRaisesRegex(DriverError, "not completed"):
@@ -949,8 +940,7 @@ class SpathaTests(unittest.TestCase):
                 lengths.append(length)
                 return next(replies)
             return b""
-        driver = AsusRogDriver(replace(SPATHA, driver={**SPATHA.driver, "write_verification": {"pending": []},
-                                "hardware_transport_pending": ""}),
+        driver = AsusRogDriver(replace(SPATHA, driver={**SPATHA.driver, "write_verification": {"pending": []}}),
                                RecordingTransport(responder), WriteGate({SPATHA.id}))
         driver._command(sp_command(0xde, 0, 1, 2))
         self.assertEqual(lengths, [33, 33])  # observed host GetFeature API length
@@ -1014,11 +1004,12 @@ class SpathaTests(unittest.TestCase):
         self.assertEqual(writes(steps), [
             (rec4, 0x03), (rec4 + 1, 0xCD),                 # 03 cd: play/pause (code 0xf0)
             (rec6 + 1, 0x01), (rec6 + 2, 0x04),             # 02 01 04: Ctrl+A
+            (0x19, 0x61),                                  # select profile 2 before commit
             (rec5, 0x04), (rec5 + 1, 0x01), (rec5 + 2, 0x02), (rec5 + 3, 0x0A),
             (rec5 + 4, 0x0A),                               # 04 01 02 0a 0a: double click
-            (rec8 + 1, 0x02), (rec8 + 2, 0x1E), (rec8 + 3, 0x1F)])   # 02 02 1e 1f 00
-        self.assertEqual([s.data[1:3].hex() for s in steps if s.op == "feature"][-2:],
-                         ["c400", "c400"])                   # ENSPATHASetting
+            (rec8 + 1, 0x02), (rec8 + 2, 0x1E), (rec8 + 3, 0x1F), (0x19, 0x60)])   # 02 02 1e 1f 00
+        self.assertEqual([s.data[1:3].hex() for s in steps if s.op == "feature"].count("c400"),
+                         4)                   # ENSPATHASetting
         driver.write(config, new)
         self.assertEqual(driver.read(), new)
 
@@ -1050,8 +1041,8 @@ class SpathaTests(unittest.TestCase):
         palette = config.copy()                             # colour cycle: 12 custom colours
         palette.profiles[5].lighting["wheel"] = ZoneState(
             "cycle", (1, 2, 3), 100, 50, tuple((i, i, i) for i in range(11)))
-        self.assertEqual(writes(driver.plan(config, palette))[:4],
-                         [(0x639, 0x01), (0x63A, 0x02), (0x63B, 0x03), (0x63C, 0x00)])
+        self.assertEqual(writes(driver.plan(config, palette))[:5],
+                         [(0x19, 0x65), (0x639, 0x01), (0x63A, 0x02), (0x63B, 0x03), (0x63C, 0x00)])
 
     def test_settings(self):
         """Lib.WriteData: 0x11 angle snapping 0x80 + n, 0x13 acceleration low
@@ -1093,7 +1084,7 @@ class SpathaTests(unittest.TestCase):
         steps = driver.plan(config, new)
         area = 0x0800 + 0x1800 * 1 + 0x200 * 3
         self.assertEqual(writes(steps)[:len(image)], [(area + i, b) for i, b in enumerate(image)])
-        self.assertEqual(writes(steps)[len(image):], [(record(1, 3), 0x06), (record(1, 3) + 1, 0)])
+        self.assertEqual(writes(steps)[len(image):], [(0x19, 0x61), (record(1, 3), 0x06), (record(1, 3) + 1, 0), (0x19, 0x60)])
         driver.write(config, new)
         again = driver.read()
         self.assertEqual(again.profiles[1].buttons["side-2"],
@@ -1106,18 +1097,15 @@ class SpathaTests(unittest.TestCase):
             driver.plan(again, toggle)
         count = again.copy()
         count.profiles[1].buttons["side-2"] = act.make("macro", slot=0, mode="count", count=255)
-        self.assertEqual(writes(driver.plan(again, count)), [(area + 1, 0xFE)])
+        self.assertEqual(writes(driver.plan(again, count)), [(area + 1, 0xFE), (0x19, 0x61), (0x19, 0x60)])
         hold = again.copy()
         hold.profiles[1].buttons["side-2"] = act.make("macro", slot=0, mode="hold")
         with self.assertRaisesRegex(NotSupported, "play once"):
             driver.plan(again, hold)
 
     def test_calibration_operation(self):
-        driver, config, mouse, transport = spatha_driver(gate=WriteGate())
+        driver, config, mouse, transport = spatha_driver()
         self.assertEqual([op.id for op in driver.operations()], ["calibrate"])
-        with self.assertRaises(WriteBlocked):
-            driver.run_operation("calibrate")
-        driver.gate.experimental.add(SPATHA.id)
         driver.run_operation("calibrate")
         self.assertEqual(mouse.controls[-4:], [bytes((0xC4, 4, 0, 0, 0)),
                                                bytes((0xC4, 0, 0, 0, 0)),
@@ -1155,15 +1143,11 @@ class SpathaTests(unittest.TestCase):
         node = HidNode(b"/dev/hidraw9", 0x0B05, 0x181C, interface=1, release=0xD000)
         with self.assertRaisesRegex(NotSupported, "bootloader"):
             spatha_driver(node=node)
-        driver, config, mouse, transport = spatha_driver(gate=WriteGate())
+        driver, config, mouse, transport = spatha_driver()
         original = bytes(mouse.mem[0x100:0x700])
         backup = json.loads(json.dumps(driver.backup()))
         new = config.copy()
         new.profiles[5].buttons["side-8"] = act.make("mouse", button="left")
-        with self.assertRaises(WriteBlocked):
-            driver.write(config, new)
-        self.assertEqual(mouse.writes, 0)
-        driver.gate.experimental.add(SPATHA.id)
         driver.write(config, new)
         self.assertNotEqual(bytes(mouse.mem[0x100:0x700]), original)
         driver.restore(backup)
@@ -1207,6 +1191,103 @@ class SpathaTests(unittest.TestCase):
         self.assertEqual(bytes(mouse.mem[0x800:0x9C00]), before)
         self.assertEqual(bytes(mouse.mem[record(0, 4):record(0, 4) + 5]),
                          bytes.fromhex("0110000000"))
+
+
+class SourceTransportTests(unittest.TestCase):
+    def test_rog_uses_descriptor_ids_for_output_and_input_independently(self):
+        descriptor = bytes.fromhex("0601ff0901a101850775089540910285098102c0")
+        node = HidNode(b"synthetic", 0x0b05, 0x1845, report_ids=(7, 9),
+                       report_descriptor=descriptor)
+        queue = []
+        def responder(op, arg, length):
+            if op == "output":
+                self.assertEqual((arg[0], len(arg)), (7, 65))
+                packet = arg[1:]
+                reply = (packet[:4] + b"0195" + bytes((3, 6, 1, 0, 15))).ljust(64, b"\x00")
+                queue.extend([bytes((7,)) + reply, bytes((9,)) + reply])
+            if op == "read":
+                return queue.pop(0) if queue else b""
+            return b""
+        driver = AsusRogDriver(GLADIUS, RecordingTransport(responder), node=node)
+        self.assertEqual(driver.device_info()["active_profile"], 1)
+        state = bytes.fromhex("1201000001010101").ljust(64, b"\x00")
+        self.assertIsNotNone(driver.parse_input(bytes((9,)) + state))
+        self.assertIsNone(driver.parse_input(bytes((7,)) + state))
+        ambiguous = replace(node, report_descriptor=b"")
+        with self.assertRaisesRegex(NotSupported, "report descriptor"):
+            AsusRogDriver(GLADIUS, RecordingTransport(), node=ambiguous).open()
+
+    def test_rog_unnumbered_descriptor_retains_linux_input_body(self):
+        node = HidNode(b"synthetic", 0x0b05, 0x1845,
+                       report_descriptor=bytes.fromhex("7508954091028102"))
+        driver = AsusRogDriver(GLADIUS, RecordingTransport(), node=node)
+        self.assertEqual((driver.report_id, driver.input_report_id), (0, 0))
+        self.assertEqual(len(driver._frame(rog_packet(0x12, 0))), 65)
+        with self.assertRaisesRegex(NotSupported, "unambiguous"):
+            AsusRogDriver(GLADIUS, RecordingTransport(),
+                          node=replace(node, report_descriptor=bytes.fromhex("7508950891028102")))
+
+    def test_spatha_control_padding_uses_descriptor_not_unsafe_api_length(self):
+        node = HidNode(b"synthetic", 0x0b05, 0x181c, interface=1,
+                       report_descriptor=bytes.fromhex("850c75089520b1028510b102"))
+        transport = RecordingTransport(lambda op, arg, length:
+                                       bytes.fromhex("b0c0190060").ljust(length, b"\x00")
+                                       if op == "get-feature" else b"")
+        driver = AsusRogDriver(SPATHA, transport, node=node)
+        driver._session(2, 0)
+        packet = next(data for op, data in transport.sent if op == "feature")
+        self.assertEqual(packet, bytes.fromhex("0cc414000200").ljust(33, b"\x00"))
+        # GetFeature0x20208 returns the host API buffer verbatim, B0 at byte0.
+        self.assertEqual(driver._register(0x19), 0x60)
+        invalid = replace(node, report_descriptor=bytes.fromhex("850175089520b102"))
+        with self.assertRaisesRegex(NotSupported, "0x0c and 0x10"):
+            AsusRogDriver(SPATHA, RecordingTransport(), node=invalid)
+
+    def test_selectors_follow_host_lookup_without_inherited_filters(self):
+        for spec in registry.load_specs().values():
+            if spec.family != "asus-rog":
+                continue
+            for usb in spec.usb:
+                with self.subTest(model=spec.id, pid=usb.pid):
+                    if spec.driver["protocol"] == "spatha":
+                        self.assertEqual(usb.interface, 1)
+                        self.assertIsNone(usb.usage_page)
+                    else:
+                        self.assertIsNone(usb.interface)
+                        self.assertIn(usb.usage_page, (0xff01, 0xff13))
+                        self.assertEqual(usb.usage, 1)
+
+    def test_spatha_refreshes_and_selects_each_written_profile(self):
+        class ProfileMouse(SpathaMouse):
+            def __init__(self):
+                super().__init__()
+                self.applied = []
+            def __call__(self, op, arg, length):
+                if op == "feature":
+                    if arg[1] == 0xde:
+                        address = arg[2] | arg[3] << 8
+                        if 0x100 <= address < 0x700:
+                            assert (address // 0x100 - 1) == (self.mem[0x19] & 15)
+                    if arg[1:3] == b"\xc4\x00":
+                        self.applied.append(self.mem[0x19] & 15)
+                return super().__call__(op, arg, length)
+        mouse = ProfileMouse()
+        driver, config, _, transport = spatha_driver(mouse=mouse)
+        self.assertEqual(mouse.writes, 0)  # observational load preserves settings
+        mouse.mem[0x19] = 0x64            # profile changed outside QindaMouse
+        new = config.copy()
+        new.profiles[2].polling = 1000
+        driver.write(config, new)
+        self.assertEqual(mouse.applied, [2, 2])
+        self.assertEqual(mouse.mem[0x19], 0x60)
+        self.assertEqual(mouse.mem[0x300], 1)
+        backup = driver.backup()
+        mouse.mem[0x400] = 1
+        mouse.applied.clear()
+        driver.restore(backup)
+        self.assertEqual(mouse.applied, [3, 3])
+        self.assertEqual(mouse.mem[0x400], 2)
+        self.assertEqual(mouse.mem[0x19], 0x60)
 
 
 if __name__ == "__main__":

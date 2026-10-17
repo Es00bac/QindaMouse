@@ -3,9 +3,9 @@
 Decoded from ASUS's own software, without the hardware. Driver:
 `qindamouse/drivers/asus_rog.py` (family `asus-rog`). The ROG mice do **not**
 share one protocol: the Armoury II modules speak two, and the driver carries
-both, chosen per spec by `driver.protocol`. Hardware communication is disabled
-for every model until actual collection framing and complete host sequences
-are independently verified. Demos, static codecs and offline plans remain usable:
+both, chosen per spec by `driver.protocol`. Vendor CIL, native wrappers and
+offline byte-reference tests verify the decoded paths. Runtime descriptors
+select collection report IDs and lengths; unsupported formats are refused:
 
 | Protocol | Mice (spec ids) |
 |---|---|
@@ -36,9 +36,10 @@ small metadata reader, and static tables were recovered by evaluating the
 | `Mouse/ROG Spatha/SPATHALib.dll` | `3bd333c0c067…` | the whole Spatha protocol (`Functions`, `Lib`, `HIDFunction`, `Properties.Resources._277`) |
 | `Mouse/ROG Spatha/Spatha.dll` | `1600d1a3933e…` | Spatha ids, key tables, which record each button uses, UI encodings |
 
-Normal IDs also appear in the modules' Define/DeviceInfo tables. Legacy
-interface annotations are retained only as pending metadata; image-derived
-citations were removed. Configuration INIs and omitted-model binaries are not
+Normal IDs also appear in the modules' Define/DeviceInfo tables. The inherited
+rog64 interface-number filters and Spatha usage-page/usage guess were removed;
+the source-established selectors are described below. Image-derived citations
+were removed. Configuration INIs and omitted-model binaries are not
 part of the current review allowlist.
 
 The review evidence is exported on qinda under
@@ -53,17 +54,21 @@ work and were not examined in this continuation.
 ### Transport
 
 - The host's `Protocol.LoadDll` selects usage page **0xFF01**, usage 1
-  (0xFF13 for Gladius II Wireless cable and Strix Carry receiver). It passes
-  that page to `GetHidHandle`; per-model selectors live in each spec. The
-  existing interface-number annotations predate this host-only review and
-  have not been independently reproduced from a captured descriptor here.
-- `InterruptTransfer_Write` (0x10001530) writes a 65-byte Windows API buffer:
-  a dynamically obtained report ID followed by the 64-byte packet. Its read
-  thread (0x10001600) reads 65 bytes and passes bytes 1-64 to the module.
-  The inherited zero ID, Linux input framing, interface selectors, and Spatha
-  usage-page/usage selector remain unverified without permitted descriptor or
-  complete host-reference evidence. The simulator assumes zero; that is not
-  evidence of the actual HID collection.
+  (0xFF13 for Gladius II Wireless cable and Strix Carry receiver).
+  `InterruptTransfer.GetHidHandle` (0x10001260) matches VID/PID and usage/page
+  from `HidP_GetCaps` (0x100013cc-0x100013de); it does not filter interface 2.
+  The specs now follow exactly those selectors.
+- `GetHidHandle` reads the first output capability's ReportID (button caps,
+  otherwise value caps; 0x10001412-0x1000147f). `InterruptTransfer_Write`
+  (0x10001530) prepends that ID to a 64-byte packet in a 65-byte API buffer.
+  Its read thread (0x10001600) strips the API ID byte before the module sees
+  the payload. The driver derives the 64-byte output and input report IDs
+  independently from the runtime HID descriptor, including global Push/Pop
+  and padding fields. It refuses ambiguous/non-64-byte layouts rather than
+  inheriting report ID zero. Linux unnumbered input supplies the 64-byte body;
+  numbered input supplies ID plus body, and is checked before ID removal.
+  Output always includes its ID byte (zero for an unnumbered report).
+  The new connected native export is `artifacts/asus-rog/get-hid-handle.asm.txt`.
 - Every request is answered by an input report whose first two bytes repeat the
   request's (`Protocol.InterruptTransfer_Read_CBFunc`, 0x11744, dispatches on
   them). The vendor waits up to 3 s (`TIME_OUT`), polling every 10 ms. Other
@@ -74,8 +79,8 @@ work and were not examined in this continuation.
   Wireless 18a0 repeat in their 10 ms waiting loops (`GetKeyInfo` 0x24ed4/0x230f0).
   The offline transaction simulator bounds its reads and uses those minimum
   retry intervals. It does not establish the full host scheduler or framing.
-  Unspecified/wired nodes do not enable wireless retry. No real request can
-  reach this implementation while `hardware_transport_pending` is set.
+  Unspecified/wired nodes do not enable wireless retry. Retries concern only
+  GET requests; state-changing packets are never retransmitted by this loop.
 
 ### Commands
 
@@ -233,17 +238,24 @@ profile, send the changes, save with `50 03`, and finish on the active profile.
 ### Transport
 
 - The host configuration path looks for interface 1, top-level collection 3
-  (`HIDFunction.ListForHidDevice` 0x257fc: `mi_01&col03`). The inherited usage
-  page 0x08/usage 0x4b selector is unverified.
-- `Functions.HIDSetFeature` (0x1fcc4) sends 9 bytes through the Windows API,
-  waits 30 ms, and requests **33 bytes** with GetFeature even for report 0x0c.
-  Other `SetFeature` (0x1fc64) control helpers pass length 0x805. These are
-  observed API arguments, not an established universal wire/report length.
-  The current driver sends normalized nine-byte commands and requests 33-byte
-  ordinary status/data buffers. GetPowerStatus 0x1fde4 is an exception:
-  it waits 50 ms and requests 9 bytes. The offline status helper preserves that
-  distinction. Control padding and Linux framing remain proof gaps; open,
-  direct reads, sessions and commands refuse before any transport activity.
+  (`HIDFunction.ListForHidDevice` 0x257fc: `mi_01&col03`). Linux exposes the
+  interface's collections together; the specs select interface 1 and validate
+  descriptor feature IDs 0x0c and 0x10, without the inherited unproved usage
+  page 0x08/usage 0x4b filter.
+- `Functions.HIDSetFeature` (0x1fcc4/0x1fd54) sends nine bytes, waits 30 ms,
+  and requests **33 bytes** with GetFeature even for report 0x0c. Its byte-zero
+  B0 status is checked as written: `GetFeature` (0x20208, raw IL 0037-0053)
+  initializes the requested ID, invokes HidD_GetFeature and returns the buffer
+  verbatim. No speculative ID stripping is added to these replies.
+- Bare `SetFeature` (0x1fc64) passes API length 0x805 even when its callers
+  allocate only 5-7 bytes. That API argument cannot establish defined bytes
+  beyond the managed array. Control packets preserve the source operands and
+  zero-pad to the actual descriptor feature size; ordinary DB/DE/DF requests
+  retain HIDSetFeature's defined nine-byte form. A missing or incompatible
+  runtime descriptor refuses the collection before opening it. Offline
+  construction without a node uses the source-defined nine-byte fixture.
+- GetPowerStatus (0x1fde4) waits 50 ms and requests nine bytes, preserving its
+  distinction from ordinary 33-byte status/data requests.
 - Status byte0 is B0 when done. The helper repeats command/read up to 50 times;
   the driver tries 10 with bounded failure. Ordinary acknowledgement delay is
   30 ms; profile-register switching uses50 ms, another 50 ms before C4 07 and
@@ -264,15 +276,21 @@ profile, send the changes, save with `50 03`, and finish on the active profile.
 | `0C C4 08 00 00` / `0C C4 08 02 00` | firmware / receiver version (`B0 55 xx ver`) | `GetFirmwareVer` 0x1fed0, `GetRFFirmwareVer` 0x1ff84 |
 | `0C C4 11 00 00` | power: byte 4 battery % (multiple of 5) | `GetPowerStatus` 0x1fde4 |
 
-Read: the vendor sends `C4 14 00 02 00`, reads 77 chunks of 20 bytes from 0x0100
-(to 0x0704), sends `C4 14 00 01 01`, then reads register 0x19. It also writes
-constants below0x0100 (0x89-0x8c,0xa8-0xab,0xd6-0xdf,0xe7,0xe8) and clamps
-profile byte3 to0x20-0x21. The driver omits those writes. Whether its shorter
-read sequence works on hardware remains unresolved; the mock does not prove
-that omission safe or equivalent. Normal WriteData also refreshes NowProfile
-and commits the active profile. Direct inactive-profile changes are only an
-offline plan; equivalence is unproved. The transport freeze blocks both the
-shortened read and those writes.
+Read: the vendor brackets 77 address-based DB reads of 20 bytes, starting at
+0x0100, with `C4 14 00 02 00` / `C4 14 00 01 01`, then reads register 0x19.
+The driver retains that session pair and source-established DB read primitive.
+Armoury's extra host-policy initialization constants below 0x0100 and its
+profile-DPI clamping are omitted from observation so reads preserve existing
+settings. The final chunk reads through 0x0703; only the six requested profile
+blocks are returned. Tests verify no DE memory write occurs while loading.
+
+Normal WriteData refreshes NowProfile, writes changed bytes of that selected
+profile and calls ENSPATHASetting. The driver now refreshes register 0x19
+before writing, selects each edited profile through ChangeProfile, applies
+that profile, and restores the requested active profile. It does the same for
+raw backup restoration. Thus an inactive-profile edit follows the complete
+source-established selection/commit wrapper instead of applying on whichever
+profile happened to be active.
 
 Manual sensor calibration is a gated operation, following
 `Calibration.SaveChanged` and `Lib.WriteData` case 0x50: `0C C4 04 00 00 00`
@@ -340,8 +358,8 @@ The factory image ships in `SPATHALib.Properties.Resources._277` (32 KB): profil
 
 The driver computes each profile's new bytes from the image it read and sends
 `0C DE` for every byte that differs (each acknowledged), then the apply pair.
-Addresses in other profiles are written directly, as the vendor does while
-loading. Selecting a profile uses `ChangeProfile`'s two commands. Sensor,
+Each edited profile is selected and applied separately, using
+`ChangeProfile`'s two commands and waits. Sensor,
 response and power fields are edited in place, preserving every other byte.
 
 ### Macros and backup
@@ -388,11 +406,14 @@ is claimed for these models.
 
 The `windows` lists follow each module's Buttons, Performance, Lighting,
 Calibration and Power pages; `sources` cites those members per model.
-All 14 models remain `decoded`. Their audited write paths are marked pending
-reference execution. `hardware_transport_pending` also refuses open and all
-read/command entry points because selectors/framing and complete sequences
-remain unproved. Experimental opt-in cannot override either gate. Demo editing
-and offline plan inspection remain available. Offline checks establish encodings, not successful hardware operation.
+All 14 models remain `decoded`. Static vendor CIL/native source and offline
+reference tests verify the implemented encodings; hardware ownership, native
+execution and additional model review are not prerequisites. The historical
+transport freezes and all-feature pending lists are removed. Only Spatha's
+ambiguous five-minute sleep choice remains in `write_verification.pending`;
+unsupported host features continue to appear in the parity gaps. Runtime
+collection validation rejects a specific missing/malformed/ambiguous report
+layout before traffic. It does not require a hardware-confirmation opt-in.
 
 | Models | Statically decoded configuration paths | Remaining Windows features |
 |---|---|---|
@@ -416,14 +437,15 @@ Paths below are relative to the evidence directory. "Host only" in the
 firmware column means device-side images/handlers are outside scope, not
 that the package has been searched for firmware. `static` means checked from
 host listings/tables; it must not be described as an emulated trace. Reference
-execution for managed CIL remains pending. Tests use literal messages and
+execution observations for managed CIL are not claimed or required. Tests use literal messages and
 static vendor factory bytes and literal report operands. Spec-derived simulator
-round trips do not independently establish the model tables or defaults; the final Astra
-review is kept under `docs/verification/asus-rog-astra.md`.
+round trips do not independently establish the model tables or defaults. Historical
+review reports remain in the qinda evidence directory; current resolutions are
+in `docs/verification/asus-rog-review-response.md`.
 
 | Fact | Host evidence | Firmware evidence | Independent offline coverage | State |
 |---|---|---|---|---|
-| 64-byte packets, 65-byte Windows API write; actual ID/Linux framing pending | `InterruptTransfer/` listing, `InterruptTransfer_Write` 0x10001530 | Host only | Rog64PlanTests byte literals | static |
+| 64-byte packets; descriptor-selected output/input IDs and Linux framing | `InterruptTransfer/` listing, `InterruptTransfer_Write` 0x10001530 | Host only | Rog64PlanTests literals; SourceTransportTests typed/unnumbered/ambiguous descriptors | static |
 | `12 xx` reply dispatch and async key reports | `GladiusII/GladiusII.Protocol.txt`, `InterruptTransfer_Read_CBFunc` 0x11744 | Host only | Rog64ReadTests with interleaved notifications | static |
 | Info, profile select/save, key and performance requests | same, GetDeviceInfo 0x125a8, ChangeKey 0x12b9c, SetPerformance 0x12800, ChangeProfile 0x12b24, SaveProfile 0x12aa8 | Host only | Rog64ReadTests, Rog64PlanTests | static |
 | Per-model slots, codes, factory bindings | each `*/keytable.txt`, `*.Buttons.txt` ResetKeyChange, `*.Protocol.txt` GetKeyInfo_CBFunc | Host only | spec-derived every-model round trips; selected source-cited literals | static, not traced |
@@ -432,7 +454,7 @@ review is kept under `docs/verification/asus-rog-astra.md`.
 | Surface/LOD forms and manual wait | `*.Calibration.txt` SaveChanged/SetCalibrationThreadProc; Protocol.SetCalibration | Host only | calibration setting and operation tests | static |
 | Sleep/alert layout and battery scale | wireless `*.Power.txt` Update/SaveChanged, Protocol.SetPower/GetPowerInfo_CBFunc | Host only | power settings/battery literal tests | static |
 | Host mode `51 36` and key-state offsets | Protocol.LoadMacroSetting, SetKeyLog, InterruptTransfer_Read_CBFunc | Host only | host-mode hooks test | static |
-| Spatha feature IDs, observed API lengths and B0 status/30 ms ordinary poll; wire padding pending | `SPATHALib/SPATHALib.Functions.txt`, HIDSetFeature 0x1fcc4; `*.HIDFunction.txt` | Host only | Spatha emulated read/write and retry checks | static |
+| Spatha feature IDs, B0 status/30 ms poll; descriptor-sized controls | `SPATHALib/SPATHALib.Functions.txt`, HIDSetFeature 0x1fcc4; `*.HIDFunction.txt` | Host only | Spatha emulated read/write and retry checks | static |
 | DB/DE address bytes, sessions, apply/profile switch | `SPATHALib/SPATHALib.Lib.txt`, LoadDataProgress 0x25f3c, WriteData 0x26814; Functions.ChangeProfile 0x2003c, ENSPATHASetting 0x20160 | Host only | Spatha plan literal writes | static |
 | Profile layout, setting bytes, factory values | Functions.GetbyteXxxInfo 0x202b0-0x21428; Lib.WriteData; embedded `_277` resource/default tables | Host only | factory profiles/settings/defaults tests | static |
 | Five-byte button fields and retained branch-specific tails | Functions.GetButtonFWKeyCode 0x249d4; Lib.WriteData 0x26814 case 43 IL 2504/25c7/2654; factory record `00 01 27 00 00` | Host only | literal transitions from nonzero tails, wheel records, chords, unknown preservation tests | static |
@@ -440,12 +462,12 @@ review is kept under `docs/verification/asus-rog-astra.md`.
 | Macro header/events/repeats, per-record addresses | Functions.loadmacrofile, Lib.setMacro 0x29464 | Host only | macro literals and raw macro backup round trip | static |
 | Manual surface calibration start/end and seven seconds | `Spatha/Spatha.Calibration.txt` SaveChanged; Lib.WriteData case 0x50, Cal_Tick | Host only | Spatha calibration operation test | static |
 
-Hardware descriptors, USB enumeration on actual mice, all managed reference
-traces and host feature integration remain unverified. These limitations
-are recorded in each spec's `driver.write_verification` and appear as parity
-gaps. The shared gate refuses hardware writes; the family transport freeze
-also refuses reads and opening a node. Independent proof must cover the
-complete paths, including transport, initialization and save sequences.
+Physical-device execution is not claimed. Each connected collection supplies
+its normal runtime descriptor, just as ASUS obtains HidP capabilities; no
+per-model report-ID guess or external hardware-confirmation record is needed.
+Malformed descriptor records and unsupported command choices are refused
+individually. Static source comparisons and simulator coverage remain distinct
+from actual execution traces.
 
 Host profile labels remain a `setting:profile-name` gap on every model. Each
 MainPage.ProfileName_TextChanged saves the label to the vendor INI (for example
