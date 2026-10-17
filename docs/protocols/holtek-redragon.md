@@ -34,19 +34,28 @@ a separate family and `holtek.py` is unchanged:
 
 | Item | Venus MMO driver (`holtek_protocol.py`) | RDCfg |
 |---|---|---|
-| F5 | polling rate, codes 08/04/02/01 | session bracket, only `F5 00` and `F5 01` (0x4578d0, callers 0x45f260, 0x45f6d0) |
-| Polling | F5 | per profile at 0x0032 + 2p, codes 08/04/02/01 (0x458350, 0x461420) |
+| F5 | session bracket, only `F5 00` and `F5 01` (hid.exe 0x410420) | session bracket, only `F5 00` and `F5 01` (0x4578d0, callers 0x45f260, 0x45f6d0) |
+| Polling | per profile at 0x0032 + 2p, codes 08/04/02/01 (hid.exe 0x410230, 0x40f990) | per profile at 0x0032 + 2p, codes 08/04/02/01 (0x458350, 0x461420) |
 | Active profile | 0x003d (bit 7 masked) | 0x002c (0x45aed0, 0x459160) |
 | DPI record | `[01, dpi/200, colour index, 0, 0, 0]` | `[used, X code, X range, Y code, Y range, -]`, sensor register codes |
 | Fire key | `[92, repeat, 01, 00]` | `[99, target, clicks, delay/10]` |
 | Lighting bytes 4-7 | mode, brightness, speed, extra | mode, 9 - speed, flag, brightness |
 | After writes | `F1 00 00` reset, re-enumeration | no reset; commits only |
 
-Worth checking for the Venus MMO driver: `hid.exe` calls its F5 builder
-(0x410420) only with 0 and 1 (0x4135a0, 0x4137b0, 0x41384b, 0x41387e,
-0x4142be, 0x4142d8), exactly like RDCfg, so F5 is most likely the same
-session bracket there and `holtek_protocol.build_polling_packet` may not set
-the polling rate at all; RDCfg stores those same polling codes at 0x0032.
+The F5 and polling rows were confirmed in `hid.exe` v1.3.4 and the Venus MMO
+driver follows them now. Its one F5 builder (0x410420, `[02 f5 arg]` then
+Sleep(100)) gets only 0 and 1: `F5 00`/`F5 01` around the read-all
+(0x413830: 0x41384b, 0x41387e), the write-all on Apply (0x413430: 0x4135a0,
+0x4137b0) and the macro upload (0x4142b0: 0x4142be, 0x4142d8). Polling is
+written by 0x410230 as `02 f3 32 00 06 00 00 00 p0 00 p1 00 p2 00` and
+`02 f3 38 00 04 00 00 00 p3 00 p4 00`, then `02 f1 02 08` when it runs alone
+(message 0x4df, 0x410830); the UI, ldcfg.exe, maps 125/250/500/1000 Hz to
+8/4/2/1 (0x40eac5). hid.exe also commits like RDCfg: `01` after the active
+profile at 0x2c (0x410140; it reads it there at 0x40eef0), `02` after DPI
+(0x40fb00, 0x40fc60), `04` after lighting (0x410940), `08` after polling,
+`10` after the current stages. `holtek_protocol.py` names the commit bytes
+differently (01 enter, 04 DPI, 08 lighting, 10 exit) and reads the active
+profile at 0x3d; those are unchanged, since its sessions end with a reset.
 
 ## Transport
 
