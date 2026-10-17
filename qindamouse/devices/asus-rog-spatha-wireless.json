@@ -1605,7 +1605,47 @@
   ],
   "driver": {
     "protocol": "spatha",
-    "connection": "wireless"
+    "connection": "wireless",
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "action:mouse",
+        "action:double-click",
+        "action:scroll",
+        "action:key",
+        "action:chord",
+        "action:consumer",
+        "action:dpi",
+        "action:disabled",
+        "action:macro",
+        "macros",
+        "dpi",
+        "dpi-xy",
+        "polling",
+        "lighting",
+        "zone:side",
+        "zone:wheel",
+        "zone:logo",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "lighting:random",
+        "lighting:reactive",
+        "lighting:battery",
+        "profiles",
+        "setting:angle-snapping",
+        "setting:surface",
+        "setting:lod",
+        "setting:debounce",
+        "setting:acceleration",
+        "setting:deceleration",
+        "setting:sleep",
+        "setting:battery-alert",
+        "calibration",
+        "reset"
+      ],
+      "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
+    }
   },
   "sources": [
     "binary SPATHALib.dll (ROG Armoury II 3.00.44, Mouse/ROG Spatha): Lib.LoadDataProgress rva 0x25f3c (C4 14 session, DF 19 profile register, DB reads of 20 bytes from 0x0100 to 0x0704), Lib.WriteData rva 0x26814 (profile record offsets, DE byte writes, ENSPATHASetting), Functions.ChangeProfile rva 0x2003c, Functions.GetButtonFWKeyCode rva 0x249d4 (button records)",

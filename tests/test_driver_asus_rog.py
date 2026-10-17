@@ -21,10 +21,12 @@ from __future__ import annotations
 import json
 import unittest
 from collections import deque
+from dataclasses import replace
 
 from qindamouse import actions as act
 from qindamouse import registry
 from qindamouse.driver import DriverError, HidNode, NotSupported, WriteBlocked, WriteGate
+from qindamouse.driver import WriteStep
 from qindamouse.drivers.asus_rog import (AsusRogDriver, Rog64Driver, SpathaDriver, rog_packet,
                                          sp_command, sp_macro_image)
 from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState, default_config
@@ -156,6 +158,7 @@ class RogMouse:
 
 
 def rog_driver(spec=GLADIUS, mouse=None, gate=None):
+    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []}})
     mouse = mouse or RogMouse(spec)
     transport = RecordingTransport(mouse)
     driver = AsusRogDriver(spec, transport, gate or WriteGate({spec.id}))
@@ -638,6 +641,7 @@ class SpathaMouse:
 
 
 def spatha_driver(spec=SPATHA, mouse=None, gate=None, node=None):
+    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []}})
     mouse = mouse or SpathaMouse()
     transport = RecordingTransport(mouse)
     driver = AsusRogDriver(spec, transport, gate or WriteGate({spec.id}), node=node)
@@ -655,6 +659,17 @@ def record(profile: int, index: int) -> int:
 
 
 class SpathaTests(unittest.TestCase):
+    def test_real_specs_refuse_untraced_writes_even_after_opt_in(self):
+        for spec in registry.load_specs().values():
+            if spec.family != "asus-rog":
+                continue
+            with self.subTest(model=spec.id):
+                transport = RecordingTransport()
+                driver = AsusRogDriver(spec, transport, WriteGate({spec.id}))
+                with self.assertRaisesRegex(WriteBlocked, "pending protocol verification"):
+                    driver.execute([WriteStep("output", bytes(65))])
+                self.assertEqual(transport.sent, [])
+
     def test_reads_the_factory_profiles(self):
         driver, config, mouse, transport = spatha_driver(mouse=SpathaMouse(active=2))
         self.assertIsInstance(driver, SpathaDriver)

@@ -893,6 +893,42 @@
       },
       "battery": 4,
       "battery_mod": 5
+    },
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "action:mouse",
+        "action:double-click",
+        "action:scroll",
+        "action:key",
+        "action:consumer",
+        "action:dpi",
+        "action:disabled",
+        "dpi",
+        "polling",
+        "lighting",
+        "zone:logo",
+        "zone:wheel",
+        "zone:base",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "lighting:reactive",
+        "lighting:wave",
+        "lighting:comet",
+        "lighting:comet-random",
+        "lighting:battery",
+        "profiles",
+        "setting:debounce",
+        "setting:angle-snapping",
+        "setting:acceleration",
+        "setting:deceleration",
+        "setting:lod",
+        "setting:sleep",
+        "setting:battery-alert",
+        "reset"
+      ],
+      "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
     }
   },
   "sources": [

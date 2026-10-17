@@ -329,10 +329,11 @@ only profiles. Reads use the same bounded `DB` command as profile reads.
 
 The `windows` lists follow each module's Buttons, Performance, Lighting,
 Calibration and Power pages; `sources` cites those members per model.
-All 14 models remain `decoded` and require per-device experimental-write
-opt-in. Offline checks establish encodings, not successful hardware operation.
+All 14 models remain `decoded`. Their audited write paths are marked pending
+reference execution, so hardware writes are unavailable even with experimental
+opt-in; demos, reads and plan inspection remain available. Offline checks establish encodings, not successful hardware operation.
 
-| Models | Implemented configuration paths | Remaining Windows features |
+| Models | Statically decoded configuration paths | Remaining Windows features |
 |---|---|---|
 | Gladius II, Origin, COD, PNK LTD, Pugio | buttons/media/DPI actions, all light areas including wave/comet, performance and surface/LOD, three profiles, defaults | host macros and application profiles; firmware update excluded |
 | Gladius II Core, Strix Impact II | buttons, four DPI stages, polling, light areas, response/snap/accel/decel, profiles/defaults | host macros and application profiles; firmware update excluded |
@@ -377,4 +378,6 @@ review is kept under `docs/verification/asus-rog-astra.md`.
 
 Hardware descriptors, USB enumeration on actual mice, all managed reference
 traces and host feature integration remain unverified. These limitations
-must remain visible when deciding whether a feature can be offered.
+are recorded in each spec's `driver.write_verification` and appear as parity
+gaps. The shared gate refuses hardware writes until independent proof covers
+the complete paths, including their transport and save sequences.

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "scope": "pending-host-reference",
+  "family": "asus-rog",
+  "reason": "Armoury report builders use managed CIL. The native x86 Ghidra runner cannot execute them; no reference execution is claimed.",
+  "cases": [],
+  "pending": [
+    {
+      "id": "rog64-change-key",
+      "binary": "/mnt/storage/qindamouse-vendor/asus-rog-armoury-ii/unpacked/app/Mouse/ROG Gladius II/GladiusII.dll",
+      "sha256": "1a9948028c6d108f1b958b2cbc1d38594811da1d79759af94dd9159bc4971432",
+      "method": "GladiusII.Protocol.ChangeKey",
+      "rva": "0x12b9c",
+      "inputs": {
+        "source_code": "0x01e4",
+        "target_code": "0x0004"
+      },
+      "capture": "InterruptTransferDelegate_Write managed byte[] before transport",
+      "evidence": "evidence/asus-rog/GladiusII/GladiusII.Protocol.txt; raw IL and folded CIL"
+    },
+    {
+      "id": "rog64-settings-and-save",
+      "methods": [
+        "SetPerformance",
+        "SetEffct",
+        "SetCalibration",
+        "SetPower",
+        "SaveProfile"
+      ],
+      "status": "All model-specific branches and save sequence need independent managed execution."
+    },
+    {
+      "id": "spatha-write-profile-and-macro",
+      "binary": "/mnt/storage/qindamouse-vendor/asus-rog-armoury-ii/unpacked/app/Mouse/ROG Spatha/SPATHALib.dll",
+      "sha256": "3bd333c0c067b674c85c204e7b7dd0235314c07ab1f5fc7d6d37664541c9c546",
+      "methods": [
+        "Lib.WriteData",
+        "Lib.setMacro",
+        "Functions.loadmacrofile",
+        "Functions.ENSPATHASetting"
+      ],
+      "capture": "Functions.HIDSetFeature managed byte[] before HID API",
+      "evidence": "evidence/asus-rog/SPATHALib/SPATHALib.Lib.txt and SPATHALib.Functions.txt"
+    }
+  ]
+}

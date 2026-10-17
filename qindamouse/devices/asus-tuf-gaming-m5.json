@@ -473,6 +473,31 @@
       "forward": 8,
       "dpi": 9,
       "wheel": 11
+    },
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "action:mouse",
+        "action:double-click",
+        "action:scroll",
+        "action:key",
+        "action:consumer",
+        "action:dpi",
+        "action:disabled",
+        "dpi",
+        "polling",
+        "lighting",
+        "zone:logo",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "lighting:reactive",
+        "profiles",
+        "setting:debounce",
+        "setting:angle-snapping",
+        "reset"
+      ],
+      "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
     }
   },
   "sources": [
