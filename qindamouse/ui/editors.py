@@ -1,0 +1,400 @@
+"""Button and tuning editors of the QindaMouse scene.
+
+``ButtonEditor`` holds the selected button, the visible art view, the
+binding map the callouts and the art read, and the key capture.
+``TuningEditor`` presents DPI, polling and lighting for the profile being
+edited. Both stage every change through ``MouseSession`` and then call
+``backend.after_edit`` so the plan, undo and the other editors follow.
+"""
+from __future__ import annotations
+
+import copy
+
+from PyQt6 import QtCore, QtGui
+
+import venus_keys                       # Qt key event -> HID name (numpad, right-hand mods)
+import venus_protocol as vp             # HID name -> usage, US-layout text -> usage
+
+from .. import actions as act
+from ..model import DpiConfig, DpiStage, ZoneState
+from . import present
+
+
+def qt_key_usage(event: QtGui.QKeyEvent) -> int | None:
+    """The HID usage a non-modifier key press binds to, or None."""
+    if event.key() == QtCore.Qt.Key.Key_Backtab:
+        return vp.HID_KEY_USAGE["Tab"]
+    name = venus_keys.hid_name_for_event(event)
+    if name in vp.HID_KEY_USAGE:
+        return vp.HID_KEY_USAGE[name]
+    text = event.text()               # Shift+1 arrives as Key_Exclam; its text is "!"
+    if len(text) == 1 and text in vp.ASCII_TO_HID:
+        return vp.ASCII_TO_HID[text][0]
+    return None
+
+
+def qt_mods(modifiers) -> int:
+    flags = QtCore.Qt.KeyboardModifier
+    bits = 0
+    for flag, bit in ((flags.ControlModifier, act.MOD_CTRL), (flags.ShiftModifier, act.MOD_SHIFT),
+                      (flags.AltModifier, act.MOD_ALT), (flags.MetaModifier, act.MOD_GUI)):
+        if modifiers & flag:
+            bits |= bit
+    return bits
+
+
+def _hex(rgb) -> str:
+    return "" if rgb is None else "#%02x%02x%02x" % tuple(rgb)
+
+
+def _rgb(color: QtGui.QColor) -> tuple[int, int, int]:
+    return (color.red(), color.green(), color.blue())
+
+
+class ButtonEditor(QtCore.QObject):
+    changed = QtCore.pyqtSignal()
+    captureChanged = QtCore.pyqtSignal()
+    pulsed = QtCore.pyqtSignal(str)          # a button whose binding just changed
+
+    def __init__(self, backend) -> None:
+        super().__init__(backend)
+        self._b = backend
+        self._bindings: dict = {}
+        self._selected = ""
+        self._view = ""
+        self._capturing = False
+        self._pending_mod: int | None = None
+
+    def reset_for_device(self) -> None:
+        spec = self._b.spec
+        self.endCapture()
+        self._selected = spec.buttons[0].id if spec and spec.buttons else ""
+        names = [v["name"] for v in self._b.views]
+        self._view = names[0] if names else ""
+
+    def refresh(self, pulse: str = "") -> None:
+        s, spec = self._b.session, self._b.spec
+        self._bindings = (present.binding_map(spec, s.staged, s.device_config, self._b.edit_profile)
+                          if spec is not None and s.staged is not None else {})
+        self.changed.emit()
+        if pulse:
+            self.pulsed.emit(pulse)
+
+    def _action(self, button_id: str | None = None) -> dict:
+        staged = self._b.session.staged
+        action = staged.profile(self._b.edit_profile).buttons.get(button_id or self._selected)
+        return act.normalize(action or {"kind": "default"})
+
+    # -- QML -----------------------------------------------------------------
+    @QtCore.pyqtProperty("QVariantMap", notify=changed)
+    def bindings(self):
+        return self._bindings
+
+    @QtCore.pyqtProperty(str, notify=changed)
+    def selected(self):
+        return self._selected
+
+    @QtCore.pyqtProperty("QVariantMap", notify=changed)
+    def selection(self):
+        binding = self._bindings.get(self._selected)
+        if not binding:
+            return {"id": ""}
+        return dict(binding, action=self._action())
+
+    @QtCore.pyqtProperty(str, notify=changed)
+    def view(self):
+        return self._view
+
+    @QtCore.pyqtProperty(bool, notify=captureChanged)
+    def capturing(self):
+        return self._capturing
+
+    @QtCore.pyqtSlot(str)
+    def select(self, button_id: str) -> None:
+        if button_id not in self._bindings or button_id == self._selected:
+            return
+        self.endCapture()
+        self._selected = button_id
+        view = self._bindings[button_id]["view"]
+        if any(v["name"] == view for v in self._b.views):
+            self._view = view
+        self.changed.emit()
+
+    @QtCore.pyqtSlot(str)
+    def setView(self, name: str) -> None:  # noqa: N802
+        if name != self._view and any(v["name"] == name for v in self._b.views):
+            self._view = name
+            self.changed.emit()
+
+    @QtCore.pyqtSlot(str)
+    def setKind(self, kind: str) -> None:  # noqa: N802
+        if not self._selected or self._action()["kind"] == kind:
+            return
+        default = self._b.spec.button(self._selected).default
+        if default["kind"] == kind:
+            action = dict(default)
+        elif kind == "macro":
+            action = act.make("macro", slot=self._b.macros.slot)
+        else:
+            action = act.make(kind)
+        self._stage(action)
+
+    @QtCore.pyqtSlot(str, "QVariant")
+    def setParam(self, name: str, value) -> None:  # noqa: N802
+        if not self._selected:
+            return
+        action = dict(self._action())
+        param = next((p for p in act.ACTION_KINDS[action["kind"]].params if p.name == name), None)
+        if param is None:
+            return
+        action[name] = str(value) if param.type == "choice" else int(round(float(value)))
+        self._stage(action)
+
+    @QtCore.pyqtSlot(int)
+    def toggleMod(self, bit: int) -> None:  # noqa: N802
+        action = self._action()
+        if action["kind"] == "key":
+            self.setParam("mods", action["mods"] ^ bit)
+
+    @QtCore.pyqtSlot()
+    def reset(self) -> None:
+        if self._selected:
+            self._stage(dict(self._b.spec.button(self._selected).default))
+
+    @QtCore.pyqtSlot(str, int, str)
+    def assignMacro(self, button_id: str, slot: int, mode: str) -> None:  # noqa: N802
+        self._stage(act.make("macro", slot=slot, mode=mode or "once"), button_id)
+
+    def _stage(self, action: dict, button_id: str | None = None) -> None:
+        button_id = button_id or self._selected
+        session = self._b.session
+        try:
+            new = act.normalize(action)
+            if new == self._action(button_id):
+                return
+            session.set_binding(button_id, new, self._b.edit_profile)
+        except Exception as exc:  # SessionError / ActionError: not encodable here
+            self._b.report("Binding", exc)
+            return
+        self._b.after_edit(pulse=button_id)
+
+    # -- key capture -----------------------------------------------------------
+    @QtCore.pyqtSlot()
+    def beginCapture(self) -> None:  # noqa: N802
+        if self._selected and not self._capturing:
+            self._capturing, self._pending_mod = True, None
+            self.captureChanged.emit()
+
+    @QtCore.pyqtSlot()
+    def endCapture(self) -> None:  # noqa: N802
+        if self._capturing:
+            self._capturing, self._pending_mod = False, None
+            self.captureChanged.emit()
+
+    def capture_key(self, event: QtGui.QKeyEvent, down: bool) -> bool:
+        """One key combination; a modifier pressed and released alone binds itself."""
+        modifier = venus_keys.modifier_name_for_event(event)
+        if modifier:
+            usage = vp.HID_KEY_USAGE.get(modifier)
+            if down:
+                self._pending_mod = usage
+            elif usage is not None and self._pending_mod == usage:
+                self._stage(act.make("key", usage=usage, mods=0))
+                self.endCapture()
+            return True
+        if not down:
+            return True
+        usage = qt_key_usage(event)
+        if usage is None:
+            self._b.notified.emit("warning", "Key not available",
+                                  "That key has no USB keyboard code a mouse can send.")
+            return True
+        self._stage(act.make("key", usage=usage, mods=qt_mods(event.modifiers())))
+        self.endCapture()
+        return True
+
+
+class TuningEditor(QtCore.QObject):
+    changed = QtCore.pyqtSignal()
+
+    def __init__(self, backend) -> None:
+        super().__init__(backend)
+        self._b = backend
+        self._dpi: dict = {"supported": False}
+        self._polling: dict = {"supported": False}
+        self._lighting: dict = {"zones": []}
+
+    def _profiles(self):
+        s = self._b.session
+        p = self._b.edit_profile
+        return s.staged.profile(p), s.device_config.profile(p)
+
+    def refresh(self) -> None:
+        spec = self._b.spec
+        if spec is None or self._b.session.staged is None:
+            self._dpi, self._polling, self._lighting = ({"supported": False},
+                                                        {"supported": False}, {"zones": []})
+            self.changed.emit()
+            return
+        now, old = self._profiles()
+        d = spec.dpi
+        if d is not None and now.dpi is not None:
+            stages = [{"index": i, "x": st.x, "y": st.x if st.y is None else st.y,
+                       "linked": st.y is None, "color": _hex(st.color), "enabled": st.enabled,
+                       "active": i == now.dpi.active} for i, st in enumerate(now.dpi.stages)]
+            self._dpi = {"supported": True, "min": d.min, "max": d.max, "step": d.step,
+                         "maxStages": d.stages, "perAxis": d.per_axis,
+                         "stageColors": d.stage_colors, "stages": stages,
+                         "active": now.dpi.active, "changed": now.dpi != old.dpi,
+                         "enabledCount": sum(1 for s in now.dpi.stages if s.enabled)}
+        else:
+            self._dpi = {"supported": False}
+        self._polling = {"supported": bool(spec.polling), "rates": list(spec.polling),
+                         "current": now.polling or 0, "changed": now.polling != old.polling}
+        zones = []
+        for z in spec.zones:
+            state = now.lighting.get(z.id) or ZoneState(mode=z.modes[0])
+            zones.append({
+                "id": z.id, "label": z.label, "mode": state.mode, "color": _hex(state.color),
+                "brightness": state.brightness, "speed": state.speed,
+                "modes": [{"value": m, "text": present.MODE_LABELS.get(m, m.title()),
+                           "iconName": present.MODE_ICONS.get(m, "sun")} for m in z.modes],
+                "hasColor": z.color, "hasBrightness": z.brightness, "hasSpeed": z.speed,
+                "animated": state.mode in present.ANIMATED_MODES,
+                "changed": state != old.lighting.get(z.id)})
+        self._lighting = {"zones": zones}
+        self.changed.emit()
+
+    @QtCore.pyqtProperty("QVariantMap", notify=changed)
+    def dpi(self):
+        return self._dpi
+
+    @QtCore.pyqtProperty("QVariantMap", notify=changed)
+    def polling(self):
+        return self._polling
+
+    @QtCore.pyqtProperty("QVariantMap", notify=changed)
+    def lighting(self):
+        return self._lighting
+
+    def _commit(self, what: str, call) -> None:
+        try:
+            call()
+        except Exception as exc:  # SessionError: outside the spec's range
+            self._b.report(what, exc)
+            self.changed.emit()     # snap the editor back to the staged value
+            return
+        self._b.after_edit()
+
+    # -- DPI -------------------------------------------------------------------
+    def _snap(self, value: float) -> int:
+        d = self._b.spec.dpi
+        steps = int((float(value) - d.min) / d.step + 0.5)
+        return int(min(max(d.min + steps * d.step, d.min), d.max - (d.max - d.min) % d.step))
+
+    def _edit_dpi(self, change) -> None:
+        now, _ = self._profiles()
+        if now.dpi is None:
+            return
+        dpi: DpiConfig = copy.deepcopy(now.dpi)
+        change(dpi)
+        if dpi != now.dpi:
+            self._commit("DPI", lambda: self._b.session.set_dpi(dpi, self._b.edit_profile))
+
+    @QtCore.pyqtSlot(int, float)
+    def setDpiValue(self, index: int, value: float) -> None:  # noqa: N802
+        def change(dpi):
+            if 0 <= index < len(dpi.stages):
+                dpi.stages[index].x = self._snap(value)
+        self._edit_dpi(change)
+
+    @QtCore.pyqtSlot(int, float)
+    def setDpiY(self, index: int, value: float) -> None:  # noqa: N802
+        def change(dpi):
+            if 0 <= index < len(dpi.stages):
+                dpi.stages[index].y = self._snap(value)
+        self._edit_dpi(change)
+
+    @QtCore.pyqtSlot(int, bool)
+    def setDpiLinked(self, index: int, linked: bool) -> None:  # noqa: N802
+        def change(dpi):
+            if 0 <= index < len(dpi.stages):
+                stage = dpi.stages[index]
+                stage.y = None if linked else stage.x
+        self._edit_dpi(change)
+
+    @QtCore.pyqtSlot(int, bool)
+    def setDpiEnabled(self, index: int, enabled: bool) -> None:  # noqa: N802
+        def change(dpi):
+            if 0 <= index < len(dpi.stages):
+                dpi.stages[index].enabled = enabled
+                if not enabled and dpi.active == index:
+                    dpi.active = next((i for i, s in enumerate(dpi.stages) if s.enabled), 0)
+        self._edit_dpi(change)
+
+    @QtCore.pyqtSlot(int)
+    def setDpiCount(self, count: int) -> None:  # noqa: N802
+        limit = self._b.spec.dpi.stages
+
+        def change(dpi):
+            n = max(1, min(count, limit))
+            while len(dpi.stages) < n:
+                last = dpi.stages[-1].x if dpi.stages else self._b.spec.dpi.min
+                dpi.stages.append(DpiStage(self._snap(min(last * 2, self._b.spec.dpi.max))))
+            for i, stage in enumerate(dpi.stages):
+                stage.enabled = i < n
+            if dpi.active >= n:
+                dpi.active = n - 1
+        self._edit_dpi(change)
+
+    @QtCore.pyqtSlot(int)
+    def setDpiActive(self, index: int) -> None:  # noqa: N802
+        def change(dpi):
+            if 0 <= index < len(dpi.stages):
+                dpi.active = index
+                dpi.stages[index].enabled = True
+        self._edit_dpi(change)
+
+    @QtCore.pyqtSlot(int, QtGui.QColor)
+    def setDpiColor(self, index: int, color: QtGui.QColor) -> None:  # noqa: N802
+        def change(dpi):
+            if 0 <= index < len(dpi.stages):
+                dpi.stages[index].color = _rgb(color)
+        self._edit_dpi(change)
+
+    # -- polling ---------------------------------------------------------------
+    @QtCore.pyqtSlot(int)
+    def setPolling(self, hz: int) -> None:  # noqa: N802
+        now, _ = self._profiles()
+        if hz != now.polling:
+            self._commit("Polling rate",
+                         lambda: self._b.session.set_polling(int(hz), self._b.edit_profile))
+
+    # -- lighting --------------------------------------------------------------
+    def _edit_zone(self, zone_id: str, **fields) -> None:
+        now, _ = self._profiles()
+        zone = next((z for z in self._b.spec.zones if z.id == zone_id), None)
+        if zone is None:
+            return
+        state = copy.deepcopy(now.lighting.get(zone_id) or ZoneState(mode=zone.modes[0]))
+        for name, value in fields.items():
+            setattr(state, name, value)
+        if state != now.lighting.get(zone_id):
+            self._commit("Lighting", lambda: self._b.session.set_zone(zone_id, state,
+                                                                      self._b.edit_profile))
+
+    @QtCore.pyqtSlot(str, str)
+    def setZoneMode(self, zone_id: str, mode: str) -> None:  # noqa: N802
+        self._edit_zone(zone_id, mode=mode)
+
+    @QtCore.pyqtSlot(str, QtGui.QColor)
+    def setZoneColor(self, zone_id: str, color: QtGui.QColor) -> None:  # noqa: N802
+        self._edit_zone(zone_id, color=_rgb(color))
+
+    @QtCore.pyqtSlot(str, int)
+    def setZoneBrightness(self, zone_id: str, value: int) -> None:  # noqa: N802
+        self._edit_zone(zone_id, brightness=max(0, min(100, int(value))))
+
+    @QtCore.pyqtSlot(str, int)
+    def setZoneSpeed(self, zone_id: str, value: int) -> None:  # noqa: N802
+        self._edit_zone(zone_id, speed=max(0, min(100, int(value))))
