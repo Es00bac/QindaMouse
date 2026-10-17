@@ -129,7 +129,8 @@
         "lighting:solid",
         "lighting:gradient",
         "setting:dpi-brightness",
-        "setting:button-response-optimization"
+        "setting:button-response-optimization",
+        "zone:edges"
       ],
       "reason": "Corsair host report builders have static evidence but no complete emulated reference traces for these write paths; Bragi framing assumptions and hardware-profile serialization remain unresolved."
     },
@@ -176,6 +177,7 @@
     "lighting:gradient",
     "firmware-update",
     "setting:dpi-brightness",
-    "setting:button-response-optimization"
+    "setting:button-response-optimization",
+    "zone:edges"
   ]
 }

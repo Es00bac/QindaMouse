@@ -165,6 +165,18 @@ class VerificationTests(unittest.TestCase):
             with self.subTest(model=model, feature=feature):
                 self.assertIn("setting:" + feature, gaps(registry.spec("corsair-" + model)))
 
+    def test_selectable_dpi_and_side_accent_leds_remain_lighting_gaps(self):
+        from qindamouse.parity import gaps
+        for model in ("dark-core-rgb-pro", "dark-core-rgb-pro-se"):
+            missing = gaps(registry.spec("corsair-" + model))
+            for n in range(1, 7):
+                self.assertIn(f"zone:side-accent{n}", missing)
+        for model in ("harpoon-rgb", "harpoon-rgb-pro", "katar-pro-xt"):
+            missing = gaps(registry.spec("corsair-" + model))
+            self.assertIn("lighting", missing)
+            self.assertIn("zone:dpi", missing)
+            self.assertIn("lighting:rainbow", missing)
+
     def test_registry_reads_status_probe_and_restore_send_nothing(self):
         specs = [s for s in registry.load_specs().values() if s.family == "corsair"]
         for spec in specs:
@@ -409,6 +421,48 @@ class BragiReadTests(unittest.TestCase):
 
 
 class BragiPlanTests(unittest.TestCase):
+    def test_coarse_dpi_models_reject_intermediate_values(self):
+        for model in ("harpoon-rgb-wireless", "katar-pro", "katar-pro-wireless", "m55-rgb-pro"):
+            spec = registry.spec("corsair-" + model)
+            props = {0x13: bytes((1, 2, 3, 0)), 0x1F: u32(7), 0x1E: u32(0), 0x01: u32(4)}
+            for n in range(spec.dpi.stages):
+                props[0x18 + n] = u32(800)
+            driver, config, _, _ = bragi_driver(spec, {0: props})
+            changed = config.copy()
+            changed.profile().dpi.stages[0].x = 201
+            with self.subTest(model=model), self.assertRaisesRegex(DriverError, "steps of"):
+                driver.plan(config, changed)
+            with self.assertRaisesRegex(NotSupported, "DPI is outside model limits"):
+                driver.restore({"protocol": "bragi", "properties": {"18": "c9000000"}})
+
+    def test_restricted_m65_ultra_models_require_equal_paired_axes(self):
+        for model in ("m65-rgb-ultra", "m65-rgb-ultra-wireless", "m65-rgb-ultra-wireless-white"):
+            props = katar_elite()
+            for n in range(5):
+                props[0x24 + 2 * n] = props[0x23 + 2 * n]
+            spec = registry.spec("corsair-" + model)
+            driver, config, _, _ = bragi_driver(spec, {0: props})
+            changed = config.copy()
+            changed.profile().dpi.stages[0] = DpiStage(800, 1600, config.profile().dpi.stages[0].color)
+            with self.subTest(model=model), self.assertRaisesRegex(NotSupported, "equal X and Y"):
+                driver.plan(config, changed)
+            changed.profile().dpi.stages[0].y = 800
+            steps = driver.plan(config, changed)
+            self.assertEqual([s.data for s in steps], [
+                frame(0x08, 0x01, 0x23, 0, 0x20, 0x03, 0, 0),
+                frame(0x08, 0x01, 0x24, 0, 0x20, 0x03, 0, 0)])
+            for values in ({"24": "20030000"}, {"23": "20030000", "24": "40060000"}):
+                with self.assertRaisesRegex(NotSupported, "equal paired"):
+                    driver.restore({"protocol": "bragi", "properties": values})
+
+    def test_restore_orders_each_stage_before_the_next(self):
+        driver, _, device, _ = bragi_driver()
+        order = [0x23, 0x24, 0x2F, 0x25, 0x26, 0x30, 0x1F, 0x1E, 0x01]
+        image = {"protocol": "bragi", "properties": {
+            f"{p:02x}": device.devices[0][p].hex() for p in reversed(order)}}
+        driver.restore(image)
+        self.assertEqual([p for _, p, _ in device.sets], order)
+
     def test_unsupported_colour_property_cannot_be_planned_or_restored(self):
         props = {0x18: u32(800), 0x19: u32(1600), 0x1A: u32(3200), 0x1F: u32(7),
                  0x1E: u32(0), 0x01: u32(4)}

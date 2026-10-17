@@ -103,7 +103,24 @@
         "MouseMultiPurposeIndicator"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseScroll",
+        "MouseLogo",
+        "MouseSideAccent1",
+        "MouseSideAccent2",
+        "MouseSideAccent3",
+        "MouseSideAccent4",
+        "MouseSideAccent5",
+        "MouseSideAccent6"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3",
+        "MouseMultiPurposeIndicator"
+      ]
     },
     "windows": [
       "buttons",
@@ -135,7 +152,13 @@
       "lighting:color-pulse",
       "lighting:color-shift",
       "lighting:static-custom",
-      "firmware-update"
+      "firmware-update",
+      "zone:side-accent1",
+      "zone:side-accent2",
+      "zone:side-accent3",
+      "zone:side-accent4",
+      "zone:side-accent5",
+      "zone:side-accent6"
     ]
   },
   "corsair-dark-core-rgb-pro": {
@@ -242,7 +265,24 @@
         "MouseMultiPurposeIndicator"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseScroll",
+        "MouseLogo",
+        "MouseSideAccent1",
+        "MouseSideAccent2",
+        "MouseSideAccent3",
+        "MouseSideAccent4",
+        "MouseSideAccent5",
+        "MouseSideAccent6"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3",
+        "MouseMultiPurposeIndicator"
+      ]
     },
     "windows": [
       "buttons",
@@ -274,7 +314,13 @@
       "lighting:color-pulse",
       "lighting:color-shift",
       "lighting:static-custom",
-      "firmware-update"
+      "firmware-update",
+      "zone:side-accent1",
+      "zone:side-accent2",
+      "zone:side-accent3",
+      "zone:side-accent4",
+      "zone:side-accent5",
+      "zone:side-accent6"
     ]
   },
   "corsair-glaive-rgb-pro": {
@@ -384,7 +430,20 @@
         "MouseDpiIndicator5"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseEdges",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3",
+        "MouseDpiIndicator4",
+        "MouseDpiIndicator5"
+      ]
     },
     "windows": [
       "buttons",
@@ -415,7 +474,8 @@
       "lighting:static-custom",
       "lighting:solid",
       "lighting:gradient",
-      "firmware-update"
+      "firmware-update",
+      "zone:edges"
     ]
   },
   "corsair-glaive-rgb": {
@@ -531,7 +591,20 @@
       "HidProto": "Nxp2000_mouse",
       "host_update_offered": true,
       "DpiBrightnessAvailable": true,
-      "SupportsNxpButtonResponseOptimization": true
+      "SupportsNxpButtonResponseOptimization": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseEdges",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3",
+        "MouseDpiIndicator4",
+        "MouseDpiIndicator5"
+      ]
     },
     "windows": [
       "buttons",
@@ -564,7 +637,8 @@
       "lighting:gradient",
       "firmware-update",
       "setting:dpi-brightness",
-      "setting:button-response-optimization"
+      "setting:button-response-optimization",
+      "zone:edges"
     ]
   },
   "corsair-harpoon-rgb-pro": {
@@ -656,7 +730,10 @@
         "MouseDpiLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "MouseDpi"
+      ]
     },
     "windows": [
       "buttons",
@@ -672,7 +749,17 @@
       "dpi",
       "polling",
       "dpi-colors",
-      "firmware-update"
+      "firmware-update",
+      "lighting",
+      "zone:dpi",
+      "lighting:water-color",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient"
     ]
   },
   "corsair-harpoon-rgb-wireless": {
@@ -776,7 +863,13 @@
         "MouseLogoLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -895,7 +988,10 @@
         "MouseDpiLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "MouseDpi"
+      ]
     },
     "windows": [
       "buttons",
@@ -911,7 +1007,17 @@
       "dpi",
       "polling",
       "dpi-colors",
-      "firmware-update"
+      "firmware-update",
+      "lighting",
+      "zone:dpi",
+      "lighting:water-color",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient"
     ]
   },
   "corsair-ironclaw-rgb-wireless": {
@@ -1011,7 +1117,18 @@
         "MouseDpiIndicator3"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseScroll",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3"
+      ]
     },
     "windows": [
       "buttons",
@@ -1137,7 +1254,17 @@
         "MouseDpiIndicator3"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseScroll",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3"
+      ]
     },
     "windows": [
       "buttons",
@@ -1287,7 +1414,13 @@
         "MouseLogoLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -1410,7 +1543,10 @@
         "MouseDpiLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -1518,7 +1654,10 @@
         "MouseDpiLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "MouseDpi"
+      ]
     },
     "windows": [
       "buttons",
@@ -1536,7 +1675,18 @@
       "dpi-xy",
       "dpi-colors",
       "calibration",
-      "firmware-update"
+      "firmware-update",
+      "lighting",
+      "zone:dpi",
+      "lighting:static",
+      "lighting:rainbow",
+      "lighting:water-color",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient"
     ]
   },
   "corsair-katar-pro": {
@@ -1618,7 +1768,10 @@
         "MouseScrollLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "MouseDpi"
+      ]
     },
     "windows": [
       "buttons",
@@ -1945,7 +2098,13 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -2074,7 +2233,13 @@
           "Mouse4": "MouseRightBack",
           "Mouse5": "MouseRightForward"
         }
-      }
+      },
+      "QuickGroups": [
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -2208,7 +2373,15 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -2351,7 +2524,15 @@
         "major": 3,
         "minor": 41
       },
-      "SupportsNxpButtonResponseOptimization": true
+      "SupportsNxpButtonResponseOptimization": true,
+      "QuickGroups": [
+        "All",
+        "MouseScroll",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -2495,7 +2676,15 @@
         "major": 3,
         "minor": 40
       },
-      "SupportsNxpButtonResponseOptimization": true
+      "SupportsNxpButtonResponseOptimization": true,
+      "QuickGroups": [
+        "All",
+        "MouseScroll",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -2651,7 +2840,13 @@
         "MouseLogoLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -2811,7 +3006,13 @@
         "MouseLogoLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -2963,7 +3164,15 @@
         "MouseScrollLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseScroll",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -3102,7 +3311,15 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -3263,7 +3480,19 @@
             "y": 414
           }
         }
-      }
+      },
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseScroll",
+        "MouseLogo",
+        "MouseRear"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3"
+      ]
     },
     "windows": [
       "buttons",
@@ -3380,7 +3609,10 @@
         "MouseDpiLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -3505,7 +3737,16 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseScroll",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -3642,7 +3883,16 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseScroll",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -3791,7 +4041,14 @@
         "MouseLogoLed"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed",
+        "Key_Profile"
+      ]
     },
     "windows": [
       "buttons",
@@ -3929,7 +4186,17 @@
         "MouseDpiIndicator3"
       ],
       "HidProto": "Bragi_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseScroll",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3"
+      ]
     },
     "windows": [
       "buttons",
@@ -4063,7 +4330,16 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseScroll",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -4200,7 +4476,16 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseScroll",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -4343,7 +4628,17 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseScroll",
+        "MouseSide",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -4470,7 +4765,17 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseScroll",
+        "MouseSide",
+        "MouseLogo"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",
@@ -4604,7 +4909,17 @@
         "MouseLogoLed"
       ],
       "HidProto": "Nxp2000_mouse",
-      "host_update_offered": true
+      "host_update_offered": true,
+      "QuickGroups": [
+        "All",
+        "MouseFront",
+        "MouseScroll",
+        "MouseLogo",
+        "MouseSide"
+      ],
+      "ProtectedLeds": [
+        "MouseDpiLed"
+      ]
     },
     "windows": [
       "buttons",

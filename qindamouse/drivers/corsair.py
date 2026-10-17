@@ -444,13 +444,22 @@ class CorsairDriver(Driver):
         steps = []
         for n, stage in enumerate(new.stages):
             x, y = stage.x, stage.y if stage.y is not None else stage.x
-            if not (d.min <= x <= d.max and d.min <= y <= d.max):
-                raise DriverError(f"{x} DPI is outside {d.min}-{d.max}")
+            if any(isinstance(v, bool) or not isinstance(v, int) or not d.min <= v <= d.max or
+                   (v - d.min) % d.step for v in (x, y)):
+                raise DriverError(f"DPI must be {d.min}-{d.max} in steps of {d.step}")
+            if x != y and not d.per_axis:
+                raise NotSupported(f"{self.spec.name} requires equal X and Y DPI")
             was = before[n] if n < len(before) else None
             ox = was.x if was else None
             oy = (was.y if was.y is not None else was.x) if was else None
             single, px, py, pc = stage_props(n)
-            if xy:
+            if xy and not d.per_axis:
+                # The swapped-axis workaround is unresolved for M65 Ultra.
+                # Equal coordinates in both fields avoid guessing its axis order.
+                if x != ox or y != oy:
+                    steps.append(self._bragi_step(px, x, f"DPI stage {n + 1} X: {x}"))
+                    steps.append(self._bragi_step(py, y, f"DPI stage {n + 1} Y: {y}"))
+            elif xy:
                 if x != ox:
                     steps.append(self._bragi_step(px, x, f"DPI stage {n + 1} X: {x}"))
                 if y != oy:
@@ -572,9 +581,41 @@ class CorsairDriver(Driver):
             if prop not in writable or len(raw) != 4:
                 raise NotSupported(f"{self.family}: backup property {key} is not restorable")
             saved[prop] = raw
-        # iCUE's order: stage values and colours, the mask, the current stage; then polling.
+        if self.spec.dpi:
+            d = self.spec.dpi
+            if not {P_CURRENT_STAGE, P_ENABLED_STAGES} <= self.stored.keys():
+                raise NotSupported(f"{self.spec.name}: read the complete DPI state before restore")
+            for n in range(d.stages):
+                single, px, py, pc = stage_props(n)
+                numeric = (px, py) if self.spec.driver.get("xy_properties") else (single,)
+                for prop in numeric:
+                    if prop in saved:
+                        value = int.from_bytes(saved[prop], "little")
+                        if not d.min <= value <= d.max or (value - d.min) % d.step:
+                            raise NotSupported(f"{self.spec.name}: backup DPI is outside model limits")
+                if pc in saved and saved[pc][3] != 0:
+                    raise NotSupported(f"{self.spec.name}: backup colour has unknown reserved bits")
+                if self.spec.driver.get("xy_properties") and not d.per_axis and \
+                        (px in saved or py in saved):
+                    if px not in saved or py not in saved or saved[px] != saved[py]:
+                        raise NotSupported(f"{self.spec.name}: restore requires equal paired X/Y values")
+            current = int.from_bytes(saved.get(P_CURRENT_STAGE, self.stored[P_CURRENT_STAGE]), "little")
+            mask = int.from_bytes(saved.get(P_ENABLED_STAGES, self.stored[P_ENABLED_STAGES]), "little")
+            if current >= d.stages or not mask & (1 << current):
+                raise NotSupported(f"{self.spec.name}: backup has no enabled active DPI stage")
+        if P_POLLING in saved:
+            rate = int.from_bytes(saved[P_POLLING], "little")
+            if not 1 <= rate <= len(BRAGI_POLLING) or BRAGI_POLLING[rate - 1] not in self.spec.polling:
+                raise NotSupported(f"{self.spec.name}: backup polling is outside model limits")
+        # iCUE's order: each stage's values then its colour; mask, current, polling.
         last = (P_ENABLED_STAGES, P_CURRENT_STAGE, P_POLLING)
-        order = sorted(p for p in saved if p not in last) + [p for p in last if p in saved]
+        order = []
+        if self.spec.dpi:
+            for n in range(self.spec.dpi.stages):
+                single, px, py, pc = stage_props(n)
+                stage = (px, py, pc) if self.spec.driver.get("xy_properties") else (single, pc)
+                order.extend(p for p in stage if p in saved)
+        order.extend(p for p in last if p in saved)
         self.execute([self._bragi_step(p, saved[p], f"property 0x{p:02x}") for p in order])
 
     # Live information ----------------------------------------------------------------

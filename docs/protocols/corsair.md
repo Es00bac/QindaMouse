@@ -24,8 +24,11 @@ pairing controls; handedness, weight tuning, DPI-indicator brightness, NXP
 button-response optimization and version-conditioned debounce; and every
 advertised lighting zone/effect. Exact capability objects and version
 conditions are retained in the audit JSON. A manifest's
-generic RGB registry alone does not establish that a model has body RGB;
-the lighting list also requires a corresponding body LED in its layout.
+generic RGB registry alone does not establish that a model has lighting;
+the inventory also checks layout LEDs and explicit nonprotected QuickGroups.
+Harpoon RGB/Pro and Katar Pro XT explicitly expose `MouseDpi` as a lighting
+group despite sharing that LED with DPI indication. Dark Core Pro/SE expose
+six separate side-accent groups, and Glaive RGB/Pro expose an edge group.
 Unresolved hardware profile files, live lighting, host action handling,
 sensor/power commands and framing remain visible gaps. Model-specific
 factory configuration has not been fully decoded, so no partial factory
@@ -340,6 +343,12 @@ the current stage (SetCurrentDpiIndex, property 1e), then the polling rate.
 The mask keeps every bit QindaMouse does not show (the sniper stage, bit 31,
 and bits above the model's stages). `execute` checks each answer and stops
 at the first error or non-zero status.
+Integer DPI values must meet each model's minimum, maximum and increment.
+For the M65 Ultra models whose swapped-axis workaround is unresolved,
+unequal coordinates are rejected and both X/Y fields are sent together
+with equal values. Restore applies the same numeric and paired-axis limits,
+rejects unknown colour padding or invalid active/polling values, and orders
+each stage's values then its colour before proceeding to the next stage.
 
 | Change | Request (after the `00` report number) |
 |---|---|

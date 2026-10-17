@@ -179,7 +179,13 @@
         "lighting:rainbow",
         "lighting:color-pulse",
         "lighting:color-shift",
-        "lighting:static-custom"
+        "lighting:static-custom",
+        "zone:side-accent1",
+        "zone:side-accent2",
+        "zone:side-accent3",
+        "zone:side-accent4",
+        "zone:side-accent5",
+        "zone:side-accent6"
       ],
       "reason": "Corsair host report builders have static evidence but no complete emulated reference traces for these write paths; Bragi framing assumptions and hardware-profile serialization remain unresolved."
     },
@@ -227,6 +233,12 @@
     "lighting:color-pulse",
     "lighting:color-shift",
     "lighting:static-custom",
-    "firmware-update"
+    "firmware-update",
+    "zone:side-accent1",
+    "zone:side-accent2",
+    "zone:side-accent3",
+    "zone:side-accent4",
+    "zone:side-accent5",
+    "zone:side-accent6"
   ]
 }

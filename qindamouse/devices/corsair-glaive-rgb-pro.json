@@ -139,7 +139,8 @@
         "lighting:color-shift",
         "lighting:static-custom",
         "lighting:solid",
-        "lighting:gradient"
+        "lighting:gradient",
+        "zone:edges"
       ],
       "reason": "Corsair host report builders have static evidence but no complete emulated reference traces for these write paths; Bragi framing assumptions and hardware-profile serialization remain unresolved."
     },
@@ -184,6 +185,7 @@
     "lighting:static-custom",
     "lighting:solid",
     "lighting:gradient",
-    "firmware-update"
+    "firmware-update",
+    "zone:edges"
   ]
 }

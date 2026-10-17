@@ -162,7 +162,17 @@
         "action:disabled",
         "dpi",
         "polling",
-        "dpi-colors"
+        "dpi-colors",
+        "lighting",
+        "zone:dpi",
+        "lighting:water-color",
+        "lighting:rainbow",
+        "lighting:color-pulse",
+        "lighting:color-shift",
+        "lighting:watercolor-spectrum",
+        "lighting:static-custom",
+        "lighting:solid",
+        "lighting:gradient"
       ],
       "reason": "Corsair host report builders have static evidence but no complete emulated reference traces for these write paths; Bragi framing assumptions and hardware-profile serialization remain unresolved."
     },
@@ -192,6 +202,16 @@
     "dpi",
     "polling",
     "dpi-colors",
-    "firmware-update"
+    "firmware-update",
+    "lighting",
+    "zone:dpi",
+    "lighting:water-color",
+    "lighting:rainbow",
+    "lighting:color-pulse",
+    "lighting:color-shift",
+    "lighting:watercolor-spectrum",
+    "lighting:static-custom",
+    "lighting:solid",
+    "lighting:gradient"
   ]
 }
