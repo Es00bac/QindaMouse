@@ -406,6 +406,13 @@ class GateAndBackupTests(unittest.TestCase):
         self.assertEqual(CompxDriver.probe(None, transport, candidates), candidates)
         self.assertEqual(transport.sent, [])
 
+    def test_unknown_identification_reply_shape_cannot_filter_candidates(self):
+        for count in (0, 7, 0x88):
+            reply = cx.frame(cx.IDENTIFY, data=bytes(8), length=count)
+            with mock.patch.object(CompxDriver, "_ask", return_value=reply):
+                with self.assertRaisesRegex(cx.DriverError, "unverified payload length"):
+                    CompxDriver.identify(RecordingTransport())
+
     def test_unrepresented_macro_value_bytes_remain_opaque(self):
         header = bytes.fromhex("024142" + "ff" * 28)
         self.assertIsNone(cx.decode_macro(header + bytes.fromhex("028104010000410401000087"), qt_tool=True))

@@ -607,6 +607,8 @@ class CompxDriver(Driver):
         """Command 01 with four random bytes, as ATK HUB, Delux and Pulsar start."""
         reply = cls._ask(transport, frame(IDENTIFY, data=secrets.token_bytes(4), length=8),
                          attempts)
+        if reply[5] != 8:
+            raise DriverError("identify reply has an unverified payload length or flag")
         return reply[10], reply[11], reply[12]
 
     @classmethod
@@ -1262,8 +1264,8 @@ class CompxDriver(Driver):
             ops.insert(0, Operation(
                 "pair", "Pair a mouse with this receiver",
                 "Candidate receiver pairing request; complete timing remains unverified.",
-                "Press the mouse's left, middle and right buttons together until its light "
-                "flashes, then confirm. The receiver forgets the mouse it was paired with.",
+                "Pairing is unavailable while its complete request sequence, timing and "
+                "mouse gesture are being verified.",
                 "link"))
         return ops
 
