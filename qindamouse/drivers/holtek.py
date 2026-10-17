@@ -183,8 +183,8 @@ class _Memory(hp.HoltekDevice):
 class HoltekDriver(Driver):
     family = "holtek"
 
-    def __init__(self, spec, transport, gate=None):
-        super().__init__(spec, transport, gate)
+    def __init__(self, spec, transport, gate=None, node=None):
+        super().__init__(spec, transport, gate, node)
         self.unknown: dict[tuple[int, str], bytes] = {}
         self.dpi_colors: dict[int, list[int]] = {}
         self.light_modes: dict[int, int] = {}

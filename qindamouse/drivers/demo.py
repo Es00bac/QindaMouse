@@ -14,8 +14,9 @@ from ..transport import RecordingTransport
 class DemoDriver(Driver):
     family = "demo"
 
-    def __init__(self, spec, transport=None, gate=None, config: MouseConfig | None = None):
-        super().__init__(spec, transport or RecordingTransport(), gate)
+    def __init__(self, spec, transport=None, gate=None, node=None,
+                 config: MouseConfig | None = None):
+        super().__init__(spec, transport or RecordingTransport(), gate, node)
         self.state = config.copy() if config else default_config(spec)
         self.state.info.setdefault("firmware", "demo")
         self.state.info.setdefault("demo", True)

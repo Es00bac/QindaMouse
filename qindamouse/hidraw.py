@@ -120,6 +120,7 @@ class HidrawInfo:
     manufacturer: str
     serial: str
     phys: str
+    release: int | None = None        # USB bcdDevice, e.g. 0x0101
 
 
 def _read(path: Path) -> str:
@@ -162,6 +163,13 @@ def describe_node(entry: Path) -> HidrawInfo | None:
         usb_dir = hid_dir.parent.parent
     product = _read(usb_dir / "product") if usb_dir else ""
     manufacturer = _read(usb_dir / "manufacturer") if usb_dir else ""
+    release = None
+    bcd = _read(usb_dir / "bcdDevice") if usb_dir else ""
+    if bcd:
+        try:
+            release = int(bcd, 16)
+        except ValueError:
+            release = None
     if not product:
         product = uevent.get("HID_NAME", "")
     return HidrawInfo(
@@ -169,7 +177,7 @@ def describe_node(entry: Path) -> HidrawInfo | None:
         interface=interface, usages=tuple(top_level_usages(descriptor)),
         report_ids=tuple(report_ids(descriptor)), product=product,
         manufacturer=manufacturer, serial=uevent.get("HID_UNIQ", ""),
-        phys=uevent.get("HID_PHYS", ""))
+        phys=uevent.get("HID_PHYS", ""), release=release)
 
 
 def enumerate_hidraw(root: Path = SYSFS_HIDRAW) -> list[HidrawInfo]:

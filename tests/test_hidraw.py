@@ -40,6 +40,7 @@ class SysfsTests(unittest.TestCase):
         hid.mkdir(parents=True)
         (usb / "product").write_text("Venus Pro\n")
         (usb / "manufacturer").write_text("UtechSmart\n")
+        (usb / "bcdDevice").write_text("0101\n")
         (usb / "1-1:1.1/bInterfaceNumber").write_text("01\n")
         (hid / "uevent").write_text("HID_ID=0003:000025A7:0000FA07\nHID_NAME=x\nHID_UNIQ=\n")
         (hid / "report_descriptor").write_bytes(DESCRIPTOR)
@@ -57,6 +58,7 @@ class SysfsTests(unittest.TestCase):
                          (b"/dev/hidraw3", 3, 0x25A7, 0xFA07, 1))
         self.assertEqual((n.product, n.manufacturer), ("Venus Pro", "UtechSmart"))
         self.assertEqual(n.usages, ((0xFF00, 0x01), (0x01, 0x02)))
+        self.assertEqual(n.release, 0x0101)
 
     def test_usage_page_match_considers_every_collection(self):
         with tempfile.TemporaryDirectory() as tmp:

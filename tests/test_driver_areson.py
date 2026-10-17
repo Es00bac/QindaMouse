@@ -342,3 +342,31 @@ class BackupTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SessionPathTests(unittest.TestCase):
+    """MouseSession.connect -> real driver -> transport, as with hardware."""
+
+    def test_connect_stage_commit_through_the_session(self):
+        import tempfile
+        from unittest import mock
+
+        from qindamouse import actions as act
+        from qindamouse.driver import HidNode
+        from qindamouse.session import DeviceEntry, MouseSession
+
+        mouse = AresonMouse(GOOD)
+        node = HidNode(b"/dev/hidraw7", 0x25A7, 0xFA08, interface=1)
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch("qindamouse.session.HidTransport",
+                           lambda path: RecordingTransport(mouse)):
+            session = MouseSession(Path(tmp) / "c", Path(tmp) / "d")
+            session.connect(DeviceEntry(SPEC, node))
+            self.assertIs(session.driver.node, node)
+            session.set_binding("side-3", act.make("key", usage=0x04, mods=act.MOD_CTRL))
+            self.assertTrue(session.commit())
+            self.assertEqual(session.changes(), [])
+            session.disconnect()
+            again = AresonDriver(SPEC, RecordingTransport(mouse)).read()
+        self.assertEqual(again.profile().buttons["side-3"],
+                         {"kind": "key", "usage": 0x04, "mods": act.MOD_CTRL})

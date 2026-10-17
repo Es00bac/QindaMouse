@@ -131,8 +131,8 @@ class AresonDriver(Driver):
     sensor = vp.SENSOR_3335
     timeout_ms = 500
 
-    def __init__(self, spec, transport, gate=None):
-        super().__init__(spec, transport, gate)
+    def __init__(self, spec, transport, gate=None, node=None):
+        super().__init__(spec, transport, gate, node)
         self.unknown: dict[str, tuple[bytes, bytes]] = {}
         self._index = {b.id: int(b.driver["index"]) for b in spec.buttons}
         self._stage_record = b""

@@ -43,7 +43,8 @@ def enumerate_nodes() -> list[HidNode]:
             path=info.path, vid=info.vid, pid=info.pid, interface=info.interface,
             usage_page=page, usage=usage, product=info.product,
             manufacturer=info.manufacturer, serial=info.serial,
-            bus=info.bus, usages=info.usages, report_ids=info.report_ids))
+            bus=info.bus, usages=info.usages, report_ids=info.report_ids,
+            release=info.release))
     return nodes
 
 

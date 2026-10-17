@@ -40,6 +40,7 @@ class HidNode:
     bus: int = 3                  # 3 USB, 5 Bluetooth
     usages: tuple = ()            # (page, usage) of every top-level collection
     report_ids: tuple = ()
+    release: int | None = None    # USB bcdDevice (firmware/hardware revision)
 
 
 @dataclass(frozen=True)
@@ -90,10 +91,12 @@ class Driver:
 
     family = ""
 
-    def __init__(self, spec: DeviceSpec, transport, gate: WriteGate | None = None):
+    def __init__(self, spec: DeviceSpec, transport, gate: WriteGate | None = None,
+                 node: HidNode | None = None):
         self.spec = spec
         self.transport = transport
         self.gate = gate or WriteGate()
+        self.node = node          # the matched hidraw node (None in tests/demo)
 
     # Lifecycle -----------------------------------------------------------
     def open(self) -> None:

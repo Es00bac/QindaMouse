@@ -89,7 +89,7 @@ class MouseSession:
             driver = driver_class("demo")(entry.spec)
         else:
             driver = driver_class(entry.spec.family)(entry.spec, HidTransport(entry.node.path),
-                                                     self.gate)
+                                                     self.gate, node=entry.node)
         driver.open()
         try:
             config = driver.read()

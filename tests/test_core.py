@@ -31,6 +31,21 @@ class SpecTests(unittest.TestCase):
         self.assertEqual([(s.id, n.interface) for s, n in found], [("utechsmart-venus-pro", 1)])
 
 
+class DriverContractTests(unittest.TestCase):
+    def test_every_family_accepts_the_session_constructor(self):
+        # MouseSession.connect builds drivers as (spec, transport, gate, node=...).
+        from qindamouse.driver import driver_class, families
+        from qindamouse.transport import RecordingTransport
+        specs = registry.load_specs().values()
+        for family in families():
+            spec = next((s for s in specs if s.family == family),
+                        registry.spec("utechsmart-venus-pro"))
+            node = HidNode(b"/dev/hidraw9", 0x25A7, 0xFA07, interface=1)
+            with self.subTest(family=family):
+                driver = driver_class(family)(spec, RecordingTransport(), WriteGate(), node=node)
+                self.assertIs(driver.node, node)
+
+
 class ActionTests(unittest.TestCase):
     def test_make_fills_defaults_and_validates(self):
         self.assertEqual(act.make("key", usage=0x1E, mods=act.MOD_CTRL),
