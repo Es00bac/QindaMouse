@@ -1,0 +1,16 @@
+{
+  "url": "https://qindamouse-status-20261017.cabewse.chatgpt.site",
+  "audience": "private",
+  "project_id": "appgprj_6ad3bf34479c8191b62131abe4d4d216",
+  "deployment_id": "appgdep_6ad3c0edf45c8191a9f6ffbfb2f4018f",
+  "source_commit": "484bcbb4d052a043fe9e0d33fb8fc1aad7e0ee7b",
+  "status": "succeeded",
+  "checks": [
+    "JavaScript syntax",
+    "HTML references and anchors",
+    "Image alt text",
+    "Evidence JSON parsing",
+    "Local HTTP responses"
+  ],
+  "verification_limit": "Browser preview unavailable: CUA surfaces not configured. Render and interaction testing not performed."
+}
