@@ -29,7 +29,12 @@ MODEL = "gpt-6-astra"
 DRIVERS = {"logitech": ["hidpp.py", "logitech_g600.py"], "holtek-redragon": ["holtek_redragon.py"],
            "asus-rog": ["asus_rog.py"]}
 DOCS = {"logitech": "logitech.md", "areson": "areson-oem.md"}
-TESTS = {"logitech": ["test_driver_hidpp*.py", "test_driver_logitech*.py"]}
+TESTS = {
+    "logitech": ["test_driver_hidpp*.py", "test_driver_logitech*.py"],
+    "areson": ["test_driver_areson.py", "test_driver_areson_oem.py"],
+    "holtek": ["test_driver_holtek.py"],
+    "holtek-redragon": ["test_driver_holtek_redragon.py"],
+}
 
 PROMPT = """Review the decoded USB HID protocol of the {family} mouse family in QindaMouse,
 a Linux configuration tool for gaming mice. The protocol was worked out from
@@ -88,7 +93,7 @@ def _paths(family: str, repo: Path) -> dict:
         fam = json.loads(path.read_text()).get("family", "")
         if fam == family or (family == "logitech" and fam.startswith("logitech")):
             specs.append(path)
-    patterns = TESTS.get(family, [f"test_driver_{family.replace('-', '_')}*.py"])
+    patterns = TESTS.get(family, [f"test_driver_{family.replace('-', '_')}.py"])
     tests = sorted({path for pattern in patterns for path in (repo / "tests").glob(pattern)})
     return {"doc": doc, "drivers": drivers, "specs": specs, "tests": tests}
 
