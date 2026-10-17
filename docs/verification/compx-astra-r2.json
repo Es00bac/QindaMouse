@@ -1,0 +1,130 @@
+{
+ "summary": "Three parsing/formatting defects remain, alongside evidence and Windows-audit gaps. Registered configuration reads and writes remain blocked; identification probing bypasses those guards. I reviewed the late-added native fixtures too. No files were changed, no vendor code was executed, and no hardware, network, or excluded update material was accessed.",
+ "confirmed": [
+  "All four permitted Delux/Pulsar binaries match the SHA256 values in compx.md:28\u201331.",
+  "The ordinary configuration frame is 17 bytes, including report ID 08, with a big-endian address and checksum 0x55 minus bytes 0\u201315. Confirmed against Delux HIDUsb.dll 0x18000f060, 0x180007720 and 0x180012190, plus exported ATK Ke. Driver frame() agrees.",
+  "Delux compares the pending command and all 17 bytes of write acknowledgements at 0x180011c8d\u20130x180011cc5. The driver's EEPROM read path additionally checks address and returned length.",
+  "The documented command numbers agree with the named Delux configuration constructors: identify 01, battery 04, pairing 05/06, EEPROM 07/08, reset 09, profile 0e/0f, version 12, simple receiver light 14/15, long range 16/17 and slave version b3.",
+  "Delux receiver RGB command 18 has six transmitted effect/colour fields and a separate enable condition. Static disassembly at 0x180011730 confirms that it does not transmit ATK Ne's sleep field.",
+  "Delux MouseConfigParser 0x180007060 and ProtocolDataParser 0x1800074a0 confirm the documented scalar offsets, eight DPI/colour records, DPI-light fields, sixteen button records, decoration-light record, shortcut stride 0x20 and macro stride 0x180.",
+  "The scalar and record checksums agree with field(), record() and the vendor checksum routine. Delux ProtocolDataUpdate worker 0x1800079c0 supports the documented two-byte scalar and four-byte DPI/colour/button writes.",
+  "Qt shortcut and macro tails retain their actual remainder lengths. Confirmed in Delux 0x180007720/0x180007830 and Pulsar 0x180008010/0x180008120. The documented eight-byte shortcut frame has the correct framing and checksum.",
+  "Qt macro layout, big-endian delays, preservation of zero delays and acceptance of 2\u201370 events agree with Delux MacroKeyToBuffer/BufferToMacroKey at 0x180009890/0x180009970 and Pulsar 0x18000abf0/0x18000acd0.",
+  "Qt macro names are copied as local bytes; Delux UI parsing uses QString::fromLocal8Bit. The driver correctly refuses newly encoded non-ASCII Qt names and leaves non-ASCII raw names opaque.",
+  "The three native Qt fixtures have matching binary/canonical-case hashes, addresses, inputs, instruction/helper metadata and captured records. Their bytes match isolated driver encoder calls. They cover Delux 0x180007720 and 0x180009890, not complete HID transactions.",
+  "All 21 exported ATK class/method hashes and ranges match the source fixture metadata. Its 20 cases contain 84 correctly checksummed frames, including the 65-report reset capture. Pre-encoded button inputs establish serialization only.",
+  "ATK ct builds a combined four-byte rotation record; the driver refuses its former independent rotation writes. ATK at/st distinguish light timeout from sensor sleep, and the current sleep setting changes only 0xad.",
+  "Delux DPI-light fallback mode 2, brightness 0x80, speed 3 and enable 1 are supported by BufferToDPILed 0x180007310. Delux's ten brightness levels and five speeds agree with its UI callbacks; ATK tt contains the documented three-level maps.",
+  "The four Qt specs' VID/PID lists, CID/MID-to-sensor assignments and six-stage limits agree with their permitted Config.ini files. Pulsar's piecewise DPI ranges are 10\u201310000 by 10, 10050\u201330000 by 50 and 30100\u201332000 by 100.",
+  "Pulsar model-name branches beginning at Pulsar.exe 0x14000e115 agree with the represented X2/Xlite MID assignments.",
+  "All 18 specs remain decoded. Every declared Windows feature is currently a gap under the pending metadata or is unimplemented. Firmware-update correctly remains an unsupported gap and is not a review defect.",
+  "The synthetic mouse, factory_image() and historical literal vectors are explicitly labelled as non-independent evidence. The current tests additionally compare four ATK source-fixture cases and all three native Qt record fixtures."
+ ],
+ "findings": [
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/compx.py:721\u2013726; docs/protocols/compx.md:158\u2013165",
+   "statement": "A zero-length profile reply is accepted as a known original selector.",
+   "evidence_shows": "The checksummed reply 080e00000000000000000000000000003f is accepted as profile 0 because _active_profile() reads byte 6 without validating byte 5. I reproduced this with the isolated driver function. Delux DELUX Gaming Driver.exe's reply handler at 0x1400b47b0, case 0x0e, requires a one-byte payload before accepting the selector. Offline traversal could consequently switch profiles and restore the wrong original selector. Registered reads currently block this path.",
+   "suggested_fix": "Require the expected selector reply length before accepting its value. Add malformed-length tests that verify no profile switch occurs."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/compx.py:424\u2013448; docs/protocols/compx.md:131\u2013133",
+   "statement": "Macro decoding can silently discard an event's second value byte instead of keeping the slot opaque.",
+   "evidence_shows": "For a synthetic valid Qt macro body 028104010000410401000087, decode_macro() accepts two key events but discards each v2=01. Re-encoding produces 028104000000410400000089. Delux BufferToMacroKey 0x180009970 and MacroKeyToBuffer 0x180009890 preserve both value bytes; Pulsar does likewise at 0x18000acd0/0x18000abf0. Editing the decoded macro can therefore change bytes beyond the requested edit. Registered reads/writes currently block exposure.",
+   "suggested_fix": "Reject event forms the model cannot represent losslessly, including nonzero v2 for these key events, and verify lossless reconstruction before exposing a macro as editable."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/compx.py:693",
+   "statement": "Qt version major bytes are formatted in the wrong numeric base.",
+   "evidence_shows": "The driver formats both version bytes as hexadecimal. Delux HIDUsb.dll 0x18000d00d\u20130x18000d01a combines the two reply bytes unchanged; DELUX Gaming Driver.exe 0x1400b4d63 uses base 16 for the minor component, while 0x1400b4d79 uses base 10 for the major component. Thus bytes 10 14 would appear as 10.14 in QindaMouse versus 16.14 in Delux. This affects major bytes of 0x0a or greater; registered reads are currently blocked.",
+   "suggested_fix": "Use the vendor-specific version formatting and add cases with major bytes above 9. Keep the ATK formatting assumption separate until its decoder is evidenced."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/compx.py:598\u2013612; ATK/VXE specs' driver.models and usb tables",
+   "statement": "Discovery still relies on unverified ATK identification data outside the read-verification guard.",
+   "evidence_shows": "probe() calls identify() and filters candidates using CID/MID tables without consulting read_verification. The permitted ATK export lacks the PID/CID/MID filters and identification decoder, as compx.md:151\u2013156 acknowledges. The synthetic ProbeTests supply their own reply values and therefore cannot establish those mappings.",
+   "suggested_fix": "Obtain the permitted host identification/filter evidence and independent reply cases, or retain unresolved USB candidates while identification proof is pending."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/compx.py:982\u20131020, 1069\u20131087",
+   "statement": "Several ATK write shapes remain unsupported by the supplied vendor evidence.",
+   "evidence_shows": "The driver emits individual four-byte DPI/colour writes and two-byte scalar writes. Exported ATK Je/et construct eight-byte paired records; at constructs a ten-byte settings record and st a six-byte record. The Delux worker proves shorter Qt writes, but does not establish that ATK sends those same shorter forms. The document acknowledges this gap and the specs correctly retain their hardware block.",
+   "suggested_fix": "Keep these paths pending until ATK callers or genuine captures establish the exact shorter writes, or implement the evidenced complete records with independently verified preservation of neighbouring fields."
+  },
+  {
+   "severity": "major",
+   "location": "docs/protocols/compx.md:114\u2013131; qindamouse/drivers/compx.py:302\u2013325, 358\u2013401, 1126\u20131137",
+   "statement": "ATK shortcut padding and populated-macro name/tail rules are stated more definitively than their evidence supports.",
+   "evidence_shows": "The allowed export contains generic ot serialization and the empty-slot reset methods, but no populated-name encoder or shortcut controller. It does not establish UTF-16LE names, the 30-byte populated-name limit, 10/20-byte shortcut padding, or populated-macro tail padding. The reset capture proves the empty reset header only; historical literal vectors have no retained execution provenance.",
+   "suggested_fix": "Label these as current codec assumptions and retain their gaps until host-only encoder/caller exports and corresponding execution cases establish them."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/devices/delux-m800-m900-pro-3395.json:335; delux-m800-m900-pro-3950.json:335; pulsar-x2-crazylight.json:769; pulsar-xlite-crazylight.json:649",
+   "statement": "The Qt Windows audits omit onboard-profile selection instead of recording it as a gap.",
+   "evidence_shows": "All four specs set profiles to 1 and omit profiles from windows. Delux's reply handler at 0x1400b47b0 supplies four choices for a valid selector reply; SlotUpDataConfigUI 0x140057c10 populates the selector and on_ProjectChoose_activated 0x1400645f0 calls SetCurrentConfig. Pulsar.exe 0x14007a200\u20130x14007a265 also contains a selector handler that calls UsbServer_SetCurrentConfig. Conditional model availability and unproved selection behaviour should remain explicit gaps.",
+   "suggested_fix": "Add the profile-selection audit gap and pending proof requirement without enabling multi-profile access prematurely."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/compx.md:181; tools/compx_trace.js:71\u2013120",
+   "statement": "The fact table overstates execution coverage for Je/et DPI and colour serialization.",
+   "evidence_shows": "Je and et are loaded and have source hashes, but the runner never invokes either builder and atk-report-classes.json contains no corresponding captured case. Loading a class is not execution of its serializer.",
+   "suggested_fix": "Mark this row static until actual Je/et calls and captured outputs are retained and compared with the driver."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/compx.md:54",
+   "statement": "0x18000f160 is incorrectly described as a checksum worker.",
+   "evidence_shows": "Static disassembly shows that 0x18000f160 constructs the identify request, generates four challenge bytes and calls the checksum routine at 0x18000f060.",
+   "suggested_fix": "Identify 0x18000f060 as the checksum routine and 0x18000f160 as the identify-frame builder."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/compx.md:47\u201351, 66",
+   "statement": "The framing description omits a conditional high bit in the length byte.",
+   "evidence_shows": "Permitted host configuration builders conditionally set length bit 7: Delux 0x1800077ac ORs 0x80 into the supplied length, and identify builder 0x18000f188\u20130x18000f192 selects 0x88 instead of 0x08. Pulsar's final-frame helper has the same conditional operation at 0x18000809c. The native cases explicitly initialize this flag to zero.",
+   "suggested_fix": "Scope the documented frame and current captures to the unflagged branch; record the other host configuration branch as unresolved without inferring its mode."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/compx.md:59\u201361",
+   "statement": "Five total sends is not an unconditional bound in the Delux writer.",
+   "evidence_shows": "UsbReaderWriterServer 0x180012190 increments a counter and checks it against five, but also resets that counter after any checksum-valid input packet. The exported listing resets UVar14 at line 310 even when the incoming packet is not the pending command's successful reply.",
+   "suggested_fix": "Describe five sends without an intervening valid input packet, rather than an absolute transaction-wide maximum."
+  },
+  {
+   "severity": "minor",
+   "location": "qindamouse/drivers/compx.py:82\u201387, 1226\u20131241",
+   "statement": "Comments and operation descriptions present unproved timing and reset scope as established vendor behaviour.",
+   "evidence_shows": "PROFILE_SETTLE_MS and PAIR_SECONDS claim ATK waits/polls at those intervals, and operations() promises active-profile reset effects. The document correctly identifies selector/pairing timing as assumptions and macro scope as unresolved. The supplied ATK reset methods establish serialization and call order, not device effects or profile scope.",
+   "suggested_fix": "Make the comments and operation descriptions reflect the documented uncertainty."
+  },
+  {
+   "severity": "minor",
+   "location": "qindamouse/drivers/compx.py:393\u2013400; docs/protocols/compx.md:122\u2013123",
+   "statement": "The advertised printable-ASCII restriction is enforced only when decoding Qt macro names.",
+   "evidence_shows": "macro_image() accepts ASCII control characters. An isolated call with name A followed by a newline emits name bytes 02 41 0a, while decode_macro() rejects that same name through isprintable(). The encoder therefore creates a macro its decoder will leave opaque.",
+   "suggested_fix": "Reject non-printable new names before encoding, while retaining support for an empty name."
+  },
+  {
+   "severity": "note",
+   "location": "tests/test_driver_compx.py; tests/fixtures/compx/; lab/cases/compx.json",
+   "statement": "Independent coverage remains narrow despite agreement on the checked bytes.",
+   "evidence_shows": "The three native cases exercise two Delux functions and observe records, with no HID sink captures. Only four of twenty ATK source cases are directly consumed by family tests. Synthetic images/replies and many historical literal expectations still do not establish model defaults, semantic action mappings, DPI conversion, input decoding, controller sequences or timing. The current metadata correctly leaves complete operations unavailable.",
+   "suggested_fix": "Retain those gaps and require feature-specific independent cases and driver comparisons before clearing pending metadata."
+  },
+  {
+   "severity": "note",
+   "location": "Review snapshot",
+   "statement": "The document and tests changed during the review; the late-added native evidence was included in the final assessment.",
+   "evidence_shows": "Final checked SHA256 values: compx.md 80e7cac6b365664775d52f247a373170432cea260782a29ad112fd1b6d82a592; compx.py 2b15d181f5aaec1443044e10a8fc215a242fa04f907c6b9011a936c1326ecebf; test_driver_compx.py 18049f330673ba7c6e1f4646a0f39b5c08c11bdde4243d83b4808940f02375ca.",
+   "suggested_fix": "Associate this review with these snapshots and recheck relevant findings after subsequent changes."
+  }
+ ]
+}

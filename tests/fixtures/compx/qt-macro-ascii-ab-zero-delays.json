@@ -10,7 +10,7 @@
       "description": "Delux host configuration final-frame and MacroKeyToBuffer encoders only; no worker, devices or updater code"
     },
     "case_id": "qt-macro-ascii-ab-zero-delays",
-    "case_sha256": "93d083cc9989d7298dc7eb7055c6ace6d9cd64a1ac636ac94747327f43a26069",
+    "case_sha256": "268c8f7664cee5a03bf2128d063cb75e89c2b1c4f5bbde38099d51c00a2781d8",
     "entry": "0x180009890",
     "stop": "0x30000000",
     "inputs": {

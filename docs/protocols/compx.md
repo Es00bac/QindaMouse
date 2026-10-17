@@ -51,14 +51,14 @@ A configuration request is an output report, 17 bytes including ID 08:
 check = (0x55 - sum(bytes 0..15)) & 0xff
 ```
 
-Delux checksum workers 0x18000f060/0x18000f160 and the writer 0x180012190,
+Delux checksum worker 0x18000f060, identify builder 0x18000f160 and writer 0x180012190,
 plus ATK `Ke`, establish this framing. Input replies use ID 08. Delux matches
 pending commands and compares all 17 bytes for write acknowledgements
 (0x180011c8d–0x180011cc5). The driver also validates read address/length.
 
 Delux uses an eight-clock-tick pause, normal timeout 1000 ms and reset timeout
-5000 ms. Its writer counts **five total sends** (initial plus at most four
-resends). QindaMouse currently uses three total attempts; ATK retry-controller
+5000 ms. Its writer counts **five sends without an intervening checksum-valid input packet** (initial plus
+at most four resends); any such input resets that counter. QindaMouse currently uses three total attempts; ATK retry-controller
 code and timing execution have not been supplied. The 500 ms selector wait
 and one-second/30-second pairing loop are implementation assumptions pending
 controller proof, not established by report-class captures.
@@ -111,7 +111,7 @@ fallbacks. Delux brightness has ten levels and speed five; ATK has three.
 
 Shortcut blocks are `[count, count*3 event bytes, check]`. State/type masks,
 three-byte events and check placement are statically supported by Delux
-0x1800096b0/0x180009790. ATK pads its writes to ten or twenty bytes; Qt tools
+0x1800096b0/0x180009790. The current offline ATK shortcut codec assumes padding to ten or twenty bytes; Qt tools
 send the actual `3n+2` length. Delux 0x180007830/0x180007720 and Pulsar
 0x180008120/0x180008010 preserve the actual final remainder. For forward→B,
 the static Qt report is `0807000180080281050041050087000068`.
@@ -122,13 +122,13 @@ Delux 0x180009890/0x180009970 copy name bytes without Unicode conversion;
 the UI uses `QString::fromLocal8Bit`. QindaMouse currently handles printable
 ASCII names (up to 30 bytes) for Qt tools. Non-ASCII raw names stay opaque;
 encoding such a new name is refused while the Windows code page is unknown.
-This reduced name support is an explicit gap. ATK names use UTF-16LE with a
+This reduced name support is an explicit gap. The current offline ATK name codec assumes UTF-16LE with a
 30-byte limit; the historical empty-name header is retained for ATK only.
 
 Qt tools accept 2–70 encoded events and preserve zero delays. ATK's current
 codec uses 1–70 and a one-millisecond minimum; controller-level semantic
 proof remains pending. Qt macro packet tails use actual `5n+0x21` length;
-ATK tails retain padding. Unequal-delay scroll pairs stay opaque instead of
+The offline ATK codec assumes padded tails. Unequal-delay scroll pairs stay opaque instead of
 losing the first delay. Unknown names/events are not decoded into an editable
 slot and are not rewritten by an unrelated edit.
 
@@ -178,7 +178,7 @@ remains unavailable pending qualifying independent reference traces.
 | selector, pairing request, long-range/simple receiver builders | Le/Dt/Tt/Ge/Xe | source VM serialization only |
 | receiver RGB payload ordering | Ne | source VM ATK form only; Qt differs |
 | button four-byte serialization | Ae/rt | source VM with pre-encoded triples; semantic gap |
-| DPI/colour record serialization | Je/et | source VM accepts pre-encoded registers; conversion gap |
+| DPI/colour record serialization | Je/et | classes exported/hashed but not invoked by the source runner; static only |
 | composite settings and DPI light | at/st/ct/tt/Ze/ht | source VM builder only; shorter/controller writes unproved |
 | reset09 + sixteen ATK slot clears | resetDevice/_resetMacro | exact 65-report source VM capture; controller/device effects unproved |
 | Qt record maps, names, count/delay rules and tails | named HIDUsb exports and ProtocolDataUpdate | two isolated native encoder/queue paths and regression tests; other branches static |
@@ -231,3 +231,24 @@ complete transactions. No device, worker thread or native vendor code runs.
 They independently reproduce the corrected Qt name/delay and final-length
 examples; they do not resolve macro scope, controller order, model filters or
 other outstanding proof. Hardware availability remains unchanged.
+
+The third review snapshot further restricts registered ATK candidate plans:
+short DPI/colour writes, short composite-setting writes, shortcut padding and
+populated macro name/tail paths are refused until actual ATK caller proof
+exists. Their old code remains usable only in explicitly synthetic fixture
+specs without verification metadata, and is not an established vendor form.
+Discovery preserves unresolved ATK candidates without speculative identify
+traffic while filter/decoder proof is pending. Qt audits now explicitly
+retain onboard-profile selection as a gap while their represented profile
+count remains one.
+
+A selector reply must declare exactly one payload byte. Lossy macro forms
+(including nonzero second values on keys) remain opaque, and an editable
+macro must reproduce its captured name/event prefix byte for byte. Qt version
+major bytes format in decimal, minor in hexadecimal (Delux reply handler);
+the offline ATK formatting remains an assumption.
+
+The frame diagram and native queue cases cover the unflagged length branch.
+Delux 0x1800077ac/0x18000f188 and the Pulsar equivalent can set length bit 7
+under another host configuration flag. Its meaning and controller path remain
+unresolved; no mode is inferred from that bit.

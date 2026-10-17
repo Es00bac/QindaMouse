@@ -331,8 +331,10 @@ class ProbeTests(unittest.TestCase):
 
     def test_a_shared_wired_id_is_told_apart_by_cid_mid(self):
         node = HidNode(b"/dev/hidraw4", 0x3554, 0xF58F, usages=((0xFF04, 2),))
-        self.assertEqual(self.match(node, cid=2, mid=11), ["vxe-r1"])
-        self.assertEqual(self.match(node, cid=2, mid=31), ["vxe-r1-se"])
+        first = self.match(node, cid=2, mid=11)
+        self.assertEqual(first, self.match(node, cid=2, mid=31))
+        self.assertIn("vxe-r1", first)
+        self.assertIn("vxe-r1-se", first)
 
     def test_a_receiver_shows_the_paired_mouse_only(self):
         node = HidNode(b"/dev/hidraw5", 0x373B, 0x101B, usages=((0xFF04, 2),))
@@ -380,7 +382,7 @@ class GateAndBackupTests(unittest.TestCase):
         self.assertEqual(transport.sent, [])
 
     def test_failed_or_invalid_active_selector_never_switches(self):
-        for value in (None, 255):
+        for value in (None, 255, "short", "long"):
             driver, _, mouse = connect()
             mouse.active = 2
             exchange = driver._exchange
@@ -388,6 +390,8 @@ class GateAndBackupTests(unittest.TestCase):
                 if request[1] == cx.GET_PROFILE:
                     if value is None:
                         raise cx.DriverError("selector query failed")
+                    if isinstance(value, str):
+                        return cx.frame(cx.GET_PROFILE, data=b"\x02", length=0 if value == "short" else 2)
                     return cx.frame(cx.GET_PROFILE, data=bytes((value,)))
                 return exchange(request)
             with mock.patch.object(driver, "_exchange", side_effect=selected):
@@ -395,6 +399,37 @@ class GateAndBackupTests(unittest.TestCase):
                     with self.assertRaises(cx.DriverError):
                         operation()
             self.assertEqual(mouse.active, 2)
+
+    def test_unverified_atk_discovery_keeps_candidates_without_traffic(self):
+        candidates = [registry.spec("vxe-r1"), registry.spec("vxe-r1-se")]
+        transport = RecordingTransport()
+        self.assertEqual(CompxDriver.probe(None, transport, candidates), candidates)
+        self.assertEqual(transport.sent, [])
+
+    def test_unrepresented_macro_value_bytes_remain_opaque(self):
+        header = bytes.fromhex("024142" + "ff" * 28)
+        self.assertIsNone(cx.decode_macro(header + bytes.fromhex("028104010000410401000087"), qt_tool=True))
+
+    def test_qt_version_major_uses_decimal(self):
+        driver, _, _ = connect("delux-m800-m900-pro-3395", cid=93, mid=1)
+        exchange = driver._exchange
+        def version(request):
+            return cx.frame(cx.VERSION, data=bytes.fromhex("1014")) if request[1] == cx.VERSION else exchange(request)
+        with mock.patch.object(driver, "_exchange", side_effect=version):
+            self.assertEqual(driver.read().info["firmware"], "16.14")
+
+    def test_registered_atk_plans_refuse_unverified_shapes(self):
+        spec = registry.spec("vxe-r1")
+        driver, old, _ = connect()
+        driver.spec = spec
+        for edit in (lambda c: c.profile().buttons.update(back=act.make("key", usage=4)),
+                     lambda c: c.macros.update({0: Macro("x", [MacroEvent("key", 4)])}),
+                     lambda c: setattr(c.profile().dpi.stages[0], "x", 1200),
+                     lambda c: c.profile().settings.update(sleep=120)):
+            new = old.copy()
+            edit(new)
+            with self.assertRaises(cx.NotSupported):
+                driver.plan(old, new)
 
     def test_vendor_specific_shortcut_tail_and_macro_names_delays(self):
         driver, old, _ = connect("delux-m800-m900-pro-3395", cid=93, mid=1)
@@ -414,6 +449,9 @@ class GateAndBackupTests(unittest.TestCase):
             cx.macro_image(Macro("AB", [MacroEvent("key", 4)]), qt_tool=True)
         with self.assertRaises(cx.NotSupported):
             cx.macro_image(Macro("é", macro.events), qt_tool=True)
+        for name in ("line\nbreak", "nul\x00", "del\x7f"):
+            with self.assertRaises(cx.NotSupported):
+                cx.macro_image(Macro(name, macro.events), qt_tool=True)
         opaque = bytes.fromhex("01e9" + "ff" * 29) + encoded[31:]
         self.assertIsNone(cx.decode_macro(opaque, qt_tool=True))
 

@@ -265,7 +265,8 @@
         "setting:performance-mode",
         "battery",
         "pairing",
-        "reset"
+        "reset",
+        "profiles"
       ],
       "reason": "Complete per-vendor/model write transactions, semantic action encoders, DPI conversion tables and controller timing still need independent reference traces. Source record-class runs prove only the stated builders."
     }
@@ -367,6 +368,7 @@
     "reset",
     "app-profiles",
     "firmware-update",
-    "setting:macro-names"
+    "setting:macro-names",
+    "profiles"
   ]
 }

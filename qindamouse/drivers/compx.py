@@ -83,8 +83,8 @@ SETTLE_MS = 8             # HIDUsb waits 8 ms before each request
 TIMEOUT_MS = 1000         # HIDUsb resends after 1 s
 RESET_TIMEOUT_MS = 5000   # HIDUsb waits 5 s for the 09 reply
 ATTEMPTS = 3              # total attempts; ATK retry controller is not yet exported
-PROFILE_SETTLE_MS = 500   # ATK HUB waits 500 ms after 0f before reading a profile
-PAIR_SECONDS = 30         # ATK HUB polls 06 once a second for 30 s
+PROFILE_SETTLE_MS = 500   # offline choice; ATK controller timing remains unverified
+PAIR_SECONDS = 30         # offline choice; complete pairing timing remains unverified
 
 POLL_CODES = {1000: 0x01, 500: 0x02, 250: 0x04, 125: 0x08, 2000: 0x10, 4000: 0x20, 8000: 0x40}
 POLL_RATES = {code: rate for rate, code in POLL_CODES.items()}
@@ -395,6 +395,8 @@ def macro_image(macro: Macro, *, qt_tool: bool = False) -> bytes:
     except UnicodeEncodeError:
         raise NotSupported("Qt-tool macro names currently support ASCII only; the Windows "
                            "local code page is unknown") from None
+    if qt_tool and name and not macro.name.isprintable():
+        raise NotSupported("Qt-tool macro names must be printable ASCII")
     if len(name) > 30:
         raise DriverError("the macro name exceeds its 30-byte field")
     header = (bytes([len(name)]) + name).ljust(31, b"\xff") if (qt_tool or name) else MACRO_HEADER
@@ -437,9 +439,9 @@ def decode_macro(raw: bytes, *, qt_tool: bool = False) -> Macro | None:
             return None
         if kind == T_MODIFIER and v1 in (1, 2, 4, 8, 16, 32, 64, 128):
             code, name_kind = 0xE0 + v1.bit_length() - 1, "key"
-        elif kind == T_KEY:
+        elif kind == T_KEY and not v2:
             code, name_kind = v1, "key"
-        elif kind == T_MOUSE and v1 in MOUSE_MASKS.values():
+        elif kind == T_MOUSE and not v2 and v1 in MOUSE_MASKS.values():
             code, name_kind = v1, "mouse"
         elif kind == T_MEDIA:
             code, name_kind = v1 | v2 << 8, "consumer"
@@ -448,7 +450,12 @@ def decode_macro(raw: bytes, *, qt_tool: bool = False) -> Macro | None:
         events.append(MacroEvent(name_kind, code, down == DOWN, delay))
     if pending_scroll is not None:
         return None
-    return Macro(name, events)
+    macro = Macro(name, events)
+    try:
+        encoded = macro_image(macro, qt_tool=qt_tool)
+    except (DriverError, NotSupported):
+        return None
+    return macro if encoded == raw[:len(encoded)] else None
 
 
 # --- settings stored in EEPROM fields or by command ---------------------------------------
@@ -604,6 +611,11 @@ class CompxDriver(Driver):
 
     @classmethod
     def probe(cls, node, transport, candidates):
+        if any(c.driver.get("read_verification", {}).get("status") == "pending"
+               and c.driver.get("protocol_variant") != "qt" for c in candidates):
+            # Missing ATK filter/decoder proof cannot choose a model or justify
+            # speculative discovery traffic. Preserve the unresolved candidates.
+            return list(candidates)
         cid, mid, _ = cls.identify(transport, attempts=1)   # discovery must stay quick
         key = f"{cid},{mid}"
         known = [s for s in candidates if key in s.driver.get("models", {})]
@@ -690,7 +702,8 @@ class CompxDriver(Driver):
                 "cid_mid": f"{cid},{mid}", "link": LINKS.get(self.link, f"0x{self.link:02x}")}
         try:                                         # ATK HUB getVersion
             reply = self._exchange(frame(VERSION))
-            self.firmware = info["firmware"] = f"{reply[6]:x}.{reply[7]:02x}"
+            major = str(reply[6]) if self.qt_tool else f"{reply[6]:x}"
+            self.firmware = info["firmware"] = f"{major}.{reply[7]:02x}"
         except DriverError:
             self.firmware = None
         count = max(1, self.spec.profiles)
@@ -720,7 +733,10 @@ class CompxDriver(Driver):
 
     def _active_profile(self, count: int) -> int:
         # Never visit profiles unless the selector to restore is known.
-        profile = self._exchange(frame(GET_PROFILE))[6]
+        reply = self._exchange(frame(GET_PROFILE))
+        if reply[5] != 1:
+            raise DriverError(f"{self.spec.name}: active-profile reply must contain one byte")
+        profile = reply[6]
         if not 0 <= profile < count:
             raise DriverError(f"{self.spec.name}: invalid active-profile reply {profile}")
         return profile
@@ -964,6 +980,8 @@ class CompxDriver(Driver):
         """The writes for one button: a key's shortcut block first, then its record."""
         at = BUTTONS + 4 * index
         if action["kind"] in ("key", "consumer"):
+            if not self.qt_tool and "write_verification" in self.spec.driver:
+                raise NotSupported("ATK shortcut construction/padding needs independent caller proof")
             block = shortcut_block(shortcut_events(action), qt_tool=self.qt_tool)
             return [*_writes(SHORTCUTS + 0x20 * index, block),
                     frame(WRITE, at, record(0x05, 0, 0))]
@@ -980,6 +998,8 @@ class CompxDriver(Driver):
         return self._binding(act.normalize(self.spec.button(button_id).default), index)
 
     def _dpi_writes(self, old: DpiConfig | None, new: DpiConfig) -> list[tuple[bytes, str]]:
+        if not self.qt_tool and "write_verification" in self.spec.driver:
+            raise NotSupported("ATK short DPI/colour writes need independent caller proof")
         codec, double_above = self._codec()
         enabled = [s for s in new.stages if s.enabled]
         limit = self.spec.dpi.stages if self.spec.dpi else 8
@@ -1073,6 +1093,9 @@ class CompxDriver(Driver):
         s = codec.setting
         self._check_setting(codec, value)
         label = f"{s.label}: {s.text(value)}"
+        if not self.qt_tool and "write_verification" in self.spec.driver and any(
+                0xa9 <= f.get("field", -1) <= 0xb9 for f in codec.fields):
+            raise NotSupported("ATK short composite-setting writes need independent caller proof")
         if any(f.get("field") in (0xbd, 0xbf) for f in codec.fields):
             raise NotSupported("sensor rotation needs a verified combined four-byte record")
         if codec.command is not None:
@@ -1132,6 +1155,8 @@ class CompxDriver(Driver):
                 raise NotSupported("Qt-tool macro clear has no independent reference sequence")
             return [(w, f"macro {slot + 1}: clear")
                     for w in _writes(base, MACRO_HEADER + b"\0", MACRO_SIZE)]
+        if not self.qt_tool and "write_verification" in self.spec.driver:
+            raise NotSupported("populated ATK macro name and tail rules need independent caller proof")
         image = macro_image(macro, qt_tool=self.qt_tool)
         padded = None if self.qt_tool else min(MACRO_SIZE, -(-len(image) // DATA_LEN) * DATA_LEN)
         return [(w, f"macro {slot + 1}") for w in _writes(base, image, padded)]
@@ -1230,13 +1255,13 @@ class CompxDriver(Driver):
             "Sends the firmware's factory reset (command 09)" +
             (" and clears the macro slots, as ATK HUB's Restore does." if clears else
              ", as the vendor software's Restore does."),
-            "Every setting, binding and macro of the active onboard profile returns to the "
-            "factory state; the mouse forgets what QindaMouse or the vendor tool set. A "
-            "backup is saved first.", "rotate-ccw")]
+            "The host reset request and empty-slot sequence are decoded; complete device "
+            "effects and profile scope remain unverified. Hardware execution is unavailable "
+            "pending protocol proof.", "rotate-ccw")]
         if self.link in RECEIVER_LINKS:
             ops.insert(0, Operation(
                 "pair", "Pair a mouse with this receiver",
-                "Puts the receiver in pairing mode for 30 seconds, as the vendor software does.",
+                "Candidate receiver pairing request; complete timing remains unverified.",
                 "Press the mouse's left, middle and right buttons together until its light "
                 "flashes, then confirm. The receiver forgets the mouse it was paired with.",
                 "link"))

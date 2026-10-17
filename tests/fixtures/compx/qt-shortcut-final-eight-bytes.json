@@ -10,7 +10,7 @@
       "description": "Delux host configuration final-frame and MacroKeyToBuffer encoders only; no worker, devices or updater code"
     },
     "case_id": "qt-shortcut-final-eight-bytes",
-    "case_sha256": "6643bfdb732e115c1c9c636eb301049f9409d64cfe8017fbeac9c2b714c5eeb5",
+    "case_sha256": "64bca627f29d1a6b82751532beab3edc6d18cad951476270a99b0fbfccb64cb2",
     "entry": "0x180007720",
     "stop": "0x30000000",
     "inputs": {
@@ -26,16 +26,16 @@
       {
         "at": "0x1800198a3",
         "kind": "memcpy",
-        "dest": "0x20007fc0",
+        "dest": "0x20007fc8",
         "length": 8,
-        "return": "0x20007fc0"
+        "return": "0x20007fc8"
       },
       {
         "at": "0x1800198a3",
         "kind": "memcpy",
-        "dest": "0x20007fb1",
+        "dest": "0x20007fb9",
         "length": 8,
-        "return": "0x20007fb1"
+        "return": "0x20007fb9"
       },
       {
         "at": "0x180018970",
