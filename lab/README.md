@@ -38,6 +38,11 @@ python3 lab/reference_trace.py lab/cases/holtek.json active-profile-3-commit \
 python3 -m unittest -q tests.test_reference_trace
 ```
 
+On qinda, `python3 lab/check_memory_boundaries.py` runs five deliberate
+negative cases against the real host instructions: missing RAM for vendor
+loads, vendor stores, hook reads, helper reads and helper stores. Each must
+fail without generating a fixture. Instruction bytes are never patched.
+
 `--validate` checks the saved metadata and bytes against the case; it does
 not rerun the emulator. `--check` reruns the vendor function and compares
 the whole regenerated artifact, including recorded emulator version.
@@ -55,8 +60,11 @@ Each case contains:
   zero. Addresses and integers may be decimal numbers or `0x` strings;
 - `memory`: ordered `{address, size?, data?}` regions. Each is zero-filled,
   then its optional hexadecimal `data` is copied at the start. Later
-  entries can patch earlier object/stack allocations. Total allocation is
-  limited to 16 MiB. Program image bytes come from Ghidra's PE loader;
+  entries can patch earlier object/stack allocations. Declared memory is
+  the complete writable address set for both p-code and helper writes;
+  stores cannot silently allocate additional pages. Total allocation is
+  limited to 16 MiB, and spans cannot wrap the ABI's address space.
+  Program image bytes come from Ghidra's PE loader;
   initialization or execution that changes executable image bytes fails;
 - `execution`: half-open `[start, end)` instruction intervals. Reaching any
   other instruction address fails, except explicit hooks, stubs and stop.
@@ -90,6 +98,8 @@ An initial sentinel return address placed on the emulated stack may be the
 case's stop address. No instructions execute at stop. Calls into unknown
 code, uninitialized RAM reads, unsupported p-code, unexpected report counts
 and instruction-budget exhaustion fail the run and produce no fixture.
+RAM reads use strict initialized-span checks, with fatal exceptions for
+missing bytes; returning false from a Ghidra fault handler is insufficient.
 
 ## What a fixture proves
 
