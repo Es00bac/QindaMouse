@@ -56,8 +56,11 @@ Each case contains:
 
 - `id`, semantic `inputs`, and `evidence` citations;
 - `bits`: 32 or 64 (little-endian x86), `entry` and `stop` addresses;
-- `registers`: starting register values; other registers are deterministic
-  zero. Addresses and integers may be decimal numbers or `0x` strings;
+- `registers`: starting register values; physical register storage is zeroed
+  before applying inputs, so partial-register writes preserve other bytes.
+  Wider inputs are applied first, then narrower aliases; equal widths use
+  lexical name order. JSON object order never changes execution. Addresses
+  and integers may be decimal numbers or `0x` strings;
 - `memory`: ordered `{address, size?, data?}` regions. Each is zero-filled,
   then its optional hexadecimal `data` is copied at the start. Later
   entries can patch earlier object/stack allocations. Declared memory is
