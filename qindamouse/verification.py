@@ -65,6 +65,13 @@ def changed_features(old, new) -> frozenset[str]:
     return frozenset(features)
 
 
+def operation_features(op_id: str) -> frozenset[str]:
+    aliases = {"pair": "pairing", "unpair": "pairing", "calibrate": "calibration",
+               "surface-tuning": "calibration", "restore-profiles": "reset",
+               "factory-reset": "reset"}
+    return frozenset((aliases.get(op_id, op_id),))
+
+
 def write_block_reason(spec, features=None) -> str:
     """A user-facing explanation, or empty when proof does not block writes."""
     problem = metadata_error(spec)

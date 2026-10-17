@@ -528,14 +528,15 @@ class MouseSession:
         exit_gate = self._host_exit_gate if not enable else None
         gate = exit_gate or self.gate
         if not self.entry.demo and steps:
-            gate.check(self.spec)
+            gate.check(self.spec, ("software-macros", "setting:onboard-mode"))
             if enable and self.spec.support != "verified" and \
                     self.spec.id not in self._backed_up:
                 self.save_backup()
         original_gate = self.driver.gate
         try:
             self.driver.gate = gate
-            self.driver.execute(steps, progress)
+            with gate.for_features(self.spec, ("software-macros", "setting:onboard-mode")):
+                self.driver.execute(steps, progress)
         finally:
             self.driver.gate = original_gate
         self._host_exit_gate = WriteGate(set(gate.experimental)) if enable else None
@@ -553,10 +554,13 @@ class MouseSession:
         if self.changes():
             raise SessionError("Apply or discard the staged changes first")
         if not self.entry.demo:
-            self.gate.check(self.spec)
-            if self.spec.support != "verified" and self.spec.id not in self._backed_up:
-                self.save_backup()
-        result = self.driver.run_operation(op_id, progress)
+            from .verification import operation_features
+            with self.gate.for_features(self.spec, operation_features(op_id)):
+                if self.spec.support != "verified" and self.spec.id not in self._backed_up:
+                    self.save_backup()
+                result = self.driver.run_operation(op_id, progress)
+        else:
+            result = self.driver.run_operation(op_id, progress)
         self._set_device_config(self.driver.read())
         return result
 

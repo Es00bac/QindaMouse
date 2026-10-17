@@ -68,7 +68,7 @@ work and were not examined in this continuation.
   inheriting report ID zero. Linux unnumbered input supplies the 64-byte body;
   numbered input supplies ID plus body, and is checked before ID removal.
   Output always includes its ID byte (zero for an unnumbered report).
-  The new connected native export is `artifacts/asus-rog/get-hid-handle.asm.txt`.
+  The new connected native export is `/mnt/storage/qindamouse-re/evidence/asus-rog/completion-static/get-hid-handle.asm.txt`.
 - Every request is answered by an input report whose first two bytes repeat the
   request's (`Protocol.InterruptTransfer_Read_CBFunc`, 0x11744, dispatches on
   them). The vendor waits up to 3 s (`TIME_OUT`), polling every 10 ms. Other

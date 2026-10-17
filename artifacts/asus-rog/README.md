@@ -15,3 +15,7 @@ of `SPATHALib.Functions.GetFeature` (RVA 0x20208) is authoritative for call
 order: initialize ID, call HidD_GetFeature, delay, close, return the unchanged
 API buffer. Folded pseudo code may move expressions across calls and must not
 be used to infer their ordering.
+
+The full vendor listings live outside git on qinda under
+`/mnt/storage/qindamouse-re/evidence/asus-rog/completion-static/`.
+Their exact bytes were SHA256-checked before relocation.

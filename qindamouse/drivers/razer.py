@@ -55,6 +55,10 @@ def polling_report(hz: int) -> bytes:
 class RazerDriver(Driver):
     family = "razer"
     features = frozenset()
+    # The library exists, but this family's opaque button state cannot yet
+    # allocate a unique host trigger or switch an application-linked profile.
+    unavailable_features = frozenset({"software-macros", "app-profiles", "action:text",
+                                      "action:command", "action:host-macro", "action:launch"})
 
     def _wired_channel(self) -> bool:
         if self.spec.id != "razer-naga-pro" or self.node is None or \

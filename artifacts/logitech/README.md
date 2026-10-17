@@ -16,3 +16,7 @@ Each listing begins with the source binary's SHA256.
 These are connected-block exports with explicit address ranges, rather than
 claims that an unwind-record boundary identifies an entire logical function.
 The original vendor tree was left unchanged.
+
+The full vendor listings live outside git on qinda under
+`/mnt/storage/qindamouse-re/evidence/logitech/completion-static/`.
+Their exact bytes were SHA256-checked before relocation.

@@ -74,7 +74,7 @@ The source audit found and repaired actual collection/wrapper defects:
 | Lib.WriteData 0x26814 starts with LoadProfileNum, writes the selected profile's changed bytes and invokes ENSPATHASetting | Refresh active register before writes; select/apply each edited profile and restore the desired active profile. Backup restoration uses the same wrapper. Previously inactive-profile writes applied whichever profile was active. |
 | LoadDataProgress 0x25f3c supplies address-based DB reads and a C4 14 session pair, alongside host-policy initialization and DPI clamping | Keep the read primitive/session pair while preserving existing settings; an observational load performs no DE initialization/clamping writes. This is an explicit policy difference from Armoury's application setup, not an unresolved transport codec. |
 
-`artifacts/asus-rog/get-hid-handle.asm.txt` exports every connected normal/error
+`/mnt/storage/qindamouse-re/evidence/asus-rog/completion-static/get-hid-handle.asm.txt` exports every connected normal/error
 block from 0x10001260 through 0x100014d4. It includes source binary SHA256
 `e2e091692a3123256cfce4c77eb3523a8277986b27f1b9afb6b7dfff1cf48fda`;
 the text artifact SHA256 is

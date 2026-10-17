@@ -527,6 +527,23 @@ class ProtocolVerificationTests(unittest.TestCase):
             driver.execute([WriteStep("feature", b"\x08\x07")])
         self.assertEqual(driver.transport.sent, [])
 
+    def test_unresolved_buttons_do_not_block_a_supported_pairing_operation(self):
+        from qindamouse.driver import Driver, Operation, WriteStep
+        from qindamouse.transport import RecordingTransport
+
+        class PairDriver(Driver):
+            def operations(self):
+                return [Operation("pair", "Pair")]
+
+            def operation_steps(self, op_id):
+                return [WriteStep("feature", b"\x08\x05")]
+
+        driver = PairDriver(self.pending_spec(), RecordingTransport())
+        self.assertEqual(driver.run_operation("pair"), "Pair: done")
+        self.assertEqual(driver.transport.sent, [("feature", b"\x08\x05")])
+        with self.assertRaises(WriteBlocked):
+            driver.execute([WriteStep("feature", b"\x08\x07")])
+
     def test_pending_features_are_gaps_and_hardware_ui_explains_the_block(self):
         from qindamouse import parity
         from qindamouse.ui import present

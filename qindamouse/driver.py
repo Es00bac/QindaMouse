@@ -16,7 +16,7 @@ from functools import wraps
 from typing import Callable, Iterable
 
 from .model import DeviceSpec, MouseConfig, default_config
-from .verification import changed_features, write_block_reason
+from .verification import changed_features, operation_features, write_block_reason
 
 
 class DriverError(RuntimeError):
@@ -128,6 +128,14 @@ def configuration_write(method):
     return checked
 
 
+def operation_write(method):
+    @wraps(method)
+    def checked(self, op_id, progress=None):
+        with self.gate.for_features(self.spec, operation_features(op_id)):
+            return method(self, op_id, progress)
+    return checked
+
+
 class Driver:
     """Base class for a chip-family driver. Subclasses set ``family``."""
 
@@ -227,6 +235,7 @@ class Driver:
         """Pure, like ``plan``: the steps of an operation that needs no replies."""
         raise NotSupported(f"{self.family}: no operation {op_id!r}")
 
+    @operation_write
     def run_operation(self, op_id: str, progress=None) -> str:
         """Run one operation; returns a line for the log. An operation that
         waits for the mouse (pairing) overrides this and calls
@@ -263,6 +272,8 @@ def register(cls: type[Driver]) -> type[Driver]:
         raise TypeError(f"{cls.__name__} has no family")
     if cls.family != "demo" and "write" in cls.__dict__:
         cls.write = configuration_write(cls.write)
+    if cls.family != "demo" and "run_operation" in cls.__dict__:
+        cls.run_operation = operation_write(cls.run_operation)
     _DRIVERS[cls.family] = cls
     return cls
 
