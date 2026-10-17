@@ -21,7 +21,10 @@ Profile bytes after the report id (offsets from LCore's accessors on the
 ====== =========================================================================
 0-2    LED colour R, G, B (0x140612870)
 3      bits 0-1: LED effect, 0 steady, 1 breathing, 2 colour cycle
-4      effect rate (0x140618d10)
+4      lighting speed byte, 0-100 (LCore 0x140618d10/0x140618bd0 pass it through
+       unconverted; the control's maximum 100 is set at 0x14060bb4d; LGS's
+       restore-defaults writes 63 for the animated default 0x140617f3c and 0
+       for steady; the firmware's time scale is not published)
 10     report rate: 1000 / (value + 1) Hz (0x14060b490)
 11     DPI shift value, DPI / 50; 0 off (encoder 0x14060b520)
 12     default DPI stage, 1-based
@@ -35,8 +38,8 @@ Button function codes (map 0x140618550; meanings from LGS's factory defaults
 0x14060f8b0 and the manifest): 0 none, or a key when modifiers/usage are set;
 1-3 left/right/middle, 4 back, 5 forward, 6-16 buttons 6-16, 0x11 DPI up,
 0x12 DPI down, 0x13 DPI cycle, 0x14 mode (profile) switch, 0x15 DPI shift,
-0x16 default DPI, 0x17 G-shift. Codes without a model action, the G-shift
-layer and the bytes not listed above are kept as read.
+0x16 default DPI, 0x17 G-shift. Both binding layers can be edited. Codes without a model action and bytes
+not listed above are kept as read; defaults are profile/layer-specific.
 """
 from __future__ import annotations
 
@@ -54,18 +57,21 @@ RGB, EFFECT, RATE_BYTE, SHIFT, DEFAULT, STAGES = 0, 3, 10, 11, 12, 13
 DURATION = 4
 BUTTONS, SHIFT_COLOR, SHIFT_BUTTONS, BUTTON_COUNT = 30, 90, 93, 20
 DPI_STEP, DPI_MAX_CODE = 50, 0xA4
+SPEED_MAX = 100               # the LGS speed control's maximum (LCore 0x14060bb4d)
+SPEED_DEFAULT = 0x3F          # LGS's restore-defaults speed byte (LCore 0x140617f3c)
 EFFECTS = {0: "steady", 1: "breathing", 2: "cycle"}
 EFFECT_CODES = {name: code for code, name in EFFECTS.items()}
 
 MOUSE_CODES = {0x01: "left", 0x02: "right", 0x03: "middle", 0x04: "back", 0x05: "forward"}
 CODE_MOUSE = {name: code for code, name in MOUSE_CODES.items()}
 FUNCTION_CODES = {0x11: ("dpi", "up"), 0x12: ("dpi", "down"), 0x13: ("dpi", "cycle"),
-                  0x14: ("profile", "cycle"), 0x15: ("dpi", "shift")}
+                  0x14: ("profile", "cycle"), 0x15: ("dpi", "shift"), 0x16: ("dpi", "default"),
+                  0x17: ("layer-shift", "")}
 CODE_FUNCTION = {pair: code for code, pair in FUNCTION_CODES.items()}
 
 
 def rate_hz(code: int) -> int:
-    return round(1000 / (code + 1)) if code < 8 else 1000
+    return (1000, 500, 333, 250, 200, 166, 142, 125)[code] if 0 <= code < 8 else 1000
 
 
 def rate_code(hz: int) -> int:
@@ -94,7 +100,7 @@ def decode_button(record: bytes, shift_dpi: int) -> dict | None:
         kind, op = FUNCTION_CODES[code]
         if kind == "dpi" and op == "shift":
             return act.make("dpi", op="shift", dpi=min(shift_dpi, 60000))
-        return act.make(kind, op=op)
+        return act.make(kind, op=op) if op else act.make(kind)
     return None
 
 
@@ -107,7 +113,7 @@ def encode_button(action: dict) -> bytes:
         return bytes((CODE_MOUSE[action["button"]], 0, 0))
     if kind == "key":
         return bytes((0, action["mods"], action["usage"]))
-    code = CODE_FUNCTION.get((kind, action.get("op")))
+    code = CODE_FUNCTION.get((kind, action.get("op", "")))
     if code is None:
         raise NotSupported(f"G600 buttons cannot do {act.describe(action)}")
     return bytes((code, 0, 0))
@@ -143,27 +149,34 @@ class G600Driver(Driver):
     def _decode(self, n: int, data: bytes) -> ProfileConfig:
         shift_dpi = data[SHIFT] * DPI_STEP
         buttons = {}
-        for b in self.spec.buttons:
-            at = BUTTONS + 3 * self._index[b.id]
+        for key in self._binding_keys():
+            at = self._slot(key)
             action = decode_button(data[at:at + 3], shift_dpi)
             if action is None:
-                self.unknown[(n, b.id)] = bytes(data[at:at + 3])
+                self.unknown[(n, key)] = bytes(data[at:at + 3])
                 action = {"kind": "default"}
-            buttons[b.id] = action
+            buttons[key] = action
         stages = [DpiStage(code * DPI_STEP) for code in data[STAGES:STAGES + 4]
                   if 0 < code <= DPI_MAX_CODE]
         positions = [p for p in range(4) if 0 < data[STAGES + p] <= DPI_MAX_CODE]
         default = data[DEFAULT] - 1
         dpi = DpiConfig(stages, positions.index(default) if default in positions else 0) \
             if stages else None
+        settings = {}
+        if self._has_setting("lighting-speed") and data[DURATION] <= SPEED_MAX:
+            settings["lighting-speed"] = data[DURATION]
         lighting = {}
         if self.spec.zones:
             effect = EFFECTS.get(data[EFFECT] & 0x03, "custom")
-            speed = round(100 - data[DURATION] * 99 / 255)
+            if effect == "steady" and not any(data[RGB:RGB + 3]):
+                effect = "off"                  # G HUB's Off: steady black (see _put_zone)
+            # The speed byte is stored raw; its firmware time scale is not
+            # published, so the zone carries no speed of its own.
+            speed = 50
             self.rates[n] = (data[DURATION], speed)
             lighting[self.spec.zones[0].id] = ZoneState(effect, tuple(data[RGB:RGB + 3]), 100,
                                                         speed)
-        return ProfileConfig(buttons, dpi, rate_hz(data[RATE_BYTE]), lighting)
+        return ProfileConfig(buttons, dpi, rate_hz(data[RATE_BYTE]), lighting, settings)
 
     # Planning (pure) --------------------------------------------------------------
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
@@ -187,6 +200,8 @@ class G600Driver(Driver):
                 raise NotSupported("the G600 macro format is not decoded")
             if c.kind == "active-profile":
                 continue
+            if c.kind == "setting" and c.key != "lighting-speed":
+                raise NotSupported(f"the G600 has no setting {c.key!r}")
             data = edited.setdefault(c.profile, bytearray(self.profiles[c.profile]))
             if c.kind == "button":
                 self._put_button(data, c.profile, c.key, c.new)
@@ -196,16 +211,42 @@ class G600Driver(Driver):
                 data[RATE_BYTE] = rate_code(c.new)
             elif c.kind == "zone":
                 self._put_zone(data, c.profile, c.new)
+            elif c.kind == "setting":
+                self._put_setting(data, c.key, c.new)
         return edited
 
+    def _has_setting(self, setting_id: str) -> bool:
+        return any(s.id == setting_id for s in self.spec.settings)
+
+    def _put_setting(self, data: bytearray, setting_id: str, value) -> None:
+        if setting_id != "lighting-speed" or not self._has_setting(setting_id):
+            raise NotSupported(f"the G600 has no setting {setting_id!r}")
+        if not 0 <= int(value) <= SPEED_MAX:
+            raise NotSupported(f"the LGS lighting speed is 0-{SPEED_MAX}, not {value!r}")
+        data[DURATION] = int(value)
+
+    def _binding_keys(self) -> list[str]:
+        keys = [b.id for b in self.spec.buttons]
+        for layer in self.spec.layers:
+            keys += [f"{b.id}@{layer.id}" for b in self.spec.buttons]
+        return keys
+
+    def _slot(self, key: str) -> int:
+        """The 3-byte record of a binding: buttons 30-89, the G-shift layer 93-152
+        (LCore 0x140613de0)."""
+        button_id, _, layer = key.partition("@")
+        return (SHIFT_BUTTONS if layer else BUTTONS) + 3 * self._index[button_id]
+
     def _put_button(self, data: bytearray, n: int, button_id: str, action: dict) -> None:
-        at = BUTTONS + 3 * self._index[button_id]
+        at = self._slot(button_id)
         if action.get("kind") == "default":
             record = self.unknown.get((n, button_id))
             if record is None:
-                default = self.spec.button(button_id).default
-                record = bytes(data[at:at + 3]) if default["kind"] == "default" \
-                    else encode_button(default)
+                defaults = self.spec.driver.get("profile_defaults", [])
+                default = defaults[n].get(button_id) if n < len(defaults) else None
+                if default is None:
+                    raise NotSupported(f"G600 profile {n + 1} has no verified default for {button_id}")
+                record = bytes.fromhex(default)
         else:
             record = encode_button(action)
             action = act.normalize(action)
@@ -228,15 +269,19 @@ class G600Driver(Driver):
                             len(stages) - 1) + 1
 
     def _put_zone(self, data: bytearray, n: int, state: ZoneState) -> None:
-        data[RGB:RGB + 3] = bytes(state.color)
-        data[SHIFT_COLOR:SHIFT_COLOR + 3] = bytes(state.color)      # as LGS does
+        color = (0, 0, 0) if state.mode == "off" else tuple(state.color)
+        data[RGB:RGB + 3] = bytes(color)
+        data[SHIFT_COLOR:SHIFT_COLOR + 3] = bytes(color)            # as LGS does
         if state.mode != "custom":
-            if state.mode not in EFFECT_CODES:
+            code = EFFECT_CODES["steady"] if state.mode == "off" else EFFECT_CODES.get(state.mode)
+            if code is None:
                 raise NotSupported(f"the G600 has no {state.mode!r} lighting")
-            data[EFFECT] = (data[EFFECT] & 0xFC) | EFFECT_CODES[state.mode]
+            data[EFFECT] = (data[EFFECT] & 0xFC) | code
         raw, speed = self.rates.get(n, (data[DURATION], None))
-        data[DURATION] = raw if state.speed == speed else \
-            max(0, min(round((100 - state.speed) * 255 / 99), 255))
+        if state.speed != speed:
+            raise NotSupported("the G600 zone carries no separate speed: use the "
+                               "lighting-speed setting (its byte's time scale is unpublished)")
+        data[DURATION] = raw
 
     # Writing --------------------------------------------------------------------
     def _send(self, step: WriteStep) -> None:
@@ -257,6 +302,15 @@ class G600Driver(Driver):
             if c.kind == "button" and c.new.get("kind") != "default":
                 self.unknown.pop((c.profile, c.key), None)
         return steps
+
+    def factory_config(self) -> MouseConfig:
+        config = super().factory_config()
+        defaults = self.spec.driver.get("profile_defaults", [])
+        for n, profile in enumerate(config.profiles):
+            for key in self._binding_keys():
+                raw = defaults[n].get(key) if n < len(defaults) else None
+                profile.buttons[key] = (decode_button(bytes.fromhex(raw), 400) if raw else None) or {"kind": "default"}
+        return config
 
     # Backups and status ---------------------------------------------------------
     def backup(self) -> dict:

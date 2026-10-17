@@ -122,11 +122,10 @@
   "actions": [
     "disabled",
     "mouse",
-    "scroll",
     "key",
     "consumer",
     "dpi",
-    "profile"
+    "layer-shift"
   ],
   "dpi": {
     "min": 200,
@@ -143,22 +142,30 @@
     1000
   ],
   "profiles": 1,
-  "driver": {},
+  "driver": {
+    "surface_tuning": true,
+    "write_verification": {
+      "pending": [
+        "macros",
+        "action:macro",
+        "lighting:decomposition"
+      ],
+      "reason": "Unresolved protocol encodings: onboard macro sector records stay opaque (kept raw, edits refused). The host 'decomposition' lighting effect has no decoded encoding."
+    },
+    "factory_defaults_pending": true
+  },
   "params": {
     "dpi.op": {
       "choices": [
         "up",
         "down",
         "cycle",
-        "shift"
+        "shift",
+        "default"
       ]
     },
-    "profile.op": {
-      "choices": [
-        "up",
-        "down",
-        "cycle"
-      ]
+    "consumer.usage": {
+      "max": 255
     }
   },
   "sources": [
@@ -167,9 +174,11 @@
     "046d:c084: binary LCore.exe 9.04.49 model table 0x14002a800-0x14002b500 (name, PID/WPID, resource) ('G203'); binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('G102 / G203'); usb.ids 2025.09.15 (public USB ID registry)",
     "046d:c092: binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name; usb.ids 2025.09.15 (public USB ID registry) ('G102/G203 LIGHTSYNC')",
     "046d:c09d: usb.ids 2025.09.15 (public USB ID registry) ('G102 LIGHTSYNC')",
-    "button order: LGS 9.04.49 Resources/C084/Manifest/Device_Manifest.xml"
+    "button order: LGS 9.04.49 Resources/C084/Manifest/Device_Manifest.xml",
+    "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g203 (c084) and g203_lightsync (c092, c09d) (devices_0001/0002.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
+    "Profile names: native OnboardProfile UTF-16 accessors 0x18006cc00 (get: first unit 0xFFFF = unset, read to the NUL unit) and 0x18006dd50 (set: 23 usable code units, NUL-padded 24-unit field); exposed as the profile-name setting."
   ],
-  "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are. Multi-zone LIGHTSYNC strips show as one zone; the others are kept.",
+  "notes": "Decoded from Logitech's own software; source-derived configuration is verified against vendor references offline. Settings live in the onboard profiles. Verified bindings in both layers are editable; undecoded macro records remain raw. Multi-zone LIGHTSYNC strips show as one zone; the others are kept. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration checks its source and target mapping separately. Voltage-only battery status reports millivolts rather than an unproved percentage.",
   "lighting": {
     "zones": [
       {
@@ -179,12 +188,74 @@
           "off",
           "steady",
           "breathing",
-          "cycle"
+          "cycle",
+          "wave",
+          "custom"
         ],
         "color": true,
         "brightness": true,
-        "speed": true
+        "speed": true,
+        "directions": [
+          "right",
+          "left"
+        ]
       }
     ]
-  }
+  },
+  "layers": [
+    {
+      "id": "shift",
+      "label": "G-shift"
+    }
+  ],
+  "settings": [
+    {
+      "id": "onboard-mode",
+      "label": "On-board memory mode",
+      "type": "bool",
+      "default": true,
+      "scope": "device",
+      "group": "Profiles",
+      "hint": "On: the mouse runs its on-board profiles. Off hands buttons, DPI and lighting to the host, as G HUB's on-board memory switch does (the input service uses it)."
+    },
+    {
+      "id": "profile-name",
+      "label": "Profile name",
+      "type": "text",
+      "default": "",
+      "scope": "profile",
+      "group": "Profiles",
+      "max": 23,
+      "hint": "Up to 23 characters, stored on the mouse"
+    }
+  ],
+  "windows": [
+    "buttons",
+    "layers",
+    "action:mouse",
+    "action:key",
+    "action:consumer",
+    "action:disabled",
+    "action:dpi",
+    "action:layer-shift",
+    "dpi",
+    "polling",
+    "lighting",
+    "zone:logo",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:wave",
+    "setting:onboard-mode",
+    "calibration",
+    "firmware-update",
+    "reset",
+    "macros",
+    "action:macro",
+    "software-macros",
+    "app-profiles",
+    "lighting:decomposition",
+    "setting:profile-name"
+  ]
 }

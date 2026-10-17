@@ -1,0 +1,162 @@
+{
+ "summary": "Found incorrect planned writes, unsupported decoding assumptions and documentation discrepancies. All 13 specs currently block hardware writes pending verification. No files were changed, vendor code executed, or hardware, device APIs or network accessed. Evidence paths below are relative to /mnt/storage/qindamouse-re/evidence/logitech/.",
+ "confirmed": [
+  "Binary SHA256 values match: logi_nethidppio.dll a7f30b8c4e4132b7f8713c4dbd527aee400835517b833ce44ec28cffa24342aa; LCore.exe 104385859c6f569cfc9846581cc6d77ca9ee46ff31d3a9b88791fea9be700b43; agent.exe 1fe8d2e0da5acea8829eb96fcf65e8b7efa4f03a5eff53ffae15469de6c9a22b. Exported assembly was compared with static disassembly of these permitted binaries.",
+  "Transport: report IDs 10/11/12, total lengths 7/20/64, parameter capacities 3/16/60, and FF00/FF43 collection usages agree with hidpp-docs/logitech_hidpp_hid_vendor_collection_usages.txt. Driver framing agrees.",
+  "Request device/feature/function/software-ID placement and reply matching agree with the published specification and DLL 0x180115f30. HID++ 1.0 register request/reply formats agree with hidpp-docs/hidpp10_receivers.txt.",
+  "Root index 0, getFeature parameters/results, protocol-version request, FeatureSet count excluding Root, and feature enumeration fields agree with hidpp-docs/x0000_root_v2.txt and x0001_featureset_v2.txt.",
+  "Identity field offsets, transport bitmap, packed-BCD version fields and name chunking agree with hidpp-docs/x0003_device_information_v4.txt and x0005_device_type_and_name_v2.txt.",
+  "Battery percentage/status enums, big-endian voltage, external-power/charge-state bits and unified-battery field offsets agree with the published 0x1000 specification, omm/dll_enums.txt and DLL 0x1800a99f0, 0x1800abd50 and 0x1800acf50.",
+  "DPI list sentinel/range encoding and shared endpoints agree with hidpp-docs/x2202_extendedadjustabledpi_v0.txt. The direct 0x2201 setter's sensor, big-endian DPI and fourth zero parameter agree with DLL 0x1801220f0; the driver's 800-DPI example is correctly a 20-byte report.",
+  "0x8060 period values and 0x8061 function numbers, connection selectors, big-endian capability bitmaps and rate indexes agree with their exported feature documents. The extended-rate planner intersects model, connection and actual-rate limits.",
+  "0x8100 information fields, command numbers and big-endian sector/offset/length operands agree with the native request/accessor listings, including DLL 0x1800da560, 0x1800eaeb0, 0x1800ebd00 and 0x1800ebf30.",
+  "Sector CRC is CCITT-FALSE with a big-endian tail. Overlapping final reads and 16-byte writes with FF padding agree with DLL 0x1800e76f0, 0x1800e3f70 and 0x1800e4330; the padding constant at 0x1801a9590 is sixteen FF bytes.",
+  "Directory entry encoding, reserved-byte preservation, FFFF terminator and CRC placement agree with DLL 0x1800d9ed0. Profile layouts 1\u20138 agree with the switch table at 0x1800e7d08 and component builders 0x1800ea2b0/ea4b0/ea590/ea780/eab60.",
+  "Legacy little-endian DPI entries, advanced X/Y/LOD entries, RGB fields, UTF-16LE names with 23 usable code units, and button-layer offsets agree with the native component accessors, including the previously unexported continuations of 0x18006c3d0, 0x18006c530 and 0x18006d6e0.",
+  "Documented mouse, keyboard, page-0C consumer and function records agree with DLL 0x18006bf90/0x18006d280 and omm/dll_enums.txt. Macro records remain opaque. The page-zero compatibility exception is addressed separately below.",
+  "Lighting IDs and operand offsets agree with x8070/x8071 and the managed EffectData accessors. OMM's fixed animation 2, 5000-ms mode-selection defaults, passive intensity 50 and conditional RGB halving are supported by omm_il_Models.HIDProfile__SetGenericEffect.txt and __set_SelectedColor.txt.",
+  "0x8090 masks and hybrid/surface-mode values agree with agent.exe 0x1418458f0, 0x141e40280 and ghub/proto_protocol_mouse.txt. Bunny-hopping offset 0x25, disabled value 0 and 10-ms units have static support in the component builder, OMM setters and agent.exe 0x142185fc0.",
+  "Receiver B5 pairing-information offsets and B2 open/close/unpair action bytes agree with the receiver document and native builders. Exported model tables distinguish LS1 from LS2; the driver correctly refuses LS2 pairing operations.",
+  "Surface-tuning command numbers, successful-event status 0 and saved parameter order have static support in agent.exe 0x141dfb2f0\u20130x141dfb4bf, 0x141dfae10, 0x1421af420, 0x1421af9d0 and 0x1421afd80. This is static evidence, not an execution trace.",
+  "G600 report sizes, F0 profile/write-ready bits, F3\u2013F5 profile reports, field offsets, both button tables, DPI quantization and integer polling-rate table agree with the LCore listings. The 50-ms post-write timer is present at 0x14060ab06\u20130x14060ab0b.",
+  "All 106 supplied G600 default button records independently agree with manifest_G600.xml, whose SHA256 matches the static fixture. Its per-profile DPI tables and red/white/green colours also match. Factory polling has conflicting evidence, reported below.",
+  "The four saved p-code record fixtures have matching binary and case hashes, entry 0x18006d280, explicit input memory, zero-initialized output buffers and captured outputs 80020104, 80030ccd, 900bffff and 9000ffff. Tests compare these observations with the driver. They establish record coverage only; vendor execution was not repeated during this review.",
+  "The simulator's CRC oracle uses independent binascii.crc_hqx. Other simulator-generated sectors and literal expectations are static tests, not vendor execution traces.",
+  "All 13 specs remain decoded, have nonempty verification reasons, and list every pending item in windows. The shared gate rejects pending writes despite experimental opt-in, and parity.gaps retains pending features. Firmware-update entries remain unsupported gaps and are not review defects."
+ ],
+ "findings": [
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/hidpp.py:937",
+   "statement": "Copying a ROM-backed profile can overwrite another profile's occupied user sector.",
+   "evidence_shows": "The target is chosen as list position n+1 without checking existing allocations. An isolated run with directory sectors [0101, 0001] and an edit to the first profile produced a write to sector 0001 and directory sectors [0001, 0001]. The explicit sector-addressed directory is established by DLL 0x1800d9ed0. CRC fallback at lines 705\u2013709 also loses the original writable target.",
+   "suggested_fix": "Retain original writable targets through fallback and establish a vendor-supported allocation rule. Refuse ambiguous or occupied targets before planning any write."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/hidpp.py:953",
+   "statement": "An ordinary profile edit silently switches the mouse from host mode to onboard mode.",
+   "evidence_shows": "With onboard-mode false in both old and new configurations, a polling-only edit appended 10ff061d010000 for feature index 6. OMM HIDProfile.Write, RVA 0x1cca4, writes the profile and directory; its exported path does not perform this mode switch. OMM exposes separate EnableHostMode/DisableHostMode paths.",
+   "suggested_fix": "Send setOnboardMode only for an explicit mode change or a separately established operation that requires it."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/hidpp.py:1004",
+   "statement": "The shifted binding of a G-shift button can overwrite the mirrored G-shift record.",
+   "evidence_shows": "An isolated call changed back@shift from 900bffff to 80020004 while the base back record remained 900bffff. OMM OnAssignmentChanged, RVA 0x9244, IL_0191\u201301e7 disables that shifted row and assigns it the same G-shift action. The driver mirrors the record initially but permits later edits to break it.",
+   "suggested_fix": "Validate the final relationship between both layers and reject edits to the locked shifted row while its base binding is G-shift."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/hidpp.py:1297",
+   "statement": "ROM restoration changes disabled directory entries to enabled without support from the cited restoration path.",
+   "evidence_shows": "Restoration changed directory bytes 0003010000010000 to 0003010000010100 in an isolated check. OMM LoadOOBProfile, RVA 0x1c9b4, preserves the existing directory entry. ProfileDirectory.Write, RVA 0x1f538, enables the first entry only when none are enabled; it does not enable every profile.",
+   "suggested_fix": "Preserve each entry's enabled state unless enabling profiles is an explicit, independently supported part of the requested operation."
+  },
+  {
+   "severity": "critical",
+   "location": "qindamouse/drivers/hidpp.py:315; tests/test_driver_logitech.py:57",
+   "statement": "Page-zero records are misreported as consumer-page actions, and a fabricated test record endorses that decoding.",
+   "evidence_shows": "800300e9 is decoded as Volume Up. The document specifies 80030ce9. DLL 0x18006c046\u20130x18006c05f preserves the full word; OMM Assignment.onKeyPressCallback IL_0251\u20130260 stores page<<8|usage, and HIDAction.getTitleFromMacro IL_0301\u20130339 looks up that complete value, treating unknown values as unknown. No supplied evidence establishes a page-zero alias.",
+   "suggested_fix": "Keep page-zero records opaque unless independent compatibility evidence is supplied. Use 80030ce9 for the vendor-backed Volume Up test and separately test unknown preservation."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/hidpp.py:372; docs/protocols/logitech.md:174",
+   "statement": "Arbitrary lighting periods are generated without checking the effect's supported encoding or period quantum.",
+   "evidence_shows": "x8070 Table 7 requires cycling/wave periods to be multiples of getEffectInfo's effectPeriod and distinguishes an 8-bit speed from a supported 16-bit period. The driver never obtains those capabilities and generates values such as 10596 ms. Tests at lines 399 and 792 derive that value from QindaMouse's own percentage formula, not vendor output.",
+   "suggested_fix": "Read or independently establish effect capabilities and period increments; restrict or quantize edits accordingly and add vendor-backed expected records."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/hidpp.py:679; qindamouse/drivers/hidpp.py:842; qindamouse/drivers/hidpp.py:1028",
+   "statement": "DPI and LOD writes are not constrained by the connected sensor's advertised capabilities.",
+   "evidence_shows": "The 0x2201 list is reduced to display text, and 0x2202 capabilities/ranges are never read. Advanced writes depend on the profile layout and static spec. x2202 defines separate Y-DPI, LOD and profile-support flags; OMM get_SupportsAdvancedDPI, RVA 0x8a88, explicitly checks sensor capabilities. A storage layout alone does not prove supported values or settings.",
+   "suggested_fix": "Retain sensor capabilities and ranges and validate DPI, asymmetric DPI and LOD edits against them, including model variants."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/hidpp.py:618",
+   "statement": "Discovery discards feature-type restrictions before permitting configuration calls.",
+   "evidence_shows": "Only feature ID and index are retained; the returned featureType byte is ignored. x0000/x0001 explicitly say user configuration software should ignore hidden features. OMM Add8070Options, RVA 0x1ec60, IL_0022\u20130030 checks option bit 0x40 and skips the feature. QindaMouse can expose a known configuration feature solely because its ID is present.",
+   "suggested_fix": "Retain feature flags and exclude hidden/engineering features from user configuration paths."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/hidpp.py:1206",
+   "statement": "Button-spy decoding still uses model mappings explicitly marked unverified.",
+   "evidence_shows": "_binding_slot refuses PRO Wireless right-side/DPI slots and all G502 X/X PLUS slots, but parse_input directly uses every _index entry. An isolated report with bit 7 set returned dpi=true for an opaque PRO Wireless binding. The native event decoders prove a big-endian mask, not those model-specific physical labels.",
+   "suggested_fix": "Exclude unverified bindings from spy decoding until their physical bit mappings are independently established."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/hidpp.py:997",
+   "statement": "Per-button Default bypasses the static-default verification restriction.",
+   "evidence_shows": "factory_config refuses factory_defaults_pending, but _put_button resolves Default through spec.binding_default and encodes the static value. Thus a known remapped binding can be reset using an unproved model default even where the document says those defaults remain gaps. The missing depot default files cannot establish these values.",
+   "suggested_fix": "Require per-binding default provenance or a verified ROM record; otherwise refuse Default for models whose relevant defaults remain pending."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/devices/logitech-g600.json:365",
+   "statement": "The G600 factory polling value selects one of two conflicting vendor defaults without resolving their different contexts.",
+   "evidence_shows": "The spec chooses 500 Hz from the manifest's global pointer settings. The cited native restore-defaults routine clears profile offset 10 at LCore 0x140617f77\u20130x140617f82, 0x140618136\u20130x140618141 and 0x1406182dc\u20130x1406182e7. LCore 0x14060b490 decodes that zero as 1000 Hz. The static fixture verifies button records only.",
+   "suggested_fix": "Distinguish manifest initialization defaults from onboard restore defaults and establish which complete record the factory action should reproduce."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/devices/logitech-g502-x-plus.json:395; qindamouse/devices/logitech-pro-x-superlight-2.json:365",
+   "statement": "The Windows audit omits the host DPI calibration/tuning path.",
+   "evidence_shows": "Both exported model tables contain dpiCalibrationLimits. ghub/proto_protocol_mouse.txt describes DPI tuning and corrections, and agent.exe 0x141df8870, 0x141df8a70 and 0x141df8c20 implement 0x2202 calibration functions. Neither windows list records this unimplemented path. The driver's 0x2240 surface-tuning operation is a different feature.",
+   "suggested_fix": "Add a distinct DPI calibration/tuning gap for applicable models. Keep it separate from surface tuning and excluded production/update work."
+  },
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/hidpp.py:134; docs/protocols/logitech.md:67",
+   "statement": "The guarantee used to retry every state-changing request after Busy is stronger than the cited evidence.",
+   "evidence_shows": "The 2012 specification describes Busy as inability to answer immediately, including an already-processing request or full pipe. It does not explicitly establish the document's claim that the request was not carried out. The supplied fixtures do not exercise Busy during sector writes or operations, yet Channel resends those requests after 20 ms.",
+   "suggested_fix": "Establish the vendor's retry behavior and no-side-effect guarantee for these commands, or leave write retries disabled pending that proof. Label implementation policy separately from established protocol facts."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/logitech.md:442; qindamouse/drivers/hidpp.py:161",
+   "statement": "The attribution of the exact 25-second pairing timeout to OMM is not established by the cited exports.",
+   "evidence_shows": "DLL 0x18010ab20 copies its caller-supplied timeout into the request; that builder does not establish 0x19. The inspected G HUB opener at 0x14201d490 sends 10ff80b2010000, selecting the receiver's default timeout. The receiver document permits 25 seconds but does not prove the OMM-specific claim.",
+   "suggested_fix": "Cite the complete OMM caller chain supplying 25, or describe 25 seconds as QindaMouse policy rather than reproduced vendor output."
+  },
+  {
+   "severity": "minor",
+   "location": "omm-dll/dll_0x18006c3d0.complete.txt; ghub/0x141dfb2f0_surface_event.complete.txt",
+   "statement": "Two exports labelled complete omit the code establishing their cited facts.",
+   "evidence_shows": "The DPI export stops at 0x18006c400 before its decoding loop; the loop is at 0x18006c4b0\u20130x18006c4e1. The surface-event export stops at 0x141dfb317; decoding continues through 0x141dfb4bf. Static inspection of the permitted binaries supplied the missing evidence.",
+   "suggested_fix": "Export all connected function blocks and distinguish an unwind-record boundary from a complete function."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/logitech.md:471",
+   "statement": "The static coverage table claims G502 X/X PLUS button and G-shift coverage despite refusing every binding.",
+   "evidence_shows": "Both specs place all listed buttons in unverified_buttons, and _binding_slot returns None for them. The earlier prose at lines 303\u2013304 correctly calls their mappings opaque.",
+   "suggested_fix": "Move model-specific button/G-shift mapping into the remaining-gaps column."
+  },
+  {
+   "severity": "minor",
+   "location": "qindamouse/devices/logitech-*.json: sources",
+   "statement": "Several source annotations are stale or broader than the actual evidence.",
+   "evidence_shows": "The G600 source list still cites absent depot default_configurations despite the document saying such claims were removed. Repeated capability-source descriptions name fields absent from the corresponding model tables. G502 X PLUS WPID 4099 and SUPERLIGHT WPID 4093 are labelled unverified even though ghub/devices/g502x_plus.json and pro_x_wireless_mouse.json explicitly contain those DEVIO IDs.",
+   "suggested_fix": "Replace blanket source descriptions with model-specific claims, remove absent-file attributions, and distinguish confirmed WPIDs from still-unproved receiver compatibility."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/logitech.md:54; docs/protocols/logitech.md:62",
+   "statement": "The reply-header statement and error-code attribution are inaccurate.",
+   "evidence_shows": "A short request receiving a long reply cannot repeat byte 0; only device, feature and function/software bytes are preserved, as DLL 0x180115f30 checks. The cited 2012 error table labels code 5 Logitech internal, not not allowed.",
+   "suggested_fix": "State that bytes 1\u20133 match while report ID may differ, and cite a source supporting the newer code-5 meaning or retain the cited source's wording."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/logitech.md:486; tests/test_driver_logitech.py:258",
+   "statement": "Complete host execution coverage remains a gap.",
+   "evidence_shows": "The four provenance-checked fixtures capture four-byte records and contain no HID reports. There are no supplied complete execution observations for framing, sector persistence, lighting, G600 writes, pairing, restoration or surface tuning. The document and pending metadata generally acknowledge this correctly.",
+   "suggested_fix": "Keep the existing write blocks until complete vendor host-function observations cover the relevant reports and sequences. Static agreement and simulator success should not clear these gaps."
+  }
+ ]
+}

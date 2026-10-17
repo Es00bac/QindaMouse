@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 MOUSE_BUTTONS = ("left", "right", "middle", "back", "forward")
-DPI_OPS = ("up", "down", "cycle", "shift", "stage", "lock")   # lock: stay at `dpi` until pressed again
+DPI_OPS = ("up", "down", "cycle", "shift", "stage", "lock", "default")   # lock: stay at `dpi` until pressed again
 PROFILE_OPS = ("up", "down", "cycle", "select")
 SCROLL_DIRS = ("up", "down", "left", "right")
 MACRO_MODES = ("once", "count", "hold", "toggle")
@@ -96,6 +96,7 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
         Param("slot", "int", maximum=255, default=0),
         Param("mode", "choice", MACRO_MODES, default="once"),
         Param("count", "int", minimum=1, maximum=65535, default=1))),
+    ActionKind("battery-check", "Show battery level", "Performance"),
 )}
 
 CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")

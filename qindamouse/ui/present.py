@@ -38,6 +38,7 @@ KIND_ICONS = {
     "chord": "keyboard",
     "repeat": "repeat", "polling-step": "arrow-up-down",
     "polling-up": "chevrons-up", "polling-down": "chevrons-down", "recoil": "target",
+    "battery-check": "battery",
 }
 KIND_HINTS = {
     "default": "Whatever the firmware does with this button out of the box.",
@@ -58,6 +59,7 @@ KIND_HINTS = {
     "polling-up": "Each press steps to the next higher polling rate.",
     "polling-down": "Each press steps to the next lower polling rate.",
     "recoil": "Plays a macro slot through the firmware's gun-file (recoil control) function.",
+    "battery-check": "Each press shows the battery level on the mouse's lights.",
 }
 HOST_NOTE = ("Run by QindaMouse: these work while the QindaMouse input service runs "
              "(Device page).")
@@ -68,6 +70,7 @@ CHOICE_LABELS = {
     "count": "Repeat", "hold": "While held", "toggle": "Toggle",
     "lock": "Lock",
     "key": "Key",
+    "default": "Default",
 }
 MODE_LABELS = {
     "off": "Off", "steady": "Steady", "breathing": "Breathing", "cycle": "Spectrum",

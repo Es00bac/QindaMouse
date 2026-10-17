@@ -45,8 +45,8 @@
       "vid": "046d",
       "pid": "c539",
       "usage_page": "ff00",
-      "label": "LIGHTSPEED receiver",
-      "receiver": true
+      "receiver": true,
+      "label": "LIGHTSPEED receiver"
     }
   ],
   "art": "ergo-7",
@@ -129,11 +129,11 @@
   "actions": [
     "disabled",
     "mouse",
-    "scroll",
     "key",
     "consumer",
     "dpi",
-    "profile"
+    "layer-shift",
+    "battery-check"
   ],
   "dpi": {
     "min": 100,
@@ -153,7 +153,19 @@
   "driver": {
     "wpid": [
       "405d"
-    ]
+    ],
+    "surface_tuning": true,
+    "write_verification": {
+      "pending": [
+        "battery",
+        "macros",
+        "action:macro"
+      ],
+      "reason": "Unresolved protocol encodings: onboard macro sector records stay opaque (kept raw, edits refused). This model's battery voltage-to-charge curve is unknown, so battery reads report millivolts only."
+    },
+    "factory_defaults_pending": true,
+    "unverified_battery_curve": true,
+    "pairing_protocol": "LS1"
   },
   "params": {
     "dpi.op": {
@@ -161,15 +173,12 @@
         "up",
         "down",
         "cycle",
-        "shift"
+        "shift",
+        "default"
       ]
     },
-    "profile.op": {
-      "choices": [
-        "up",
-        "down",
-        "cycle"
-      ]
+    "consumer.usage": {
+      "max": 255
     }
   },
   "sources": [
@@ -178,9 +187,12 @@
     "046d:c083: binary LCore.exe 9.04.49 model table 0x14002a800-0x14002b500 (name, PID/WPID, resource) ('G403'); binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name; usb.ids 2025.09.15 (public USB ID registry) ('G403 Prodigy')",
     "046d:c08f: binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name (named 'G403 Wireless' there)",
     "046d:c082 and wireless PID 0x405d: binary LCore.exe 9.04.49 model table 0x14002a800-0x14002b500 (name, PID/WPID, resource) ('G403WL')",
-    "lighting: LGS 9.04.49 Resources/G403W/Manifest/Device_Manifest.xml (zone 1 is the scroll wheel, which ergo-7 does not draw)"
+    "lighting: LGS 9.04.49 Resources/G403W/Manifest/Device_Manifest.xml (zone 1 is the scroll wheel, which ergo-7 does not draw)",
+    "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g403_wired, g403_wireless, g403_hero (devices_0002.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
+    "G HUB devices/g403_wireless.json receiverPairing.receiverType=LS1; classic pairing opener is limited to that generation.",
+    "Profile names: native OnboardProfile UTF-16 accessors 0x18006cc00 (get: first unit 0xFFFF = unset, read to the NUL unit) and 0x18006dd50 (set: 23 usable code units, NUL-padded 24-unit field); exposed as the profile-name setting."
   ],
-  "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are. The scroll-wheel light is kept as it is (the drawing has no wheel zone).",
+  "notes": "Decoded from Logitech's own software; source-derived configuration is verified against vendor references offline. Settings live in the onboard profiles. Verified bindings in both layers are editable; undecoded macro records remain raw. The scroll-wheel light has its own editable zone. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration checks its source and target mapping separately. Voltage-only battery status reports millivolts rather than an unproved percentage.",
   "lighting": {
     "zones": [
       {
@@ -195,7 +207,88 @@
         "color": true,
         "brightness": true,
         "speed": true
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true
       }
     ]
-  }
+  },
+  "layers": [
+    {
+      "id": "shift",
+      "label": "G-shift"
+    }
+  ],
+  "settings": [
+    {
+      "id": "onboard-mode",
+      "label": "On-board memory mode",
+      "type": "bool",
+      "default": true,
+      "scope": "device",
+      "group": "Profiles",
+      "hint": "On: the mouse runs its on-board profiles. Off hands buttons, DPI and lighting to the host, as G HUB's on-board memory switch does (the input service uses it)."
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "hint": "Straightens nearly horizontal and vertical movement (stored in the profile)."
+    },
+    {
+      "id": "profile-name",
+      "label": "Profile name",
+      "type": "text",
+      "default": "",
+      "scope": "profile",
+      "group": "Profiles",
+      "max": 23,
+      "hint": "Up to 23 characters, stored on the mouse"
+    }
+  ],
+  "windows": [
+    "buttons",
+    "layers",
+    "action:mouse",
+    "action:key",
+    "action:consumer",
+    "action:disabled",
+    "action:dpi",
+    "action:layer-shift",
+    "action:battery-check",
+    "dpi",
+    "polling",
+    "lighting",
+    "zone:logo",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "zone:wheel",
+    "setting:onboard-mode",
+    "setting:angle-snapping",
+    "battery",
+    "pairing",
+    "calibration",
+    "firmware-update",
+    "reset",
+    "macros",
+    "action:macro",
+    "software-macros",
+    "app-profiles",
+    "setting:profile-name"
+  ]
 }
