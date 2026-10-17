@@ -93,7 +93,8 @@ top of a thumb panel they come first (front, then rear), then the keys below.
 fine). Common ids: `zone-logo` (palm badge), `zone-wheel` (light stripe on the
 wheel, drawn over `btn-middle`), `zone-dpi` (DPI indicator LED), `zone-strip`
 (side strip), `zone-side` (side light or key backlight), `zone-base` (light
-along the base edge), `zone-underglow` (light under the base).
+along the base edge), `zone-underglow` (light under the base), `zone-receiver` (the
+wireless receiver's light, a small dongle drawn beside the mouse in the top view).
 
 ## Adding a shell
 
@@ -287,6 +288,7 @@ of the thumb area; a lit wheel, a DPI LED, a palm badge and underglow.
 | top | `zone-wheel` | light stripe on the wheel |
 | top | `zone-dpi` | DPI indicator LED behind the DPI key |
 | top | `zone-logo` | shield badge on the palm |
+| top | `zone-receiver` | light of the wireless receiver, drawn as a small dongle beside the mouse |
 | left | `zone-underglow` | glow on the desk under the mouse |
 | left | `btn-forward` | front thumb button |
 | left | `btn-back` | rear thumb button |
@@ -363,6 +365,7 @@ may leave it out), a DPI indicator LED and a palm badge.
 | top | `btn-dpi` | DPI key behind the wheel (optional) |
 | top | `zone-dpi` | DPI indicator LED behind the DPI key |
 | top | `zone-logo` | bar badge on the palm |
+| top | `zone-receiver` | light of the wireless receiver, drawn as a small dongle beside the mouse |
 | left | `btn-forward` | front thumb button |
 | left | `btn-back` | rear thumb button |
 

@@ -21,6 +21,10 @@
     <!-- lighting: DPI indicator LED behind the DPI key, badge on the palm -->
     <circle id="zone-dpi" data-tone="dark" cx="150" cy="196" r="4.2"/>
     <path id="zone-logo" data-tone="dark" d="M 140 344 L 160 344 A 8 8 0 0 1 168 352 L 168 352 A 8 8 0 0 1 160 360 L 140 360 A 8 8 0 0 1 132 352 L 132 352 A 8 8 0 0 1 140 344 Z M 140.5 354.5 L 159.5 354.5 A 2.5 2.5 0 0 0 162 352 L 162 352 A 2.5 2.5 0 0 0 159.5 349.5 L 140.5 349.5 A 2.5 2.5 0 0 0 138 352 L 138 352 A 2.5 2.5 0 0 0 140.5 354.5 Z"/>
+    <!-- the mouse's wireless receiver beside it, with its light (zone-receiver) -->
+    <rect id="dongle-plug" data-tone="line" data-stroke="0" x="267" y="16" width="14" height="10" rx="1.5"/>
+    <rect id="dongle" data-tone="dark" x="263" y="25" width="22" height="38" rx="5"/>
+    <rect id="zone-receiver" data-tone="dark" x="268" y="48" width="12" height="9" rx="3"/>
   </g>
   <g id="view-left" data-viewbox="300 0 600 460">
     <!-- shell: ground shadow, wheel, body, skirt -->

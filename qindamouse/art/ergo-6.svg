@@ -23,6 +23,10 @@
     <rect id="zone-wheel" data-tone="dark" x="145.8" y="88" width="4.5" height="48" rx="2.2"/>
     <circle id="zone-dpi" data-tone="dark" cx="148" cy="197" r="4.2"/>
     <path id="zone-logo" data-tone="dark" d="M 159.4 330.5 L 176.9 336.9 A 4 4 0 0 1 179.5 341.2 L 176.2 362.4 A 4 4 0 0 1 174.7 365 L 160.5 376.1 A 4 4 0 0 1 155.5 376.1 L 141.3 365 A 4 4 0 0 1 139.8 362.4 L 136.5 341.2 A 4 4 0 0 1 139.1 336.9 L 156.6 330.5 A 4 4 0 0 1 159.4 330.5 Z M 151.1 348.9 L 151.1 355.1 A 1.5 1.5 0 0 0 151.8 356.4 L 157.2 359.6 A 1.5 1.5 0 0 0 158.8 359.6 L 164.2 356.4 A 1.5 1.5 0 0 0 164.9 355.1 L 164.9 348.9 A 1.5 1.5 0 0 0 164.2 347.6 L 158.8 344.4 A 1.5 1.5 0 0 0 157.2 344.4 L 151.8 347.6 A 1.5 1.5 0 0 0 151.1 348.9 Z"/>
+    <!-- the mouse's wireless receiver beside it, with its light (zone-receiver) -->
+    <rect id="dongle-plug" data-tone="line" data-stroke="0" x="267" y="16" width="14" height="10" rx="1.5"/>
+    <rect id="dongle" data-tone="dark" x="263" y="25" width="22" height="38" rx="5"/>
+    <rect id="zone-receiver" data-tone="dark" x="268" y="48" width="12" height="9" rx="3"/>
   </g>
   <g id="view-left" data-viewbox="300 0 600 460">
     <!-- lighting: underglow on the desk; shell: wheel, body, skirt -->

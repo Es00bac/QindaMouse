@@ -363,9 +363,9 @@
     "profile"
   ],
   "dpi": {
-    "min": 50,
+    "min": 10,
     "max": 42000,
-    "step": 50,
+    "step": 10,
     "stages": 8,
     "per_axis": true,
     "stage_colors": true
@@ -379,12 +379,13 @@
     4000,
     8000
   ],
-  "profiles": 1,
+  "profiles": 4,
   "macros": {
     "slots": 12,
     "max_events": 70,
     "delays": true,
-    "name_length": 15
+    "name_length": 15,
+    "scroll": true
   },
   "params": {
     "key.mods": {
@@ -402,7 +403,7 @@
     },
     "macro.count": {
       "min": 1,
-      "max": 252
+      "max": 249
     },
     "fire.interval_ms": {
       "min": 3,
@@ -416,6 +417,18 @@
     },
     "profile.profile": {
       "max": 3
+    },
+    "macro.mode": {
+      "choices": [
+        "once",
+        "count",
+        "hold",
+        "toggle",
+        "any-key"
+      ]
+    },
+    "fire.count": {
+      "max": 3
     }
   },
   "driver": {
@@ -423,7 +436,11 @@
     "models": {
       "2,43": {
         "name": "X1 Ultra",
-        "sensor": "PAW3950Ultra"
+        "sensor": "PAW3950Ultra",
+        "gates": {
+          "corded": "3.00",
+          "angle": "3.00"
+        }
       },
       "2,70": {
         "name": "X1 EXTREME",
@@ -436,7 +453,8 @@
       0
     ],
     "profile_cycle": 255,
-    "dpi_led": "dpi"
+    "dpi_led": "dpi",
+    "receiver_zone": "receiver"
   },
   "sources": [
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: CompX filters (ATK X1 EXTREME, ATK X1 Ultra), CID/MID, sensor, flags; CompxDongleFilters (receivers)",
@@ -459,7 +477,392 @@
         "color": false,
         "brightness": true,
         "speed": true
+      },
+      {
+        "id": "receiver",
+        "label": "Receiver light",
+        "modes": [
+          "off",
+          "cycle",
+          "breathing",
+          "steady",
+          "neon",
+          "spectrum-breathing",
+          "rainbow"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true
       }
     ]
-  }
+  },
+  "settings": [
+    {
+      "id": "lod",
+      "label": "Lift-off distance",
+      "type": "choice",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": 1,
+      "choices": [
+        [
+          1,
+          "0.7 mm"
+        ],
+        [
+          2,
+          "0.8 mm"
+        ],
+        [
+          3,
+          "0.9 mm"
+        ],
+        [
+          4,
+          "1.0 mm"
+        ],
+        [
+          5,
+          "1.1 mm"
+        ],
+        [
+          6,
+          "1.2 mm"
+        ],
+        [
+          7,
+          "1.3 mm"
+        ],
+        [
+          8,
+          "1.4 mm"
+        ],
+        [
+          9,
+          "1.5 mm"
+        ],
+        [
+          10,
+          "1.6 mm"
+        ],
+        [
+          11,
+          "1.7 mm"
+        ]
+      ],
+      "hint": "Maximum working distance from the mouse's base",
+      "driver": {
+        "field": "0x000a"
+      }
+    },
+    {
+      "id": "performance-mode",
+      "label": "Sensor mode",
+      "type": "choice",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": 0,
+      "choices": [
+        [
+          0,
+          "Basic (long battery life)"
+        ],
+        [
+          1,
+          "Competitive"
+        ],
+        [
+          2,
+          "Competitive MAX"
+        ]
+      ],
+      "hint": "Competitive raises the sensor's frame rate; MAX takes it to the limit (more power)",
+      "driver": {
+        "field": "0x00b9",
+        "value_gates": {
+          "2": "corded"
+        }
+      }
+    },
+    {
+      "id": "motion-sync",
+      "label": "Motion sync",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": true,
+      "driver": {
+        "field": "0x00ab"
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": false,
+      "driver": {
+        "field": "0x00af"
+      }
+    },
+    {
+      "id": "ripple-control",
+      "label": "Ripple control",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": false,
+      "driver": {
+        "field": "0x00b1"
+      }
+    },
+    {
+      "id": "sensor-rotation",
+      "label": "Sensor rotation",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": false,
+      "driver": {
+        "field": "0x00bf",
+        "gate": "angle"
+      }
+    },
+    {
+      "id": "sensor-angle",
+      "label": "Rotation angle",
+      "type": "range",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": 0,
+      "min": -30,
+      "max": 30,
+      "unit": "°",
+      "driver": {
+        "field": "0x00bd",
+        "signed": true,
+        "gate": "angle"
+      }
+    },
+    {
+      "id": "debounce",
+      "label": "Button debounce",
+      "type": "choice",
+      "scope": "profile",
+      "group": "Buttons",
+      "default": 8,
+      "choices": [
+        [
+          0,
+          "0 ms"
+        ],
+        [
+          1,
+          "1 ms"
+        ],
+        [
+          2,
+          "2 ms"
+        ],
+        [
+          4,
+          "4 ms"
+        ],
+        [
+          8,
+          "8 ms"
+        ],
+        [
+          15,
+          "15 ms"
+        ],
+        [
+          20,
+          "20 ms"
+        ]
+      ],
+      "hint": "Below 4 ms a worn switch may double-click",
+      "driver": {
+        "field": "0x00a9"
+      }
+    },
+    {
+      "id": "sleep",
+      "label": "Sleep after",
+      "type": "choice",
+      "scope": "profile",
+      "group": "Power",
+      "default": 60,
+      "choices": [
+        [
+          30,
+          "30 s"
+        ],
+        [
+          60,
+          "1 min"
+        ],
+        [
+          120,
+          "2 min"
+        ],
+        [
+          180,
+          "3 min"
+        ],
+        [
+          300,
+          "5 min"
+        ],
+        [
+          1200,
+          "20 min"
+        ],
+        [
+          1500,
+          "25 min"
+        ],
+        [
+          1800,
+          "30 min"
+        ]
+      ],
+      "driver": {
+        "fields": [
+          {
+            "field": "0x00ad",
+            "scale": 10
+          },
+          {
+            "field": "0x00b7",
+            "scale": 10
+          },
+          {
+            "field": "0x00b5",
+            "const": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "long-range",
+      "label": "Ultra long range mode",
+      "type": "bool",
+      "scope": "device",
+      "group": "Wireless",
+      "default": false,
+      "hint": "Stronger wireless link at a distance; uses more power",
+      "driver": {
+        "command": "0x16",
+        "read": "0x17",
+        "gate": "long-range",
+        "gate_default": true
+      }
+    },
+    {
+      "id": "receiver-led",
+      "label": "Receiver LED",
+      "type": "choice",
+      "scope": "device",
+      "group": "Wireless",
+      "default": 1,
+      "choices": [
+        [
+          0,
+          "Off"
+        ],
+        [
+          1,
+          "Polling rate colour"
+        ],
+        [
+          2,
+          "Battery level colour"
+        ],
+        [
+          3,
+          "Low battery warning only"
+        ]
+      ],
+      "hint": "4K and 8K receivers with a single status LED",
+      "driver": {
+        "command": "0x14",
+        "read": "0x15",
+        "receiver": "single"
+      }
+    },
+    {
+      "id": "receiver-light-off",
+      "label": "Receiver light off after",
+      "type": "choice",
+      "scope": "device",
+      "group": "Wireless",
+      "default": 1,
+      "choices": [
+        [
+          1,
+          "1 min"
+        ],
+        [
+          5,
+          "5 min"
+        ],
+        [
+          10,
+          "10 min"
+        ]
+      ],
+      "hint": "RGB receivers (8K and NearLink)",
+      "driver": {
+        "rx_sleep": true,
+        "receiver": "rgb"
+      }
+    }
+  ],
+  "windows": [
+    "buttons",
+    "action:disabled",
+    "action:mouse",
+    "action:dpi",
+    "action:scroll",
+    "action:profile",
+    "action:key",
+    "action:consumer",
+    "action:fire",
+    "action:macro",
+    "macros",
+    "dpi",
+    "dpi-xy",
+    "dpi-colors",
+    "polling",
+    "profiles",
+    "lighting",
+    "zone:dpi",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "zone:receiver",
+    "lighting:cycle",
+    "lighting:neon",
+    "lighting:spectrum-breathing",
+    "lighting:rainbow",
+    "setting:lod",
+    "setting:performance-mode",
+    "setting:motion-sync",
+    "setting:angle-snapping",
+    "setting:ripple-control",
+    "setting:sensor-rotation",
+    "setting:sensor-angle",
+    "setting:debounce",
+    "setting:sleep",
+    "setting:long-range",
+    "setting:receiver-led",
+    "setting:receiver-light-off",
+    "battery",
+    "pairing",
+    "reset",
+    "firmware-update",
+    "app-profiles"
+  ]
 }
