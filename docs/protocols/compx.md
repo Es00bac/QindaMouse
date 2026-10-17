@@ -75,21 +75,16 @@ Names are ATK HUB's `Me` enum; Delux/Pulsar export names in brackets.
 | 07 | SetEEPROM | writes | address, len 1-10, data → echo |
 | 08 | GetEEPROM [ReadFalshData] | reads | address, len 1-10 → data |
 | 0e | GetCurrentConfig [ReadConfig] | read (info) | → onboard profile, 0-based (ATK HUB labels it `板载 ${e+1}`) |
-| 0f | SetCurrentConfig | no | len 1, profile: switches the onboard profile |
+| 0f | SetCurrentConfig | selector / write | len 1, profile: switches the onboard profile |
 | 10 | GetMouseCIDMID | no | → CID, MID, …, unique id (4) |
 | 12 | GetMouseVersion [ReadVersion] | read (info) | → major, minor (shown as `%x.%02x`) |
 | 16/17, 18/19, 14/15, 1d | far-distance mode, dongle light, 4K dongle RGB, dongle version | no | |
 
-**Do not send:** 05/06/13 (receiver pairing), **09 RestoreFactory**
-[`UsbServer_SetClearSetting`, 0x1800106f0], **0d EnterUSBUpgradeMode**
-[`UsbServer_EnterUsbUpdateMode`, 0x180010bd0], **11** [`UsbServer_EnterMTKMode`,
-0x180010eb0], Pulsar's `SetMouseSerialNumber` and `StartAdjustMode`
-(calibration), anything to a device in recovery mode. Recovery mode
-enumerates on usage page `ff02` under 3554:f2ff or 3554:f400-f410 (ATK HUB
-`CompxRecoveryFilter`, the boot filters of its upgrade dialog); those ids are
-in `registry.BOOTLOADERS`. Delux/Pulsar/Tecknet take their boot ids from the
-firmware file (`CS_SetBootEndPoint`, `UsbUpgrade_FindBootDevices` reads them
-from the file header), so they are not known.
+**Do not send:** update mode 0d, production/MTK command 11, unused pairing
+exit 13, serial-number or production-calibration commands. Known recovery
+USB ids remain excluded in `registry.BOOTLOADERS`; update paths are outside
+this audit. User pairing (05/06) and factory reset (09) are explicit gated
+operations, described below.
 
 Example, identify (01) with challenge `11 22 33 44`:
 
@@ -147,9 +142,10 @@ their default (HIDUsb `MouseConfigParser` 0x180007060 /
 | 0x0300 | 16 × 0x180 | macro slots |
 | 0x1b00 | 8 × 6 | PAW3955 DPI records; then dynamic sensitivity (0x1b30), sensor centre (0x1b48, 0x1b50), fast-trigger debounce (0x1b4c) |
 
-The driver reads 0x0000-0x00bf like Delux's `UsbServer_ReadAllFlashData`
-(Pulsar reads 0x0000-0x00ff), the shortcut block of each button bound to a
-key, and the used macro slots. Backups read 0x0000-0x1aff. Only the fields
+The driver reads 0x0000-0x00c7, extending Delux's `UsbServer_ReadAllFlashData`
+0x0000-0x00bf range to include the ATK angle fields
+(Pulsar reads 0x0000-0x00ff), plus the shortcut block of each button bound to a
+key, and the used macro slots. Backups read 0x0000-0x1aff for every onboard profile. Only the fields
 the driver decodes are ever written.
 
 ### Button records (0x0060 + 4 × index)
@@ -170,12 +166,12 @@ left 0, right 1, middle 2, side 1 (back) 3, side 2 (forward) 4, bottom (DPI)
 | 07 | 0, 0 | polling-rate cycle (Delux/Pulsar) |
 | 08 | 0/1/3/4, 0 | lights on/off: all, DPI indicator, logo, strip (Delux/Pulsar) |
 | 09 | v, 0 | onboard profile: 0xa1-0xa4 profile 1-4, 0xff cycle (ATK HUB); 00 cycle (Delux/Pulsar "Profile Switch") |
-| 0a | ? | DPI lock (not decoded; kept) |
+| 0a | raw, 0 | DPI lock: DPI / 50 - 1, for x50/Ultra sensors; limited to 50-12800 in 50s |
 | 0b | 1/2, 0 | wheel up / down |
 
 Factory records: left 01 01 00, right 01 02 00, middle 01 04 00, back 01 08
-00, forward 01 10 00, DPI 02 01 00 (ATK HUB `Kt.buttonKeysValue`). The
-vendors' "restore" sends command 09; the driver never does.
+00, forward 01 10 00, DPI 02 01 00 (ATK HUB `Kt.buttonKeysValue`). ATK HUB's Restore sends command 09 and clears 16 macro slots; the driver
+reproduces this only as a gated operation. Delux/Pulsar use command 09 alone.
 
 ### Shortcut blocks (0x0100 + 0x20 × index)
 
@@ -283,14 +279,95 @@ HUB's `de`/`ue` for every value from 10 to 42000 DPI in 10s for PAW3395,
 PAW3950, PAW3950 Ultra, PAW3395SE, PAW3311 and PAW3395 Ultra: identical bytes
 for every value ATK HUB can store, and the same set of storable values.
 
-## Not decoded
+## Profile selection, settings and operations
 
-PAW3955 DPI records and dynamic sensitivity (newer "+" models), CORE26K and
-PAW3315/PAW3320 encodings, the light strip at 0x0054 and the decoration light
-at 0x00a0 (written by Delux's lighting page), DPI lock (class 0a), debounce,
-motion sync, lift-off, angle snapping, sleep timers, receiver lighting
-(commands 14/15/18/19), pairing. All are preserved: the driver never writes
-them.
+Reads visit the active profile first, then each remaining profile with
+`0f` and a 500 ms settle delay, then restore the original profile in a
+`finally` block. This temporarily selects each onboard profile, as ATK HUB's
+profile preview does; it does not edit any stored record. A selection is
+tracked before sending, so a lost reply still causes restoration to be
+attempted. A transport failure can also prevent restoration and is reported
+as a read error. Backup uses the same selector discipline. Plans select each
+edited profile, write only changed records, and finish on the requested
+active profile. Backups contain one raw image per profile and the original
+active selector; old one-profile backups remain readable.
+
+ATK/VXE specs offer sensor mode, lift-off, motion sync, angle snapping,
+ripple control, debounce and sleep controls. Model-dependent rotation,
+scroll guard and Competitive MAX are gated by the model/firmware tables in
+ATK HUB, with settings and value gates stored in the spec. Ordinary settings
+are independent `[value, 55-value]` fields (Delux ProtocolDataUpdate
+0x1800079c0). Sleep writes light-off time at 0xad, sensor time at 0xb7 and
+sensor-enable 1 at 0xb5. Angle at 0xbd is signed; enable is at 0xbf. Wheel
+delay is at 0xe3. Receiver long-range mode uses 16/17. Commands 14/15 set/get
+a single status LED; 18/19 carry mode,R,G,B,speed,brightness,sleep for an RGB
+receiver. RGB brightness/speed use 0/5/9, and sleep uses 1/5/10 minutes.
+The receiver type depends on the actual PID and link; a wired connection
+cannot set receiver lighting. Its shared state is shown in each profile.
+
+Pairing sends 05 with CID/MID on ATK, or Delux/Pulsar's CID-only layout,
+then polls 06 every second for up to 30 seconds: status 3 succeeds, 2 fails
+(Delux PairingUsbDataReceived 0x140087ef0). Pairing checks the write gate
+before any byte. Reset uses command 09; ATK then clears all 16 macro slots
+through its `_resetMacro` builder, while the Qt-tool specs send 09 alone.
+Both operations are subject to the session backup and experimental write
+opt-in, and have confirmation text explaining their effects.
+
+## Windows parity and remaining gaps
+
+All 18 represented specs now carry an audit. The 14 ATK/VXE specs cover the
+settings recorded in their Windows lists; application profile automation and
+firmware updates remain gaps. The two Delux grouped specs and two Pulsar
+CrazyLight grouped specs cover the existing buttons/macros/DPI/polling,
+sensor booleans, battery, pairing and reset. Their lift-off, debounce, sleep
+and sensor-mode controls remain explicit gaps pending complete per-model
+UI bounds and reference traces. Grouped models keep each CID/MID and sensor
+entry; their retail names and differing top/bottom DPI key layouts are not
+asserted more precisely than the vendor tables establish.
+
+PAW3955 DPI and dynamic sensitivity, PAW3320 encoding, the article light at
+0x54, and unrepresented models remain outside these specs. Generic
+`CORE26K`/PAW3315 codecs are present but have no added model specs. The
+Delux decoration light at 0xa0 is implemented by the driver but is not
+advertised on models whose physical zones have not been established. Unknown
+records and fields are preserved. Firmware updates remain unsupported.
+No spec is promoted above `decoded` without hardware confirmation.
+
+## Verification facts and lab cases
+
+Host evidence is exported to `/mnt/storage/qindamouse-re/evidence/compx/`
+on qinda. Firmware and update-related material are outside this audit.
+`static` is an inspected host listing/table; `traced` identifies source-class
+or native host emulation, never a real device result.
+
+| Fact | Vendor evidence | Test / independent oracle | Status |
+|---|---|---|---|
+| output/input ID 08, 17 bytes, checksum includes ID | ATK `Ke.toUint8Array`; HIDUsb 0x18000f060, writer 0x180012190 | JS VM source class and literal frame tests | traced |
+| write echo validation / read address matching | HIDUsb 0x180011a40; ATK input handler | recording transport tests | static |
+| CID/MID/link and model/PID filters | ATK `ze`, host filter tables; vendor Config.ini | probe tests; exported config tables | static |
+| selector 0f, 0-based index, payload length 1 | ATK `Le.create`; HIDUsb SetCurrentConfig 0x180010db0 | source VM trace and distinct-profile/error tests | traced |
+| button records, key blocks, macro modes | ATK `Ae/rt/Ue`; HIDUsb shortcut/macro functions | JS class record traces; historical vendor vectors in tests | traced/static |
+| DPI register encodings and colours | ATK `de/ue/Je/et`, vendor DPIRange config | original vendor byte vectors; codec tests | static |
+| DPI light mode/brightness/speed | ATK `tt`; Delux UI 0x1400f5fb0/0x1400f61b0 | source VM DPI-light trace; field-level tests | traced |
+| sensor field offsets/check bytes | ATK `at/st/ct/Ze/ht`; HIDUsb MouseConfigParser, ProtocolDataUpdate | source VM composite field traces; setting tests | traced/static |
+| receiver RGB, simple LED, long range | ATK `Ne/Xe/Ge`, Delux HIDUsb corresponding exports | source VM traces; receiver link checks | traced |
+| pairing request and status | ATK `Dt/Tt`; Delux EnterDonglePairOnlyCid, PairingUsbDataReceived | VM source request traces; operation tests | traced/static |
+| reset 09 and ATK-only macro clear sequence | ATK `resetDevice/_resetMacro`; HIDUsb SetClearSetting | exact VM reset sequence vs operation plan | traced |
+| multi-profile backup and unknown record preservation | host EEPROM map and selector | backup/restore and unknown-record tests | static |
+
+`tools/compx_trace.js` evaluates only allowlisted, verbatim report classes
+and reset methods from the pinned ATK source file in a JS VM with no imports,
+network or HID API. The fixture stores source SHA256, exact class/method
+ranges, input values and captured full reports. Symbolic UI enums are stubbed;
+the wire bytes remain the vendor class constants. It does not execute the
+vendor module initializer or updater code. These are source VM traces,
+distinct from native Ghidra p-code traces. Composite records reproduce field
+encodings; they do not independently prove the driver's shorter field-write
+sequence, whose second host source is Delux's ProtocolDataUpdate listing.
+Recipes are in `lab/cases/compx-js.json`; fixtures in
+`tests/fixtures/compx/atk-report-classes.json`. The original literal ATK
+vectors are retained with their historical provenance and do not acquire
+native p-code provenance merely by being moved into this branch.
 
 ## Sources
 

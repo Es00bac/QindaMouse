@@ -1,0 +1,455 @@
+{
+ "provenance": {
+  "engine": "node:vm-source-classes",
+  "source": "atk-hub 3.2.28 static/filter-B6RHekbD.js",
+  "sha256": "e62a7f70c49ed277fa7b4f850edd4c86cb88c824b48f6e79da997ff4c75fa3e6",
+  "classes": {
+   "Ke": {
+    "start": 30444,
+    "end": 31505,
+    "sha256": "2a66de69233dc59e119849bce3769be099b1248e83b0804598596fb9b60c4cfa"
+   },
+   "Le": {
+    "start": 31950,
+    "end": 32272,
+    "sha256": "e2b58d054a449ecd5f7b96978ba8088cbefd1e623fa5e3ba2085cb176ce753b2"
+   },
+   "Dt": {
+    "start": 62551,
+    "end": 62802,
+    "sha256": "825fb684caaa9adb126acc9199bd76aed41109f186c992e02bf583642b4e3fde"
+   },
+   "Tt": {
+    "start": 62803,
+    "end": 63018,
+    "sha256": "e89c9758052f8cad8662232664ba77a3d503df164fd341323e8b4f1234ae27f8"
+   },
+   "Ge": {
+    "start": 32985,
+    "end": 33376,
+    "sha256": "1dd9ae9b707838d5c9e3b42e1d8342e61ca628bdb08efca0fb34a7caabc33fef"
+   },
+   "Ne": {
+    "start": 33377,
+    "end": 34869,
+    "sha256": "362a9d5f63b20eb6b5d4169023cf14fd28b9ee6a49315121305020b375748841"
+   },
+   "Xe": {
+    "start": 34870,
+    "end": 35363,
+    "sha256": "e60f78561f18d3f4d8a91ef52d16a037eca2054ad41487b5bfb7a3d01a53eda7"
+   },
+   "Ze": {
+    "start": 38744,
+    "end": 39248,
+    "sha256": "db757aad9687a47974b78c471d1744e87fa9f19d22d1ae85be27cd9c5dd3086e"
+   },
+   "ct": {
+    "start": 59520,
+    "end": 60184,
+    "sha256": "df77dc15c3e1a8f015c31143959f65dbdfc7e77422200c3722377c03d45af9b3"
+   },
+   "ht": {
+    "start": 60185,
+    "end": 60755,
+    "sha256": "8b34b04f620cbbedaa1341e678567e004d2ef2674f21edae87e84bff73006430"
+   },
+   "at": {
+    "start": 44328,
+    "end": 45662,
+    "sha256": "15b080e68003060ebccbf8ca595a24adeb096758ec6ecfc13e19417c61097672"
+   },
+   "st": {
+    "start": 45663,
+    "end": 46603,
+    "sha256": "032d028c30de965f6970b822ecb96f6d3bc4b12c630e25074f653dfc1b97ffc2"
+   },
+   "tt": {
+    "start": 42779,
+    "end": 44327,
+    "sha256": "c6b7da0b3c6f4ae532dbc33a55ae383c8a29f5e810ecc100456becf324f3bf50"
+   },
+   "We": {
+    "start": 31868,
+    "end": 31949,
+    "sha256": "48dba90b6646212dfe7fcd092b9156282aaccb8cb2ffaaaf3fe5efa37f73184c"
+   },
+   "Ae": {
+    "start": 22399,
+    "end": 23914,
+    "sha256": "19804c47cc429e3fcce0359e9197aac23172e6a2d967c324c38e6c530376bf55"
+   },
+   "rt": {
+    "start": 46604,
+    "end": 47719,
+    "sha256": "106955f9cdb489029c1ead6b184288ce794a612902e77dde936a8ef2c4bbf83d"
+   },
+   "ot": {
+    "start": 48302,
+    "end": 48885,
+    "sha256": "59b31c72968d6042fab48e379092ac8ec6231138d629516a11f09a34a66c293c"
+   },
+   "Je": {
+    "start": 40342,
+    "end": 41001,
+    "sha256": "a7f088d2068b6d778df045e4c7a9ec1ada0995dfd9f2d97017144e6ca27198cc"
+   },
+   "et": {
+    "start": 41901,
+    "end": 42778,
+    "sha256": "c745fc7f4c9e9a0746971f208d51498ce90ad7439897e208706eb71e369b7dc5"
+   },
+   "resetDevice": {
+    "start": 72291,
+    "end": 72396,
+    "sha256": "2c0dc3b67c305a65b6ca370fa92fbd1a21136d12d3d984164ba3c56b6bcc258f"
+   },
+   "_resetMacro": {
+    "start": 93444,
+    "end": 94121,
+    "sha256": "cedd101fa071ab8901d841b2363bb43ff1c1c8ca39be13a71465ce2fa09c835e"
+   }
+  },
+  "stubs": [
+   "defineProperty",
+   "lodash sum",
+   "symbolic UI enum keys; wire values are from the vendor classes",
+   "transferForResult captures the vendor report object; result only returns true"
+  ]
+ },
+ "traces": [
+  {
+   "id": "profile-2",
+   "builder": "Le",
+   "method": "create",
+   "inputs": 1,
+   "reports": [
+    "080f00000001010000000000000000003c"
+   ]
+  },
+  {
+   "id": "pair-2-11",
+   "builder": "Dt",
+   "method": "get",
+   "inputs": {
+    "cidMid": {
+     "cid": 2,
+     "mid": 11
+    }
+   },
+   "reports": [
+    "080500000002020b000000000000000039"
+   ]
+  },
+  {
+   "id": "pair-status",
+   "builder": "Tt",
+   "method": "get",
+   "inputs": null,
+   "reports": [
+    "0806000000000000000000000000000047"
+   ]
+  },
+  {
+   "id": "long-range-on",
+   "builder": "Ge",
+   "method": "create",
+   "inputs": {
+    "farDistance": 1
+   },
+   "reports": [
+    "08160000000a010000000000000000002c"
+   ]
+  },
+  {
+   "id": "receiver-battery",
+   "builder": "Xe",
+   "method": "create",
+   "inputs": {
+    "mode": "battery"
+   },
+   "reports": [
+    "08140000000a020000000000000000002d"
+   ]
+  },
+  {
+   "id": "receiver-rgb",
+   "builder": "Ne",
+   "method": "create",
+   "inputs": {
+    "mode": 2,
+    "color": [
+     18,
+     52,
+     86
+    ],
+    "brightness": "high",
+    "speed": "fast",
+    "sleep": 1
+   },
+   "reports": [
+    "08180000000a0212345609090500000076"
+   ]
+  },
+  {
+   "id": "lod-2",
+   "builder": "Ze",
+   "method": "create",
+   "inputs": {
+    "silentHeight": 2
+   },
+   "reports": [
+    "080700000a0202530000000000000000e5"
+   ]
+  },
+  {
+   "id": "angle-minus-15",
+   "builder": "ct",
+   "method": "create",
+   "inputs": {
+    "sensorAngle": -15,
+    "sensorAngleEnable": 1
+   },
+   "reports": [
+    "08070000bd04f1640154000000000000db"
+   ]
+  },
+  {
+   "id": "wheel-delay-7",
+   "builder": "ht",
+   "method": "create",
+   "inputs": {
+    "rollingDelay": 7
+   },
+   "reports": [
+    "08070000e302074e00000000000000000c"
+   ]
+  },
+  {
+   "id": "sensor-settings",
+   "builder": "at",
+   "method": "create",
+   "inputs": {
+    "keyDebounceTime": 4,
+    "moveSync": 1,
+    "sleepTime": 120,
+    "lineCorrection": 0,
+    "rippleCorrection": 1
+   },
+   "reports": [
+    "08070000a90a045101540c4900550154ea"
+   ]
+  },
+  {
+   "id": "sensor-performance",
+   "builder": "st",
+   "method": "create",
+   "inputs": {
+    "sensorSleepEnabled": 1,
+    "sensorSleepTime": 120,
+    "sensorModel": 2
+   },
+   "reports": [
+    "08070000b50601540c490253000000008c"
+   ]
+  },
+  {
+   "id": "dpi-light",
+   "builder": "tt",
+   "method": "create",
+   "inputs": {
+    "mode": "breathing",
+    "brightness": "high",
+    "speed": "fast"
+   },
+   "reports": [
+    "080700004c080253ff560550015400009e"
+   ]
+  },
+  {
+   "id": "back-dpi-up",
+   "builder": "Ae/rt",
+   "method": "createOne",
+   "inputs": {
+    "address": 108,
+    "values": [
+     2,
+     2,
+     0
+    ]
+   },
+   "reports": [
+    "080700006c040202005100000000000081"
+   ]
+  },
+  {
+   "id": "right-disable",
+   "builder": "Ae/rt",
+   "method": "createOne",
+   "inputs": {
+    "address": 100,
+    "values": [
+     1,
+     0,
+     0
+    ]
+   },
+   "reports": [
+    "0807000064040100005400000000000089"
+   ]
+  },
+  {
+   "id": "middle-wheel-up",
+   "builder": "Ae/rt",
+   "method": "createOne",
+   "inputs": {
+    "address": 104,
+    "values": [
+     11,
+     1,
+     0
+    ]
+   },
+   "reports": [
+    "0807000068040b01004900000000000085"
+   ]
+  },
+  {
+   "id": "forward-tilt-right",
+   "builder": "Ae/rt",
+   "method": "createOne",
+   "inputs": {
+    "address": 112,
+    "values": [
+     3,
+     2,
+     0
+    ]
+   },
+   "reports": [
+    "080700007004030200500000000000007d"
+   ]
+  },
+  {
+   "id": "dpi-profile-2",
+   "builder": "Ae/rt",
+   "method": "createOne",
+   "inputs": {
+    "address": 116,
+    "values": [
+     9,
+     162,
+     0
+    ]
+   },
+   "reports": [
+    "08070000740409a200aa00000000000079"
+   ]
+  },
+  {
+   "id": "left-fire",
+   "builder": "Ae/rt",
+   "method": "createOne",
+   "inputs": {
+    "address": 96,
+    "values": [
+     4,
+     40,
+     3
+    ]
+   },
+   "reports": [
+    "080700006004042803260000000000008d"
+   ]
+  },
+  {
+   "id": "back-macro-hold",
+   "builder": "Ae/rt",
+   "method": "createOne",
+   "inputs": {
+    "address": 108,
+    "values": [
+     6,
+     2,
+     254
+    ]
+   },
+   "reports": [
+    "080700006c040602fe4f00000000000081"
+   ]
+  },
+  {
+   "id": "factory-reset",
+   "builder": "Wt.resetDevice/_resetMacro",
+   "method": "resetDevice",
+   "inputs": null,
+   "reports": [
+    "0809000000000000000000000000000044",
+    "08070003000a080202020202020202ff22",
+    "080700030a0affffffffffffffffffff39",
+    "08070003140affffffffffffffffffff2f",
+    "080700031e0aff0000000000000000001c",
+    "08070004800a080202020202020202ffa1",
+    "080700048a0affffffffffffffffffffb8",
+    "08070004940affffffffffffffffffffae",
+    "080700049e0aff0000000000000000009b",
+    "08070006000a080202020202020202ff1f",
+    "080700060a0affffffffffffffffffff36",
+    "08070006140affffffffffffffffffff2c",
+    "080700061e0aff00000000000000000019",
+    "08070007800a080202020202020202ff9e",
+    "080700078a0affffffffffffffffffffb5",
+    "08070007940affffffffffffffffffffab",
+    "080700079e0aff00000000000000000098",
+    "08070009000a080202020202020202ff1c",
+    "080700090a0affffffffffffffffffff33",
+    "08070009140affffffffffffffffffff29",
+    "080700091e0aff00000000000000000016",
+    "0807000a800a080202020202020202ff9b",
+    "0807000a8a0affffffffffffffffffffb2",
+    "0807000a940affffffffffffffffffffa8",
+    "0807000a9e0aff00000000000000000095",
+    "0807000c000a080202020202020202ff19",
+    "0807000c0a0affffffffffffffffffff30",
+    "0807000c140affffffffffffffffffff26",
+    "0807000c1e0aff00000000000000000013",
+    "0807000d800a080202020202020202ff98",
+    "0807000d8a0affffffffffffffffffffaf",
+    "0807000d940affffffffffffffffffffa5",
+    "0807000d9e0aff00000000000000000092",
+    "0807000f000a080202020202020202ff16",
+    "0807000f0a0affffffffffffffffffff2d",
+    "0807000f140affffffffffffffffffff23",
+    "0807000f1e0aff00000000000000000010",
+    "08070010800a080202020202020202ff95",
+    "080700108a0affffffffffffffffffffac",
+    "08070010940affffffffffffffffffffa2",
+    "080700109e0aff0000000000000000008f",
+    "08070012000a080202020202020202ff13",
+    "080700120a0affffffffffffffffffff2a",
+    "08070012140affffffffffffffffffff20",
+    "080700121e0aff0000000000000000000d",
+    "08070013800a080202020202020202ff92",
+    "080700138a0affffffffffffffffffffa9",
+    "08070013940affffffffffffffffffff9f",
+    "080700139e0aff0000000000000000008c",
+    "08070015000a080202020202020202ff10",
+    "080700150a0affffffffffffffffffff27",
+    "08070015140affffffffffffffffffff1d",
+    "080700151e0aff0000000000000000000a",
+    "08070016800a080202020202020202ff8f",
+    "080700168a0affffffffffffffffffffa6",
+    "08070016940affffffffffffffffffff9c",
+    "080700169e0aff00000000000000000089",
+    "08070018000a080202020202020202ff0d",
+    "080700180a0affffffffffffffffffff24",
+    "08070018140affffffffffffffffffff1a",
+    "080700181e0aff00000000000000000007",
+    "08070019800a080202020202020202ff8c",
+    "080700198a0affffffffffffffffffffa3",
+    "08070019940affffffffffffffffffff99",
+    "080700199e0aff00000000000000000086"
+   ]
+  }
+ ]
+}

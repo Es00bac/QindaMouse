@@ -639,6 +639,9 @@ class CompxDriver(Driver):
 
     def _check_setting(self, codec: _SettingCodec, value) -> None:
         s = codec.setting
+        problem = s.problem(value)
+        if problem:
+            raise DriverError(problem)
         ok, why = self._gate(codec.gate, codec.gate_default)
         if ok and str(value) in codec.value_gates:
             ok, why = self._gate(codec.value_gates[str(value)], False)
@@ -679,8 +682,8 @@ class CompxDriver(Driver):
         try:
             for profile in [self.active] + [p for p in range(count) if p != self.active]:
                 if profile != current:
-                    self._switch(profile)
                     current = profile
+                    self._switch(profile)
                 profiles[profile] = self._read_profile(profile)
                 if profile == self.active:
                     macros = self._read_macros()
@@ -775,8 +778,9 @@ class CompxDriver(Driver):
             return act.make("profile", op="cycle")
         if kind == 0x05:
             action = decode_shortcut(block) if (v1, v2) == (0, 0) and block else None
-            try:            # decode_shortcut checked the event pattern; any modifier order
-                return action if action and len(shortcut_events(action)) == block[0] else None
+            try:
+                encoded = shortcut_block(shortcut_events(action)) if action else b""
+                return action if encoded and block[:len(encoded)] == encoded else None
             except NotSupported:
                 return None
         action = self._decode_simple(kind, v1, v2)
@@ -1090,6 +1094,7 @@ class CompxDriver(Driver):
         sleep = self._rx[6]
         if sleep_id is not None and sleep_id in new.settings:
             codec = self._codecs[sleep_id]
+            self._check_setting(codec, new.settings[sleep_id])
             sleep = codec.store(codec.primary or {}, new.settings[sleep_id])
         data = self._rx_record(state, sleep)
         return [(frame(SET_RX_LIGHT, data=data.ljust(DATA_LEN, b"\0")),
@@ -1107,6 +1112,8 @@ class CompxDriver(Driver):
         return [(w, f"macro {slot + 1}") for w in _writes(base, image, padded)]
 
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
+        if len(new.profiles) != self.spec.profiles or not 0 <= new.active_profile < len(new.profiles):
+            raise DriverError(f"{self.spec.name} has {self.spec.profiles} onboard profiles")
         changes = diff(old, new)
         device: list[tuple[bytes, str]] = []
         per_profile: dict[int, list[tuple[bytes, str]]] = {}
@@ -1192,10 +1199,12 @@ class CompxDriver(Driver):
 
     # Operations ----------------------------------------------------------------------
     def operations(self) -> list[Operation]:
+        clears = self.spec.driver.get("reset_macros", True)
         ops = [Operation(
             "factory-reset", "Restore factory settings",
-            "Sends the firmware's factory reset (command 09) and clears the macro slots, as "
-            "the vendor software's Restore does.",
+            "Sends the firmware's factory reset (command 09)" +
+            (" and clears the macro slots, as ATK HUB's Restore does." if clears else
+             ", as the vendor software's Restore does."),
             "Every setting, binding and macro of the active onboard profile returns to the "
             "factory state; the mouse forgets what QindaMouse or the vendor tool set. A "
             "backup is saved first.", "rotate-ccw")]
@@ -1211,7 +1220,8 @@ class CompxDriver(Driver):
     def operation_steps(self, op_id: str) -> list[WriteStep]:
         if op_id == "factory-reset":
             steps = [WriteStep("output", frame(RESET), "factory reset")]
-            for slot in range(MACRO_SLOTS):          # ATK HUB resetDevice: _resetMacro
+            for slot in range(MACRO_SLOTS if self.spec.driver.get("reset_macros", True) else 0):
+                # ATK HUB resetDevice: _resetMacro; Qt tools send only command 09.
                 steps += [WriteStep("output", w, f"macro {slot + 1}: clear")
                           for w in _writes(MACROS + MACRO_SIZE * slot, MACRO_HEADER + b"\0",
                                            MACRO_SIZE)]
@@ -1253,8 +1263,8 @@ class CompxDriver(Driver):
         try:
             for profile in range(count):
                 if profile != current:
-                    self._switch(profile)
                     current = profile
+                    self._switch(profile)
                 images.append(self._read(0, IMAGE_END).hex())
         finally:
             if current != active:
@@ -1274,6 +1284,8 @@ class CompxDriver(Driver):
             active = int(image.get("active", 0))
         else:                          # an older one-profile backup: the profile it came from
             saved = {now: bytes.fromhex(image.get("data", ""))}
+        if not 0 <= active < len(live):
+            raise DriverError(f"backup selects a profile outside {self.spec.name}'s range")
         if any(len(p) != IMAGE_END for p in saved.values()) or not set(saved) <= set(range(len(live))):
             raise DriverError(f"backup image does not hold {IMAGE_END}-byte profiles of "
                               f"{self.spec.name}")

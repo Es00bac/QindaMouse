@@ -1,0 +1,10 @@
+{
+ "family": "compx",
+ "oracle": "javascript-source-vm",
+ "source": "/mnt/storage/qindamouse-vendor/atk-hub/unpacked/app/resources/main/app.asar.extracted/static/filter-B6RHekbD.js",
+ "source_sha256": "e62a7f70c49ed277fa7b4f850edd4c86cb88c824b48f6e79da997ff4c75fa3e6",
+ "runner": "tools/compx_trace.js",
+ "fixture": "tests/fixtures/compx/atk-report-classes.json",
+ "host_only": true,
+ "inputs": "explicit builder/method/inputs and source offsets in fixture; no module initializer or native vendor code runs"
+}

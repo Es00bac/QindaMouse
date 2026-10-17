@@ -12,6 +12,7 @@ import json
 import unittest
 from collections import deque
 from unittest import mock
+from pathlib import Path
 
 from qindamouse import actions as act
 from qindamouse import registry
@@ -57,6 +58,8 @@ ATK = {
                     "08070003140affffffffffffffffffff2f", "080700031e0aff0000000000000000001c"],
 }
 FRAMES = {k: [bytes.fromhex(f) for f in v] for k, v in ATK.items()}
+SOURCE_TRACES = {t["id"]: t for t in json.loads(
+    (Path(__file__).parent / "fixtures/compx/atk-report-classes.json").read_text())["traces"]}
 # ATK HUB Kt.buttonKeysValue: left, right, middle, back, forward, DPI cycle
 DEFAULTS = [(1, 1, 0), (1, 2, 0), (1, 4, 0), (1, 8, 0), (1, 16, 0), (2, 1, 0)]
 
@@ -82,10 +85,15 @@ class CompxMouse:
     """A CompX mouse behind its hidraw node: output report 08 in, input report 08 out."""
 
     def __init__(self, image: bytes, cid: int = 2, mid: int = 11, link: int = 0, answer=True):
-        self.mem = bytearray(image)
+        self.images = [bytearray(image) for _ in range(4)]
+        self.active = 0
         self.cid, self.mid, self.link, self.answer = cid, mid, link, answer
         self.pending: deque[bytes] = deque()
         self.writes: list[bytes] = []
+
+    @property
+    def mem(self):
+        return self.images[self.active]
 
     def __call__(self, op, arg, length):
         if op == "read":
@@ -110,7 +118,9 @@ class CompxMouse:
         elif command == cx.VERSION:
             reply[5:8] = (2, 0x01, 0x14)
         elif command == cx.GET_PROFILE:
-            reply[5:7] = (1, 0)
+            reply[5:7] = (1, self.active)
+        elif command == cx.SET_PROFILE:
+            self.active = req[6]
         reply[16] = cx.check(reply[:16])
         self.pending.append(cx.frame(0x0A, data=b"\x01", length=1))   # a status report first
         self.pending.append(bytes(reply))
@@ -272,7 +282,7 @@ class PlanTests(unittest.TestCase):
 class RecordTests(unittest.TestCase):
     def test_unknown_records_round_trip_unchanged(self):
         image = factory_image()
-        image[0x6C:0x70] = cx.record(0x0A, 0x01, 0x00)           # back: DPI lock, not decoded
+        image[0x6C:0x70] = cx.record(0x7F, 0x01, 0x00)           # unknown future button class
         image[0x70:0x74] = cx.record(0x05, 0, 0)                 # forward: shortcut with 3 events
         block = bytes([3, 0x81, 0x04, 0, 0x81, 0x05, 0, 0x41, 0x04, 0])
         image[0x180:0x18B] = block + bytes((cx.check(block),))
@@ -329,6 +339,62 @@ class ProbeTests(unittest.TestCase):
 
 
 class GateAndBackupTests(unittest.TestCase):
+    def test_independent_source_class_traces(self):
+        driver, old, mouse = connect()
+        new = old.copy()
+        new.profile().settings["lod"] = 2
+        self.assertIn(bytes.fromhex(SOURCE_TRACES["lod-2"]["reports"][0]),
+                      [s.data for s in driver.plan(old, new) if s.op == "output"])
+        new = old.copy()
+        new.active_profile = 1
+        self.assertEqual([s.data for s in driver.plan(old, new) if s.op == "output"],
+                         [bytes.fromhex(SOURCE_TRACES["profile-2"]["reports"][0])])
+        self.assertEqual([s.data for s in driver.operation_steps("factory-reset")],
+                         [bytes.fromhex(s) for s in SOURCE_TRACES["factory-reset"]["reports"]])
+        self.assertEqual(cx.frame(cx.PAIR, data=bytes((2, 11))),
+                         bytes.fromhex(SOURCE_TRACES["pair-2-11"]["reports"][0]))
+
+    def test_profiles_are_distinct_and_original_selection_is_restored(self):
+        spec = registry.spec("vxe-r1")
+        mouse = CompxMouse(factory_image())
+        mouse.active = 2
+        mouse.images[1][0:2] = bytes.fromhex("0253")
+        driver = CompxDriver(spec, RecordingTransport(mouse), WriteGate({spec.id}))
+        old = driver.read()
+        self.assertEqual(mouse.active, 2)
+        self.assertEqual(old.active_profile, 2)
+        self.assertEqual([p.polling for p in old.profiles], [1000, 500, 1000, 1000])
+        new = old.copy()
+        new.profiles[1].polling = 250
+        driver.write(old, new)
+        self.assertEqual(mouse.images[1][0:2], bytes.fromhex("0451"))
+        self.assertEqual(mouse.images[2][0:2], bytes.fromhex("0154"))
+        self.assertEqual(mouse.active, 2)
+
+    def test_read_restores_selector_when_switch_reply_is_lost(self):
+        driver, _, mouse = connect()
+        exchange = driver._exchange
+        def fail_after_select(request):
+            reply = exchange(request)
+            if request[1] == cx.SET_PROFILE and request[6] == 1:
+                raise cx.DriverError("lost selection reply")
+            return reply
+        with mock.patch.object(driver, "_exchange", side_effect=fail_after_select):
+            with self.assertRaisesRegex(cx.DriverError, "lost selection reply"):
+                driver.read()
+        self.assertEqual(mouse.active, 0)
+
+    def test_setting_limits_and_backup_profile_are_validated(self):
+        driver, old, _ = connect()
+        new = old.copy()
+        new.profile().settings["debounce"] = 256
+        with self.assertRaises(cx.DriverError):
+            driver.plan(old, new)
+        image = driver.backup()
+        image["active"] = 255
+        with self.assertRaises(cx.DriverError):
+            driver.restore(image)
+
     def test_decoded_specs_need_the_opt_in(self):
         driver, config, mouse = connect(gate=WriteGate())
         edited = config.copy()
@@ -341,7 +407,7 @@ class GateAndBackupTests(unittest.TestCase):
         driver, config, mouse = connect()
         original = bytes(mouse.mem)
         image = json.loads(json.dumps(driver.backup()))
-        self.assertEqual(bytes.fromhex(image["data"]), original)
+        self.assertEqual([bytes.fromhex(p) for p in image["profiles"]], [original] * 4)
         edited = config.copy()
         edited.profile().buttons["left"] = act.make("key", usage=0x04, mods=act.MOD_CTRL)
         edited.profile().dpi = DpiConfig([DpiStage(1200), DpiStage(2400)], 1)
