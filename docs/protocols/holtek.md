@@ -1,7 +1,7 @@
 # Holtek Venus MMO host configuration protocol
 
 Family `holtek`, UtechSmart Venus MMO wired, `04d9:fc55`. Interface2 and
-`read-verified` retain historical hardware provenance; the original USB
+the old `read-verified` label had historical hardware provenance; the original USB
 capture is not among the current independent review artifacts.
 
 ## Sources
@@ -20,7 +20,16 @@ bootloader or firmware analysis belongs to this work.
 
 ## Availability
 
-Historical reads and static record encoders are retained. **Complete Apply,
+Historical captures and static record encoders are retained, and live reads
+stay available: reads follow the host reader's established request shapes
+(active profile at 0x2c, the DPI block as report 3/count 0x20 at base+2, the
+button records the host traversal requests — hardware record 19 is never
+requested — the polling bytes, LED records and macro slots). The second
+independent review's unproved sweep (contiguous 8-byte F2 requests over the
+whole image, a short ID-2 status read and the record-19 request) was removed
+rather than kept as an unestablished transaction; with no vendor raw-image
+reader and no restore transaction, `backup()` returns no image. The revised
+spec is decoded. **Complete Apply,
 macro upload, raw restore and Windows reset are unavailable.** `plan()`
 refuses a changed configuration; `execute()` refuses a nonempty transaction.
 There is no blanket gate for missing hardware tests or native traces. The
@@ -48,12 +57,12 @@ the report id. No checksum is established on these host records.
 | Field | Host evidence | Independent check/status |
 |---|---|---|
 | Active profile at0x2c, `[profile,0]`, optional F1 02 01 | hid.exe0x40eef0/0x410140 | Two native profile3 fixtures, with/without commit; traced for that input only |
-| Five profile bases40/100/1b0/260/310 | hid.exe0x47e5bc | Literal reader/record fixtures; static |
+| Five profile bases40/100/1b0/260/310 | hid.exe0x47e5bc | Static field/address assertions; independent reader framing proof pending |
 | Current DPI stage atB+2, two bytes | 0x40f800/0x40fc60 | Literal stage-change record; static |
 | Five DPI stages atB+4+6s | 0x40f800/0x40fb00 | Reader fixture and five-byte record vectors; static |
 | Button record atB+42+4i | 0x40efb0/0x412f10 | Literal record vectors; static |
 | UI wheel indices18/19 map to hardware22/23 | 0x40efb0/0x412f10 | Literal addresses; static |
-| Polling codes at32+2p | 0x40f990/0x410230 | Read fixture; write transaction pending |
+| Polling codes at32+2p | 0x40f990/0x410230 | Synthetic read fixture; complete read/write transaction proof pending |
 | RGB/mode at449+8p, brightness at44f+8p | 0x40fe30/0x40f5c0 | Literal lighting records and mode-change regression; static |
 | F5 00/F5 01 and100ms sleep | 0x410420 | Static wrapper; full transactions pending |
 | Macro slots478+200m, m0..14 | 0x412b50/0x411f00 | Slot payload/reader fixture; static |
@@ -92,8 +101,7 @@ a read error. Unknown flags and invalid active stages likewise produce
 errors rather than estimated values. Changed DPI records use the vendor's
 five-byte `[enabled,raw,range,0,0]` payload; untouched records are not written.
 
-Lighting modes are breathing(2,1), steady(1,1), spectrum(2,3), wave(3,1),
-flash(4,1), off(0,0). Brightness steps0/1/2/3 map to0/33/67/100percent.
+Known semantic mappings are breathing(2,1), steady(1,1) and off(0,0). The other raw pairs are preserved as custom; the cited host evidence does not establish the spectrum/wave labels. Brightness steps0/1/2/3 map to0/33/67/100percent.
 BreathState speed8/5/2 maps to slow/medium/fast, shown as0/50/100percent
 (ldcfg0x40e030/0x40f2e0). A steady-to-breathing change re-encodes speed even
 if the displayed percentage is unchanged. Unknown modes/speeds/brightness
@@ -102,7 +110,7 @@ read as custom and have no write builder. Flash has its own FlashState path
 its write builder is refused. The common BreathState table is not applied
 to flash.
 
-Macro payloads contain at most63three-byte records, including delays
+The candidate accepts at most63 three-byte macro records, including delays; this conservative subset is not an unconditional vendor capacity limit
 (ldcfg0x424a30/0x428790). Keys use84/04, mouse buttons81/01, and delay06 with
 a16bit little-endian count in10ms units. Positive delays below10ms round to
 zero and add no delay record. The candidate refuses delays above65535ms;
@@ -128,3 +136,5 @@ The first Astra review and its resolutions are kept in `docs/verification/`.
 Expected bytes now come from identified static host facts or the two native
 fixtures; legacy implementation comparisons are not described as independent
 protocol proof. These offline tests make no new hardware verification claim.
+
+The DPI metadata uses a 100-DPI UI grid. The supported ladder is nonuniform; the isolated encoder refuses values outside `DPI_VALUES` rather than snapping them. BreathState raw0 is a fourth vendor choice not represented by the three-speed subset. Fifteen bindable macro slots do not establish the vendor reader traversal limit. These remain explicit gaps; writes stay unavailable while Apply is not implemented.

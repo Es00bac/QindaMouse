@@ -1,0 +1,88 @@
+{
+ "summary": "Configuration writes are correctly disabled, but several read requests and semantic claims remain unproven. All 13 isolated offline tests passed; both saved trace fixtures passed provenance validation without rerunning vendor code. No files changed, hardware accessed, network used, or excluded update material inspected.",
+ "confirmed": [
+  "The permitted hid.exe matches SHA256 7fae6f5b6f7f18fa95444a3b531f15de4750e77b44a87c204696af50463de88d and image base 0x400000. Its initialization at 0x406bf0 establishes VID/PID 04d9:fc55 and usage pages 0x000c/0xffa0.",
+  "Static host functions establish F2/F3 headers with little-endian addresses, count at offset 4, zero bytes 5\u20137, and payload at offset 8. Short reports are ID 2/16 bytes; DPI and macro reads use ID 3/64 bytes. No checksum construction appears in these inspected builders: hid.exe 0x40eef0, 0x410140, 0x40f800, 0x411f00.",
+  "Active-profile reads request one byte at 0x2c. The writer emits [profile,0] there, optionally followed by 02 f1 02 01 padded to 16 bytes: hid.exe 0x40eef0/0x410140. The driver's full-read path rejects invalid profiles without the former fallback.",
+  "The five profile bases exactly match the binary table at hid.exe 0x47e5bc: 0x40, 0x100, 0x1b0, 0x260, 0x310.",
+  "Button records occupy B+0x42+4i. Vendor UI indices 18/19 map to hardware records 22/23. Apply iterates 20 UI indices and therefore does not configure hardware record 19: hid.exe 0x40efb0, 0x412f10, 0x413430.",
+  "The inspected button vectors agree with the function table at hid.exe 0x47d470 and builder 0x412f10: disabled, mouse, keyboard and left modifiers, seven media usages, DPI/profile operations, scrolling, polling steps, and lighting-cycle 9b040000. Unknown or noncanonical button records remain cached and cannot be replayed by the retained builders.",
+  "Fire targets 81/82/84, count, and interval/10 agree with hid.exe 0x412f10. Its zero-target reset branch produces 99810300. The driver correctly preserves that unsupported zero-interval default as opaque.",
+  "Macro binding type 91, hold bit 80, toggle bit 40, and toggle count ffff agree with hid.exe 0x412f10. The driver's restricted count range is not evidence of the vendor's complete count range.",
+  "All 61 DPI raw-table entries match hid.exe 0x47e4c8. The ladder and range selection agree with ldcfg.exe 0x4176ae and hid.exe 0x40fb00/0x40f800. Index 106 encodes as 7c/04; 81/04 lies beyond the supported ladder. Stage writes use five-byte records at B+4+6s; current-stage writes use two bytes at B+2.",
+  "Polling read offsets/counts and write layouts agree with hid.exe 0x40f990/0x410230: reads at 0x32/count 5 and 0x38/count 3; writes use counts 6 and 4, optionally followed by F1 02 08. ldcfg.exe 0x40e030 assigns codes 08/04/02/01 to its four polling choices.",
+  "Lighting numeric layouts agree with hid.exe 0x40fe30/0x40f5c0: clear 0x446, RGB/effect record at 0x449+8p, brightness at 0x44f+8p. UI effect indices 0\u20135 produce pairs (2,1), (1,1), (2,3), (3,1), (4,1), (0,0). Flash uses a separate FlashState field, and its retained builder is refused.",
+  "Brightness codes 0\u20133 and BreathState choices 8/5/2 are present in ldcfg.exe 0x40e030/0x40f2e0. The driver's percentage values are application representations. Its steady-to-breathing builder re-encodes speed instead of reusing the steady record's zero byte.",
+  "F5 00/F5 01 and Sleep(100) are established by hid.exe 0x410420 and its configuration callers. Bounded static disassembly confirms the lighting wrapper's F1 02 04 at 0x410940; DPI builders use F1 02 02. These do not validate the removed legacy Apply sequence.",
+  "Macro key records 84/04, mouse records 81/01 with masks 1/2/4, and delay 06 with little-endian 10 ms units agree with ldcfg.exe 0x424a30/0x428790. Sub-10-ms elapsed delays produce no delay record; the recorder limits long elapsed delays before final encoding.",
+  "A macro slot starts at 0x478+200m and is read in four 50-byte chunks: hid.exe 0x411f00. The upload builder at 0x412b50 clears 1024 bytes starting one byte before its transmitted buffer, leaving the final transmitted byte outside that clear. Keeping complete upload unavailable is justified.",
+  "All five permitted RSProfile files confirm the documented Windows side-key usages, DPI indices 9/19/39/71/106, active stage 1, polling code 2, lighting state/speed 2/5, and red/blue/green/magenta/yellow profile colors. The historical keypad fixture is explicitly separate from these defaults.",
+  "The two saved fixtures identify hid.exe SHA256, entry 0x410140, input profile 3, commit false/true, emulator identity, instruction counts, helper calls, and captured buffers. Their case hashes validate. The runner captures emulated memory at the HID sink rather than importing driver-generated expectations. Coverage remains limited to those two isolated paths.",
+  "plan(), execute(), restore(), and factory_config() prevent complete configuration writes/reset. WriteGate rejects the real spec even with experimental opt-in. parity.gaps() returns all 34 listed Windows features, including software macros, browser, mail, microphone, and flash; none is falsely counted as covered."
+ ],
+ "findings": [
+  {
+   "severity": "major",
+   "location": "qindamouse/drivers/holtek.py:338, 500, 516",
+   "statement": "Enabled read operations send requests not established by the reviewed vendor readers.",
+   "evidence_shows": "backup() issues contiguous eight-byte F2 requests beginning 02f20000080000000000000000000000, covering 0x0000\u20130x0477. status() issues a short ID-2/count-1 request at B+2, whereas hid.exe 0x40f800 uses ID 3/count 0x20. read() also requests hardware button record 19, which the vendor's 0x40f590/0x40efb0 UI traversal skips. The generic MemoryMouse accepts all these combinations; configuration-write blocking does not block them.",
+   "suggested_fix": "Use independently established vendor read requests, or disable the unproven read operations until their exact requests and boundaries have supporting evidence. Add independent expected-request fixtures."
+  },
+  {
+   "severity": "major",
+   "location": "docs/protocols/holtek.md:94; qindamouse/drivers/holtek.py:55",
+   "statement": "The spectrum/wave semantic assignments are not established by the cited host evidence.",
+   "evidence_shows": "ldcfg.exe 0x40e030 assigns numeric effect indices, and hid.exe 0x40fe30 maps them to numeric byte pairs. Neither cited listing identifies indices 2/3 as spectrum/wave. The permitted general.ini contains no lighting-effect labels. The numeric mappings are confirmed; those user-facing meanings remain unsupported by the supplied citations.",
+   "suggested_fix": "Provide an in-scope vendor label/model mapping, or explicitly mark these effect names as unverified while retaining the numeric facts."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/holtek.md:90; qindamouse/drivers/holtek.py:512",
+   "statement": "The claim that invalid active DPI stages raise errors does not hold for status().",
+   "evidence_shows": "_decode_dpi() validates 0\u20134, but status() returns the byte directly. An isolated RecordingTransport check with stage ff returned {'active_profile': 1, 'dpi_stage': 255}. The existing invalid-stage test exercises read(), not status().",
+   "suggested_fix": "Apply the same stage validation in status() and add an offline regression test."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/holtek.md:104; qindamouse/drivers/holtek.py:29",
+   "statement": "The cited keyboard recorder does not establish an unconditional maximum of 63 records.",
+   "evidence_shows": "ldcfg.exe 0x424a30 checks count <63 only at entry. Starting at count 62, its delay append increments the count at 0x424dd5, then its key append increments it again at 0x424fc3, reaching 64 without another capacity check. The serializer at 0x420fd0 separately writes 189-byte blocks. This boundary inconsistency needs qualification; it does not justify expanding the driver.",
+   "suggested_fix": "Describe 63 as the driver's conservative limit and the normal serialized record capacity. Keep the vendor recorder's boundary behavior explicitly unresolved."
+  },
+  {
+   "severity": "minor",
+   "location": "qindamouse/devices/utechsmart-venus-mmo.json:315",
+   "statement": "The uniform DPI step of 100 does not describe the decoded vendor ladder.",
+   "evidence_shows": "ldcfg.exe 0x4176ae changes from 100-DPI increments to 200, then 300, with a final 16400 endpoint. The spec admits intermediate values such as 6300, while encode_stage() silently selects 6200 through nearest_dpi(). Complete Apply is blocked, so this currently affects the advertised/staged model rather than reachable writes.",
+   "suggested_fix": "Represent the permitted DPI values explicitly, or expose and document quantization so staged values agree with their encoded values."
+  },
+  {
+   "severity": "minor",
+   "location": "docs/protocols/holtek.md:54, 58; tests/test_driver_holtek.py:30",
+   "statement": "The fact table overstates independent reader-test coverage.",
+   "evidence_shows": "image() leaves every macro slot empty. No test supplies a populated slot through HoltekDriver.read() or asserts the macro F2 addresses/counts. Wheel records are placed at literal addresses, but their decoded results and requests are not asserted. The slot codec test establishes its literal payload vector, not the surrounding reader transaction.",
+   "suggested_fix": "Narrow the coverage descriptions and add independently sourced populated-slot and exact-request tests. Keep them labeled static unless genuine host execution produces them."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/holtek.md:96; qindamouse/drivers/holtek.py:60",
+   "statement": "A fourth vendor BreathState choice, raw 0, is omitted from the documented supported subset.",
+   "evidence_shows": "ldcfg.exe 0x40e030 writes raw 0 for choice index 3 at 0x40ecc9, and 0x40f2e0 recognizes it. hid.exe 0x40fe30 can transmit it for animated effects. The driver classifies an otherwise recognized breathing record with this speed as custom and supplies fallback speed 50.",
+   "suggested_fix": "Document raw 0 as a known vendor encoding with unsupported semantics, and retain an explicit gap until its meaning is established."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/holtek.md:58; qindamouse/drivers/holtek.py:28",
+   "statement": "Fifteen bindable macros and the vendor's macro-read traversal are different limits.",
+   "evidence_shows": "hid.exe 0x412850 searches binding slots 0\u201314, supporting the driver's binding restriction. However, 0x412830 calls the slot reader for indices 0\u201319. The driver reads/backups only 0\u201314. The extra reads do not themselves prove five additional usable macro slots.",
+   "suggested_fix": "Distinguish the confirmed 15-slot binding limit from the vendor's 20-slot read traversal, and record slots 15\u201319 as unresolved."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/holtek.md:3, 75; qindamouse/devices/utechsmart-venus-mmo.json:359",
+   "statement": "Historical interface and hardware-default claims remain outside independent confirmation in this artifact set.",
+   "evidence_shows": "The current tests synthesize the historical keypad/fire records; the original capture and cited issue evidence are not supplied. Vendor defaults confirm different side-key bindings. The document correctly acknowledges the missing capture, so this is a provenance gap rather than a newly discovered byte contradiction.",
+   "suggested_fix": "Keep these claims explicitly historical and attach the original permitted capture or owner verification record before treating them as independently reviewed hardware facts."
+  }
+ ]
+}

@@ -28,7 +28,6 @@ STAGES = 5                     # DPI entries the vendor reads and writes per pro
 MACRO_BASE, MACRO_SIZE, MACRO_SLOTS = 0x0478, 200, 15   # hid.exe 0x412b50; ldcfg MACRO_LIST 0-14
 MACRO_EVENTS = 63              # ldcfg 0x424a30 stops recording at 63 events
 MACRO_CHUNK = 50               # hid.exe 0x411f00 reads a slot as 4 x 50 bytes
-IMAGE_END = MACRO_BASE + MACRO_SLOTS * MACRO_SIZE   # 0x1030
 
 # Button records [type, b1, b2, b3] (hid.exe function table 0x47d470).
 MOUSE = {"left": 0x81, "right": 0x82, "middle": 0x83, "back": 0x84, "forward": 0x85}
@@ -52,10 +51,9 @@ DPI_RAW = (4, 6, 9, 11, 13, 15, 18, 20, 22, 24, 27, 29, 31, 33, 36, 38, 40, 43, 
 # Lighting: ldcfg.exe's six effect buttons (0x40e030) and the (m1, m2) bytes
 # hid.exe 0x40fe30 writes for them; LedState brightness steps and BreathState
 # speed steps (0x40e030, 0x40f2e0).
-LED_MODES = {"breathing": (2, 1), "steady": (1, 1), "cycle": (2, 3), "wave": (3, 1),
-             "flash": (4, 1), "off": (0, 0)}
+LED_MODES = {"breathing": (2, 1), "steady": (1, 1), "off": (0, 0)}
 LED_NAMES = {codes: name for name, codes in LED_MODES.items()}
-ANIMATED = ("breathing", "cycle", "wave", "flash")
+ANIMATED = ("breathing",)
 BRIGHTNESS = (0, 33, 67, 100)                # LedState 0 off, 1 low, 2 medium, 3 high
 SPEEDS = ((8, 0), (5, 50), (2, 100))         # BreathState slow, medium, fast
 
@@ -74,7 +72,9 @@ DPI_VALUES = {dpi_of_index(i): i for i in range(1, 107)}
 
 def encode_stage(dpi: int) -> tuple[int, int]:
     """(raw, range) for a DPI value, as hid.exe 0x40fb00 encodes its index."""
-    index = DPI_VALUES[nearest_dpi(dpi)]
+    if dpi not in DPI_VALUES:
+        raise NotSupported("the DPI value is outside the nonuniform vendor ladder")
+    index = DPI_VALUES[dpi]
     if index < 0x3E:
         return DPI_RAW[index - 1], 0
     if index < 0x5D:
@@ -323,6 +323,10 @@ class HoltekDriver(Driver):
         self._index = {b.id: int(b.driver["index"]) for b in spec.buttons}
 
     # Reading -------------------------------------------------------------------
+    # The host reader's traversal (hid.exe 0x40f590 over 0x40efb0) requests
+    # hardware records 0-17 and 22-23 only; hardware record 19 is never read.
+    UNREAD_RECORDS = frozenset((19,))
+
     def read(self) -> MouseConfig:
         memory = _Memory(self.transport)
         zone = self.spec.zones[0].id if self.spec.zones else None
@@ -335,7 +339,8 @@ class HoltekDriver(Driver):
             leds = [memory.read(0x449 + 8 * p, 7) for p in range(PROFILES)]
             first, second = memory.read(hp.ADDR_POLLING, 5), memory.read(hp.ADDR_POLLING + 6, 3)
             dpis = [memory.read_long(base + 2, 0x20) for base in hp.PROFILE_BASE_ADDRS]
-            records = [{b.id: memory.read(_record_address(p, self._index[b.id]), 4)
+            records = [{b.id: (None if self._index[b.id] in self.UNREAD_RECORDS else
+                               memory.read(_record_address(p, self._index[b.id]), 4))
                         for b in self.spec.buttons} for p in range(PROFILES)]
             macros = {}
             for slot in range(MACRO_SLOTS):
@@ -353,9 +358,11 @@ class HoltekDriver(Driver):
             self.dpi_records[p] = dpis[p]
             buttons = {}
             for b in self.spec.buttons:
-                action = decode_record(records[p][b.id])
+                record = records[p][b.id]
+                action = decode_record(record) if record is not None else None
                 if action is None:
-                    self.unknown[(p, b.id)] = records[p][b.id]
+                    if record is not None:
+                        self.unknown[(p, b.id)] = record
                     action = {"kind": "default"}
                 buttons[b.id] = action
             lighting = {}
@@ -492,16 +499,10 @@ class HoltekDriver(Driver):
                            "Apply sequence that are not yet supported")
 
     # Backups and live status ---------------------------------------------------------
-    def backup(self) -> dict:
-        memory = _Memory(self.transport)
-        memory.session(False)
-        try:
-            data = memory.read(0, MACRO_BASE) + b"".join(
-                memory.read_long(at, MACRO_CHUNK)
-                for at in range(MACRO_BASE, IMAGE_END, MACRO_CHUNK))
-        finally:
-            memory.session(True)
-        return {"family": self.family, "start": 0, "data": data.hex()}
+    def backup(self) -> dict | None:
+        # No vendor reader sweeps a raw image, and restore is not implemented,
+        # so there is nothing to back up into (Driver.backup returns None).
+        return None
 
     def restore(self, image: dict) -> None:
         self.gate.check(self.spec)
@@ -511,5 +512,9 @@ class HoltekDriver(Driver):
     def status(self) -> dict:
         memory = _Memory(self.transport)
         active = self._read_active(memory)
-        base = hp.PROFILE_BASE_ADDRS[active]
-        return {"active_profile": active, "dpi_stage": memory.read(base + 2, 1)[0]}
+        # hid.exe 0x40f800 reads the whole DPI block (report 3, count 0x20) at
+        # base+2 and takes the current stage from its first byte.
+        stage = memory.read_long(hp.PROFILE_BASE_ADDRS[active] + 2, 0x20)[0]
+        if stage >= STAGES:
+            raise DriverError("Venus MMO: unknown active DPI stage")
+        return {"active_profile": active, "dpi_stage": stage}

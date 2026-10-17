@@ -22,7 +22,7 @@ from qindamouse.transport import RecordingTransport
 ROOT = Path(__file__).resolve().parents[1]
 DEVICE_SPEC = registry.spec("utechsmart-venus-mmo")
 SPEC = dataclasses.replace(DEVICE_SPEC, driver={k: v for k, v in DEVICE_SPEC.driver.items()
-                                               if k != "write_verification"})
+                                               if k not in ("write_verification", "read_pending")})
 BASES = (0x40, 0x100, 0x1B0, 0x260, 0x310)  # hid.exe table0x47e5bc
 BEGIN, END = (bytes.fromhex(s).ljust(16, b"\0") for s in ("02f500", "02f501"))
 

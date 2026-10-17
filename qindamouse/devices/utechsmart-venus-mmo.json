@@ -3,7 +3,7 @@
   "name": "Venus MMO (wired)",
   "vendor": "UtechSmart",
   "family": "holtek",
-  "support": "read-verified",
+  "support": "decoded",
   "usb": [
     {
       "vid": "04d9",
@@ -332,10 +332,7 @@
         "modes": [
           "off",
           "steady",
-          "breathing",
-          "cycle",
-          "wave",
-          "flash"
+          "breathing"
         ],
         "color": true,
         "brightness": true,
@@ -360,7 +357,7 @@
     "hardware: reads confirmed in issues #25/#26; issue #27's mouse holds the vendor's 94/95 and 8f records",
     "trace lab/cases/holtek.json: SHA-bound Ghidra execution of hid.exe 0x410140, profile 3 with and without its commit; full transaction remains pending"
   ],
-  "notes": "Historical hardware reads retain their original provenance. Host record encoders are static evidence; complete Apply, macro upload and raw restore are unavailable until independently reproduced. Windows default side keys differ from the older captured keypad bindings. The vendor default fire record99810300 has no supported zero-interval action representation. Browser, mail and microphone functions remain host-side gaps.",
+  "notes": "Historical hardware reads retain their original provenance. Host record encoders are static evidence; complete Apply, macro upload and raw restore are unavailable until independently reproduced. Windows default side keys differ from the older captured keypad bindings. The vendor default fire record99810300 has no supported zero-interval action representation. Browser bindings are decoded below; mail and microphone functions remain host-side gaps. The read-verified label applied to the historical implementation, so the revised host-reader spec is decoded. Spectrum/wave semantic assignments and the complete macro capacity remain gaps.",
   "params": {
     "key.mods": {
       "mask": 15
