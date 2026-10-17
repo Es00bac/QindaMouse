@@ -1,4 +1,64 @@
-# Handoff (2026-10-17)
+# Quota checkpoint (2026-10-17)
+
+Full continuation remains unfinished. The user requested slower work with
+9% weekly allowance remaining and reset expected by EOD Pacific. Expensive
+parallel reviews were stopped. Do not automatically restart them. Work is
+pushed to qinda; main remains `724f7d1`. This documentation checkpoint is on
+`handoff-checkpoint-20261017`. The original handoff below is historical.
+
+| Branch | Known checkpoint | Status / outstanding work |
+|---|---|---|
+| `lab` | `d127ea7`, `ca215a1` | Independent review cleared critical/major issues; final native replay evidence and two XD7 field fixtures. Fetch latest tip. |
+| `parity-razer` | `dedef58` | Review cleared critical/major issues; 66 full Qt tests passed, 52 targeted checks after final notes. |
+| `parity-corsair` | `6b71364` | 94 full Qt tests passed; third review interrupted. |
+| `parity-asus-rog` | `3f09d00` | 91 targeted checks passed; third review interrupted; full Qt rerun pending. |
+| `parity-logitech` | `505b810` | Transport freeze and receiver-discovery guard pushed; 49 family/registry checks passed. All 13 critical/major r2 findings remain open; partial codec corrections saved externally on qinda. |
+| `parity-compx` | `f5b289d` | 33 family checks passed; independent re-review interrupted. |
+| `parity-holtek-redragon` | `c26de49` | 51 family/provenance checks passed; independent re-review interrupted. |
+| `parity-small-holtek` | `158dd58` | 73 full Qt tests passed; third review interrupted. |
+| `parity-small-families` | `8228acb` | Areson fixes: 79 core/family checks passed. Sinowealth through `4970c9a`: 21 family checks passed. Both need renewed independent review. |
+| `input-service` | `2d32946` | 103 full tests passed before packaging-only corrections. Completed r3 review has two major and one minor open findings, archived in `docs/verification/input-service-astra-r3.json`. |
+
+Fetch branch tips before resuming; final checkpoint notes may follow these
+hashes. Interrupted reviews are not passing reviews. Real family transport
+and write restrictions must remain intact. Vendor firmware/updater work is
+excluded. No product branch was merged into main, no package was installed,
+and no hardware validation was run. QindaVenusPro remains untouched.
+
+Next root work:
+
+1. Fix service acquisition race for presses during clone creation, nested
+   macro-call trailing-delay order, and Qt command-argument validation.
+   Add focused regressions, then obtain a new independent review.
+2. Obtain Areson re-review; finish historical documentation/source-note
+   cleanup below the superseding audit section in `areson-oem.md`; run full
+   Qt checks. All three real specs block writes, raw restore is refused,
+   and read-only access does not change the active profile.
+3. Merge Holtek `e4de921`/`158dd58` into small-families before validation.
+4. Resolve remaining family findings/reviews, then create a separate combined
+   validation branch. No combined branch exists yet. Preserve proof gates;
+   clear metadata only in explicitly synthetic service fixtures as needed.
+5. Update the package source pin to the combined validated snapshot.
+
+QindaGentoo candidate branch `qindamouse-input-service-package` at `31cd1a8`
+is pushed to its qinda hub. Portage image staging with `gui input-service`
+passed (5.5 MiB), and the staged demo GUI rendered successfully. The recipe
+currently pins input-service `44ab715`; no host installation or service
+startup occurred. This candidate is not ready for release.
+
+Evidence remains on qinda under `/mnt/storage/qindamouse-re/evidence/`.
+Service r3 is in `input-service/r3/`; interrupted Holtek r3 log is
+`holtek/astra-r3.log`, with worktree in
+`/mnt/storage/qindamouse-re/verification-lab/holtek-r3/`.
+Areson initial findings are committed as
+`docs/verification/areson-astra-initial.json`.
+Keep shared proof gate `fbf31f9`, wording `c4ace01`, Qt deletion harness
+`1856dac`, scoped review helper `9c088f7`, and final lab memory/register fixes
+when combining branches (adapted cherry-picks can have different hashes).
+
+---
+
+# Original handoff (2026-10-17)
 
 Claude's session hit its limit; Codex continues from here.
 
