@@ -326,6 +326,8 @@ def decode_button(record: bytes, sniper: dict | None = None, led: int = 0x04,
 # Macros ----------------------------------------------------------------------------
 
 def _delay_steps(ms: int) -> list[bytes]:
+    if 0 < ms < DELAY_UNIT_MS:
+        raise DriverError("Redragon macro pauses must be at least 10 ms")
     units = max(0, ms // DELAY_UNIT_MS)
     steps = []
     while units > 0:

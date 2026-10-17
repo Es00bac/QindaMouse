@@ -373,7 +373,8 @@ Ranger M910, and the M7xx/M8xx/M9xx names RDCfg carries).
 The first Astra review found eleven critical/major issues. Ordinary lighting
 restore now starts at byte 1, writable button records are explicit model
 sets (including undrawn Legend records), macro backup indices are validated
-before I/O, macro delays truncate in 10 ms units like 0x443700, and DPI edits
+before I/O, macro delays truncate in 10 ms units like 0x443700 (positive
+pauses below 10 ms are refused because they cannot round-trip), and DPI edits
 require all five records with explicit enabled flags. Polling, active-profile
 and lift-off builders write zero companion bytes; restore rejects nonzero
 companions. Source captures now include session, commit, active-profile and

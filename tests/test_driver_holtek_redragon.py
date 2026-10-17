@@ -658,7 +658,8 @@ class GateTests(unittest.TestCase):
 
     def test_delay_truncates_like_vendor_integer_division(self):
         self.assertEqual(hr._delay_steps(15), [bytes.fromhex("060100")])
-        self.assertEqual(hr._delay_steps(9), [])
+        with self.assertRaises(DriverError):
+            hr._delay_steps(9)
 
     def test_removed_dpi_records_require_explicit_disabled_stages(self):
         driver, old, _, transport = driver_for()
