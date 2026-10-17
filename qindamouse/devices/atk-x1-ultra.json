@@ -384,7 +384,6 @@
     "slots": 12,
     "max_events": 70,
     "delays": true,
-    "name_length": 15,
     "scroll": true
   },
   "params": {
@@ -512,7 +511,9 @@
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: controller Wt (getDeviceData/setCustomConfig), record classes Ke/Ae/rt/it/ot/Je/et/tt, Address enum",
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: DPI encodings de/ue per sensor; mouse-skins-CT80ml3O.js sensor DPI ranges",
     "config atk-hub-3.2.28 demoMode.store-CXKd1LXo.js: CompX key menus (FF), combination encoder, report-rate options per link",
-    "binary delux-gaming-driver HIDUsb.dll 0x18000f060 (check byte), 0x180012190 UsbReaderWriterServer (WriteFile of the 17-byte output report 08 at 0x18001264e)"
+    "binary delux-gaming-driver HIDUsb.dll 0x18000f060 (check byte), 0x180012190 UsbReaderWriterServer (WriteFile of the 17-byte output report 08 at 0x18001264e)",
+    "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: Wt controller write forms (setKey/setShortcutAction/setMouseDpiValues/setMousePerformance/setMacro), at/st composite records, je header, ButtonKeyClass and value enums, Address enum, ReportRate codes, DPI tables le/ge",
+    "binary delux-gaming-driver HIDUsb.dll MouseConfigParser 0x180007060: sensor sleep enable/time at 0xb5/0xb7 with defaults off and 60 s"
   ],
   "notes": "Decoded from ATK HUB; not yet confirmed on hardware. Reads and writes act on the active onboard profile (4 onboard profiles, switched by a button bound to Profile). Rates above 1000 Hz need an 8K/4K/2K receiver or an 8K cable link; the driver refuses rates the current link cannot carry.",
   "lighting": {
@@ -783,7 +784,36 @@
         "field": "0x00ad",
         "scale": 10
       },
-      "hint": "Light timeout only; sensor sleep is a separate vendor control."
+      "hint": "Light timeout only; sensor sleep has its own switch and delay below."
+    },
+    {
+      "id": "sensor-sleep-enabled",
+      "label": "Sensor sleep",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Power",
+      "default": false,
+      "hint": "Let the sensor power down after the delay below; independent of the light timeout",
+      "driver": {
+        "field": "0x00b5"
+      }
+    },
+    {
+      "id": "sensor-sleep",
+      "label": "Sensor sleep after",
+      "type": "range",
+      "scope": "profile",
+      "group": "Power",
+      "default": 60,
+      "min": 10,
+      "max": 2550,
+      "step": 10,
+      "unit": "s",
+      "hint": "Stored in 10-second steps",
+      "driver": {
+        "field": "0x00b7",
+        "scale": 10
+      }
     },
     {
       "id": "long-range",
