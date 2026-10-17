@@ -45,7 +45,7 @@ Qt-free and covered by offline tests. Only `ui/` imports PyQt6.
 | `name`, `vendor` | shown in the UI |
 | `family` | driver id (`areson`, `holtek`, `logitech-hidpp`, ...) |
 | `support` | `verified`, `read-verified`, `decoded` (see below) |
-| `usb` | list of `{vid, pid, interface?, usage_page?, usage?, label?}`; hex strings |
+| `usb` | list of `{vid, pid, interface?, usage_page?, usage?, receiver?, label?}`; hex strings. `receiver: true` marks a wireless receiver PID several models share: the family's `Driver.probe` confirms which model is paired. Bootloader ids (`registry.BOOTLOADERS`) are never allowed |
 | `art` | SVG file id in `qindamouse/art/` |
 | `buttons` | list of `{id, label, view, group?, default, driver?}` |
 | `dpi` | `{min, max, step, stages, per_axis, stage_colors}` or absent |
