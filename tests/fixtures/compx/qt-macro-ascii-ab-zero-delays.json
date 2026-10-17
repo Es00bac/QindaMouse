@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "oracle": {
+    "kind": "ghidra-pcode-host",
+    "ghidra_version": "12.1.4",
+    "language": "x86:LE:64:default",
+    "source": {
+      "binary": "/mnt/storage/qindamouse-vendor/delux-gaming-driver/unpacked/setup.d/app/Sys64/HIDUsb.dll",
+      "sha256": "abbc0a8175fe91471ae6e082abacd69137ac725f22079104478e6ff0b7a9e6e1",
+      "description": "Delux host configuration final-frame and MacroKeyToBuffer encoders only; no worker, devices or updater code"
+    },
+    "case_id": "qt-macro-ascii-ab-zero-delays",
+    "case_sha256": "268c8f7664cee5a03bf2128d063cb75e89c2b1c4f5bbde38099d51c00a2781d8",
+    "entry": "0x180009890",
+    "stop": "0x30000000",
+    "inputs": {
+      "name_bytes": "4142",
+      "events": [
+        {
+          "state": 0,
+          "type": 1,
+          "value1": 4,
+          "value2": 0,
+          "delay_ms": 0
+        },
+        {
+          "state": 1,
+          "type": 1,
+          "value1": 4,
+          "value2": 0,
+          "delay_ms": 0
+        }
+      ],
+      "output_initialization": "ff as ProtocolDataUpdate0x1800079c0 does"
+    },
+    "instructions": 144,
+    "dispatches": 145,
+    "unspecified_registers": "zero",
+    "stub_calls": [
+      {
+        "at": "0x1800198a3",
+        "kind": "memcpy",
+        "dest": "0x10001001",
+        "length": 2,
+        "return": "0x10001001"
+      }
+    ]
+  },
+  "reports": [],
+  "observations": [
+    {
+      "id": "macro-image",
+      "kind": "record",
+      "address": "0x10001000",
+      "data": "024142ffffffffffffffffffffffffffffffffffffffffffffffffffffffff028104000000410400000089"
+    }
+  ]
+}

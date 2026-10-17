@@ -12,8 +12,9 @@ MOUSE_BUTTONS = ("left", "right", "middle", "back", "forward")
 DPI_OPS = ("up", "down", "cycle", "shift", "stage", "lock", "default")   # lock: stay at `dpi` until pressed again
 PROFILE_OPS = ("up", "down", "cycle", "select")
 SCROLL_DIRS = ("up", "down", "left", "right")
-MACRO_MODES = ("once", "count", "hold", "toggle")
+MACRO_MODES = ("once", "count", "hold", "toggle", "any-key")
 FIRE_BUTTONS = ("left", "right", "middle", "key")   # what a rapid-fire press repeats
+LIGHT_TOGGLES = ("all", "dpi", "logo", "strip")
 
 MOD_CTRL, MOD_SHIFT, MOD_ALT, MOD_GUI = 0x01, 0x02, 0x04, 0x08
 MOD_RCTRL, MOD_RSHIFT, MOD_RALT, MOD_RGUI = 0x10, 0x20, 0x40, 0x80
@@ -30,7 +31,7 @@ class Param:
     # Only specs that list the parameter in ``params`` may use a value other
     # than the default (model.check_action), so drivers that predate it never
     # receive one they would ignore.
-    opt_in: bool = False
+    opt_in: bool | tuple = False
 
 
 @dataclass(frozen=True)
@@ -65,17 +66,18 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
                                "search", "favorites"), default="home"),)),
     ActionKind("macro", "Macro", "Macro", (
         Param("slot", "int", maximum=255, default=0),
-        Param("mode", "choice", MACRO_MODES, default="once"),
+        Param("mode", "choice", MACRO_MODES, default="once", opt_in=("any-key",)),
         Param("count", "int", minimum=1, maximum=65535, default=1))),
     ActionKind("dpi", "DPI", "Performance", (
-        Param("op", "choice", DPI_OPS, default="cycle"),
+        Param("op", "choice", DPI_OPS, default="cycle", opt_in=("lock",)),
         Param("stage", "int", maximum=15, default=0),
         Param("dpi", "int", maximum=60000, default=400))),
     ActionKind("profile", "Profile", "Performance", (
         Param("op", "choice", PROFILE_OPS, default="cycle"),
         Param("profile", "int", maximum=15, default=0))),
     ActionKind("polling-cycle", "Cycle polling rate", "Performance"),
-    ActionKind("lighting-toggle", "Toggle lighting", "Lighting"),
+    ActionKind("lighting-toggle", "Toggle lighting", "Lighting", (
+        Param("zone", "choice", LIGHT_TOGGLES, default="all", opt_in=("dpi", "logo", "strip")),)),
     ActionKind("lighting-cycle", "Cycle lighting effect", "Lighting"),
     ActionKind("layer-shift", "Shift layer", "Performance"),   # hold: the spec's layer
     ActionKind("chord", "Key chord", "Keyboard", (       # keys pressed together; usage2/3 0 = none
@@ -107,10 +109,11 @@ CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")
 # firmware. HOST_KINDS are the kinds a software binding may use.
 HOST_CATEGORY = "Run by QindaMouse"
 HOST_MACRO_REPEATS = 10_000
+HOST_MACRO_MODES = ("once", "count", "hold", "toggle")
 ACTION_KINDS.update({a.kind: a for a in (
     ActionKind("host-macro", "Host macro", HOST_CATEGORY, (
         Param("macro", "int", maximum=0xFFFF, default=0),
-        Param("mode", "choice", MACRO_MODES, default="once"),
+        Param("mode", "choice", HOST_MACRO_MODES, default="once"),
         Param("count", "int", minimum=1, maximum=HOST_MACRO_REPEATS, default=1)), host=True),
     ActionKind("text", "Type text", HOST_CATEGORY, (
         Param("text", "text", maximum=4096, default=""),), host=True),
@@ -128,6 +131,15 @@ def host_only(kind: str) -> bool:
 
 class ActionError(ValueError):
     pass
+
+
+def opt_in(kind: str, param: str) -> tuple:
+    """Choices of ``kind.param`` a spec must list in its ``params`` to offer."""
+    spec = ACTION_KINDS.get(kind)
+    p = next((q for q in spec.params if q.name == param), None) if spec else None
+    if p is None or not p.opt_in:
+        return ()
+    return tuple(v for v in p.choices if v != p.default) if p.opt_in is True else p.opt_in
 
 
 def make(kind: str, **params) -> dict:

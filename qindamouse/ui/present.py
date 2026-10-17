@@ -71,6 +71,8 @@ CHOICE_LABELS = {
     "lock": "Lock",
     "key": "Key",
     "default": "Default",
+    "any-key": "Until any key", "all": "All lights", "logo": "Logo",
+    "strip": "Light strip",
 }
 MODE_LABELS = {
     "off": "Off", "steady": "Steady", "breathing": "Breathing", "cycle": "Spectrum",
@@ -78,13 +80,14 @@ MODE_LABELS = {
     "tail": "Tail", "rave": "Rave", "flicker": "Flicker", "random": "Random",
     "reaction": "Reaction", "custom": "Custom",
     "trail": "Trail", "spectrum-breathing": "Spectrum breathing",
+    "rainbow": "Rainbow",
 }
 MODE_ICONS = {
     "off": "circle-off", "steady": "sun", "breathing": "wind", "cycle": "palette",
     "wave": "waypoints", "reactive": "zap", "neon": "sparkles", "flash": "zap",
     "tail": "wind", "rave": "palette", "flicker": "zap", "random": "sparkles",
     "reaction": "zap", "custom": "paintbrush", "trail": "orbit",
-    "spectrum-breathing": "blend",
+    "spectrum-breathing": "blend", "rainbow": "rainbow",
 }
 ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash",
                   "tail", "rave", "flicker", "random", "reaction", "trail", "spectrum-breathing")
@@ -381,13 +384,16 @@ def macro_event_label(kind: str, code: int) -> str:
         return dict(MOUSE_CODES).get(code, f"Mouse 0x{code:02X}")
     if kind == "move":
         return "Move"
+    if kind == "scroll":
+        steps = f" x{abs(code)}" if abs(code) > 1 else ""
+        return ("Wheel up" if code > 0 else "Wheel down") + steps
     return "Delay"
 
 
 def macro_event_icon(kind: str, code: int) -> str:
     if kind == "key":
         return "command" if code in keys.MODIFIER_USAGES else "keyboard"
-    return {"mouse": "mouse-pointer", "consumer": "music", "move": "move"}.get(kind, "timer")
+    return {"mouse": "mouse-pointer", "consumer": "music", "move": "move", "scroll": "move-vertical"}.get(kind, "timer")
 
 
 def key_choices() -> list[dict]:
@@ -420,7 +426,8 @@ def _allowed(spec: DeviceSpec | None, kind: str, param: str, values) -> list:
     if spec is None:
         return list(values)
     limit = spec.limit(kind, param)
-    out = list(values)
+    out = [v for v in values if v not in act.opt_in(kind, param) or
+           v in limit.get("choices", ())]
     if "choices" in limit:
         out = [v for v in out if v in limit["choices"]]
     if "min" in limit:
@@ -464,6 +471,9 @@ def options(spec: DeviceSpec | None = None) -> dict:
                            if bit in set(_allowed(spec, "chord", "mods", mod_bits))],
         "dpiLockValues": [{"value": v, "text": f"{v} DPI"} for v in _dpi_lock_values(spec)],
         "fireButtons": choices("button", _allowed(spec, "fire", "button", act.FIRE_BUTTONS)),
+        "lightToggles": [dict(c, text="DPI indicator" if c["value"] == "dpi" else c["text"])
+                         for c in choices("zone", _allowed(spec, "lighting-toggle", "zone",
+                                                           act.LIGHT_TOGGLES))],
         "modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
                       if bit in allowed_bits],
         "keys": [k for k in key_choices() if k["usage"] in keys_allowed],
@@ -482,7 +492,7 @@ def options(spec: DeviceSpec | None = None) -> dict:
                  "media": [m for m in media_choices() if m["usage"] in codes.CONSUMER_KEYS],
                  "mouseButtons": choices("button", act.MOUSE_BUTTONS),
                  "scrollDirs": choices("dir", act.SCROLL_DIRS),
-                 "macroModes": choices("mode", act.MACRO_MODES), "note": HOST_NOTE},
+                 "macroModes": choices("mode", act.HOST_MACRO_MODES), "note": HOST_NOTE},
     }
 
 

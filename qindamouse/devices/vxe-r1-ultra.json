@@ -379,12 +379,12 @@
     4000,
     8000
   ],
-  "profiles": 1,
+  "profiles": 4,
   "macros": {
     "slots": 12,
     "max_events": 70,
     "delays": true,
-    "name_length": 15
+    "scroll": true
   },
   "params": {
     "key.mods": {
@@ -402,7 +402,7 @@
     },
     "macro.count": {
       "min": 1,
-      "max": 252
+      "max": 249
     },
     "fire.interval_ms": {
       "min": 3,
@@ -416,6 +416,18 @@
     },
     "profile.profile": {
       "max": 3
+    },
+    "macro.mode": {
+      "choices": [
+        "once",
+        "count",
+        "hold",
+        "toggle",
+        "any-key"
+      ]
+    },
+    "fire.count": {
+      "max": 3
     }
   },
   "driver": {
@@ -423,11 +435,20 @@
     "models": {
       "1,20": {
         "name": "R1 Ultra",
-        "sensor": "PAW3395Ultra"
+        "sensor": "PAW3395Ultra",
+        "gates": {
+          "corded": true,
+          "angle": true,
+          "bhop": true
+        }
       },
       "2,114": {
         "name": "R1 UlTRA",
-        "sensor": "PAW3395"
+        "sensor": "PAW3395",
+        "gates": {
+          "corded": "1.00",
+          "angle": "1.00"
+        }
       }
     },
     "disabled": [
@@ -436,14 +457,25 @@
       0
     ],
     "profile_cycle": 255,
-    "dpi_led": "dpi"
+    "dpi_led": "dpi",
+    "receiver_zone": "receiver",
+    "raw_restore": "unsupported",
+    "write_verification": {
+      "pending": [
+        "zone:receiver"
+      ],
+      "reason": "Receiver RGB effect values for command18 are unresolved; changes to the receiver lighting zone are refused. Other mouse settings follow the vendor source."
+    }
   },
   "sources": [
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: CompX filters (VXE R1 UlTRA, VXE R1 Ultra), CID/MID, sensor, flags; CompxDongleFilters (receivers)",
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: controller Wt (getDeviceData/setCustomConfig), record classes Ke/Ae/rt/it/ot/Je/et/tt, Address enum",
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: DPI encodings de/ue per sensor; mouse-skins-CT80ml3O.js sensor DPI ranges",
     "config atk-hub-3.2.28 demoMode.store-CXKd1LXo.js: CompX key menus (FF), combination encoder, report-rate options per link",
-    "binary delux-gaming-driver HIDUsb.dll 0x18000f060 (check byte), 0x180012190 UsbReaderWriterServer (WriteFile of the 17-byte output report 08 at 0x18001264e)"
+    "binary delux-gaming-driver HIDUsb.dll 0x18000f060 (check byte), 0x180012190 UsbReaderWriterServer (WriteFile of the 17-byte output report 08 at 0x18001264e)",
+    "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: Wt controller write forms (setKey/setShortcutAction/setMouseDpiValues/setMousePerformance/setMacro), at/st composite records, je header, ButtonKeyClass and value enums, Address enum, ReportRate codes, DPI tables le/ge",
+    "binary delux-gaming-driver HIDUsb.dll MouseConfigParser 0x180007060: sensor sleep enable/time at 0xb5/0xb7 with defaults off and 60 s",
+    "source audit docs/verification/compx-controller-resolution.json: read/status/backup, identification/profile/selector recovery and macro-library API; no hardware/native-replay gate; raw restore remains a separate unsupported transaction"
   ],
   "notes": "Decoded from ATK HUB; not yet confirmed on hardware. Reads and writes act on the active onboard profile (4 onboard profiles, switched by a button bound to Profile). Rates above 1000 Hz need an 8K/4K/2K receiver or an 8K cable link; the driver refuses rates the current link cannot carry. Sensors by model: PAW3395, PAW3395Ultra.",
   "lighting": {
@@ -459,7 +491,395 @@
         "color": false,
         "brightness": true,
         "speed": true
+      },
+      {
+        "id": "receiver",
+        "label": "Receiver light",
+        "modes": [
+          "off",
+          "cycle",
+          "breathing",
+          "steady",
+          "neon",
+          "spectrum-breathing",
+          "rainbow"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true
       }
     ]
-  }
+  },
+  "settings": [
+    {
+      "id": "lod",
+      "label": "Lift-off distance",
+      "type": "choice",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": 1,
+      "choices": [
+        [
+          1,
+          "1 mm"
+        ],
+        [
+          2,
+          "2 mm"
+        ]
+      ],
+      "hint": "Maximum working distance from the mouse's base",
+      "driver": {
+        "field": "0x000a"
+      }
+    },
+    {
+      "id": "performance-mode",
+      "label": "Sensor mode",
+      "type": "choice",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": 0,
+      "choices": [
+        [
+          0,
+          "Basic (long battery life)"
+        ],
+        [
+          1,
+          "Competitive"
+        ],
+        [
+          2,
+          "Competitive MAX"
+        ]
+      ],
+      "hint": "Competitive raises the sensor's frame rate; MAX takes it to the limit (more power)",
+      "driver": {
+        "field": "0x00b9",
+        "value_gates": {
+          "2": "corded"
+        }
+      }
+    },
+    {
+      "id": "motion-sync",
+      "label": "Motion sync",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": true,
+      "driver": {
+        "field": "0x00ab"
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": false,
+      "driver": {
+        "field": "0x00af"
+      }
+    },
+    {
+      "id": "ripple-control",
+      "label": "Ripple control",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": false,
+      "driver": {
+        "field": "0x00b1"
+      }
+    },
+    {
+      "id": "sensor-rotation",
+      "label": "Sensor rotation",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": false,
+      "driver": {
+        "field": "0x00bf",
+        "gate": "angle"
+      }
+    },
+    {
+      "id": "sensor-angle",
+      "label": "Rotation angle",
+      "type": "range",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": 0,
+      "min": -30,
+      "max": 30,
+      "unit": "°",
+      "driver": {
+        "field": "0x00bd",
+        "signed": true,
+        "gate": "angle"
+      }
+    },
+    {
+      "id": "debounce",
+      "label": "Button debounce",
+      "type": "choice",
+      "scope": "profile",
+      "group": "Buttons",
+      "default": 8,
+      "choices": [
+        [
+          0,
+          "0 ms"
+        ],
+        [
+          1,
+          "1 ms"
+        ],
+        [
+          2,
+          "2 ms"
+        ],
+        [
+          4,
+          "4 ms"
+        ],
+        [
+          8,
+          "8 ms"
+        ],
+        [
+          15,
+          "15 ms"
+        ],
+        [
+          20,
+          "20 ms"
+        ]
+      ],
+      "hint": "Below 4 ms a worn switch may double-click",
+      "driver": {
+        "field": "0x00a9"
+      }
+    },
+    {
+      "id": "scroll-guard",
+      "label": "Scroll anti-mistouch",
+      "type": "range",
+      "scope": "profile",
+      "group": "Wheel",
+      "default": 0,
+      "min": 0,
+      "max": 1000,
+      "step": 10,
+      "unit": "ms",
+      "hint": "Ignores a lone wheel step; a second one within this time scrolls. 0 turns it off",
+      "driver": {
+        "field": "0x0006",
+        "scale": 10,
+        "gate": "bhop"
+      }
+    },
+    {
+      "id": "sleep",
+      "label": "Light sleep after",
+      "type": "choice",
+      "scope": "profile",
+      "group": "Power",
+      "default": 60,
+      "choices": [
+        [
+          30,
+          "30 s"
+        ],
+        [
+          60,
+          "1 min"
+        ],
+        [
+          120,
+          "2 min"
+        ],
+        [
+          180,
+          "3 min"
+        ],
+        [
+          300,
+          "5 min"
+        ],
+        [
+          1200,
+          "20 min"
+        ],
+        [
+          1500,
+          "25 min"
+        ],
+        [
+          1800,
+          "30 min"
+        ]
+      ],
+      "driver": {
+        "field": "0x00ad",
+        "scale": 10
+      },
+      "hint": "Light timeout only; sensor sleep has its own switch and delay below."
+    },
+    {
+      "id": "sensor-sleep-enabled",
+      "label": "Sensor sleep",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Power",
+      "default": false,
+      "hint": "Let the sensor power down after the delay below; independent of the light timeout",
+      "driver": {
+        "field": "0x00b5"
+      }
+    },
+    {
+      "id": "sensor-sleep",
+      "label": "Sensor sleep after",
+      "type": "range",
+      "scope": "profile",
+      "group": "Power",
+      "default": 60,
+      "min": 10,
+      "max": 2550,
+      "step": 10,
+      "unit": "s",
+      "hint": "Stored in 10-second steps",
+      "driver": {
+        "field": "0x00b7",
+        "scale": 10
+      }
+    },
+    {
+      "id": "long-range",
+      "label": "Ultra long range mode",
+      "type": "bool",
+      "scope": "device",
+      "group": "Wireless",
+      "default": false,
+      "hint": "Stronger wireless link at a distance; uses more power",
+      "driver": {
+        "command": "0x16",
+        "read": "0x17",
+        "gate": "long-range",
+        "gate_default": true
+      }
+    },
+    {
+      "id": "receiver-led",
+      "label": "Receiver LED",
+      "type": "choice",
+      "scope": "device",
+      "group": "Wireless",
+      "default": 1,
+      "choices": [
+        [
+          0,
+          "Off"
+        ],
+        [
+          1,
+          "Polling rate colour"
+        ],
+        [
+          2,
+          "Battery level colour"
+        ],
+        [
+          3,
+          "Low battery warning only"
+        ]
+      ],
+      "hint": "4K and 8K receivers with a single status LED",
+      "driver": {
+        "command": "0x14",
+        "read": "0x15",
+        "receiver": "single"
+      }
+    },
+    {
+      "id": "receiver-light-off",
+      "label": "Receiver light off after",
+      "type": "choice",
+      "scope": "device",
+      "group": "Wireless",
+      "default": 1,
+      "choices": [
+        [
+          1,
+          "1 min"
+        ],
+        [
+          5,
+          "5 min"
+        ],
+        [
+          10,
+          "10 min"
+        ]
+      ],
+      "hint": "RGB receivers (8K and NearLink)",
+      "driver": {
+        "rx_sleep": true,
+        "receiver": "rgb"
+      }
+    }
+  ],
+  "windows": [
+    "buttons",
+    "action:disabled",
+    "action:mouse",
+    "action:dpi",
+    "action:scroll",
+    "action:profile",
+    "action:key",
+    "action:consumer",
+    "action:fire",
+    "action:macro",
+    "macros",
+    "dpi",
+    "dpi-xy",
+    "dpi-colors",
+    "polling",
+    "profiles",
+    "lighting",
+    "zone:dpi",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "zone:receiver",
+    "lighting:cycle",
+    "lighting:neon",
+    "lighting:spectrum-breathing",
+    "lighting:rainbow",
+    "setting:lod",
+    "setting:performance-mode",
+    "setting:motion-sync",
+    "setting:angle-snapping",
+    "setting:ripple-control",
+    "setting:sensor-rotation",
+    "setting:sensor-angle",
+    "setting:debounce",
+    "setting:scroll-guard",
+    "setting:sleep",
+    "setting:long-range",
+    "setting:receiver-led",
+    "setting:receiver-light-off",
+    "battery",
+    "pairing",
+    "reset",
+    "firmware-update",
+    "app-profiles",
+    "setting:sensor-sleep",
+    "setting:sensor-sleep-enabled"
+  ]
 }

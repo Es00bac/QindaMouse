@@ -369,9 +369,10 @@ Tk.Flex {
         }
     }
     Tk.PropertyRow {
-        visible: params.kind === "dpi" && params.action.op === "shift" && params.sniperChoices.length > 0
-        label: "Sniper DPI"
-        hint: "Held, the button switches to this DPI; released, it goes back."
+        visible: params.kind === "dpi" && (params.action.op === "shift" || params.action.op === "lock") && params.sniperChoices.length > 0
+        label: params.action.op === "lock" ? "Locked DPI" : "Sniper DPI"
+        hint: params.action.op === "lock" ? "The button fixes the sensor at this DPI."
+            : "Held, the button switches to this DPI; released, it goes back."
         Tk.ComboBox {
             objectName: "sniperDpiChoice"
             model: params.sniperChoices.map(function(v) { return { "text": v + " DPI", "value": v } })
@@ -382,9 +383,10 @@ Tk.Flex {
         }
     }
     Tk.PropertyRow {
-        visible: params.kind === "dpi" && params.action.op === "shift" && params.sniperChoices.length === 0
-        label: "Sniper DPI"
-        hint: "Held, the button switches to this DPI; released, it goes back."
+        visible: params.kind === "dpi" && (params.action.op === "shift" || params.action.op === "lock") && params.sniperChoices.length === 0
+        label: params.action.op === "lock" ? "Locked DPI" : "Sniper DPI"
+        hint: params.action.op === "lock" ? "The button fixes the sensor at this DPI."
+            : "Held, the button switches to this DPI; released, it goes back."
         Tk.NumberField {
             value: params.action.dpi || 400
             from: params.spec.dpi ? params.spec.dpi.min : 100
@@ -414,6 +416,14 @@ Tk.Flex {
         model: params.options.pollingOps
         currentIndex: params.valueIndex(params.options.pollingOps, params.action.op)
         onActivated: function(i) { params.editor.setParam("op", params.options.pollingOps[i].value) }
+    }
+    Tk.Segmented {
+        visible: params.kind === "lighting-toggle" && (params.options.lightToggles || []).length > 1
+        stretch: true
+        tooltip: "Which lights the button switches"
+        model: params.options.lightToggles || []
+        currentIndex: params.valueIndex(params.options.lightToggles || [], params.action.zone)
+        onActivated: function(i) { params.editor.setParam("zone", params.options.lightToggles[i].value) }
     }
     Tk.Segmented {
         visible: params.kind === "profile"

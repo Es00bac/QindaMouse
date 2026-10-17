@@ -15,7 +15,7 @@ from .verification import metadata_error
 SUPPORT_LEVELS = ("verified", "read-verified", "decoded")
 LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
                   "neon", "flash", "tail", "rave", "flicker", "random",
-                  "reaction", "custom", "trail", "spectrum-breathing")
+                  "reaction", "custom", "trail", "spectrum-breathing", "rainbow")
 LIGHTING_DIRECTIONS = ("left", "right", "up", "down", "in", "out", "clockwise",
                        "counterclockwise")
 SETTING_TYPES = ("bool", "choice", "range", "text")
@@ -176,6 +176,7 @@ class MacroSpec:
     delays: bool = True
     name_length: int = 0
     moves: bool = False           # events can move the pointer (MacroEvent kind "move")
+    scroll: bool = False          # macros can hold wheel steps (MacroEvent kind "scroll")
 
 
 @dataclass(frozen=True)
@@ -516,8 +517,11 @@ def check_action(spec: "DeviceSpec", action: dict) -> str | None:
         return f"{spec.name} cannot bind {act.ACTION_KINDS[kind].label.lower()}"
     for p in act.ACTION_KINDS[kind].params:
         limit = spec.limit(kind, p.name)
-        if not limit and p.opt_in and action.get(p.name, p.default) != p.default:
+        if not limit and p.opt_in is True and action.get(p.name, p.default) != p.default:
             return f"{spec.name} cannot set {kind} {p.name}"
+        if isinstance(p.opt_in, tuple) and p.name in action and action[p.name] in p.opt_in and \
+                action[p.name] not in limit.get("choices", ()):
+            return f"{spec.name} cannot store {kind} {p.name} {action[p.name]!r}"
         if not limit or p.name not in action:
             continue
         value = action[p.name]
@@ -569,8 +573,7 @@ class ProfileConfig:
 
 @dataclass
 class MacroEvent:
-    """One macro step. ``kind``: key, mouse, consumer, delay, move (a relative
-    pointer move by ``dx``/``dy``)."""
+    """One step: key, mouse, consumer, delay, relative move(dx/dy), or scroll(code)."""
     kind: str
     code: int = 0
     down: bool = True

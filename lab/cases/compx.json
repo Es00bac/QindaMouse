@@ -1,0 +1,297 @@
+{
+  "version": 1,
+  "scope": "host-report-builder",
+  "family": "compx",
+  "source": {
+    "binary": "/mnt/storage/qindamouse-vendor/delux-gaming-driver/unpacked/setup.d/app/Sys64/HIDUsb.dll",
+    "sha256": "abbc0a8175fe91471ae6e082abacd69137ac725f22079104478e6ff0b7a9e6e1",
+    "description": "Delux host configuration final-frame and MacroKeyToBuffer encoders only; no worker, devices or updater code"
+  },
+  "cases": [
+    {
+      "id": "qt-shortcut-final-eight-bytes",
+      "bits": 64,
+      "entry": "0x180007720",
+      "stop": "0x30000000",
+      "inputs": {
+        "address": "0x0180",
+        "length": 8,
+        "payload": "0281050041050087",
+        "queue_type": 0
+      },
+      "registers": {
+        "RSP": "0x20008008",
+        "RCX": "0x10000000",
+        "RDX": "0x10002000",
+        "R8": "0x180",
+        "R9": 8
+      },
+      "memory": [
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x20008008",
+          "data": "0000003000000000"
+        },
+        {
+          "address": "0x10000000",
+          "data": "001000100000000000100010000000000011001000000000"
+        },
+        {
+          "address": "0x10001000",
+          "size": "0x100"
+        },
+        {
+          "address": "0x10002000",
+          "size": 16,
+          "data": "0281050041050087"
+        },
+        {
+          "address": "0x18002851d",
+          "data": "00"
+        }
+      ],
+      "execution": [
+        [
+          "0x180007720",
+          "0x180007825"
+        ],
+        [
+          "0x18000f060",
+          "0x18000f15f"
+        ]
+      ],
+      "stubs": [
+        {
+          "at": "0x1800198a3",
+          "kind": "memcpy",
+          "dest": {
+            "reg": "RCX"
+          },
+          "src": {
+            "reg": "RDX"
+          },
+          "length": {
+            "reg": "R8"
+          },
+          "evidence": "MSVC memcpy thunk called by both isolated configuration builders; copies declared host RAM only"
+        },
+        {
+          "at": "0x180018970",
+          "kind": "return",
+          "return": {
+            "value": 0
+          },
+          "evidence": "MSVC security-cookie validation after packet construction; no packet bytes or branch inputs supplied"
+        }
+      ],
+      "observations": [
+        {
+          "id": "queued-frame",
+          "kind": "record",
+          "address": {
+            "value": "0x10001003"
+          },
+          "length": 17
+        }
+      ],
+      "expected_reports": 0,
+      "max_steps": 2000,
+      "evidence": [
+        "Delux HIDUsb.dll0x180007720-0x180007824 builds one20-byte queue record:3host bytes then17configuration bytes. Win64args are vector,data,address,length; fiftharg queue type atRSP+0x28 remainszero.",
+        "Preallocated vector takes in-capacity branch and avoids allocator; observation is queue bytes only, not a HID sink or full transaction trace.",
+        "Checksum0x18000f060 runs vendor instructions; memcpy only supplies caller-declared input bytes."
+      ]
+    },
+    {
+      "id": "qt-macro-ascii-ab-zero-delays",
+      "bits": 64,
+      "entry": "0x180009890",
+      "stop": "0x30000000",
+      "inputs": {
+        "name_bytes": "4142",
+        "events": [
+          {
+            "state": 0,
+            "type": 1,
+            "value1": 4,
+            "value2": 0,
+            "delay_ms": 0
+          },
+          {
+            "state": 1,
+            "type": 1,
+            "value1": 4,
+            "value2": 0,
+            "delay_ms": 0
+          }
+        ],
+        "output_initialization": "ff as ProtocolDataUpdate0x1800079c0 does"
+      },
+      "registers": {
+        "RSP": "0x20008008",
+        "RCX": "0x10000000",
+        "RDX": "0x10001000"
+      },
+      "memory": [
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x20008008",
+          "data": "0000003000000000"
+        },
+        {
+          "address": "0x10000000",
+          "data": "02414200000000000000000000000000000000000000000000000000000000020001040000000000010104000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "address": "0x10001000",
+          "data": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      ],
+      "execution": [
+        [
+          "0x180009890",
+          "0x180009967"
+        ],
+        [
+          "0x18000f060",
+          "0x18000f15f"
+        ]
+      ],
+      "stubs": [
+        {
+          "at": "0x1800198a3",
+          "kind": "memcpy",
+          "dest": {
+            "reg": "RCX"
+          },
+          "src": {
+            "reg": "RDX"
+          },
+          "length": {
+            "reg": "R8"
+          },
+          "evidence": "MSVC memcpy thunk called by both isolated configuration builders; copies declared host RAM only"
+        }
+      ],
+      "observations": [
+        {
+          "id": "macro-image",
+          "kind": "record",
+          "address": {
+            "value": "0x10001000"
+          },
+          "length": 43
+        }
+      ],
+      "expected_reports": 0,
+      "max_steps": 2000,
+      "evidence": [
+        "MacroKeyToBuffer0x180009890 copies the length-counted name and converts8-byte host events to5-byte wire events; it does not normalize zero delays.",
+        "ProtocolDataUpdate0x1800079c0 initializes macro output images toff before name/event construction. Observation is encoder output only; no slot addressing, packetizer, upload, macro scope or HID transaction is traced."
+      ]
+    },
+    {
+      "id": "qt-macro-final-three-bytes",
+      "bits": 64,
+      "entry": "0x180007720",
+      "stop": "0x30000000",
+      "inputs": {
+        "address": "0x0328",
+        "length": 3,
+        "payload": "000089",
+        "queue_type": 0
+      },
+      "registers": {
+        "RSP": "0x20008008",
+        "RCX": "0x10000000",
+        "RDX": "0x10002000",
+        "R8": "0x328",
+        "R9": 3
+      },
+      "memory": [
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x20008008",
+          "data": "0000003000000000"
+        },
+        {
+          "address": "0x10000000",
+          "data": "001000100000000000100010000000000011001000000000"
+        },
+        {
+          "address": "0x10001000",
+          "size": "0x100"
+        },
+        {
+          "address": "0x10002000",
+          "size": 16,
+          "data": "000089"
+        },
+        {
+          "address": "0x18002851d",
+          "data": "00"
+        }
+      ],
+      "execution": [
+        [
+          "0x180007720",
+          "0x180007825"
+        ],
+        [
+          "0x18000f060",
+          "0x18000f15f"
+        ]
+      ],
+      "stubs": [
+        {
+          "at": "0x1800198a3",
+          "kind": "memcpy",
+          "dest": {
+            "reg": "RCX"
+          },
+          "src": {
+            "reg": "RDX"
+          },
+          "length": {
+            "reg": "R8"
+          },
+          "evidence": "MSVC memcpy thunk called by both isolated configuration builders; copies declared host RAM only"
+        },
+        {
+          "at": "0x180018970",
+          "kind": "return",
+          "return": {
+            "value": 0
+          },
+          "evidence": "MSVC security-cookie validation after packet construction; no packet bytes or branch inputs supplied"
+        }
+      ],
+      "observations": [
+        {
+          "id": "queued-frame",
+          "kind": "record",
+          "address": {
+            "value": "0x10001003"
+          },
+          "length": 17
+        }
+      ],
+      "expected_reports": 0,
+      "max_steps": 2000,
+      "evidence": [
+        "Delux HIDUsb.dll0x180007720-0x180007824 builds one20-byte queue record:3host bytes then17configuration bytes. Win64args are vector,data,address,length; fiftharg queue type atRSP+0x28 remainszero.",
+        "Preallocated vector takes in-capacity branch and avoids allocator; observation is queue bytes only, not a HID sink or full transaction trace.",
+        "Checksum0x18000f060 runs vendor instructions; memcpy only supplies caller-declared input bytes."
+      ]
+    }
+  ]
+}

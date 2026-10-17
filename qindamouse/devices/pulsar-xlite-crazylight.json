@@ -439,7 +439,7 @@
     },
     {
       "id": "dpi",
-      "label": "DPI button (underside)",
+      "label": "DPI button",
       "view": "top",
       "default": {
         "kind": "dpi",
@@ -465,9 +465,9 @@
     "lighting-toggle"
   ],
   "dpi": {
-    "min": 50,
+    "min": 10,
     "max": 32000,
-    "step": 50,
+    "step": 10,
     "stages": 6,
     "per_axis": true,
     "stage_colors": false
@@ -481,12 +481,12 @@
     4000,
     8000
   ],
-  "profiles": 1,
+  "profiles": 4,
   "macros": {
     "slots": 16,
     "max_events": 70,
     "delays": true,
-    "name_length": 15
+    "name_length": 30
   },
   "params": {
     "key.mods": {
@@ -496,7 +496,8 @@
       "choices": [
         "up",
         "down",
-        "cycle"
+        "cycle",
+        "lock"
       ]
     },
     "macro.slot": {
@@ -510,6 +511,10 @@
       "choices": [
         "cycle"
       ]
+    },
+    "dpi.dpi": {
+      "min": 50,
+      "max": 12800
     }
   },
   "driver": {
@@ -554,7 +559,14 @@
       0
     ],
     "profile_cycle": 0,
-    "double_above": 30000
+    "double_above": 30000,
+    "pair_cid": 87,
+    "reset_macros": false,
+    "protocol_variant": "qt",
+    "raw_restore": "unsupported",
+    "verification_notes": {
+      "source_audit": "Vendor HIDUsb readers, packetizer, parser and setting builders establish these paths; saved encoder fixtures and offline transport checks supplement the source. Physical hardware and complete native replay are not prerequisites."
+    }
   },
   "sources": [
     "config pulsar-hub 1.32r2 setup.d/app/Sys64 usersetting/Config.ini: VID, USB_PID, Wireless*_PID, InterfaceId, CID, [DriveN] MID/Sensor/KeyNumber/DPIRange/DPIMaxGrade",
@@ -562,7 +574,78 @@
     "binary pulsar-hub HIDUsb.dll 1.0.0.47: UsbServer_ReadAllFlashData 0x180012420 (08 08 reads), same frames as Delux",
     "binary delux-gaming-driver HIDUsb.dll: ProtocolDataParser 0x1800074a0, MouseConfigParser 0x180007060, BufferToShortcutKey 0x180009790, MacroKeyToBuffer 0x180009890, UsbServer_ReadFalshData 0x18000fe50",
     "binary delux-gaming-driver buttoninterface.obj (FunctionSet::SetKeyFunction calls: disable 00 00 00, profile switch 09 00 00, polling switch 07 00 00, lighting 08 00 00, scroll 0b/03)",
-    "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: record formats and DPI encodings shared with the CompX firmware"
+    "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: record formats and DPI encodings shared with the CompX firmware",
+    "binary delux-gaming-driver HIDUsb.dll MouseConfigParser 0x180007060: boolean sensor fields at 0xab/0xaf/0xb1; ProtocolDataUpdate 0x1800079c0: independent per-field writes",
+    "binary delux-gaming-driver HIDUsb.dll UsbServer_EnterDonglePairOnlyCid 0x1800104e0 and UsbServer_SetClearSetting 0x1800106f0; CID from vendor Config.ini",
+    "Delux onUsbDataReceived0x1400b47b0 case0x0e: valid one-byte selector reply exposes four onboard choices; UI0x1400645f0 sends UsbServer_SetCurrentConfig. Pulsar corresponding selector handler0x14007a200.",
+    "source audit docs/verification/compx-controller-resolution.json: read/status/backup, identification/profile/selector recovery and macro-library API; no hardware/native-replay gate; raw restore remains a separate unsupported transaction"
   ],
-  "notes": "Decoded from Pulsar Hub; not yet confirmed on hardware. Every Pulsar id in the tool is shared by all its models, so each one is probed for the CID/MID. PULSAR XS1 sensor: 10-DPI steps to 10000, 50s to 30000, 100s (doubled) to 32000."
+  "notes": "Decoded from Pulsar Hub; not yet confirmed on hardware. Every Pulsar id in the tool is shared by all its models, so each one is probed for the CID/MID. PULSAR XS1 sensor: 10-DPI steps to 10000, 50s to 30000, 100s (doubled) to 32000.",
+  "settings": [
+    {
+      "id": "motion-sync",
+      "label": "Motion sync",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": true,
+      "driver": {
+        "field": "0x00ab"
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": false,
+      "driver": {
+        "field": "0x00af"
+      }
+    },
+    {
+      "id": "ripple-control",
+      "label": "Ripple control",
+      "type": "bool",
+      "scope": "profile",
+      "group": "Sensor",
+      "default": false,
+      "driver": {
+        "field": "0x00b1"
+      }
+    }
+  ],
+  "windows": [
+    "buttons",
+    "action:disabled",
+    "action:mouse",
+    "action:key",
+    "action:consumer",
+    "action:fire",
+    "action:macro",
+    "action:dpi",
+    "action:scroll",
+    "action:profile",
+    "action:polling-cycle",
+    "action:lighting-toggle",
+    "macros",
+    "dpi",
+    "dpi-xy",
+    "polling",
+    "setting:motion-sync",
+    "setting:angle-snapping",
+    "setting:ripple-control",
+    "setting:lod",
+    "setting:debounce",
+    "setting:sleep",
+    "setting:performance-mode",
+    "battery",
+    "pairing",
+    "reset",
+    "app-profiles",
+    "firmware-update",
+    "setting:macro-names",
+    "profiles"
+  ]
 }

@@ -4,8 +4,9 @@ Each edit stages the whole slot through ``MouseSession.set_macro`` (one undo
 step per edit); a recording is staged once, when it stops. Events follow the
 core ``MacroEvent``: ``key`` (HID keyboard usage), ``mouse`` (HID button bit:
 1 left, 2 right, 4 middle, 8 back, 16 forward), ``consumer`` (HID consumer
-usage) and ``delay``; ``delay_ms`` is the pause after an event, or the pause
-itself for a ``delay`` event.
+usage), ``scroll`` (wheel steps, positive up; mice whose spec allows it) and
+``delay``; ``delay_ms`` is the pause after an event, or the pause itself for a
+``delay`` event.
 """
 from __future__ import annotations
 
@@ -135,6 +136,7 @@ class MacroEditor(QtCore.QObject):
             "name": macro.name if macro else "", "count": self.events_model.count,
             "capacity": m.max_events, "delays": m.delays, "nameLength": m.name_length,
             "moves": m.moves,
+            "scroll": m.scroll,
             "recording": self._recording, "totalMs": self._total, "used": macro is not None,
             "changed": bool(self._slots) and self._slots[self.slot]["changed"],
             "boundTo": bound,
@@ -179,6 +181,8 @@ class MacroEditor(QtCore.QObject):
         at = len(events) if at < 0 else min(at, len(events))
         if kind == "delay":
             new = [MacroEvent("delay", 0, True, max(0, delay))]
+        elif kind == "scroll":                 # one wheel step, nothing to release
+            new = [MacroEvent("scroll", code, True, max(0, delay))]
         elif action == "tap":
             new = [MacroEvent(kind, code, True, max(0, hold)),
                    MacroEvent(kind, code, False, max(0, delay))]
