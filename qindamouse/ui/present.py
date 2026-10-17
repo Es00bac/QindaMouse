@@ -12,6 +12,7 @@ from .. import actions as act
 from .. import art, keys, parity
 from ..diff import Change
 from ..model import DeviceSpec, MouseConfig
+from ..verification import write_block_reason
 
 STATE_LABELS = {"error": "Cannot open", "demo": "Demo", "connected": "Open now",
                 "available": "Plugged in"}
@@ -418,6 +419,7 @@ def device_map(entry, config: MouseConfig | None, experimental: bool, writable: 
                 "writable": False, "needsOptIn": False, "experimental": False, "info": [],
                 "supportInfo": {}, "parity": {}}
     spec = entry.spec
+    verification_reason = "" if entry.demo else write_block_reason(spec)
     rows = [{"key": "Vendor", "value": spec.vendor}, {"key": "Model", "value": spec.name},
             {"key": "Driver family", "value": spec.family}]
     if not entry.demo:
@@ -433,6 +435,8 @@ def device_map(entry, config: MouseConfig | None, experimental: bool, writable: 
             "vendor": spec.vendor, "family": spec.family, "support": spec.support,
             "supportInfo": support_info(spec.support), "demo": entry.demo,
             "needsOptIn": spec.writes_need_opt_in, "experimental": experimental,
+            "verificationPending": bool(verification_reason),
+            "verificationReason": verification_reason,
             "writable": writable, "notes": spec.notes, "sources": list(spec.sources),
             "info": rows, "parity": parity_map(spec), "hasFactory": bool(spec.factory), "path": "" if entry.demo else entry.node.path.decode(errors="replace")}
 

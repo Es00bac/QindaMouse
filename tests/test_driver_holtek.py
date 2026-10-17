@@ -1,16 +1,15 @@
 """Offline checks of the Holtek (Venus MMO) driver against an emulated mouse.
 
-The memory image is the factory state holtek_protocol documents
-(DEFAULT_BUTTON_MAP, per-profile LED records), the DPI fixture of
-test_holtek_protocol_offline, the factory records issue #27 reported, and
-per-profile polling codes at 0x32 + 2p. Expected bytes come from venus_session
-driving the old HoltekDevice through a stand-in for hidapi that forwards to a
-RecordingTransport, inside hid.exe's F5 00 / F5 01 bracket; the polling bytes
-come from hid.exe v1.3.4 itself (0x410230, 0x41034e, 0x410420).
+The memory image combines the captured DEFAULT_BUTTON_MAP with the vendor's
+RSProfile1-5.pfd settings. Literal report vectors are derived from hid.exe
+1.3.4's report builders, cited per test; they are static evidence, not
+emulated-execution traces. The legacy oracle remains for unchanged button
+records and polling only. No real HID node is opened.
 """
 from __future__ import annotations
 
 import json
+import dataclasses
 import subprocess
 import sys
 import tempfile
@@ -24,13 +23,17 @@ import venus_session as vs
 
 from qindamouse import actions as act
 from qindamouse import registry
-from qindamouse.driver import NotSupported, WriteBlocked, WriteGate
-from qindamouse.drivers.holtek import HoltekDriver
-from qindamouse.model import DpiConfig, DpiStage, ZoneState
+from qindamouse.driver import DriverError, NotSupported, WriteBlocked, WriteGate
+from qindamouse.drivers.holtek import HoltekDriver, decode_record, decode_stage, encode_action
+from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState
 from qindamouse.transport import RecordingTransport
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = registry.spec("utechsmart-venus-mmo")
+DEVICE_SPEC = registry.spec("utechsmart-venus-mmo")
+# Exercise candidate encoders only on an explicit synthetic offline spec.
+# The real device's pending proof is tested separately and cannot be opted out.
+SPEC = dataclasses.replace(DEVICE_SPEC, driver={k: v for k, v in DEVICE_SPEC.driver.items()
+                                               if k != "write_verification"})
 OPTED_IN = WriteGate({SPEC.id})
 COLOURS = [(0xFF, 0, 0), (0, 0, 0xFF), (0, 0xFF, 0), (0xFF, 0, 0xFF), (0xFF, 0xFF, 0)]
 POLLING = (0x02, 0x01, 0x08, 0x04, 0x03)    # 500, 1000, 125, 250 Hz; 03 is no code
@@ -59,23 +62,27 @@ def record_address(profile: int, button_id: str) -> int:
 
 
 def image() -> bytearray:
-    memory = bytearray(0x480)
+    memory = bytearray(0x1030)     # macro slots 0x478 + 15 * 200 (hid.exe 0x412b50)
+    memory[0x2C] = 1              # hid.exe 0x40eef0, active profile 2
     memory[hp.ADDR_ACTIVE_PROFILE] = 0x81                  # profile 2; bit 7 is masked off
     for profile, base in enumerate(hp.PROFILE_BASE_ADDRS):
-        memory[base:base + 4] = (2, 0, 1, 0)
-        memory[base + 4:base + 16] = (1, 4, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0)   # 800, 1600
+        memory[base:base + 4] = (5, 0, 1, 0)
+        # RSProfile defaults: indices 9/19/39/71/106; hid.exe table 0x47e4c8
+        # and encoder 0x40fb00, five [enabled, raw, range, 0, 0, 0] records.
+        memory[base + 4:base + 34] = bytes.fromhex(
+            "01 16 00 00 00 00 01 2d 00 00 00 00 01 5a 00 00 00 00 "
+            "01 5c 01 00 00 00 01 81 04 00 00 00")
         memory[base + 0x40:base + 0x42] = (20, 0)
         for index, entry in enumerate(hp.DEFAULT_BUTTON_MAP):
             memory[base + 0x42 + 4 * index:base + 0x46 + 4 * index] = entry
+        # UI wheel entries 18/19 map to hardware slots 22/23 (0x40efb0).
+        memory[base + 0x9A:base + 0xA2] = bytes.fromhex("8b000000 8c000000")
         led = hp.ADDR_LED_PROFILE[profile]
-        memory[led:led + 8] = (0x80, *COLOURS[profile], 3, 5, 1, 3)
+        memory[led:led + 8] = (0x80, *COLOURS[profile], 2, 5, 1, 2)
         memory[0x32 + 2 * profile] = POLLING[profile]
-    base = hp.PROFILE_BASE_ADDRS[1]                       # test_holtek_protocol_offline's DPI
-    memory[base:base + 4] = (3, 0, 2, 0)
-    memory[base + 4:base + 22] = (1, 4, 9, 0, 0, 0, 1, 8, 8, 0, 0, 0, 1, 16, 7, 0, 0, 0)
     for button, record in (("side-1", (0x94, 0, 0, 0)), ("side-2", (0x95, 0, 0, 0)),
                            ("side-3", (0x8F, 0x01, 0x1B, 0)),     # Cut, Ctrl+X (issue #27)
-                           ("side-4", (0x8E, 0x01, 0xCD, 0x00))):  # consumer key, not decoded
+                           ("side-4", (0x8E, 0x01, 0xCD, 0x00))):  # media, table 0x47d470
         at = record_address(1, button)
         memory[at:at + 4] = record
     return memory
@@ -177,7 +184,9 @@ def new_sends(edit) -> list:
 
 
 def factory_buttons():
-    return {b.id: act.normalize(b.default) for b in SPEC.buttons}
+    buttons = {b.id: act.normalize(b.default) for b in SPEC.buttons}
+    buttons["fire"] = {"kind": "default"}  # captured 92 03 01 00 is absent from hid.exe's table
+    return buttons
 
 
 class ReadTests(unittest.TestCase):
@@ -191,16 +200,16 @@ class ReadTests(unittest.TestCase):
         self.assertEqual(second["side-1"], act.make("profile", op="up"))
         self.assertEqual(second["side-2"], act.make("profile", op="down"))
         self.assertEqual(second["side-3"], act.make("key", usage=0x1B, mods=act.MOD_CTRL))
-        self.assertEqual(second["side-4"], {"kind": "default"})
-        self.assertEqual(driver.unknown, {(1, "side-4"): bytes((0x8E, 0x01, 0xCD, 0x00))})
+        self.assertEqual(second["side-4"], act.make("consumer", usage=0xCD))
+        self.assertEqual(driver.unknown, {(p, "fire"): bytes.fromhex("92030100")
+                                          for p in range(5)})
         self.assertEqual(config.profiles[1].dpi, DpiConfig(
-            [DpiStage(800), DpiStage(1600), DpiStage(3200)], 2))
-        self.assertEqual(driver.dpi_colors[1], [9, 8, 7])
+            [DpiStage(d) for d in (1000, 2000, 4000, 8200, 16400)], 1))
         self.assertEqual(config.profiles[3].lighting["logo"],
-                         ZoneState("breathing", (0xFF, 0, 0xFF), 5, 1))
+                         ZoneState("breathing", (0xFF, 0, 0xFF), 67, 50))
         self.assertEqual([p.polling for p in config.profiles], [500, 1000, 125, 250, None])
         self.assertEqual(driver.polling_codes, list(POLLING))
-        self.assertEqual(driver.status(), {"active_profile": 1, "dpi_stage": 2})
+        self.assertEqual(driver.status(), {"active_profile": 1, "dpi_stage": 1})
 
     def test_reads_inside_the_f5_bracket(self):
         """hid.exe 0x413830: F5 00 before its reads, F5 01 after; backups the same."""
@@ -215,6 +224,9 @@ class ReadTests(unittest.TestCase):
 
     def test_spec_indices_match_the_old_button_table(self):
         for b in SPEC.buttons:
+            if b.id.startswith("wheel-"):
+                self.assertEqual(b.driver["index"], 22 if b.id == "wheel-up" else 23)
+                continue
             profile = hp.BUTTON_PROFILES[f"Button {b.driver['index'] + 1}"]
             self.assertEqual(profile.index, b.driver["index"])
 
@@ -226,7 +238,6 @@ class PlanTests(unittest.TestCase):
         "left": (act.make("mouse", button="back"), "Back", {}),
         "right": (act.make("disabled"), "Disabled", {}),
         "middle": (act.make("key", usage=0x04), "Keyboard Key", {"key": 0x04, "mod": 0}),
-        "fire": (act.make("fire", count=5), "Fire Key", {"repeat": 5}),
         "dpi-up": (act.make("dpi", op="down"), "DPI Control", {"func": 3}),
         "dpi-down": (act.make("dpi", op="up"), "DPI Control", {"func": 2}),
         "profile": (act.make("mouse", button="forward"), "Forward", {}),
@@ -247,23 +258,28 @@ class PlanTests(unittest.TestCase):
 
         self.assertEqual(new_sends(new), bracketed(old_sends(1, old)))
 
-    def test_dpi_keeps_colour_indices(self):
-        values = (800, 2400, 4000, 6400)
-        expected = old_sends(1, lambda s: s.apply_dpi([vs.DpiStage(d) for d in values],
-                                                       len(values), active_stage=2))
-        stages = DpiConfig([DpiStage(d) for d in values], 2)
-        self.assertEqual(new_sends(lambda c: setattr(c.profiles[1], "dpi", stages)),
-                         bracketed(expected))
+    def test_dpi_uses_vendor_stage_records(self):
+        """hid.exe 0x40fb00 / 0x40fc60: stage 3 = 2400 DPI, make it current."""
+        def edit(config):
+            config.profiles[1].dpi.stages[2].x = 2400
+            config.profiles[1].dpi.active = 2
+        sent = [data for op, data in new_sends(edit) if op == "feature" and data[1] == 0xF3]
+        self.assertEqual(sent, [
+            bytes.fromhex("02f30201020000000200000000000000"),
+            bytes.fromhex("02f31001050000000136000000000000")])
 
     def test_lighting(self):
-        for state, mode in ((ZoneState("steady", (1, 2, 3), 5, 1), 1),
-                            (ZoneState("breathing", (9, 8, 7), 4, 2), 3),
-                            (ZoneState("off", (0, 0, 0), 5, 1), 0)):
+        # hid.exe 0x40fe30: clear 0x446, RGB/mode at 0x461, brightness at 0x467.
+        for state, record in ((ZoneState("steady", (1, 2, 3), 100, 50), "010203010001"),
+                              (ZoneState("breathing", (9, 8, 7), 100, 100), "090807020201"),
+                              (ZoneState("off", (0, 0, 0), 100, 50), "000000000000")):
             with self.subTest(mode=state.mode):
-                old = vs.RgbState(*state.color, mode, state.brightness, state.speed)
-                expected = old_sends(3, lambda s: s.apply_rgb(old))
                 actual = new_sends(lambda c: c.profiles[3].lighting.update(logo=state))
-                self.assertEqual(actual, bracketed(expected))
+                sent = [data for op, data in actual if op == "feature" and data[1] == 0xF3]
+                self.assertEqual(sent, [
+                    bytes.fromhex("02f34604020000000000000000000000"),
+                    bytes.fromhex("02f3610406000000" + record + "0000"),
+                    bytes.fromhex("02f36704010000000300000000000000")])
 
     def test_polling(self):
         """hid.exe 0x410230: all five codes at 0x32/0x38, then F1 02 08; no F5 code."""
@@ -324,32 +340,127 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(driver.read().profiles[4].buttons,
                          {**factory_buttons(), **{b: a for b, (a, _) in edits.items()}})
 
-    def test_active_profile_is_not_written(self):
+    def test_active_profile_uses_vendor_address_and_commit(self):
         driver, config, _, _ = driver_for()
         new = config.copy()
         new.active_profile = 3
-        with self.assertRaisesRegex(Exception, "profile button"):
-            driver.plan(config, new)
+        sent = [s.data for s in driver.plan(config, new) if s.op == "feature"]
+        fixture = json.loads((ROOT / "tests/fixtures/holtek/active-profile-3-commit.json").read_text())
+        self.assertEqual(sent[2:4], [bytes.fromhex(r["data"]) for r in fixture["reports"]])
+        driver.write(config, new)
+        self.assertEqual(driver.read().active_profile, 3)
 
 
 class RecordTests(unittest.TestCase):
+    def test_vendor_action_vectors(self):
+        """hid.exe 0x412f10, table 0x47d470: literal records, not legacy builders."""
+        cases = [
+            (act.make("fire", count=5, interval_ms=40), "99810504"),
+            (act.make("repeat", button="right", count=3, interval_ms=20), "99820302"),
+            (act.make("repeat", button="middle", count=2, interval_ms=10), "99840201"),
+            (act.make("repeat", button="key", usage=4, count=4, interval_ms=50), "99040405"),
+            (act.make("consumer", usage=0xCD), "8e01cd00"),
+            (act.make("macro", slot=2), "91020100"),
+            (act.make("macro", slot=2, mode="hold", count=3), "91820300"),
+            (act.make("macro", slot=2, mode="toggle"), "9142ffff"),
+            (act.make("polling-step", op="up"), "97000000"),
+            (act.make("polling-step", op="down"), "98000000"),
+            (act.make("lighting-cycle"), "9b040000"),
+        ]
+        for action, raw in cases:
+            with self.subTest(action=action):
+                record = bytes.fromhex(raw)
+                self.assertEqual(encode_action(action), record)
+                self.assertEqual(decode_record(record), action)
+        for raw in ("92030100", "8e01ff20", "81010000", "910fffff", "010203", ""):
+            self.assertIsNone(decode_record(bytes.fromhex(raw)))
+
     def test_unknown_records_round_trip_unchanged(self):
         driver, config, mouse, _ = driver_for()
-        at = record_address(1, "side-4")
+        at = record_address(1, "fire")
         new = config.copy()
         new.profiles[1].buttons["side-5"] = act.make("key", usage=0x2C)
         driver.write(config, new)
-        self.assertEqual(mouse.mem[at:at + 4], bytes((0x8E, 0x01, 0xCD, 0x00)))
-        self.assertEqual(mouse.mem[at + 4:at + 8], bytes((hp.BTN_KEYBOARD, 0, 0x2C, 0)))
+        self.assertEqual(mouse.mem[at:at + 4], bytes.fromhex("92030100"))
 
         claimed = new.copy()                  # a default over the unknown record: put it back
-        claimed.profiles[1].buttons["side-4"] = act.make("disabled")
+        claimed.profiles[1].buttons["fire"] = act.make("disabled")
         sent = [s.data for s in driver.plan(claimed, new) if s.op == "feature"]
         self.assertIn(bytes((hp.RID_SHORT, hp.CMD_WRITE_DATA, at & 0xFF, at >> 8, 4, 0, 0, 0,
-                             0x8E, 0x01, 0xCD, 0x00)).ljust(16, b"\x00"), sent)
+                             0x92, 0x03, 0x01, 0x00)).ljust(16, b"\x00"), sent)
+
+    def test_stage_enable_preserves_unknown_dpi_fields(self):
+        memory = image()
+        memory[0x44:0x4A] = bytes.fromhex("011609aabbcc")
+        driver, old, mouse, _ = driver_for(memory)
+        self.assertIsNone(decode_stage(0x16, 9))
+        self.assertEqual(driver.plan(old, old.copy()), [])
+        new = old.copy()
+        new.profiles[0].dpi.stages[0].enabled = False
+        driver.write(old, new)
+        self.assertEqual(mouse.mem[0x44:0x4A], bytes.fromhex("001609aabbcc"))
+
+    def test_later_dpi_edit_keeps_the_last_written_value(self):
+        driver, old, mouse, _ = driver_for()
+        new = old.copy()
+        new.profiles[0].dpi.stages[2].x = 1600
+        driver.write(old, new)
+        later = new.copy()
+        later.profiles[0].dpi.stages[2].enabled = False
+        driver.write(new, later)
+        self.assertEqual(mouse.mem[0x50:0x56], bytes.fromhex("002400000000"))
+
+    def test_active_stage_cannot_be_disabled(self):
+        driver, old, _, _ = driver_for()
+        new = old.copy()
+        new.profiles[0].dpi.stages[1].enabled = False
+        with self.assertRaisesRegex(DriverError, "current DPI stage"):
+            driver.plan(old, new)
+
+
+class MacroTests(unittest.TestCase):
+    def test_slot_upload_and_read_match_vendor_records(self):
+        """ldcfg 0x424a30 events, hid.exe 0x412b50 slot 2 at 0x608."""
+        driver, old, mouse, transport = driver_for()
+        new = old.copy()
+        new.macros[2] = Macro("", [MacroEvent("key", 4, True, 50),
+                                    MacroEvent("key", 4, False)])
+        expected = bytes.fromhex("04f30806c8000000 840400060500040400").ljust(1024, b"\x00")
+        transport.sent.clear()
+        steps = driver.plan(old, new)
+        self.assertEqual(transport.sent, [])
+        driver.execute(steps)
+        self.assertEqual(transport.sent, [("feature", BEGIN), delay(100),
+                                          ("feature", expected), ("feature", END), delay(100)])
+        self.assertEqual(mouse.mem[0x608:0x611], bytes.fromhex("840400060500040400"))
+        read = driver.read()
+        self.assertEqual(read.macros[2], new.macros[2])
+        cleared = read.copy()
+        del cleared.macros[2]
+        driver.write(read, cleared)
+        self.assertEqual(mouse.mem[0x608:0x6D0], bytes(200))
+
+    def test_macro_capacity_includes_delay_records(self):
+        driver, old, _, _ = driver_for()
+        new = old.copy()
+        new.macros[0] = Macro("", [MacroEvent("key", 4, True, 50) for _ in range(32)])
+        with self.assertRaisesRegex(DriverError, "delays included"):
+            driver.plan(old, new)
 
 
 class GateTests(unittest.TestCase):
+    def test_real_spec_waits_for_full_transaction_proof_even_after_opt_in(self):
+        transport = RecordingTransport(HoltekMouse(image()))
+        driver = HoltekDriver(DEVICE_SPEC, transport, WriteGate({DEVICE_SPEC.id}))
+        driver.open()
+        config = driver.read()
+        new = config.copy()
+        new.active_profile = 3
+        transport.sent.clear()
+        with self.assertRaisesRegex(WriteBlocked, "protocol verification"):
+            driver.write(config, new)
+        self.assertEqual(transport.sent, [])
+
     def test_writes_wait_for_the_experimental_opt_in(self):
         driver, config, mouse, transport = driver_for(gate=WriteGate())
         before = bytes(mouse.mem)
@@ -376,8 +487,8 @@ class BackupTests(unittest.TestCase):
 
         new = config.copy()
         new.profiles[2].buttons["fire"] = act.make("disabled")
-        new.profiles[0].dpi = DpiConfig([DpiStage(1000), DpiStage(5000)], 1)
-        new.profiles[4].lighting["logo"] = ZoneState("steady", (1, 2, 3), 5, 1)
+        new.profiles[0].dpi.stages[0].x = 1600
+        new.profiles[4].lighting["logo"] = ZoneState("steady", (1, 2, 3), 100, 50)
         new.profiles[1].polling = 250
         driver.write(config, new)
         self.assertNotEqual(bytes(mouse.mem), original)

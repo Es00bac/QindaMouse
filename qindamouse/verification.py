@@ -1,0 +1,46 @@
+"""Protocol proof required before an audited family can write hardware.
+
+``spec.driver.write_verification`` records Windows feature IDs whose write
+paths still lack independent reference execution. Experimental opt-in concerns
+hardware confirmation and cannot waive this prerequisite. Missing metadata
+preserves the behavior of specs not yet audited under this workflow.
+"""
+from __future__ import annotations
+
+
+def metadata_error(spec) -> str:
+    if "write_verification" not in spec.driver:
+        return ""
+    proof = spec.driver["write_verification"]
+    if not isinstance(proof, dict):
+        return "write_verification must be an object"
+    pending = proof.get("pending")
+    if not isinstance(pending, list) or any(not isinstance(f, str) or not f for f in pending):
+        return "write_verification.pending must be a list of feature IDs"
+    if len(set(pending)) != len(pending):
+        return "write_verification.pending contains duplicate feature IDs"
+    unknown = [f for f in pending if f not in spec.windows]
+    if unknown:
+        return "write_verification.pending must name features in windows: " + ", ".join(unknown)
+    reason = proof.get("reason", "")
+    if not isinstance(reason, str) or (pending and not reason.strip()):
+        return "write_verification.reason must explain pending protocol proof"
+    return ""
+
+
+def pending_features(spec) -> tuple[str, ...]:
+    """Audited Windows features still missing independent write proof."""
+    if metadata_error(spec):
+        return tuple(spec.windows)  # malformed synthetic specs fail closed too
+    return tuple((spec.driver.get("write_verification") or {}).get("pending", ()))
+
+
+def write_block_reason(spec) -> str:
+    """A user-facing explanation, or empty when proof does not block writes."""
+    problem = metadata_error(spec)
+    if problem:
+        return "Writes are unavailable: invalid protocol verification metadata. " + problem
+    if pending_features(spec):
+        return "Writes are unavailable pending protocol verification. " + \
+            spec.driver["write_verification"]["reason"].strip()
+    return ""

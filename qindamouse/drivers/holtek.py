@@ -4,8 +4,8 @@ The protocol is docs/protocols/holtek.md, decoded from UtechSmart's Windows
 software 1.3.4 (hid.exe talks to the mouse, ldcfg.exe is the window): 16-,
 64- and 1024-byte feature reports (ids 2, 3, 4) with no acknowledgement and
 no checksum. Reads are F2 requests answered by get-feature. Writes are F3
-records; this driver sends them inside the write session the old Venus app
-proved on hardware (holtek_protocol.py): F5 00, enter (F1 02 01), each
+records. The candidate retains the old Venus app's transaction
+(holtek_protocol.py): F5 00, enter (F1 02 01), each
 category's records and its commit, exit (F1 02 10), F5 01, then a reset
 (F1 00 00) that makes the firmware reload flash and the mouse re-enumerate.
 ``plan`` keeps venus_session's timing (10 ms after control reports, 8 ms after
@@ -13,6 +13,11 @@ records, 2 s for the reconnect); ``execute`` releases the node at the reset
 and reopens the configuration interface afterwards. Macros go up the way
 hid.exe sends them (0x4142b0): one 1024-byte F3 per slot inside its own F5
 bracket, before the session.
+
+That complete legacy transaction has not been established by a vendor
+reference trace; its commit masks differ from individual vendor builders.
+The spec's write-verification gate therefore keeps writes unavailable. See
+the outstanding transaction work in docs/protocols/holtek.md.
 
 Record formats follow hid.exe's function table (0x47d470), its record decoder
 (0x40efb0) and encoder (0x412f10); DPI follows its encoder 0x40fb00, decoder
@@ -122,7 +127,7 @@ def encode_stage(dpi: int) -> tuple[int, int]:
 
 def decode_stage(raw: int, flag: int) -> int | None:
     """The DPI of a stored (raw, range) pair as hid.exe 0x40f800 reads it, or None."""
-    if raw not in DPI_RAW:
+    if raw not in DPI_RAW or flag not in (0, 1, 4):
         return None
     k = DPI_RAW.index(raw)
     if flag == 4:
@@ -247,6 +252,8 @@ def _decode(record: bytes) -> dict | None:
 def decode_record(record: bytes) -> dict | None:
     """The action a button record encodes, or None unless it is exactly what
     hid.exe would write for that action."""
+    if len(record) != 4:
+        return None
     try:
         action = _decode(bytes(record))
         return action if action is not None and encode_action(action) == bytes(record) else None
@@ -382,6 +389,7 @@ class HoltekDriver(Driver):
         super().__init__(spec, transport, gate, node)
         self.unknown: dict[tuple[int, str], bytes] = {}
         self.led_records: dict[int, bytes] = {}       # [R G B m1 level m2 bright] as read
+        self.dpi_records: dict[int, bytes] = {}       # stage records, including unknown fields
         self.polling_codes: list[int] | None = None   # raw codes at 0x32 + 2p, as read
         self._index = {b.id: int(b.driver["index"]) for b in spec.buttons}
 
@@ -391,6 +399,7 @@ class HoltekDriver(Driver):
         zone = self.spec.zones[0].id if self.spec.zones else None
         self.unknown.clear()
         self.led_records.clear()
+        self.dpi_records.clear()
         memory.session(False)
         try:
             active = self._read_active(memory)
@@ -412,6 +421,7 @@ class HoltekDriver(Driver):
         self.polling_codes = [first[0], first[2], first[4], second[0], second[2]]
         profiles = []
         for p in range(PROFILES):
+            self.dpi_records[p] = dpis[p]
             buttons = {}
             for b in self.spec.buttons:
                 action = decode_record(records[p][b.id])
@@ -476,6 +486,8 @@ class HoltekDriver(Driver):
             raise DriverError("at least one DPI stage must stay enabled")
         if not 0 <= new.active < STAGES:
             raise DriverError("the current DPI stage is out of range")
+        if not new.stages[new.active].enabled:
+            raise DriverError("the current DPI stage must stay enabled")
         base = hp.PROFILE_BASE_ADDRS[profile]
         before = old.stages if old is not None and len(old.stages) == STAGES else [None] * STAGES
         packets = []
@@ -485,8 +497,12 @@ class HoltekDriver(Driver):
             if stage != before[s]:
                 if stage.y not in (None, stage.x):
                     raise NotSupported("the Venus MMO stores one DPI value per stage")
-                raw, flag = encode_stage(stage.x)
-                packets.append(_f3(base + 4 + 6 * s, bytes((int(stage.enabled), raw, flag, 0, 0))))
+                saved = self.dpi_records.get(profile, b"")[2 + 6 * s:7 + 6 * s]
+                entry = bytearray(saved if len(saved) == 5 else bytes(5))
+                entry[0] = int(stage.enabled)
+                if before[s] is None or stage.x != before[s].x or len(saved) != 5:
+                    entry[1:3] = encode_stage(stage.x)
+                packets.append(_f3(base + 4 + 6 * s, bytes(entry)))
         return packets
 
     def _led_packets(self, profile: int, state: ZoneState) -> list[bytes]:
@@ -602,6 +618,12 @@ class HoltekDriver(Driver):
                 self.unknown.pop((c.profile, c.key), None)
             elif c.kind == "polling":
                 rates[c.profile] = c.new
+            elif c.kind == "dpi":
+                raw = bytearray(self.dpi_records.get(c.profile, bytes(32)))
+                for packet in self._dpi_packets(c.profile, c.old, c.new):
+                    at = (packet[2] | packet[3] << 8) - hp.PROFILE_BASE_ADDRS[c.profile] - 2
+                    raw[at:at + packet[4]] = packet[8:8 + packet[4]]
+                self.dpi_records[c.profile] = bytes(raw)
             elif c.kind == "zone" and self.spec.zones:
                 record = b"".join(p[8:8 + p[4]] for p in self._led_packets(c.profile, c.new))
                 self.led_records[c.profile] = record

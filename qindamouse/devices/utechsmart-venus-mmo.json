@@ -358,7 +358,8 @@
     "binary hid.exe 0x411310: input reports [08 02 n] profile, [08 01 n] DPI stage, [08 09 ..] lighting effect; [.. ff nn] host functions run by hid.exe (browser, mail, microphone mute)",
     "config userdocs/RSProfile1-5.pfd: the vendor's default profiles (500 Hz, DPI 1000/2000/4000/8200/16400 with stage 2 current, breathing at medium speed and brightness, red/blue/green/magenta/yellow)",
     "hardware: holtek_protocol.DEFAULT_BUTTON_MAP, read from profiles 1-4 of a Venus MMO (button defaults)",
-    "hardware: reads confirmed in issues #25/#26; issue #27's mouse holds the vendor's 94/95 and 8f records"
+    "hardware: reads confirmed in issues #25/#26; issue #27's mouse holds the vendor's 94/95 and 8f records",
+    "trace lab/cases/holtek.json: SHA-bound Ghidra execution of hid.exe 0x410140, profile 3 with and without its commit; full transaction remains pending"
   ],
   "notes": "Writes are not yet confirmed on hardware. Every write session runs inside hid.exe's F5 00 / F5 01 bracket and ends with a reset; the mouse reconnects. Macros go up one slot at a time as hid.exe sends them. DPI values follow the vendor's ladder (200-6200 in 100s, 6400-12400 in 200s, 12600-16200 in 300s, 16400); other values snap to the nearest. Browser, mail and microphone-mute bindings are run by the vendor software on the host and read as Factory default here.",
   "params": {
@@ -598,6 +599,49 @@
     "lighting:wave",
     "lighting:flash",
     "reset",
-    "software-macros"
-  ]
+    "software-macros",
+    "action:browser",
+    "setting:pointer-speed",
+    "setting:wheel-scroll-lines",
+    "setting:double-click-speed",
+    "setting:pointer-acceleration"
+  ],
+  "driver": {
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "action:disabled",
+        "action:mouse",
+        "action:key",
+        "action:consumer",
+        "action:macro",
+        "action:fire",
+        "action:repeat",
+        "action:dpi",
+        "action:profile",
+        "action:scroll",
+        "action:polling-step",
+        "action:lighting-cycle",
+        "macros",
+        "dpi",
+        "polling",
+        "profiles",
+        "lighting",
+        "zone:logo",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "lighting:wave",
+        "lighting:flash",
+        "reset",
+        "action:browser",
+        "setting:pointer-speed",
+        "setting:wheel-scroll-lines",
+        "setting:double-click-speed",
+        "setting:pointer-acceleration"
+      ],
+      "reason": "The complete configuration sequence and alternate report builders still need independent vendor traces. The active-profile payload alone has been reproduced."
+    }
+  }
 }

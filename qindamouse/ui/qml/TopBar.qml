@@ -236,7 +236,9 @@ Tk.Box {
                 iconName: bar.device.writable ? "check" : "lock"
                 text: bar.staging.hasChanges ? "Apply " + bar.staging.count : "Apply"
                 enabled: bar.staging.hasChanges === true && !bar.busy.active && !bar.staging.blocked
+                         && bar.device.verificationPending !== true
                 tooltip: bar.staging.blocked ? "Undo or change what this mouse cannot write; the review shows why"
+                       : bar.device.verificationPending === true ? bar.device.verificationReason
                        : bar.device.writable ? "Write the staged changes to the mouse (Ctrl+Return)"
                        : "Writes to this mouse are experimental; Apply explains and asks first"
                 onClicked: bar.host.requestApply()
