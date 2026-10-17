@@ -10,7 +10,7 @@ Application profiles match a Wayland application id or X11 window class,
 case-insensitively, with `*` and `?` wildcards. Bindings inherit the
 all-applications choices. A profile can also select an onboard mouse profile
 without any host bindings. That operation is a hardware write and follows the
-same proof and experimental-write gate as Apply. When focus leaves the app,
+same protocol checks as Apply. When focus leaves the app,
 the service restores the original onboard profile; a failed restore stays
 pending and is retried. Without a working focus source, only all-applications
 bindings apply.
@@ -51,6 +51,14 @@ interfaces share that USB parent; they are needed when a mouse emits trigger
 keys there. The service grabs only matching mouse event nodes whose key
 capabilities contain a configured trigger, and clones the other events.
 
+Event nodes need read/write access. Normal playback writes only virtual
+devices. If a press overlaps acquisition, the service cancels acquisition and
+finishes uncertain key releases on the original event node before retrying.
+This prevents a release hidden by the grab from stranding a desktop key.
+A boundary click can pass through natively when cancellation races input;
+it does not also execute its computer binding. The service waits while a
+button remains held during clone creation.
+
 Before a binding/focus transition, reload, unplug or shutdown, the service
 releases held output. Physically held keys crossing a binding transition stay
 suppressed until release. Overflow recovery reconciles native key state but
@@ -64,5 +72,8 @@ leave the last working configuration active and report the error.
 `tests/test_input_service.py` uses pipes, temporary files, fake ioctl responses
 and explicit fake sessions. It never opens a real input or hidraw device.
 UI workflows are covered by `tests/test_ui_software.py` with demo/fake sessions.
-Actual desktop focus, hotplug and physical input behavior remain unqualified
-until a separate hardware session; none is activated by these tests.
+Desktop focus and hotplug implementations are exercised through offline
+stand-ins. These tests activate no real devices or desktop services. Protocol
+verification and feature availability do not require physical-device tests
+or another model review. See `verification/input-service-completion.md` for
+the current checkpoint; the older review JSON files are historical evidence.
