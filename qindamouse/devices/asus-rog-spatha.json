@@ -446,15 +446,7 @@
         99,
         100,
         101,
-        103,
-        224,
-        225,
-        226,
-        227,
-        228,
-        229,
-        230,
-        231
+        103
       ]
     },
     "chord.usage2": {
@@ -558,15 +550,7 @@
         99,
         100,
         101,
-        103,
-        224,
-        225,
-        226,
-        227,
-        228,
-        229,
-        230,
-        231
+        103
       ]
     },
     "chord.usage3": {
@@ -670,27 +654,18 @@
         99,
         100,
         101,
-        103,
-        224,
-        225,
-        226,
-        227,
-        228,
-        229,
-        230,
-        231
+        103
       ]
     },
     "macro.mode": {
       "choices": [
         "once",
-        "count",
-        "toggle"
+        "count"
       ]
     },
     "macro.count": {
       "min": 1,
-      "max": 254
+      "max": 255
     },
     "macro.slot": {
       "max": 15
@@ -1371,58 +1346,58 @@
             "speed": 50,
             "colors": [
               [
-                255,
+                178,
                 0,
-                159
+                67
               ],
               [
-                225,
+                128,
+                0,
+                128
+              ],
+              [
+                67,
+                0,
+                178
+              ],
+              [
+                0,
                 0,
                 255
               ],
               [
-                76,
                 0,
-                255
+                67,
+                178
               ],
               [
                 0,
-                34,
-                255
+                128,
+                128
               ],
               [
                 0,
-                202,
-                255
+                178,
+                67
               ],
               [
                 0,
-                255,
-                197
-              ],
-              [
-                0,
-                255,
-                47
-              ],
-              [
-                61,
                 255,
                 0
               ],
               [
-                219,
-                255,
+                67,
+                178,
                 0
               ],
               [
-                255,
-                170,
+                128,
+                128,
                 0
               ],
               [
-                255,
-                6,
+                178,
+                67,
                 0
               ]
             ]
@@ -1438,58 +1413,58 @@
             "speed": 50,
             "colors": [
               [
-                255,
+                178,
                 0,
-                159
+                67
               ],
               [
-                225,
+                128,
+                0,
+                128
+              ],
+              [
+                67,
+                0,
+                178
+              ],
+              [
+                0,
                 0,
                 255
               ],
               [
-                76,
                 0,
-                255
+                67,
+                178
               ],
               [
                 0,
-                34,
-                255
+                128,
+                128
               ],
               [
                 0,
-                202,
-                255
+                178,
+                67
               ],
               [
                 0,
-                255,
-                197
-              ],
-              [
-                0,
-                255,
-                47
-              ],
-              [
-                61,
                 255,
                 0
               ],
               [
-                219,
-                255,
+                67,
+                178,
                 0
               ],
               [
-                255,
-                170,
+                128,
+                128,
                 0
               ],
               [
-                255,
-                6,
+                178,
+                67,
                 0
               ]
             ]
@@ -1505,58 +1480,58 @@
             "speed": 50,
             "colors": [
               [
-                255,
+                178,
                 0,
-                159
+                67
               ],
               [
-                225,
+                128,
+                0,
+                128
+              ],
+              [
+                67,
+                0,
+                178
+              ],
+              [
+                0,
                 0,
                 255
               ],
               [
-                76,
                 0,
-                255
+                67,
+                178
               ],
               [
                 0,
-                34,
-                255
+                128,
+                128
               ],
               [
                 0,
-                202,
-                255
+                178,
+                67
               ],
               [
                 0,
-                255,
-                197
-              ],
-              [
-                0,
-                255,
-                47
-              ],
-              [
-                61,
                 255,
                 0
               ],
               [
-                219,
-                255,
+                67,
+                178,
                 0
               ],
               [
-                255,
-                170,
+                128,
+                128,
                 0
               ],
               [
-                255,
-                6,
+                178,
+                67,
                 0
               ]
             ]
@@ -1659,5 +1634,5 @@
     "binary Spatha.dll Buttons.SaveChanged (14 buttons incl. scroll up 0x1e8 -> record 12 and scroll down 0x1e9 -> record 13), Performance/Calibration/Power/Lighting pages (performance.baml: X-Y sensitivity, button response 8 ms hidden; calibration.baml lift-off slider 0-9, 9 sent as 8; power.baml sleep and battery warning; lighting.baml breathing with two colours, colour cycle palette), Calibration.CreatePresetSurfaceList/.cctor (11 surfaces), MainPage, LinkProgram, Update",
     "binary SPATHALib.Properties.Resources._277: factory image (profiles 1-5 breathing red, magenta, blue, green, orange; profile 6 colour cycle; record 13 = 00 01 27 00 00)"
   ],
-  "notes": "Fourteen programmable buttons: left, right, wheel click, wheel up and down, the DPI key behind the wheel, forward and back along the top of the thumb area, and six keys below them in three rows of two (factory: 9 =, 8 -, 7 0). Buttons can send key combinations of up to three keys and play macros stored in the mouse (one copy per button). Three lighting zones (side, scroll wheel, logo) with brightness kept separately for wired and wireless use. A Spatha in its bootloader (bcdDevice 0xD000) is refused. Wired mode has its own polling rate and brightness, stored beside the wireless ones."
+  "notes": "Fourteen programmable buttons: left, right, wheel click, wheel up and down, the DPI key behind the wheel, forward and back along the top of the thumb area, and six keys below them in three rows of two (factory: 9 =, 8 -, 7 0). Buttons can send key combinations of up to three keys and play macros stored in the mouse (one copy per button). Three lighting zones (side, scroll wheel, logo) with brightness kept separately for wired and wireless use. A Spatha in its bootloader (bcdDevice 0xD000) is refused. Wired mode has its own polling rate and brightness, stored beside the wireless ones. Key/chord bindings accept at most three input codes total, including modifiers. Macro usage 0x32 and toggle/hold playback remain unsupported; raw records are preserved."
 }

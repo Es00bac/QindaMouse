@@ -22,6 +22,7 @@ import json
 import unittest
 from collections import deque
 from dataclasses import replace
+from pathlib import Path
 
 from qindamouse import actions as act
 from qindamouse import registry
@@ -45,8 +46,7 @@ SPATHA_RF = registry.spec("asus-rog-spatha-wireless")
 # --- rog64 -------------------------------------------------------------------
 
 def factory_pages(spec) -> dict[int, list[int]]:
-    """Factory codes per key page and reply slot (Buttons.ResetKeyChange with
-    GetKeyInfo_CBFunc's offsets)."""
+    """Spec-derived simulator setup, not independent vendor-table evidence."""
     pages: dict[int, list[int]] = {}
     for b in spec.buttons:
         keys = pages.setdefault(b.driver.get("page", 0), [0] * 11)
@@ -387,6 +387,7 @@ class Rog64PlanTests(unittest.TestCase):
             "51 28 00 00 00 03 00 00 ff 00 00 00",     # logo static 75 %
             SAVE,
             "50 02 02 00 00 00 00 00 00 00 00 00",
+            "51 28 03 00 00 00 01 02 03 00 00 00",     # comet -> wave also darkens first
             # wave on area 3 (sync), profile 3's fixed blue, anticlockwise, fast 0x3f
             "51 28 03 00 03 02 00 00 ff 01 00 3f",
             SAVE,
@@ -481,7 +482,7 @@ class Rog64OperationTests(unittest.TestCase):
 
 
 class Rog64ModelTests(unittest.TestCase):
-    """Every rog64 spec against a mouse holding its factory codes."""
+    """Every rog64 spec against a spec-derived mouse: round-trip coverage only."""
 
     def test_every_model_reads_its_defaults_and_rebinds(self):
         for spec in registry.load_specs().values():
@@ -533,6 +534,89 @@ class Rog64ModelTests(unittest.TestCase):
                     self.assertEqual({z: s.mode for z, s in a.lighting.items()},
                                      {z: s.mode for z, s in b.lighting.items()})
 
+    def test_model_slots_match_static_vendor_callbacks(self):
+        # Independent literal maps from each Protocol.GetKeyInfo_CBFunc and
+        # Buttons.ResetKeyChange. Values are page/slot -> factory code. These
+        # assertions do not use factory_pages or the spec to build expectations.
+        common = {(0, 0): 0x1f0, (0, 1): 0x1f1, (0, 2): 0x1f2,
+                  (0, 3): 0x1e4, (0, 4): 0x1e5, (0, 5): 0x1e6}
+        compact = {**common, (0, 6): 0x1e8, (0, 7): 0x1e9}
+        origin = {**common, (0, 7): 0x1e8, (0, 8): 0x1e9}
+        vectors = {
+            "asus-rog-gladius-ii": {**origin, (0, 6): 0x1e7},
+            "asus-rog-gladius-ii-origin": origin,
+            "asus-rog-gladius-ii-origin-cod": origin,
+            "asus-rog-gladius-ii-origin-pnk": origin,
+            "asus-rog-pugio": {**origin, (0, 9): 0x1e1, (0, 10): 0x1e2},
+            "asus-rog-pugio-ii": {**{k: v for k, v in compact.items() if k != (0, 5)},
+                                  (1, 0): 0x1e1, (1, 1): 0x1e2},
+            "asus-rog-gladius-ii-core": compact,
+            "asus-rog-gladius-ii-wireless": compact,
+            "asus-rog-strix-impact-ii": {k: v for k, v in compact.items() if k != (0, 5)},
+            "asus-rog-strix-carry": compact,
+            "asus-tuf-gaming-m5": compact,
+            "asus-tuf-gaming-m3": {**common, (0, 6): 0x1e7, (0, 7): 0x1e8, (0, 8): 0x1e9},
+        }
+        for model, expected in vectors.items():
+            with self.subTest(model=model):
+                self.assertEqual({(b.driver.get("page", 0), b.driver["slot"]):
+                                  int(b.driver["code"], 16) for b in registry.spec(model).buttons},
+                                 expected)
+
+    def test_source_reset_operands_are_not_normal_presets(self):
+        # Literal complete 64-byte packets from LoadDefault -> SetEffct. These
+        # are static CIL comparisons, not managed execution observations.
+        vectors = {
+            "asus-rog-gladius-ii": ("ce6c", [
+                "512803000304ff0000000000", "512803000204ff00ff000000", "5128030005040000ff000000"]),
+            "asus-rog-gladius-ii-origin": ("c830", [
+                "512803000304ff0000000000", "512803000204ff00ff000000", "5128030005040000ff000000"]),
+            "asus-rog-gladius-ii-origin-cod": ("17120", [
+                "512803000304ff0000010000", "512803000204ff00ff000000", "5128030005040000ff010000"]),
+            "asus-rog-gladius-ii-origin-pnk": ("17bc4", [
+                "51280300030400ff0000000000010000", "51280300020400ff00ff000000000000", "512803000504000000ff000000010000"]),
+            "asus-rog-pugio": ("19c84", [
+                "512803000304000000000078", "512803000204000000000000", "5128030005040000ff000000"]),
+            "asus-rog-pugio-ii": ("1a5d0", [
+                "512803000304ff0000000007", "512803000204ff00ff000000", "5128030005040000ff000000"]),
+            "asus-rog-gladius-ii-wireless": ("18e10", [
+                "512803000304ff0000000001", "512803000204ff00ff000000", "5128030005040000ff000000"]),
+        }
+        for model, (rva, expected) in vectors.items():
+            with self.subTest(model=model, load_default=rva):
+                spec = registry.spec(model)
+                driver, config, _ = rog_driver(spec, RogMouse(spec, effects=((0, 1),) * 3))
+                factory = driver.factory_config()
+                for index, packet in enumerate(expected):
+                    actual = driver._light_packets(index, config.profiles[index].lighting,
+                                                   factory.profiles[index].lighting)
+                    self.assertEqual([x[0] for x in actual],
+                                     [bytes.fromhex(packet).ljust(64, b"\x00")])
+        # Pugio Performance.LoadDefault RVA2796c writes raw0f/03, scale50+50.
+        driver, config, _ = rog_driver(PUGIO, RogMouse(PUGIO))
+        self.assertEqual([s.x for s in driver.factory_config().profiles[0].dpi.stages], [800, 200])
+        changed = DpiConfig([DpiStage(1600), DpiStage(400)])
+        self.assertEqual([p for p, _ in driver._dpi_packets(0, changed,
+                         driver.factory_config().profiles[0].dpi)],
+                         [bytes.fromhex("513100000f00").ljust(64, b"\x00"),
+                          bytes.fromhex("513101000300").ljust(64, b"\x00")])
+        m5 = registry.spec("asus-tuf-gaming-m5")
+        driver, _, _ = rog_driver(m5, RogMouse(m5))
+        self.assertEqual(driver._area_packet(0, 0, ZoneState("cycle", (255, 0, 0), 100)),
+                         bytes.fromhex("512800000204000000000000").ljust(64, b"\x00"))
+
+    def test_pugio_ii_comet_speed_and_unsupported_choices(self):
+        driver, _, _ = rog_driver(PUGIO2, RogMouse(PUGIO2))
+        # Lighting.SetEffect RVA1a92c passes slow/medium/fast9/7/5 for comet.
+        for percent, raw in [(0, 9), (50, 7), (100, 5)]:
+            self.assertEqual(driver._area_packet(0, 3, ZoneState("comet", (1, 2, 3), 100, percent)),
+                             bytes.fromhex("5128030005040102030000") + bytes([raw]) + bytes(52))
+        self.assertNotIn("dpi", PUGIO2.actions)
+        self.assertTrue(all("comet-random" not in z.modes for z in PUGIO2.zones))
+        self.assertTrue(all("wave" not in z.modes and "comet" not in z.modes for z in G2W.zones))
+        with self.assertRaises(NotSupported):
+            rog_driver(G2W, RogMouse(G2W))[0]._area_packet(0, 3, ZoneState("comet", (1, 2, 3)))
+
     def test_tuf_m3_dpi_table(self):
         spec = registry.spec("asus-tuf-gaming-m3")
         driver, config, mouse = rog_driver(spec, RogMouse(spec))
@@ -578,8 +662,8 @@ class Rog64RecordTests(unittest.TestCase):
 # --- spatha ------------------------------------------------------------------
 
 FACTORY_COLORS = ("ff0000", "ff00ff", "0000ff", "00ff00", "ff9600")
-PALETTE = bytes.fromhex("ff0000ff009fe100ff4c00ff0022ff00caff00ffc500ff2f3dff00dbff00"
-                        "ffaa00ff0600")
+PALETTE = bytes.fromhex("ff0000b200438000804300b20000ff0043b200808000b24300ff0043b200"
+                        "808000b24300")
 
 
 def spatha_profile(index: int = 0) -> bytes:
@@ -669,6 +753,99 @@ class SpathaTests(unittest.TestCase):
                 with self.assertRaisesRegex(WriteBlocked, "pending protocol verification"):
                     driver.execute([WriteStep("output", bytes(65))])
                 self.assertEqual(transport.sent, [])
+
+    def test_static_factory_resource_matches_all_six_profiles(self):
+        fixture = json.loads((Path(__file__).parent / "fixtures/asus-rog/spatha-factory-profiles.json").read_text())
+        self.assertEqual(fixture["kind"], "static-resource-excerpt")
+        for index, expected in enumerate(fixture["profiles"]):
+            with self.subTest(profile=index):
+                self.assertEqual(spatha_profile(index), bytes.fromhex(expected))
+        for spec in (SPATHA, SPATHA_RF):
+            driver, _, _, _ = spatha_driver(spec)
+            for index, profile in enumerate(driver.factory_config().profiles):
+                raw = bytes.fromhex(fixture["profiles"][index])
+                for zone, offset in [("side", 0x11), ("wheel", 0x37), ("logo", 0x5D)]:
+                    state = driver._decode_zone(index, zone, raw[offset:offset + 38])
+                    self.assertEqual(profile.lighting[zone], state)
+
+    def test_macro_alias_conflicts_and_opaque_events(self):
+        driver, config, mouse, _ = spatha_driver()
+        new = config.copy()
+        new.macros = {0: Macro("A", [MacroEvent("key", 4)]),
+                      1: Macro("B", [MacroEvent("key", 5)])}
+        new.profiles[0].buttons["wheel-up"] = act.make("macro", slot=0)
+        new.profiles[1].buttons["left"] = act.make("macro", slot=1)
+        with self.assertRaisesRegex(NotSupported, "overlaps.*0x2000"):
+            driver.plan(config, new)
+        self.assertEqual(mouse.writes, 0)
+        new.profiles[1].buttons["left"] = act.make("macro", slot=0)
+        steps = writes(driver.plan(config, new))
+        addresses = [a for a, _ in steps if 0x2000 <= a < 0x2200]
+        self.assertEqual(len(addresses), len(set(addresses)))
+        driver.write(config, new)
+        again = driver.read()
+        edit = again.copy()
+        edit.macros[0].events = [MacroEvent("key", 6)]
+        driver.plan(again, edit)             # equal aliases change together
+        edit.profiles[1].buttons["left"] = act.make("macro", slot=1)
+        edit.macros[1] = Macro("Other", [MacroEvent("key", 7)])
+        with self.assertRaisesRegex(NotSupported, "overlaps"):
+            driver.plan(again, edit)
+        for usage in [0x32]:
+            with self.assertRaises(NotSupported):
+                sp_macro_image(Macro("unsupported", [MacroEvent("key", usage)]), 0)
+        # ff is a file sentinel with unproved playback semantics; 32/b2 are
+        # absent in Macro.GetKeyScanCode. Both remain raw rather than editable.
+        for repeat, event in [(0xff, 4), (0, 0x32)]:
+            raw = bytearray(sp_macro_image(Macro("raw", [MacroEvent("key", 4)]), repeat))
+            raw[40] = event
+            mouse = SpathaMouse()
+            mouse.mem[0x83 + 0x100:0x88 + 0x100] = b"\x06\x00\x00\x00\x00"
+            mouse.mem[0x800:0x800 + len(raw)] = raw
+            d, c, _, _ = spatha_driver(mouse=mouse)
+            self.assertEqual(c.profiles[0].buttons["left"], {"kind": "default"})
+            self.assertEqual(d.macro_data[0x800], bytes(raw))
+            c2 = c.copy();c2.profiles[0].buttons["right"] = act.make("disabled")
+            self.assertFalse(any(0x800 <= a < 0xa00 for a, _ in writes(d.plan(c, c2))))
+
+    def test_three_input_limit_and_fresh_calibration_profile(self):
+        driver, config, mouse, transport = spatha_driver()
+        for action in [act.make("chord", usage=4, usage2=5, usage3=6, mods=1),
+                       act.make("key", usage=4, mods=7)]:
+            with self.assertRaisesRegex(NotSupported, "three inputs"):
+                driver._encode_record(action)
+        new = config.copy();new.active_profile = 3
+        steps = driver.plan(config, new)
+        self.assertEqual([(s.op, s.ms) for s in steps],
+                         [("feature", 0), ("delay", 50), ("feature", 0), ("delay", 50)])
+        transport.sent.clear()
+        driver.write(config, new)
+        self.assertEqual(driver.active, 3)
+        self.assertEqual([int.from_bytes(data, "little") for op, data in transport.sent if op == "delay"],
+                         [50, 50, 50])
+        driver.run_operation("calibrate")
+        self.assertEqual((mouse.mem[0x4d0], mouse.mem[0x402]), (0, 0x89))
+        self.assertEqual(mouse.mem[0x1d0], 0xff)
+        mouse.mem[0x19] = 0x65             # profile changed outside the app
+        driver.run_operation("calibrate")
+        self.assertEqual((mouse.mem[0x6d0], mouse.mem[0x602]), (0, 0x89))
+
+    def test_command_busy_retry_is_bounded(self):
+        replies = iter([bytes([0xb1]), bytes([0xb0])])
+        lengths = []
+        def responder(op, arg, length):
+            if op == "get-feature":
+                lengths.append(length)
+                return next(replies)
+            return b""
+        driver = AsusRogDriver(replace(SPATHA, driver={**SPATHA.driver, "write_verification": {"pending": []}}),
+                               RecordingTransport(responder), WriteGate({SPATHA.id}))
+        driver._command(sp_command(0xde, 0, 1, 2))
+        self.assertEqual(lengths, [33, 33])  # observed host GetFeature API length
+        driver.transport = RecordingTransport(lambda op, arg, length: b"\xb1")
+        with self.assertRaisesRegex(DriverError, "not completed"):
+            driver._command(sp_command(0xde, 0, 1, 2))
+        self.assertEqual(sum(op == "feature" for op, _ in driver.transport.sent), driver.attempts)
 
     def test_reads_the_factory_profiles(self):
         driver, config, mouse, transport = spatha_driver(mouse=SpathaMouse(active=2))
@@ -813,7 +990,11 @@ class SpathaTests(unittest.TestCase):
                          [(e.kind, e.code, e.down, e.delay_ms) for e in macro.events])
         toggle = again.copy()
         toggle.profiles[1].buttons["side-2"] = act.make("macro", slot=0, mode="toggle")
-        self.assertEqual(writes(driver.plan(again, toggle)), [(area + 1, 0xFF)])
+        with self.assertRaisesRegex(NotSupported, "toggle"):
+            driver.plan(again, toggle)
+        count = again.copy()
+        count.profiles[1].buttons["side-2"] = act.make("macro", slot=0, mode="count", count=255)
+        self.assertEqual(writes(driver.plan(again, count)), [(area + 1, 0xFE)])
         hold = again.copy()
         hold.profiles[1].buttons["side-2"] = act.make("macro", slot=0, mode="hold")
         with self.assertRaisesRegex(NotSupported, "play once"):
@@ -881,7 +1062,7 @@ class SpathaTests(unittest.TestCase):
         colour cycle through the vendor palette)."""
         driver, config, mouse, _ = spatha_driver()
         factory = driver.factory_config()
-        self.assertEqual(factory.profiles[5].lighting["logo"].colors[-1], (0xFF, 0x06, 0))
+        self.assertEqual(factory.profiles[5].lighting["logo"].colors[-1], (0xB2, 0x43, 0))
         self.assertEqual(default_config(SPATHA).profiles[1].lighting["side"].color,
                          (0xFF, 0, 0xFF))
         changed = config.copy()

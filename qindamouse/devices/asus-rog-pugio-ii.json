@@ -154,20 +154,13 @@
     "double-click",
     "scroll",
     "key",
-    "consumer",
-    "dpi"
+    "consumer"
   ],
   "params": {
     "scroll.dir": {
       "choices": [
         "up",
         "down"
-      ]
-    },
-    "dpi.op": {
-      "choices": [
-        "cycle",
-        "shift"
       ]
     },
     "key.mods": {
@@ -320,7 +313,6 @@
           "reactive",
           "wave",
           "comet",
-          "comet-random",
           "battery"
         ],
         "color": true,
@@ -331,7 +323,6 @@
           "counterclockwise"
         ],
         "mode_colors": {
-          "comet-random": 0,
           "battery": 0
         }
       },
@@ -346,7 +337,6 @@
           "reactive",
           "wave",
           "comet",
-          "comet-random",
           "battery"
         ],
         "color": true,
@@ -357,7 +347,6 @@
           "counterclockwise"
         ],
         "mode_colors": {
-          "comet-random": 0,
           "battery": 0
         }
       },
@@ -372,7 +361,6 @@
           "reactive",
           "wave",
           "comet",
-          "comet-random",
           "battery"
         ],
         "color": true,
@@ -383,7 +371,6 @@
           "counterclockwise"
         ],
         "mode_colors": {
-          "comet-random": 0,
           "battery": 0
         }
       }
@@ -759,7 +746,8 @@
     "battery",
     "reset",
     "firmware-update",
-    "app-profiles"
+    "app-profiles",
+    "pairing"
   ],
   "driver": {
     "protocol": "rog64",
@@ -772,9 +760,7 @@
       "scroll-up": "0x1e8",
       "scroll-down": "0x1e9",
       "double-click": "0x1e3",
-      "disabled": "0x1ff",
-      "dpi-cycle": "0x1e6",
-      "dpi-shift": "0x1e7"
+      "disabled": "0x1ff"
     },
     "dpi": {
       "types": [
@@ -810,13 +796,11 @@
         "wave": 3,
         "reactive": 4,
         "comet": 5,
-        "comet-random": 5,
         "battery": 6
       },
       "group": [
         "wave",
-        "comet",
-        "comet-random"
+        "comet"
       ],
       "speeds": [
         9,
@@ -865,7 +849,16 @@
             0
           ]
         ]
-      }
+      },
+      "factory_packets": [
+        "512803000304ff0000000007",
+        "512803000204ff00ff000000",
+        "5128030005040000ff000000"
+      ],
+      "speed_modes": [
+        "wave",
+        "comet"
+      ]
     },
     "battery_notices": true,
     "keystate": {
@@ -926,7 +919,8 @@
         "setting:lod",
         "setting:sleep",
         "setting:battery-alert",
-        "reset"
+        "reset",
+        "pairing"
       ],
       "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
     }
@@ -946,5 +940,5 @@
     "binary ROG PUGIO II.dll Protocol.SetPower (51 37 00 00 sleep saving blink), GetPower_WirelessInfo_CBFunc (12 07: 4 battery, 5 sleep, 6 blink), Power page (power.baml: sleep 1/2/3/5/10 min/never, blinking at 0-100 %; dongle pairing and power saving controls hidden), power_WirelessProc (battery level = byte 4 mod 5)",
     "binary ROG PUGIO II.dll Performance (performance.baml: button response 4 and 8 ms hidden, 12-32 ms stored 2-7; DPI 0-159)"
   ],
-  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas; wave and comet light every area together; battery mode shows the charge. Lift-off distance, sleep timer and the low-battery warning are stored per profile. Pairing is a button combination on the mouse (left button and DPI key for 3 s); the vendor tool's pairing control is hidden. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
+  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas; wave and comet light every area together; battery mode shows the charge. Lift-off distance, sleep timer and the low-battery warning are stored per profile. Pairing is a button combination on the mouse (left button and DPI key for 3 s); the vendor tool's pairing control is hidden. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. DPI preset settings are decoded, but DPI button actions and random-comet configuration are not present in the vendor key/effect setting paths. Hidden receiver-pairing controls exist in the vendor module; exposed support and host command flow are unverified."
 }

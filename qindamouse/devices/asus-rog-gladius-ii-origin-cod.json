@@ -581,7 +581,8 @@
               0
             ],
             "brightness": 100,
-            "speed": 50
+            "speed": 50,
+            "direction": "counterclockwise"
           },
           "wheel": {
             "mode": "wave",
@@ -591,7 +592,8 @@
               0
             ],
             "brightness": 100,
-            "speed": 50
+            "speed": 50,
+            "direction": "counterclockwise"
           },
           "underglow": {
             "mode": "wave",
@@ -601,7 +603,8 @@
               0
             ],
             "brightness": 100,
-            "speed": 50
+            "speed": 50,
+            "direction": "counterclockwise"
           }
         }
       },
@@ -650,7 +653,7 @@
             ],
             "brightness": 100,
             "speed": 50,
-            "direction": "clockwise"
+            "direction": "counterclockwise"
           },
           "wheel": {
             "mode": "comet",
@@ -661,7 +664,7 @@
             ],
             "brightness": 100,
             "speed": 50,
-            "direction": "clockwise"
+            "direction": "counterclockwise"
           },
           "underglow": {
             "mode": "comet",
@@ -672,7 +675,7 @@
             ],
             "brightness": 100,
             "speed": 50,
-            "direction": "clockwise"
+            "direction": "counterclockwise"
           }
         }
       }
@@ -807,7 +810,12 @@
             255
           ]
         ]
-      }
+      },
+      "factory_packets": [
+        "512803000304ff0000010000",
+        "512803000204ff00ff000000",
+        "5128030005040000ff010000"
+      ]
     },
     "keystate": {
       "left": 4,

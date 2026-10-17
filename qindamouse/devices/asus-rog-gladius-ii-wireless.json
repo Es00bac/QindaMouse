@@ -298,8 +298,7 @@
           "cycle",
           "reactive",
           "battery",
-          "wave",
-          "comet"
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -318,8 +317,7 @@
           "cycle",
           "reactive",
           "battery",
-          "wave",
-          "comet"
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -709,7 +707,7 @@
       {
         "lighting": {
           "logo": {
-            "mode": "wave",
+            "mode": "custom",
             "color": [
               255,
               0,
@@ -719,7 +717,7 @@
             "speed": 50
           },
           "wheel": {
-            "mode": "wave",
+            "mode": "custom",
             "color": [
               255,
               0,
@@ -757,7 +755,7 @@
       {
         "lighting": {
           "logo": {
-            "mode": "comet",
+            "mode": "custom",
             "color": [
               0,
               0,
@@ -767,7 +765,7 @@
             "speed": 50
           },
           "wheel": {
-            "mode": "comet",
+            "mode": "custom",
             "color": [
               0,
               0,
@@ -814,7 +812,8 @@
     "battery",
     "reset",
     "firmware-update",
-    "app-profiles"
+    "app-profiles",
+    "pairing"
   ],
   "driver": {
     "protocol": "rog64",
@@ -912,7 +911,12 @@
             0
           ]
         ]
-      }
+      },
+      "factory_packets": [
+        "512803000304ff0000000001",
+        "512803000204ff00ff000000",
+        "5128030005040000ff000000"
+      ]
     },
     "battery_notices": true,
     "keystate": {
@@ -974,7 +978,8 @@
         "setting:sleep",
         "setting:battery-alert",
         "calibration",
-        "reset"
+        "reset",
+        "pairing"
       ],
       "reason": "Armoury configuration builders have static CIL evidence, but complete independent host report traces are still missing."
     }
@@ -993,5 +998,5 @@
     "binary Gladius_II_Wireless.dll Performance (angle tuning: 51 31 item 7, -20/-10/-5/0/5/10/20 as int16; button response 12-32 ms), Lighting (EFFECT: static, breathing, colour cycle, reactive, battery mode; lighting.baml: base area hidden; LoadDefault writes wave, colour cycle, comet)",
     "binary Gladius_II_Wireless.dll Protocol.SetPower (51 37 00 00 sleep saving 00 blink), GetPower_WirelessInfo_CBFunc (12 07: 4 battery, 5 sleep, 7 blink), power.baml (pairing and power saving hidden)"
   ],
-  "notes": "Two DPI presets switched by the DPI key. Two lighting areas (logo, scroll wheel); battery mode shows the charge. The vendor's defaults use wave and comet (every area), which the firmware keeps but the vendor's effect list does not offer. Angle tuning, surface calibration, lift-off distance, sleep timer and the low-battery warning are stored per profile. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
+  "notes": "Two DPI presets switched by the DPI key. Two lighting areas (logo, scroll wheel); battery mode shows the charge. The vendor's defaults use wave and comet (every area), which the firmware keeps but the vendor's effect list does not offer. Angle tuning, surface calibration, lift-off distance, sleep timer and the low-battery warning are stored per profile. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Wave/comet occur only in vendor reset operands; general configuration is not established. Exact reset records are retained separately. Hidden receiver-pairing controls exist in the vendor module; exposed support and host command flow are unverified."
 }

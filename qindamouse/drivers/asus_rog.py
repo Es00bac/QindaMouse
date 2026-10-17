@@ -2,7 +2,8 @@
 
 ``rog64``   Armoury II's protocol for the Gladius II generation (2017-2019):
             64-byte output reports on the vendor collection (usage page 0xFF01,
-            0xFF13 on some wireless links), no report ID. Every request is
+            0xFF13 on some wireless links). The inherited zero report ID is
+            unverified without the collection descriptor. Every request is
             answered by a 64-byte input report that echoes its first two bytes.
             The mouse holds a few profiles; every get and set applies to the
             active one, so other profiles are reached by selecting them first
@@ -166,7 +167,9 @@ class Rog64Driver(AsusRogDriver):
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)
         d = spec.driver
-        self.report_id = int(d.get("report_id", 0))
+        self.report_id = int(d.get("report_id", 0))  # inherited descriptor assumption
+        self.resend_reads = bool(node and any(u.pid == node.pid and "wireless" in u.label
+                                             for u in spec.usb))
         self.codes = {name: _int(v) for name, v in d.get("codes", {}).items()}
         self.notices = bool(d.get("battery_notices"))
         self.dpi = d.get("dpi", {})
@@ -210,7 +213,8 @@ class Rog64Driver(AsusRogDriver):
                     and (page is None or reply[2] == page) \
                     and not (self.notices and reply[:3] == bytes((GET, GET_DEVICE, 0x04))):
                 return reply   # wireless models send 12 00 04 xx as a battery warning
-            if packet[0] == GET and time.monotonic() - last_send > self.resend_ms / 1000:
+            if self.resend_reads and packet[0] == GET and \
+                    time.monotonic() - last_send > self.resend_ms / 1000:
                 t.write(self._frame(packet))          # reads are idempotent
                 last_send = time.monotonic()
 
@@ -469,15 +473,16 @@ class Rog64Driver(AsusRogDriver):
             mode = modes[0]
             if "comet-random" in modes and "comet" in modes:
                 mode = "comet-random" if random == 1 else "comet"
-        if mode is None or brightness > 4:
+        if mode is None or mode not in zone.modes or brightness > 4:
             self.unknown_zones[(profile, zone.id)] = bytes(r[at:at + (9 if wide else 5)])
-            self.zone_effects[(profile, zone.id)] = "custom"
+            self.zone_effects[(profile, zone.id)] = mode or "custom"
             return ZoneState("custom", color, min(brightness, 4) * 25, 50)
         self.zone_effects[(profile, zone.id)] = mode
         if mode == "steady" and brightness == 0:
             mode = "off"
         state = ZoneState(mode, color, brightness * 25, 50, colors)
-        if mode == "wave" and len(self.speeds) > 1 and speed in self.speeds:
+        if mode in self.light.get("speed_modes", ["wave"]) and \
+                len(self.speeds) > 1 and speed in self.speeds:
             state.speed = round(100 * self.speeds.index(speed) / (len(self.speeds) - 1))
         if mode in ("wave", "comet", "comet-random") and zone.directions:
             state.direction = DIRECTIONS[1] if direction == 1 else DIRECTIONS[0]
@@ -487,7 +492,7 @@ class Rog64Driver(AsusRogDriver):
         """51 28 for one area (Protocol.SetEffct): effect, brightness, colour(s),
         then direction, random and speed."""
         mode = "steady" if state.mode == "off" else state.mode
-        if mode not in self.effects:
+        if mode not in self.effects or not any(mode in z.modes for z in self.spec.zones):
             raise NotSupported(f"{self.spec.name} has no {state.mode!r} lighting")
         brightness = 0 if state.mode == "off" else _level(state.brightness)
         color = tuple(state.color)
@@ -500,7 +505,7 @@ class Rog64Driver(AsusRogDriver):
                 else 0
         if mode == "comet-random":
             random = 1
-        if mode == "wave" and self.speeds:
+        if mode in self.light.get("speed_modes", ["wave"]) and self.speeds:
             step = 100 / max(1, len(self.speeds) - 1)
             speed = self.speeds[min(len(self.speeds) - 1, max(0, round(state.speed / step)))]
         if self._wide():
@@ -524,13 +529,30 @@ class Rog64Driver(AsusRogDriver):
         changed = [z for z in self.spec.zones if old.get(z.id) != new.get(z.id)]
         if not changed:
             return []
+        where = f"profile {profile + 1}"
+        every = self.light.get("all_area")
+        first = new[self.spec.zones[0].id]
+        packets = []
+        # LoadDefault passes operands that can differ from SetEffect's ordinary
+        # presets. Preserve those exact static operands rather than quantizing
+        # an otherwise unrepresentable speed or substituting a preset colour.
+        raw = self.light.get("factory_packets", [])
+        if profile < len(raw) and new == self.factory_config().profiles[profile].lighting:
+            return [(bytes.fromhex(raw[profile]).ljust(REPORT_LEN, b"\x00"),
+                               f"{where} restore vendor lighting defaults")]
+        # SetEffect darkens the old whole-mouse effect even when the next
+        # effect is another whole-mouse effect.
+        if every is not None and any(self.zone_effects.get((profile, z.id)) in self.group
+                                     for z in self.spec.zones):
+            dark = ZoneState("steady", first.color, 0)
+            packets.append((self._area_packet(profile, int(every), dark),
+                            f"{where} lighting: every zone dark before changing the "
+                            "whole-mouse effect"))
+            changed = list(self.spec.zones)
         for z in changed:
             if new[z.id].mode == "custom":
                 raise NotSupported(f"{self.spec.name}: {z.label} uses an effect QindaMouse "
                                    "cannot write; pick another effect")
-        where = f"profile {profile + 1}"
-        every = self.light.get("all_area")
-        first = new[self.spec.zones[0].id]
         whole = [new[z.id].mode for z in self.spec.zones if new[z.id].mode in self.group]
         if whole:
             if any(new[z.id] != first for z in self.spec.zones):
@@ -538,16 +560,8 @@ class Rog64Driver(AsusRogDriver):
                                    "set them all the same")
             area = int(every) if every is not None else \
                 int(self.light["zones"][self.spec.zones[0].id])
-            return [(self._area_packet(profile, area, first),
-                     f"{where} lighting: {first.mode} on every zone")]
-        packets = []
-        if every is not None and any(self.zone_effects.get((profile, z.id)) in self.group
-                                     for z in self.spec.zones):
-            dark = ZoneState("steady", first.color, 0)
-            packets.append((self._area_packet(profile, int(every), dark),
-                            f"{where} lighting: every zone dark before leaving the "
-                            "whole-mouse effect"))
-            changed = list(self.spec.zones)
+            return packets + [(self._area_packet(profile, area, first),
+                               f"{where} lighting: {first.mode} on every zone")]
         return packets + [(self._area_packet(profile, int(self.light["zones"][z.id]), new[z.id]),
                            f"{where} {z.label}: {new[z.id].mode}") for z in changed]
 
@@ -651,6 +665,11 @@ class Rog64Driver(AsusRogDriver):
         for index, profile in enumerate(new.profiles):
             for zone_id, state in profile.lighting.items():
                 mode = "steady" if state.mode == "off" else state.mode
+                raw = self.light.get("factory_packets", [])
+                if mode == "custom" and index < len(raw) and \
+                        profile.lighting == self.factory_config().profiles[index].lighting:
+                    code = bytes.fromhex(raw[index])[4]
+                    mode = next((m for m, e in self.effects.items() if e == code), mode)
                 if mode in self.effects:
                     self.zone_effects[(index, zone_id)] = mode
         return steps
@@ -773,7 +792,8 @@ SP_MACRO_BASE, SP_MACRO_PROFILE, SP_MACRO_RECORD = 0x0800, 0x1800, 0x200
 SP_MACRO_HEADER, SP_MACRO_NAME = 40, "Macro"
 SP_MACRO_SPACE = SP_MACRO_RECORD - SP_MACRO_HEADER
 SP_MACRO_MOUSE = {0x01: 0x78, 0x02: 0x79, 0x04: 0x7A, 0x08: 0x7B, 0x10: 0x7C}
-SP_MACRO_TOGGLE = 0xFF
+SP_MACRO_TOGGLE = 0xFF  # file sentinel; playback semantics unproved
+SP_MACRO_KEYS = frozenset(range(0x04, 0x66)) - {0x32}
 
 
 def sp_command(*body: int) -> bytes:
@@ -798,7 +818,7 @@ def sp_macro_image(macro: Macro, repeat: int) -> bytes:
             pass
         elif e.kind == "key" and 0xE0 <= e.code <= 0xE7:
             body.append((0x70 + e.code - 0xE0) | (0 if e.down else 0x80))
-        elif e.kind == "key" and 0x04 <= e.code <= 0x65:
+        elif e.kind == "key" and e.code in SP_MACRO_KEYS:
             body.append(e.code | (0 if e.down else 0x80))
         elif e.kind == "mouse" and e.code in SP_MACRO_MOUSE:
             body.append(SP_MACRO_MOUSE[e.code] | (0 if e.down else 0x80))
@@ -842,7 +862,7 @@ def sp_decode_macro(data: bytes) -> tuple[Macro, int] | None:
             i += 3
             continue
         code, down = b & 0x7F, not b & 0x80
-        if 0x04 <= code <= 0x65:
+        if code in SP_MACRO_KEYS:
             events.append(MacroEvent("key", code, down))
         elif 0x70 <= code <= 0x77:
             events.append(MacroEvent("key", 0xE0 + code - 0x70, down))
@@ -864,7 +884,7 @@ class SpathaDriver(AsusRogDriver):
         self.wireless = spec.driver.get("connection") == "wireless"
         self.records = {b.id: int(b.driver["record"]) for b in spec.buttons}
         self.image = b""
-        self.macro_data: dict[tuple[int, int], bytes] = {}   # (profile, record) -> area bytes
+        self.macro_data: dict[int, bytes] = {}   # physical address -> area bytes
 
     # Transport ---------------------------------------------------------------
     def _check_mode(self) -> None:
@@ -872,13 +892,13 @@ class SpathaDriver(AsusRogDriver):
             raise NotSupported(f"{self.spec.name} is in its bootloader (firmware update mode); "
                                "QindaMouse does not talk to it")
 
-    def _command(self, packet: bytes, reply_id: int = SP_CMD, length: int = SP_CMD_LEN,
-                 accept=lambda r: True) -> bytes:
+    def _command(self, packet: bytes, reply_id: int = SP_CMD, length: int = SP_DATA_LEN,
+                 accept=lambda r: True, poll_ms: int | None = None) -> bytes:
         """Send a command and poll its status report until it reads done."""
         t = self.transport
         for _ in range(self.attempts):
             t.send_feature(packet)
-            t.sleep(self.poll_ms)
+            t.sleep(self.poll_ms if poll_ms is None else poll_ms)
             reply = t.get_feature(reply_id, length)
             if reply[:1] == bytes([SP_DONE]) and accept(reply):
                 return reply
@@ -905,8 +925,11 @@ class SpathaDriver(AsusRogDriver):
         self.transport.sleep(300)
 
     def _load(self) -> bytes:
-        """The vendor's load (Lib.LoadDataProgress): session, 77 reads, session end,
-        then the profile register (LoadProfileNum)."""
+        """Read the profile region with the vendor's DB commands.
+
+        The omitted initialization/clamping writes in LoadDataProgress have
+        not been proved unnecessary. This read shortcut remains unverified.
+        """
         self._check_mode()
         self._session(0x02, 0x00)
         try:
@@ -969,9 +992,9 @@ class SpathaDriver(AsusRogDriver):
     def _decode_macro_button(self, profile: int, record: int, macros: dict,
                              slots: dict) -> dict | None:
         data = self._read_macro(profile, record)
-        self.macro_data[(profile, record)] = data
+        self.macro_data[sp_macro_address(profile, record)] = data
         decoded = sp_decode_macro(data)
-        if decoded is None:
+        if decoded is None or decoded[1] == SP_MACRO_TOGGLE:
             return None
         macro, repeat = decoded
         key = tuple((e.kind, e.code, e.down, e.delay_ms) for e in macro.events)
@@ -980,8 +1003,6 @@ class SpathaDriver(AsusRogDriver):
                 return None
             slots[key] = len(slots)
             macros[slots[key]] = Macro(f"Macro {slots[key] + 1}", macro.events)
-        if repeat == SP_MACRO_TOGGLE:
-            return act.make("macro", slot=slots[key], mode="toggle")
         if repeat == 0:
             return act.make("macro", slot=slots[key], mode="once")
         return act.make("macro", slot=slots[key], mode="count", count=repeat + 1)
@@ -1090,6 +1111,11 @@ class SpathaDriver(AsusRogDriver):
                       "right": (0x08,)}[action["dir"]]
         elif kind == "disabled":
             record = (0xFF,)
+        if record is not None and kind in ("key", "chord"):
+            # Buttons.SaveChanged supplies three input codes total, including
+            # modifiers; the stored bitmask does not expand that UI domain.
+            if int(record[1]).bit_count() + sum(bool(k) for k in record[2:]) > 3:
+                raise NotSupported("Spatha key bindings hold at most three inputs including modifiers")
         if record is None:
             raise NotSupported(f"Spatha buttons cannot do {act.describe(action)}")
         return bytes(record).ljust(5, b"\x00")
@@ -1212,38 +1238,52 @@ class SpathaDriver(AsusRogDriver):
     def _macro_steps(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
         """Macro areas of the buttons that play a macro whose binding or events
         changed (Lib.setMacro writes them byte by byte, before the records)."""
-        steps = []
+        areas = {}
         for p, (a, b) in enumerate(zip(old.profiles, new.profiles)):
             for button_id, action in b.buttons.items():
                 action = act.normalize(action)
-                if action["kind"] != "macro":
+                start = sp_macro_address(p, self.records[button_id])
+                label = f"profile {p + 1} {button_id}"
+                if action["kind"] == "default" and \
+                        bytes(self.unknown.get((p, button_id), b""))[:1] == b"\x06":
+                    # A preserved raw macro still owns its physical area.
+                    image, changed = self.macro_data[start], False
+                elif action["kind"] == "macro":
+                    slot = action["slot"]
+                    macro = new.macros.get(slot)
+                    if macro is None or not macro.events:
+                        raise NotSupported(f"{self.spec.name}: macro {slot + 1} is empty")
+                    if action["mode"] == "once":
+                        repeat = 0
+                    elif action["mode"] == "count" and 1 <= action["count"] <= 255:
+                        repeat = action["count"] - 1
+                    else:
+                        raise NotSupported("Spatha macros play once or 1-255 times; "
+                                           "toggle and hold playback remain unverified")
+                    image = sp_macro_image(macro, repeat)
+                    before = act.normalize(a.buttons.get(button_id, {"kind": "default"}))
+                    changed = before != action or old.macros.get(slot) != macro
+                else:
                     continue
-                before = act.normalize(a.buttons.get(button_id, {"kind": "default"}))
-                slot = action["slot"]
-                if before == action and old.macros.get(slot) == new.macros.get(slot):
+                if start in areas:
+                    previous, prior_label, prior_changed = areas[start]
+                    if previous != image:
+                        raise NotSupported(f"Spatha macro storage overlaps: {prior_label} and "
+                                           f"{label} share 0x{start:04x}; choose matching macros")
+                    changed |= prior_changed
+                areas[start] = (image, label, changed)
+        steps = []
+        for start, (image, label, changed) in sorted(areas.items()):
+            if not changed:
+                continue
+            known = self.macro_data.get(start, b"")
+            for i, value in enumerate(image):
+                if i < len(known) and known[i] == value:
                     continue
-                macro = new.macros.get(slot)
-                if macro is None or not macro.events:
-                    raise NotSupported(f"{self.spec.name}: macro {slot + 1} is empty")
-                repeat = {"once": 0, "toggle": SP_MACRO_TOGGLE}.get(action["mode"])
-                if action["mode"] == "count":
-                    if not 1 <= action["count"] <= 254:
-                        raise NotSupported("a Spatha macro plays 1-254 times")
-                    repeat = action["count"] - 1
-                if repeat is None:
-                    raise NotSupported(f"{self.spec.name} macros play once, a number of times "
-                                       "or until pressed again")
-                record = self.records[button_id]
-                image = sp_macro_image(macro, repeat)
-                start = sp_macro_address(p, record)
-                known = self.macro_data.get((p, record), b"")
-                for i, value in enumerate(image):
-                    if i < len(known) and known[i] == value:
-                        continue
-                    at = start + i
-                    steps.append(WriteStep("feature", sp_command(SP_WRITE, at & 0xFF, at >> 8,
-                                                                 value),
-                                           f"profile {p + 1} macro {slot + 1} byte {i}"))
+                at = start + i
+                steps.append(WriteStep("feature", sp_command(SP_WRITE, at & 0xFF, at >> 8,
+                                                             value),
+                                       f"{label} macro byte {i}"))
         return steps
 
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
@@ -1280,6 +1320,7 @@ class SpathaDriver(AsusRogDriver):
                                                       SP_PROFILE_REGISTER >> 8,
                                                       SP_PROFILES << 4 | p),
                                 f"profile register: profile {p + 1}"),
+                      WriteStep("delay", ms=50),
                       WriteStep("feature", sp_command(SP_CONTROL, 0x07, p),
                                 f"select profile {p + 1}"),
                       WriteStep("delay", ms=50)]
@@ -1304,7 +1345,9 @@ class SpathaDriver(AsusRogDriver):
                 progress(index, len(steps), step.label)
             if step.op == "feature" and step.data[1] == SP_WRITE:
                 try:
-                    self._command(step.data)
+                    address = step.data[2] | step.data[3] << 8
+                    self._command(step.data, poll_ms=50 if address == SP_PROFILE_REGISTER
+                                  else None)
                 except DriverError as exc:
                     raise DriverError(f"{exc}. Bytes written before it are stored but not "
                                       "applied; read the mouse again before retrying."
@@ -1312,6 +1355,8 @@ class SpathaDriver(AsusRogDriver):
                 at = step.data[2] | step.data[3] << 8
                 if SP_BASE <= at < SP_IMAGE_END:
                     image[at - SP_BASE] = step.data[4]
+                if at == SP_PROFILE_REGISTER:
+                    self.active = step.data[4] & 0x0F
             else:
                 self._send(step)
         self.image = bytes(image)
@@ -1322,9 +1367,8 @@ class SpathaDriver(AsusRogDriver):
             for button_id, action in profile.buttons.items():
                 action = act.normalize(action)
                 if action["kind"] == "macro" and action["slot"] in new.macros:
-                    repeat = {"once": 0, "toggle": SP_MACRO_TOGGLE}.get(
-                        action["mode"], action["count"] - 1)
-                    self.macro_data[(p, self.records[button_id])] = sp_macro_image(
+                    repeat = 0 if action["mode"] == "once" else action["count"] - 1
+                    self.macro_data[sp_macro_address(p, self.records[button_id])] = sp_macro_image(
                         new.macros[action["slot"]], repeat)
         return steps
 
@@ -1337,6 +1381,16 @@ class SpathaDriver(AsusRogDriver):
             "Put the mouse on your mouse pad and keep moving it in circles for about seven "
             "seconds until the calibration ends. The active profile switches to the manual "
             "calibration with the lowest lift-off distance, as in Armoury.", "crosshair")]
+
+    def run_operation(self, op_id: str, progress=None) -> str:
+        self.gate.check(self.spec)
+        if op_id != "calibrate":
+            return super().run_operation(op_id, progress)
+        self._check_mode()
+        self.active = self._register(SP_PROFILE_REGISTER) & 0x0F
+        if self.active >= self._profiles():
+            raise DriverError(f"{self.spec.name}: invalid active profile {self.active}")
+        return super().run_operation(op_id, progress)
 
     def operation_steps(self, op_id: str) -> list[WriteStep]:
         """Calibration.SaveChanged with manual calibration (Lib.WriteData case 0x50,
