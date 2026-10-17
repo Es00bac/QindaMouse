@@ -7,14 +7,16 @@ produced by the driver under test.
 from __future__ import annotations
 
 import unittest
+import json
 from collections import deque
 from dataclasses import replace
+from pathlib import Path
 
 from qindamouse import actions as act
 from qindamouse import registry
 from qindamouse.driver import (DriverError, HidNode, NotSupported, WriteBlocked, WriteGate,
                                driver_class)
-from qindamouse.drivers.corsair import CorsairDriver
+from qindamouse.drivers.corsair import CorsairDriver, nxp_message
 from qindamouse.model import DpiConfig, DpiStage, ZoneState
 from qindamouse.transport import RecordingTransport
 
@@ -128,6 +130,19 @@ class NxpReadTests(unittest.TestCase):
 
 
 class VerificationTests(unittest.TestCase):
+    def test_nxp_templates_match_native_constructor_records(self):
+        """The traced constructor covers only the 64-byte empty message."""
+        fixtures = Path(__file__).with_name("fixtures") / "corsair"
+        for name in ("get-info", "set-polling", "set-performance"):
+            with self.subTest(template=name):
+                trace = json.loads((fixtures / f"nxp-message-{name}.json").read_text())
+                inputs = trace["oracle"]["inputs"]
+                self.assertEqual(trace["reports"], [])
+                record = trace["observations"][0]
+                self.assertEqual(record["kind"], "record")
+                self.assertEqual(nxp_message(inputs["message_kind"], inputs["command"]),
+                                 bytes.fromhex(record["data"]))
+
     def test_all_registry_models_expose_gaps_and_block_opted_in_writes(self):
         from qindamouse import parity
         from qindamouse.verification import pending_features

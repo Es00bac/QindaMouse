@@ -50,7 +50,8 @@ checks and bootloader paths are outside scope.
 
 | Fact group | Host configuration evidence | Test coverage | Status |
 |---|---|---|---|
-| NXP 64-byte message, type/command fields, report number | `LegacyProtocols.dll` `NxpReport::build` `0x180065560`, `NxpMessage` constructor `0x1800ff0c0`, HID adapters `0x1800ea2e0` / `0x1800e79e0` | `tests.test_driver_corsair` NXP read/plan cases | static; complete sink trace pending |
+| NXP 64-byte empty message and type/command fields | `LegacyProtocols.dll` `NxpMessage` constructor `0x1800ff0c0`; `lab/cases/corsair.json` | `VerificationTests.test_nxp_templates_match_native_constructor_records`; three `tests/fixtures/corsair/nxp-message-*.json` records | traced constructor only; payload, report-ID prefix and complete sink sequence remain pending |
+| NXP report number and HID framing | `LegacyProtocols.dll` `NxpReport::build` `0x180065560`, HID adapters `0x1800ea2e0` / `0x1800e79e0` | `tests.test_driver_corsair` NXP read/plan cases | static; complete sink trace pending |
 | NXP DPI subcommands, storage byte, XY/colour fields, mask/current-stage mapping | `0x180078de0`, `0x180079010`, `0x180078970`, `0x18005a220` | NXP DPI plan tests | static; trace pending |
 | NXP polling interval and stored LED fields | `0x18009e120`, `0x18009dd10`, `0x180092300` | NXP polling/lighting plan tests | static; trace pending |
 | NXP replies, P00/P04/P05 transport distinction | `0x180061180`, `0x180063580`, `0x18005d970` | NXP P00/P04 recording tests | static; descriptor-based selection is an inference |
