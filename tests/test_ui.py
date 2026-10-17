@@ -132,6 +132,17 @@ class WindowTests(unittest.TestCase):
                     self.spin()
                     self.item(f"btn-{name}")
 
+    def test_read_only_mouse_explains_instead_of_offering_actions(self):
+        self.connect("razer-naga-pro")
+        self.backend.buttons.select("left")
+        self.spin()
+        self.assertTrue(self.item("readOnlyButtons").property("visible"))
+        self.connect("utechsmart-venus-pro")
+        self.backend.buttons.select("left")
+        self.spin()
+        self.assertEqual([i for i in self.items()
+                          if i.objectName() == "readOnlyButtons" and i.isVisible()], [])
+
     def test_clicking_a_button_shape_selects_it_by_its_outline(self):
         top = self.view("top")
         element = next(e for e in top["elements"] if e["id"] == "btn-left")

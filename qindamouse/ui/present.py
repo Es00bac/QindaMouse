@@ -164,6 +164,7 @@ def spec_map(spec: DeviceSpec) -> dict:
         "buttons": [{"id": b.id, "label": b.label, "view": b.view, "group": b.group}
                     for b in spec.buttons],
         "actions": list(spec.actions), "actionGroups": action_groups(spec),
+        "remappable": bool(spec.actions),
         "dpi": None if d is None else {
             "min": d.min, "max": d.max, "step": d.step, "stages": d.stages,
             "perAxis": d.per_axis, "stageColors": d.stage_colors},

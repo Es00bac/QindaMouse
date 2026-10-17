@@ -132,9 +132,27 @@ Item {
                 }
             }
 
+            // ---- read-only mice: no picker, say why ----
+            Tk.Flex {
+                objectName: "readOnlyButtons"
+                visible: page.sel.id !== "" && page.spec.remappable === false
+                direction: Tk.Flex.Column
+                gap: Tk.Theme.space.sm
+                Tk.Overline { title: "Action" }
+                Tk.Label {
+                    text: "QindaMouse can read this mouse but cannot remap its buttons yet."
+                    wrapMode: Text.Wrap
+                }
+                Tk.Caption {
+                    text: page.spec.notes || ""
+                    visible: text.length > 0
+                    wrapMode: Text.Wrap
+                }
+            }
+
             // ---- action picker ----
             Tk.Flex {
-                visible: page.sel.id !== ""
+                visible: page.sel.id !== "" && page.spec.remappable !== false
                 direction: Tk.Flex.Column
                 gap: Tk.Theme.space.md
                 Tk.Overline { title: "Action" }
@@ -169,7 +187,7 @@ Item {
 
             // ---- parameters of the chosen action ----
             ActionParams {
-                visible: page.sel.id !== ""
+                visible: page.sel.id !== "" && page.spec.remappable !== false
                 host: page.host
                 action: page.action
             }
