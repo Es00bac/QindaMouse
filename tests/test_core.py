@@ -31,6 +31,47 @@ class SpecTests(unittest.TestCase):
         self.assertEqual([(s.id, n.interface) for s, n in found], [("utechsmart-venus-pro", 1)])
 
 
+class ReceiverProbeTests(unittest.TestCase):
+    def test_receiver_entries_are_narrowed_by_the_family_probe(self):
+        import copy, json
+        from qindamouse.driver import Driver, register
+        from qindamouse.model import spec_from_dict
+        from qindamouse.transport import RecordingTransport
+
+        from qindamouse import driver as drivers_registry
+
+        class PairedDriver(Driver):
+            family = "test-receiver"
+            asked = []
+
+            @classmethod
+            def probe(cls, node, transport, candidates):
+                cls.asked.append(sorted(s.id for s in candidates))
+                return [s for s in candidates if s.id == "mouse-b"]
+
+        register(PairedDriver)
+        self.addCleanup(drivers_registry._DRIVERS.pop, "test-receiver", None)
+
+        base = json.loads((registry.DEVICES_DIR / "utechsmart-venus-pro.json").read_text())
+        specs = {}
+        for ident in ("mouse-a", "mouse-b"):
+            data = copy.deepcopy(base)
+            data.update(id=ident, family="test-receiver",
+                        usb=[{"vid": "1234", "pid": "5678", "receiver": True}])
+            specs[ident] = spec_from_dict(data)
+        node = HidNode(b"/dev/hidraw5", 0x1234, 0x5678)
+        found = registry.match([node], specs, opener=lambda n: RecordingTransport())
+        self.assertEqual([s.id for s, _ in found], ["mouse-b"])
+        self.assertEqual(PairedDriver.asked, [["mouse-a", "mouse-b"]])
+
+        # A receiver that cannot be opened keeps every candidate.
+        class Broken(RecordingTransport):
+            def open(self):
+                raise OSError("permission denied")
+        found = registry.match([node], specs, opener=lambda n: Broken())
+        self.assertEqual(sorted(s.id for s, _ in found), ["mouse-a", "mouse-b"])
+
+
 class ParamLimitTests(unittest.TestCase):
     def test_limits_are_enforced_by_the_session_and_specs(self):
         from qindamouse.model import SpecError, check_action, spec_from_dict

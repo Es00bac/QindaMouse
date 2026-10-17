@@ -38,6 +38,7 @@ class UsbMatch:
     usage_page: int | None = None
     usage: int | None = None
     label: str = ""
+    receiver: bool = False        # a receiver PID several models share: probed
 
     def matches(self, node) -> bool:
         if (node.vid, node.pid) != (self.vid, self.pid):
@@ -143,7 +144,8 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             interface=u.get("interface"),
             usage_page=_hex16(u["usage_page"], where) if "usage_page" in u else None,
             usage=_hex16(u["usage"], where) if "usage" in u else None,
-            label=u.get("label", "")) for u in data["usb"])
+            label=u.get("label", ""), receiver=bool(u.get("receiver", False)))
+            for u in data["usb"])
         buttons = []
         seen = set()
         for b in data["buttons"]:

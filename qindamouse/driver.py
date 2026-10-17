@@ -98,6 +98,19 @@ class Driver:
         self.gate = gate or WriteGate()
         self.node = node          # the matched hidraw node (None in tests/demo)
 
+    # Receivers -------------------------------------------------------------
+    @classmethod
+    def probe(cls, node: HidNode, transport, candidates: list[DeviceSpec]) -> list[DeviceSpec]:
+        """Which of ``candidates`` are really behind ``node``.
+
+        Called by ``registry.match`` for a node matched through a ``receiver``
+        usb entry: a wireless receiver whose PID several models share. Every
+        candidate lists that receiver; ``transport`` is open on the node. Only
+        requests that identify paired devices belong here, never writes. The
+        default trusts the USB match.
+        """
+        return list(candidates)
+
     # Lifecycle -----------------------------------------------------------
     def open(self) -> None:
         self.transport.open()

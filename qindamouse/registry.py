@@ -49,15 +49,24 @@ def enumerate_nodes() -> list[HidNode]:
 
 
 def match(nodes: list[HidNode] | None = None,
-          specs: dict[str, DeviceSpec] | None = None) -> list[tuple[DeviceSpec, HidNode]]:
+          specs: dict[str, DeviceSpec] | None = None,
+          opener=None) -> list[tuple[DeviceSpec, HidNode]]:
     """Pair connected nodes with specs: one entry per (device, config interface).
 
     A spec's ``usb`` entries name the configuration interface; when several
     nodes of one physical mouse match, the first match in ``usb`` order wins.
+
+    A ``receiver`` usb entry names a wireless receiver that several models
+    share. The specs matched through one receiver node are grouped by family
+    and that family's ``Driver.probe`` says which of them are paired to it;
+    ``opener(node)`` returns the transport it asks through (default: the
+    hidraw node). A receiver that cannot be opened or answered keeps all of
+    its candidates, so connecting reports the real problem.
     """
     nodes = enumerate_nodes() if nodes is None else nodes
     specs = load_specs() if specs is None else specs
     found: list[tuple[DeviceSpec, HidNode]] = []
+    receivers: dict[tuple[bytes, str], tuple[HidNode, list[DeviceSpec]]] = {}
     claimed: set[tuple[str, int, int, str]] = set()
     for s in specs.values():
         for want in s.usb:
@@ -66,5 +75,49 @@ def match(nodes: list[HidNode] | None = None,
                 if key in claimed or not want.matches(node):
                     continue
                 claimed.add(key)
-                found.append((s, node))
+                if want.receiver:
+                    receivers.setdefault((node.path, s.family), (node, []))[1].append(s)
+                else:
+                    found.append((s, node))
+    for (_, family), (node, candidates) in receivers.items():
+        found += [(s, node) for s in probe(node, family, candidates, opener)]
     return found
+
+
+# AGENT-NOTE: discovery runs on every rescan (hotplug, CLI, the Holtek driver's
+# reconnect); a short-lived cache keeps receivers from being queried each time
+# while a mouse paired a moment later still appears on the next refresh.
+PROBE_TTL_S = 5.0
+_probe_cache: dict[tuple, tuple[float, tuple[str, ...]]] = {}
+
+
+def probe(node: HidNode, family: str, candidates: list[DeviceSpec],
+          opener=None) -> list[DeviceSpec]:
+    """``candidates`` (one family, one receiver node) that its driver confirms."""
+    import time
+    from .driver import DriverError, NotSupported, driver_class
+    from .transport import HidTransport, TransportError
+    try:
+        cls = driver_class(family)
+    except NotSupported:
+        return list(candidates)
+    key = (node.path, node.vid, node.pid, node.serial, family,
+           tuple(sorted(s.id for s in candidates)))
+    cached = _probe_cache.get(key)
+    if opener is None and cached and time.monotonic() - cached[0] < PROBE_TTL_S:
+        return [s for s in candidates if s.id in cached[1]]
+    transport = opener(node) if opener else HidTransport(node.path)
+    try:
+        transport.open()
+    except (TransportError, DriverError, OSError):
+        return list(candidates)
+    try:
+        present = cls.probe(node, transport, list(candidates))
+    except (TransportError, DriverError, OSError):
+        return list(candidates)
+    finally:
+        transport.close()
+    ids = tuple(s.id for s in present)
+    if opener is None:
+        _probe_cache[key] = (time.monotonic(), ids)
+    return [s for s in candidates if s.id in ids]
