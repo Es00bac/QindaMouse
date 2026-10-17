@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "scope": "host-report-builder",
+  "family": "areson",
+  "source": {
+    "binary": "/mnt/storage/qindamouse-vendor/fantech-aria-xd7/unpacked/app/OemDrv.exe",
+    "sha256": "3c8aabea33d29c185682bb0a9e05e0e7103a74a80841f49a764d7507fb97b683",
+    "description": "Fantech Aria XD7 configuration OemDrv.exe; isolated native indicator field builder only, no HID or complete transaction"
+  },
+  "cases": [
+    {
+      "id": "xd7-indicator-off",
+      "bits": 32,
+      "entry": "0x411c8e",
+      "stop": "0x411d0c",
+      "inputs": {
+        "effect_raw": 0,
+        "brightness_table_index": 0,
+        "speed_raw": 0,
+        "field_address": "0x4c",
+        "scope": "Native middle-of-function indicator field block, after optional delay/dirty checks; field-writer boundary only, not HID"
+      },
+      "registers": {
+        "EBP": "0x10000000",
+        "ESI": 1,
+        "ESP": "0x20008000"
+      },
+      "memory": [
+        {
+          "address": "0x10000000",
+          "size": "0x1000"
+        },
+        {
+          "address": "0x10000788",
+          "data": "00"
+        },
+        {
+          "address": "0x1000078c",
+          "data": "00"
+        },
+        {
+          "address": "0x10000790",
+          "data": "00000000"
+        },
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x2000807c",
+          "data": "aaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "execution": [
+        [
+          "0x411c8e",
+          "0x411d0c"
+        ]
+      ],
+      "hooks": [
+        {
+          "at": "0x4515b0",
+          "kind": "record",
+          "buffer": {
+            "stack": 12
+          },
+          "length": {
+            "reg": "EDX"
+          },
+          "return": {
+            "value": 1
+          },
+          "stack_pop": 12,
+          "evidence": "OemDrv.exe0x411d07 calls configuration field writer0x4515b0: EDX is native field length, stack+8 is offset4c and stack+12 is field-buffer pointer. This hook captures a field record, not a HID sink. Execution stops immediately after the call."
+        }
+      ],
+      "stubs": [],
+      "expected_reports": 1,
+      "max_steps": 100,
+      "evidence": "Native block0x411c8e clears temporary storage, reads object+788 effect; off branch0x411cac writes00/55 and0x411cb5 sets EDX2; on branch0x411cbc uses host brightness table0x5de577 and complementary55 checks, sets EDX6 at0x411cf8;0x411d07 calls field writer. Decomp xd7-0x411640.c and disassembly retained in evidence/areson/dec."
+    },
+    {
+      "id": "xd7-indicator-mode1-brightness-index5-speed3",
+      "bits": 32,
+      "entry": "0x411c8e",
+      "stop": "0x411d0c",
+      "inputs": {
+        "effect_raw": 1,
+        "brightness_table_index": 5,
+        "speed_raw": 3,
+        "field_address": "0x4c",
+        "scope": "Native middle-of-function indicator field block, after optional delay/dirty checks; field-writer boundary only, not HID"
+      },
+      "registers": {
+        "EBP": "0x10000000",
+        "ESI": 1,
+        "ESP": "0x20008000"
+      },
+      "memory": [
+        {
+          "address": "0x10000000",
+          "size": "0x1000"
+        },
+        {
+          "address": "0x10000788",
+          "data": "01"
+        },
+        {
+          "address": "0x1000078c",
+          "data": "03"
+        },
+        {
+          "address": "0x10000790",
+          "data": "05000000"
+        },
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x2000807c",
+          "data": "aaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "execution": [
+        [
+          "0x411c8e",
+          "0x411d0c"
+        ]
+      ],
+      "hooks": [
+        {
+          "at": "0x4515b0",
+          "kind": "record",
+          "buffer": {
+            "stack": 12
+          },
+          "length": {
+            "reg": "EDX"
+          },
+          "return": {
+            "value": 1
+          },
+          "stack_pop": 12,
+          "evidence": "OemDrv.exe0x411d07 calls configuration field writer0x4515b0: EDX is native field length, stack+8 is offset4c and stack+12 is field-buffer pointer. This hook captures a field record, not a HID sink. Execution stops immediately after the call."
+        }
+      ],
+      "stubs": [],
+      "expected_reports": 1,
+      "max_steps": 100,
+      "evidence": "Native block0x411c8e clears temporary storage, reads object+788 effect; off branch0x411cac writes00/55 and0x411cb5 sets EDX2; on branch0x411cbc uses host brightness table0x5de577 and complementary55 checks, sets EDX6 at0x411cf8;0x411d07 calls field writer. Decomp xd7-0x411640.c and disassembly retained in evidence/areson/dec."
+    }
+  ]
+}

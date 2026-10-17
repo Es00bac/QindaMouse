@@ -272,8 +272,8 @@ def main(argv=None) -> int:
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(json.dumps(fixture, indent=2) + "\n")
-        print(f"{args.case}: {len(fixture['reports'])} reports, "
-              f"{len(fixture['observations'])} records, "
+        print(f"{args.case}: {len(fixture['reports'])} boundary captures, "
+              f"{len(fixture['observations'])} stop observations, "
               f"{fixture['oracle']['instructions']} emulated instructions")
         return 0
     except (KeyError, ValueError, OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
