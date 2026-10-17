@@ -238,18 +238,21 @@ class PlanTests(unittest.TestCase):
         writes = {f[3] << 8 | f[4]: f[6:6 + f[5]] for f in frames}
         atk_dpi = b"".join(f[6:14] for f in FRAMES["dpi_3395"])
         atk_colours = b"".join(f[6:14] for f in FRAMES["colors"])
-        # Records whose values changed, as ATK HUB encodes them.
-        self.assertEqual(writes[0x14], atk_dpi[8:12])                       # 1600 x 3200
-        for slot in range(3):
-            self.assertEqual(writes[0x2C + 4 * slot], atk_colours[4 * slot:4 * slot + 4])
-        # Stage count and current stage: Delux HIDUsb 2-byte field writes.
-        self.assertEqual(writes[0x02], bytes.fromhex("0352"))
-        self.assertEqual(writes[0x04], bytes.fromhex("0055"))
-        self.assertEqual(set(writes), {0x14, 0x2C, 0x30, 0x34, 0x02, 0x04})
+        # ATK HUB Wt.setMouseDpiValues/setMouseDpiColors: eight-byte Je/et pair
+        # records at dpi1/dpi3/dpi5/dpi7 and the matching colour addresses, with
+        # zeros where the dpiList no longer holds a stage; only changed pairs go.
+        self.assertEqual(writes[0x14], atk_dpi[8:12] + b"\0" * 4)          # 1600 x 3200
+        self.assertEqual(writes[0x2C], atk_colours[0:4] + atk_colours[4:8])
+        self.assertEqual(writes[0x34], atk_colours[8:12] + b"\0" * 4)
+        # The je record at 0x0000 carries polling, stage count and current stage;
+        # its bhop/button-mode bytes stay as read (image 0xff filler here).
+        self.assertEqual(writes[0x00], bytes.fromhex("015403520055ffffffff"))
+        self.assertEqual(set(writes), {0x00, 0x14, 0x2C, 0x34})
 
     def test_polling_and_link_limits(self):
         frames = planned(self.driver, self.config, lambda c: setattr(c.profile(), "polling", 500))
-        self.assertEqual(frames, [bytes.fromhex("08070000000202530000000000000000ef")])
+        # ATK HUB je record: rate, stage count, current stage, preserved tail.
+        self.assertEqual(frames, [bytes.fromhex("08070000000a025304510154ffffffff41")])
         self.assertEqual(frames[0][6:8], FRAMES["rate"][0][6:8])
         with self.assertRaisesRegex(cx.NotSupported, "1K receiver"):
             planned(self.driver, self.config, lambda c: setattr(c.profile(), "polling", 8000))
@@ -265,6 +268,48 @@ class PlanTests(unittest.TestCase):
                 frames = planned(self.driver, self.config,
                                  lambda c: c.profile().lighting.update(dpi=state))
                 self.assertEqual(frames, FRAMES[key])
+
+    def test_sensor_sleep_settings_write_the_st_record(self):
+        # ATK HUB Wt.setMousePerformance (class st): one six-byte record at
+        # sensorEnable 0xb5 — enable, time/10, sensorMode — neighbours as read.
+        driver, old, mouse = connect()
+        reports = planned(driver, old,
+                          lambda c: c.profile().settings.update(**{"sensor-sleep": 120}))
+        self.assertEqual(reports, [bytes.fromhex("08070000b506ffff0c49ffff000000003a")])
+        reports = planned(driver, old,
+                          lambda c: c.profile().settings.update(**{"sensor-sleep-enabled": True}))
+        self.assertEqual(reports, [bytes.fromhex("08070000b5060154ffffffff000000003a")])
+        # Both members edited together still produce one record, with every
+        # edited value present (the vendor writes its whole UI state).
+        def edit(c):
+            c.profile().settings.update(**{"sensor-sleep-enabled": True, "sensor-sleep": 30})
+        self.assertEqual(planned(driver, old, edit),
+                         [bytes.fromhex("08070000b50601540352ffff00000000e3")])
+        # A staged neighbour rides along in the record, so its own limits and
+        # firmware gates apply even when its change is deduplicated away.
+        def gated(c):
+            c.profile().settings.update(**{"sensor-sleep": 30, "performance-mode": 2})
+        with self.assertRaises(cx.DriverError):
+            planned(driver, old, gated)
+        # The sensor record never accompanies a light-time change.
+        reports = planned(driver, old, lambda c: c.profile().settings.update(sleep=300))
+        self.assertEqual([r[4] for r in reports], [0xA9])
+        # Out-of-range or non-step delays never reach a plan.
+        for value in (0, 5, 55, 2560):
+            with self.assertRaises(cx.DriverError):
+                planned(driver, old,
+                        lambda c, v=value: c.profile().settings.update(**{"sensor-sleep": v}))
+        # Written back and read again on the synthetic mouse.
+        new = old.copy()
+        new.profile().settings.update(**{"sensor-sleep-enabled": True, "sensor-sleep": 30})
+        driver.write(old, new)
+        self.assertEqual(mouse.mem[0xB5:0xBB], bytes.fromhex("01540352ffff"))
+        image = bytearray(mouse.mem)
+        image[0xB5:0xBB] = bytes.fromhex("01540352ffff")
+        again = connect(image=image)[1]
+        self.assertEqual({k: again.profile().settings[k] for k in ("sensor-sleep-enabled",
+                                                                   "sensor-sleep")},
+                         {"sensor-sleep-enabled": True, "sensor-sleep": 30})
 
     def test_macro_and_clearing_a_slot(self):
         events = [MacroEvent("key", 0xE1, True, 20), MacroEvent("key", 0x04, True, 35),
@@ -372,8 +417,14 @@ class GateAndBackupTests(unittest.TestCase):
         from qindamouse.model import default_config
         old = default_config(spec)
         new = old.copy()
-        new.profiles[0].polling = 500
+        new.profiles[0].buttons["left"] = act.make("mouse", button="middle")
         with self.assertRaises(WriteBlocked):
+            driver.write(old, new)
+        # Polling/stage edits need the je record's preserved bhop bytes, which
+        # only exist after a read the registered spec refuses.
+        new = old.copy()
+        new.profiles[0].polling = 500
+        with self.assertRaises(cx.NotSupported):
             driver.write(old, new)
         with self.assertRaises(WriteBlocked):
             driver.restore({"family": "compx"})
@@ -425,18 +476,20 @@ class GateAndBackupTests(unittest.TestCase):
         with mock.patch.object(driver, "_exchange", side_effect=version):
             self.assertEqual(driver.read().info["firmware"], "16.14")
 
-    def test_registered_atk_plans_refuse_unverified_shapes(self):
-        spec = registry.spec("vxe-r1")
+    def test_registered_atk_plans_reproduce_vendor_forms_but_stay_gated(self):
+        # The ATK write paths follow the vendor's own record forms now, so plans
+        # are inspectable; the pending metadata still blocks their execution.
         driver, old, _ = connect()
-        driver.spec = spec
-        for edit in (lambda c: c.profile().buttons.update(back=act.make("key", usage=4)),
-                     lambda c: c.macros.update({0: Macro("x", [MacroEvent("key", 4)])}),
-                     lambda c: setattr(c.profile().dpi.stages[0], "x", 1200),
-                     lambda c: c.profile().settings.update(sleep=120)):
-            new = old.copy()
-            edit(new)
-            with self.assertRaises(cx.NotSupported):
-                driver.plan(old, new)
+        reports = planned(driver, old, lambda c: c.profile().buttons.update(
+            back=act.make("key", usage=4)))
+        # setShortcutAction: 10-byte padded block, then rt.createOne's record.
+        self.assertEqual(reports, [bytes.fromhex("08070001600a0281040041040089000086"),
+                                   bytes.fromhex("080700006c040500005000000000000081")])
+        new = old.copy()
+        new.macros[0] = Macro("", [MacroEvent("key", 4), MacroEvent("key", 4, False, 1)])
+        self.assertEqual(len(driver.plan(old, new)), 5)
+        with self.assertRaises(WriteBlocked):
+            WriteGate().check(registry.spec("vxe-r1"))
 
     def test_vendor_specific_shortcut_tail_and_macro_names_delays(self):
         driver, old, _ = connect("delux-m800-m900-pro-3395", cid=93, mid=1)
@@ -454,13 +507,23 @@ class GateAndBackupTests(unittest.TestCase):
         self.assertEqual(driver._macro_writes(0, macro)[-1][0][5], 3)
         with self.assertRaises(cx.DriverError):
             cx.macro_image(Macro("AB", [MacroEvent("key", 4)]), qt_tool=True)
-        with self.assertRaises(cx.NotSupported):
-            cx.macro_image(Macro("é", macro.events), qt_tool=True)
+        # Names are single bytes in the host's local code page (MacroKeyToBuffer
+        # copies them; the UI reads QString::fromLocal8Bit): latin-1 keeps every
+        # byte of a vendor name intact and re-encodes it exactly.
+        accent = cx.macro_image(Macro("é", macro.events), qt_tool=True)
+        self.assertEqual(accent[:2], bytes.fromhex("01e9"))
+        self.assertEqual(cx.decode_macro(accent, qt_tool=True), Macro("é", macro.events))
         for name in ("line\nbreak", "nul\x00", "del\x7f"):
-            with self.assertRaises(cx.NotSupported):
-                cx.macro_image(Macro(name, macro.events), qt_tool=True)
-        opaque = bytes.fromhex("01e9" + "ff" * 29) + encoded[31:]
-        self.assertIsNone(cx.decode_macro(opaque, qt_tool=True))
+            raw = cx.macro_image(Macro(name, macro.events), qt_tool=True)
+            self.assertEqual(cx.decode_macro(raw, qt_tool=True), Macro(name, macro.events))
+        with self.assertRaises(cx.NotSupported):
+            cx.macro_image(Macro("Ā", macro.events), qt_tool=True)   # beyond one byte
+        # ATK HUB's setMacro always writes the constant name field.
+        atk = cx.macro_image(Macro("renamed", macro.events))
+        self.assertEqual(atk[:31], cx.MACRO_HEADER)
+        self.assertEqual(cx.decode_macro(atk).name, "")
+        self.assertIsNone(cx.decode_macro(bytes([4]) + "AB".encode("utf-16-le")
+                                          + bytes(25) + encoded[31:]))
 
     def test_unequal_scroll_pair_delays_stay_raw(self):
         raw = cx.MACRO_HEADER + bytes.fromhex("02060100000506000000142d")
@@ -475,7 +538,13 @@ class GateAndBackupTests(unittest.TestCase):
     def test_light_sleep_keeps_sensor_sleep_independent(self):
         driver, old, _ = connect()
         reports = planned(driver, old, lambda c: c.profile().settings.update(sleep=120))
-        self.assertEqual([r[3:5] for r in reports], [bytes.fromhex("00ad")])
+        # ATK HUB setMouseFunction (class at): the whole ten-byte record at
+        # 0xa9, unchanged neighbours kept as read. The vendor's own UI also
+        # forces the sensor record here; QindaMouse keeps the two independent.
+        self.assertEqual([r[3:5] for r in reports], [bytes.fromhex("00a9")])
+        self.assertEqual(reports[0][5], 10)
+        self.assertEqual(reports[0][6:10], bytes.fromhex("ffffffff"))
+        self.assertEqual(reports[0][10:12], cx.field(12))
 
     def test_independent_source_class_traces(self):
         driver, old, mouse = connect()

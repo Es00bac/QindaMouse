@@ -22,6 +22,8 @@ def provided(spec: DeviceSpec, features=frozenset()) -> set[str]:
         have |= {f"action:{kind}" for kind in spec.actions}
     if spec.macros is not None:
         have.add("macros")
+        if spec.macros.name_length:
+            have.add("setting:macro-names")   # the macro editor names slots in the firmware
     if spec.dpi is not None:
         have.add("dpi")
         if spec.dpi.per_axis:

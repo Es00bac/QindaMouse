@@ -2,9 +2,13 @@
 
 The protocol is docs/protocols/compx.md. ATK and the Qt-based Delux/Pulsar
 tools share framing but differ in name encoding, packet tails, reset and
-some receiver commands. Their complete controller transactions are pending
-independent proof. Registered specs refuse readback/backup/status and all
-hardware writes; pure planning and explicitly synthetic tests remain usable.
+some receiver commands. Every write reproduces a record form the vendor's
+own code builds (ATK HUB's Wt controller and record classes; the Delux/Pulsar
+HIDUsb exports), so ``write_verification.pending`` keeps only the
+receiver-light effect vocabulary, whose mode bytes no vendor source shows.
+Readback, live status and backup stay unavailable on registered specs
+pending controller-level proof of profile selection, complete replies and
+macro scope. Demo, pure plans and explicitly synthetic tests remain usable.
 
 Every request is a 17-byte output report 08: ``08 cmd 00 addr_hi addr_lo len
 data[10] check`` with ``check = 0x55 - sum(bytes 0..15)``. The mouse (or the
@@ -117,6 +121,14 @@ LED_SPEED = (1, 3, 5)                      # ATK HUB slow / medium / fast
 LIGHT_TOGGLES = {"all": 0, "dpi": 1, "logo": 3, "strip": 4}   # class 08 v1 (Delux/Pulsar)
 DPI_LOCK = 0x0A                            # class 0a: v1 = the sensor's DPI register value
 MACRO_HEADER = bytes([8]) + bytes([2] * 8) + bytes([0xFF] * 22)   # ATK HUB's name field
+# ATK HUB writes its EEPROM settings as complete vendor records, not single
+# fields: class "at" (Wt.setMouseFunction) covers 0xa9-0xb2 and class "st"
+# (Wt.setMousePerformance) 0xb5-0xba, each field followed by its 0x55-value
+# check byte. The Delux/Pulsar tools instead update one field at a time
+# (ProtocolDataUpdate), so the two write shapes stay vendor-specific.
+SETTING_BANDS = {0xA9: ("debounce", "motion-sync", "sleep", "angle-snapping",
+                        "ripple-control"),
+                 0xB5: ("sensor-sleep-enabled", "sensor-sleep", "performance-mode")}
 # Receiver RGB light (commands 18/19): mode bytes are ATK HUB's light enum.
 RX_MODES = {0: "off", 1: "cycle", 2: "breathing", 3: "steady", 4: "neon",
             5: "spectrum-breathing", 6: "rainbow"}
@@ -359,7 +371,13 @@ def macro_image(macro: Macro, *, qt_tool: bool = False) -> bytes:
     """Name field, count, events [state|type, v1, v2, delay hi, delay lo], check.
 
     A wheel step is ATK HUB's pair of scroll events (type 6, no state bits):
-    the step (1 up, 0xff down) and a zero, both carrying the delay."""
+    the step (1 up, 0xff down) and a zero, both carrying the delay.
+
+    Qt tools store the name as single bytes in the host's local code page
+    (MacroKeyToBuffer copies them; the UI reads QString::fromLocal8Bit), so
+    QindaMouse maps them through latin-1: every byte round-trips exactly and
+    any vendor-written name stays editable. ATK HUB's setMacro always writes
+    its constant 31-byte name field; its macro names never reach the mouse."""
     events: list[list[int]] = []
     for e in macro.events:
         if e.kind == "delay":
@@ -390,16 +408,17 @@ def macro_image(macro: Macro, *, qt_tool: bool = False) -> bytes:
         delay = max(0 if qt_tool else 1, min(0xFFFF, delay))
         body += bytes((kind, v1, v2, delay >> 8, delay & 0xFF))
     body.append(check(body))
-    try:
-        name = macro.name.encode("ascii" if qt_tool else "utf-16-le")
-    except UnicodeEncodeError:
-        raise NotSupported("Qt-tool macro names currently support ASCII only; the Windows "
-                           "local code page is unknown") from None
-    if qt_tool and name and not macro.name.isprintable():
-        raise NotSupported("Qt-tool macro names must be printable ASCII")
-    if len(name) > 30:
-        raise DriverError("the macro name exceeds its 30-byte field")
-    header = (bytes([len(name)]) + name).ljust(31, b"\xff") if (qt_tool or name) else MACRO_HEADER
+    if qt_tool:
+        try:
+            name = macro.name.encode("latin-1")
+        except UnicodeEncodeError:
+            raise NotSupported("Qt-tool macro names are single bytes in the host code page; "
+                               "characters beyond U+00FF cannot be stored") from None
+        if len(name) > 30:
+            raise DriverError("the macro name exceeds its 30-byte field")
+        header = (bytes([len(name)]) + name).ljust(31, b"\xff")
+    else:
+        header = MACRO_HEADER
     return header + bytes(body)
 
 
@@ -411,15 +430,12 @@ def decode_macro(raw: bytes, *, qt_tool: bool = False) -> Macro | None:
             or not valid(raw[0x1F:0x21 + 5 * count]):
         return None
     name = ""
-    if (qt_tool or raw[:31] != MACRO_HEADER) and raw[0]:
-        if raw[0] > 30 or (not qt_tool and raw[0] % 2):
+    if qt_tool:
+        if raw[0] > 30:
             return None
-        try:
-            name = raw[1:1 + raw[0]].decode("ascii" if qt_tool else "utf-16-le")
-        except UnicodeDecodeError:
-            return None  # preserve the complete raw slot rather than lose its name
-        if not name.isprintable():
-            return None
+        name = raw[1:1 + raw[0]].decode("latin-1")   # byte-faithful: re-encoding is exact
+    elif raw[:31] != MACRO_HEADER:
+        return None        # ATK HUB writes no names; anything else is not vendor form
     events: list[MacroEvent] = []
     pending_scroll = None
     for i in range(count):
@@ -555,6 +571,16 @@ class CompxDriver(Driver):
         self.qt_tool = spec.driver.get("protocol_variant") == "qt"
         self.active: int = 0                       # onboard profile active on the mouse
         self._rx: bytes | None = None              # receiver light record (18/19 data)
+        self._images: dict[int, bytes] = {}        # EEPROM images read per profile
+        # The ATK composite record a setting lives in (None: written as its own field).
+        self._band: dict[str, int] = {}
+        if not self.qt_tool:
+            for start, members in SETTING_BANDS.items():
+                for index, setting_id in enumerate(members):
+                    codec = self._codecs.get(setting_id)
+                    if codec is not None and codec.primary \
+                            and codec.primary["field"] == start + 2 * index:
+                        self._band[setting_id] = start
 
     # Transport ---------------------------------------------------------------
     @classmethod
@@ -712,6 +738,7 @@ class CompxDriver(Driver):
         self.active = self._active_profile(count)
         info["onboard_profile"] = self.active + 1
         self.unknown.clear()
+        self._images.clear()
         profiles: list[ProfileConfig | None] = [None] * count
         macros: dict[int, Macro] = {}
         current = self.active
@@ -745,6 +772,7 @@ class CompxDriver(Driver):
 
     def _read_profile(self, profile: int) -> ProfileConfig:
         image = self._read(0, CONFIG_END)
+        self._images[profile] = bytes(image)    # ATK header record preserves bhop/mode bytes
         buttons = {}
         for b in self.spec.buttons:
             index = self._index[b.id]
@@ -979,11 +1007,13 @@ class CompxDriver(Driver):
         raise NotSupported(f"{self.spec.name} buttons cannot do {act.describe(action)}")
 
     def _binding(self, action: dict, index: int) -> list[bytes]:
-        """The writes for one button: a key's shortcut block first, then its record."""
+        """The writes for one button: a key's shortcut block first, then its record.
+
+        ATK HUB's setShortcutAction pads its [count, events, check] block into
+        one or two 10-byte EEPROM writes (it.create at keyShortcuts + 10*n);
+        the Qt tools send the actual 3n+2 bytes in a single final frame."""
         at = BUTTONS + 4 * index
         if action["kind"] in ("key", "consumer"):
-            if not self.qt_tool and "write_verification" in self.spec.driver:
-                raise NotSupported("ATK shortcut construction/padding needs independent caller proof")
             block = shortcut_block(shortcut_events(action), qt_tool=self.qt_tool)
             return [*_writes(SHORTCUTS + 0x20 * index, block),
                     frame(WRITE, at, record(0x05, 0, 0))]
@@ -999,47 +1029,129 @@ class CompxDriver(Driver):
             return writes + [frame(WRITE, BUTTONS + 4 * index, rec)]
         return self._binding(act.normalize(self.spec.button(button_id).default), index)
 
+    def _stage_records(self, dpi: DpiConfig, codec: str, double_above: int) -> list[bytes]:
+        return [encode_stage(codec, s.x, s.x if s.y is None else s.y, double_above)
+                for s in dpi.stages if s.enabled]
+
+    def _pair_writes(self, base: int, new: list[bytes] | None, old: list[bytes] | None,
+                     label: str) -> list[tuple[bytes, str]]:
+        """ATK HUB Je/et: two four-byte records per eight-byte EEPROM write
+        (addresses dpi1/dpi3/dpi5/dpi7 and their colour equivalents); a stage
+        the vendor's dpiList no longer holds is written as zeros, as the vendor
+        class leaves an unset record's bytes zero."""
+        writes = []
+        for pair in range((self.spec.dpi.stages if self.spec.dpi else 8) // 2):
+            halves, changed = [], old is None
+            for index in (2 * pair, 2 * pair + 1):
+                now = new[index] if new is not None and index < len(new) else None
+                was = old[index] if old is not None and index < len(old) else None
+                changed |= now != was
+                halves.append(now if now is not None else b"\0\0\0\0")
+            if changed:
+                writes.append((frame(WRITE, base + 8 * pair, halves[0] + halves[1]),
+                               label.format(first=2 * pair + 1, second=2 * pair + 2)))
+        return writes
+
+    def _dpi_selector(self, old: DpiConfig | None, new: DpiConfig) -> tuple[int, int] | None:
+        """(stage count, current stage) after the edit, when either changed; else None."""
+        count = sum(1 for s in new.stages if s.enabled)
+        current = sum(1 for s in new.stages[:new.active] if s.enabled) \
+            if 0 <= new.active < len(new.stages) and new.stages[new.active].enabled else 0
+        if old is None:
+            return count, current
+        old_count = sum(1 for s in old.stages if s.enabled)
+        old_current = sum(1 for s in old.stages[:old.active] if s.enabled) \
+            if 0 <= old.active < len(old.stages) and old.stages[old.active].enabled else 0
+        return None if (count, current) == (old_count, old_current) else (count, current)
+
     def _dpi_writes(self, old: DpiConfig | None, new: DpiConfig) -> list[tuple[bytes, str]]:
-        if not self.qt_tool and "write_verification" in self.spec.driver:
-            raise NotSupported("ATK short DPI/colour writes need independent caller proof")
         codec, double_above = self._codec()
         enabled = [s for s in new.stages if s.enabled]
         limit = self.spec.dpi.stages if self.spec.dpi else 8
         if not 1 <= len(enabled) <= limit:
             raise DriverError(f"{self.spec.name} takes 1-{limit} DPI stages")
-        before = [s for s in old.stages if s.enabled] if old else []
+        records = [encode_stage(codec, s.x, s.x if s.y is None else s.y, double_above)
+                   for s in enabled]
+        before = self._stage_records(old, codec, double_above) if old else None
+        before_stages = [s for s in old.stages if s.enabled] if old else []
         writes = []
-        for slot, stage in enumerate(enabled):
-            y = stage.x if stage.y is None else stage.y
-            rec = encode_stage(codec, stage.x, y, double_above)
-            prev = before[slot] if slot < len(before) else None
-            if prev is None or (prev.x, prev.x if prev.y is None else prev.y) != (stage.x, y):
-                size = f"{stage.x}" + (f"x{y}" if y != stage.x else "")
-                writes.append((frame(WRITE, DPI + 4 * slot, rec), f"DPI stage {slot + 1}: {size}"))
-            if self.spec.dpi and self.spec.dpi.stage_colors and stage.color is not None \
-                    and (prev is None or prev.color != stage.color):
-                writes.append((frame(WRITE, DPI_COLORS + 4 * slot, record(*stage.color)),
-                               f"DPI stage {slot + 1} colour"))
-        if len(enabled) != len(before):
-            writes.append((frame(WRITE, STAGE_COUNT, field(len(enabled))),
-                           f"DPI: {len(enabled)} stages"))
-        current = 0
-        if 0 <= new.active < len(new.stages) and new.stages[new.active].enabled:
-            current = sum(1 for s in new.stages[:new.active] if s.enabled)
-        old_current = None
-        if old and 0 <= old.active < len(old.stages) and old.stages[old.active].enabled:
-            old_current = sum(1 for s in old.stages[:old.active] if s.enabled)
-        if current != old_current:
-            writes.append((frame(WRITE, STAGE, field(current)), f"DPI: stage {current + 1}"))
+        if self.qt_tool:
+            # Delux/Pulsar ProtocolDataUpdate: one changed four-byte record at a time.
+            for slot, stage in enumerate(enabled):
+                rec = records[slot]
+                prev_rec = before[slot] if before and slot < len(before) else None
+                if prev_rec is None or prev_rec != rec:
+                    y = stage.x if stage.y is None else stage.y
+                    size = f"{stage.x}" + (f"x{y}" if y != stage.x else "")
+                    writes.append((frame(WRITE, DPI + 4 * slot, rec), f"DPI stage {slot + 1}: {size}"))
+                prev = before_stages[slot] if slot < len(before_stages) else None
+                if self.spec.dpi and self.spec.dpi.stage_colors and stage.color is not None \
+                        and (prev is None or prev.color != stage.color):
+                    writes.append((frame(WRITE, DPI_COLORS + 4 * slot, record(*stage.color)),
+                                   f"DPI stage {slot + 1} colour"))
+            if len(enabled) != len(before_stages):
+                writes.append((frame(WRITE, STAGE_COUNT, field(len(enabled))),
+                               f"DPI: {len(enabled)} stages"))
+            current = 0
+            if 0 <= new.active < len(new.stages) and new.stages[new.active].enabled:
+                current = sum(1 for s in new.stages[:new.active] if s.enabled)
+            old_current = None
+            if old and 0 <= old.active < len(old.stages) and old.stages[old.active].enabled:
+                old_current = sum(1 for s in old.stages[:old.active] if s.enabled)
+            if current != old_current:
+                writes.append((frame(WRITE, STAGE, field(current)), f"DPI: stage {current + 1}"))
+            return writes
+        writes += self._pair_writes(DPI, records, before, "DPI stages {first} and {second}")
+        if self.spec.dpi and self.spec.dpi.stage_colors:
+            oldc = None
+            if old is not None:
+                oldc = [record(*s.color) if s.color is not None else None
+                        for s in old.stages if s.enabled]
+            colors = []
+            for slot, stage in enumerate(enabled):
+                rec = record(*stage.color) if stage.color is not None else None
+                if rec is None and oldc and slot < len(oldc):
+                    rec = oldc[slot]        # no new colour: leave the stored one alone
+                colors.append(rec)
+            writes += self._pair_writes(DPI_COLORS, colors, oldc,
+                                        "DPI stage colours {first} and {second}")
         return writes
 
+    def _header_write(self, profile: int, old: MouseConfig,
+                      new: MouseConfig) -> tuple[bytes, str]:
+        """ATK HUB je record at 0x0000: polling, stage count, current stage and
+        the bhop/button-mode bytes, which the vendor carries through its own
+        device state and QindaMouse preserves from the last read."""
+        new_conf = new.profiles[profile] if 0 <= profile < len(new.profiles) else old.profile()
+        old_conf = old.profiles[profile] if 0 <= profile < len(old.profiles) else old.profile()
+        rate = new_conf.polling if new_conf.polling is not None else old_conf.polling
+        if rate is None or rate not in POLL_CODES:
+            raise NotSupported(f"{self.spec.name}: the current polling rate is unknown")
+        dpi = new_conf.dpi or old_conf.dpi
+        if dpi is None:
+            raise NotSupported(f"{self.spec.name}: the DPI layout is unknown")
+        count = sum(1 for s in dpi.stages if s.enabled)
+        current = sum(1 for s in dpi.stages[:dpi.active] if s.enabled) \
+            if 0 <= dpi.active < len(dpi.stages) and dpi.stages[dpi.active].enabled else 0
+        image = self._images.get(profile)
+        if image is None:
+            raise NotSupported(f"{self.spec.name}: the ATK polling/stage record also carries "
+                               "bhop and button-mode bytes the driver cannot predict; read "
+                               "the mouse before changing polling or DPI stages")
+        data = field(POLL_CODES[rate]) + field(count) + field(current) + image[6:10]
+        return frame(WRITE, POLLING, data), f"polling {rate} Hz"
+
     def _polling_write(self, rate: int) -> tuple[bytes, str]:
+        """The Qt tools' two-byte polling field write (ProtocolDataUpdate)."""
+        self._check_polling(rate)
+        return frame(WRITE, POLLING, field(POLL_CODES[rate])), f"polling {rate} Hz"
+
+    def _check_polling(self, rate: int) -> None:
         if rate not in POLL_CODES or rate not in self.spec.polling:
             raise NotSupported(f"{self.spec.name} cannot poll at {rate} Hz")
         if rate > 1000 and self.link is not None and rate not in LINK_RATES.get(self.link, ()):
             raise NotSupported(f"{rate} Hz needs a faster link than the "
                                f"{LINKS.get(self.link, 'current one')}")
-        return frame(WRITE, POLLING, field(POLL_CODES[rate])), f"polling {rate} Hz"
 
     def _led_record(self, state: ZoneState) -> bytes:
         """ATK HUB's DPI light record: mode, brightness, speed, enable (mode 00 00 when off)."""
@@ -1088,18 +1200,42 @@ class CompxDriver(Driver):
                            label))
         return writes
 
-    def _setting_writes(self, setting_id: str, value) -> list[tuple[bytes, str]]:
+    def _setting_writes(self, setting_id: str, value, old_settings=None, new_settings=None,
+                        profile: int | None = None) -> list[tuple[bytes, str]]:
         codec = self._codecs.get(setting_id)
         if codec is None:
             raise NotSupported(f"{self.spec.name} has no setting {setting_id!r}")
         s = codec.setting
         self._check_setting(codec, value)
         label = f"{s.label}: {s.text(value)}"
-        if not self.qt_tool and "write_verification" in self.spec.driver and any(
-                0xa9 <= f.get("field", -1) <= 0xb9 for f in codec.fields):
-            raise NotSupported("ATK short composite-setting writes need independent caller proof")
         if any(f.get("field") in (0xbd, 0xbf) for f in codec.fields):
             raise NotSupported("sensor rotation needs a verified combined four-byte record")
+        band = self._band.get(setting_id)
+        if band is not None:
+            # ATK HUB writes the whole at/st record: the edited value plus every
+            # neighbouring value as last read or staged, each with its check byte.
+            # A neighbour the config does not carry keeps its read bytes verbatim.
+            image = self._images.get(profile) if profile is not None else None
+            data = bytearray()
+            for index, member in enumerate(SETTING_BANDS[band]):
+                member_codec = self._codecs.get(member)
+                current = (new_settings or {}).get(member)
+                if current is not None and member_codec is not None:
+                    # A staged neighbour rides along in the record: check it too,
+                    # since its own change may be deduplicated into this one.
+                    self._check_setting(member_codec, current)
+                if current is None:
+                    current = (old_settings or {}).get(member)
+                if member_codec is None or member_codec.primary is None or current is None:
+                    if image is not None:
+                        data += image[band + 2 * index:band + 2 * index + 2]
+                        continue
+                    other = self._codecs.get(member)
+                    what = other.setting.label if other else member
+                    raise NotSupported(f"{self.spec.name}: {what} is unknown, so the {s.label} "
+                                       "record cannot be rebuilt; read the mouse first")
+                data += field(member_codec.store(member_codec.primary, current))
+            return [(frame(WRITE, band, bytes(data)), label)]
         if codec.command is not None:
             if codec.receiver and codec.receiver != self._receiver_kind():
                 raise NotSupported(f"{s.label} is set through the mouse's receiver; "
@@ -1157,8 +1293,6 @@ class CompxDriver(Driver):
                 raise NotSupported("Qt-tool macro clear has no independent reference sequence")
             return [(w, f"macro {slot + 1}: clear")
                     for w in _writes(base, MACRO_HEADER + b"\0", MACRO_SIZE)]
-        if not self.qt_tool and "write_verification" in self.spec.driver:
-            raise NotSupported("populated ATK macro name and tail rules need independent caller proof")
         image = macro_image(macro, qt_tool=self.qt_tool)
         padded = None if self.qt_tool else min(MACRO_SIZE, -(-len(image) // DATA_LEN) * DATA_LEN)
         return [(w, f"macro {slot + 1}") for w in _writes(base, image, padded)]
@@ -1169,6 +1303,8 @@ class CompxDriver(Driver):
         changes = diff(old, new)
         device: list[tuple[bytes, str]] = []
         per_profile: dict[int, list[tuple[bytes, str]]] = {}
+        headers: dict[int, bool] = {}    # ATK: profiles needing the je record at 0x0000
+        bands: set[tuple[int, int]] = set()   # ATK composite records already planned
         rx_zone = self.spec.driver.get("receiver_zone")
         for c in changes:              # macros before the buttons that may play them
             if c.kind == "macro":
@@ -1181,8 +1317,14 @@ class CompxDriver(Driver):
                            for w in self._button_writes(c.profile, c.key, action)]
             elif c.kind == "dpi":
                 writes += self._dpi_writes(c.old, c.new)
+                if not self.qt_tool and self._dpi_selector(c.old, c.new) is not None:
+                    headers[c.profile] = True
             elif c.kind == "polling":
-                writes.append(self._polling_write(c.new))
+                if self.qt_tool:
+                    writes.append(self._polling_write(c.new))
+                else:                  # ATK HUB sends polling inside the je record
+                    self._check_polling(c.new)
+                    headers[c.profile] = True
             elif c.kind == "zone":
                 if c.key == rx_zone and rx_zone:
                     continue                         # one receiver light: _rx_writes
@@ -1196,15 +1338,28 @@ class CompxDriver(Driver):
                 codec = self._codecs.get(c.key)
                 if codec is not None and codec.rx_sleep:
                     continue
+                band = self._band.get(c.key)
+                if band is not None and (c.profile, band) in bands:
+                    continue      # one complete record, however many of its settings changed
+                if band is not None:
+                    bands.add((c.profile, band))
+                old_settings = old.profiles[c.profile].settings \
+                    if 0 <= c.profile < len(old.profiles) else {}
+                new_settings = new.profiles[c.profile].settings \
+                    if 0 <= c.profile < len(new.profiles) else {}
                 (writes if writes is not None else device).extend(
-                    self._setting_writes(c.key, c.new))
+                    self._setting_writes(c.key, c.new, old_settings, new_settings, c.profile))
         device += self._rx_writes(changes, new)
         steps = [WriteStep("output", data, label) for data, label in device]
         current = old.active_profile
-        for profile in sorted(p for p, w in per_profile.items() if w):
+        for profile in sorted(p for p, w in per_profile.items() if w or headers.get(p)):
             if profile != current:
                 steps += self._switch_steps(profile)
                 current = profile
+            if headers.get(profile):
+                data, label = self._header_write(profile, old, new)
+                steps.append(WriteStep("output", data, f"profile {profile + 1} {label}"
+                                       if len(new.profiles) > 1 else label))
             steps += [WriteStep("output", data, f"profile {profile + 1} {label}"
                                 if len(new.profiles) > 1 else label)
                       for data, label in per_profile[profile]]
