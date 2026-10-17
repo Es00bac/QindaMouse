@@ -11,6 +11,7 @@ from __future__ import annotations
 from . import actions as act
 from .driver import NotSupported, driver_class
 from .model import WINDOWS_FEATURES, DeviceSpec
+from .verification import pending_features
 
 
 def provided(spec: DeviceSpec, features=frozenset()) -> set[str]:
@@ -40,6 +41,16 @@ def provided(spec: DeviceSpec, features=frozenset()) -> set[str]:
     have |= {f"setting:{s.id}" for s in spec.settings}
     if spec.factory:
         have.add("reset")
+    # What the vendors' Windows software runs on the host, QindaMouse's input
+    # service runs for every mouse (qindamouse/service.py): host macros are
+    # recorded in the window and played by input.engine, per-application
+    # profiles follow the focused window and can switch the onboard profile,
+    # and the host-only action kinds (text, command, host-macro) are performed
+    # there too. They need nothing from the firmware, so they count for any
+    # model whose Windows software offers them.
+    have.add("software-macros")
+    have.add("app-profiles")
+    have |= {f"action:{kind}" for kind in act.ACTION_KINDS if act.host_only(kind)}
     return have
 
 
@@ -56,7 +67,8 @@ def gaps(spec: DeviceSpec) -> list[str] | None:
     if not spec.windows:
         return None
     have = provided(spec, driver_features(spec))
-    return [f for f in spec.windows if f not in have]
+    pending = set(pending_features(spec))
+    return [f for f in spec.windows if f not in have or f in pending]
 
 
 def label(spec: DeviceSpec, feature: str) -> str:

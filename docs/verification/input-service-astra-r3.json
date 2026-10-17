@@ -1,0 +1,43 @@
+{
+  "summary": "Reviewed dc66a096fbcf61f6e2919144e30c7ad1e1733013. Rechecked all 18 initial findings. Two major and one minor correctness defects remain; no critical defect established.",
+  "confirmed": [
+    "Read-only review completed. No files modified, software installed, real hidraw/event/uinput devices or desktop-focus sockets opened, or actual services started. The working tree remains clean.",
+    "The actual recipe pins 44ab715c3d53071d304b24b55ecf3de6857ef090, not the requested 5e8d58e (ebuild:15). That tree contains the required runtime/package assets; its only runtime difference from HEAD is an evdev docstring.",
+    "21 selected existing tests passed. Additional in-memory service, session and QML-property checks passed; separate probes reproduced the findings below. All 48 inspected Python files parsed, shell syntax checks passed, and git diff --check passed. Full file-creating service/window suites were read but not run.",
+    "Initial finding 1: retained profile sessions refresh authorization before writes at qindamouse/service.py:758. Matching host-mode exit retains entry authorization at qindamouse/session.py:522. Stand-ins confirmed backup failure prevents entry, revoked authorization blocks another entry, and matching exit remains available.",
+    "Initial findings 2–3: qindamouse/service.py:439 releases output and suppresses held physical keys across transitions; source closure invokes this at :419. Reload and source-loss checks passed. The separate acquisition race below remains.",
+    "Initial findings 4 and 13: native state reconstruction and aggregate trigger identities are implemented at qindamouse/service.py:556 and :582. Timestamp merging and pre-action flushing occur at :484 and :534. Checks passed for alternative codes, shared identities across sources, snapshot/queued-press idempotence, and unread sibling motion preceding mapped actions.",
+    "Initial findings 5, 16 and 17: qindamouse/input/engine.py:182 enforces event limits, :201 yields playback, :247 bounds scheduled players, and :254 enforces output ownership. qindamouse/actions.py:145 rejects NUL arguments; engine.py:325 handles invalid spawning arguments locally. Selected engine tests passed.",
+    "Initial findings 6–7 and 9: focus failure applies the empty-focus transition at qindamouse/service.py:694; profile-only loading bypasses uinput at :302. Failed restoration retains its target at :743 and retries through :273. Live profile state is refreshed at :760. Stand-in checks passed.",
+    "Initial finding 8: application-only replacement triggers are rejected at qindamouse/software.py:386, and :426 prevents removing their required all-applications fallback.",
+    "Initial finding 10: container/discriminator validation and reload isolation address the original malformed examples at qindamouse/software.py:207, qindamouse/actions.py:124 and qindamouse/service.py:286. In-memory reloads, including overflowing macro numbers, preserved the working configuration.",
+    "Initial findings 11–12: qindamouse/software.py:339 reserves every declared layer; qindamouse/ui/present.py:274 restricts host overlays to the base layer. Onboard macro edits recompute ownership at qindamouse/session.py:269, and :497 blocks ambiguous triggers before commit.",
+    "Initial finding 14: host bindings, macro event editing, application profiles and service diagnostics are wired through SoftwareBindings.qml:8, HostMacrosInspector.qml:80 and DeviceInspector.qml:97. In-memory QML checks confirmed button-selection notifications at qindamouse/ui/software.py:37 and command-field notifications at :349.",
+    "Initial finding 15: the ebuild installs package assets at :47, required legacy modules at :53, and the optional launcher/unit/access rules/module configuration at :66. Generated udev consistency checks passed. No remaining payload omission was identified by the static audit.",
+    "Initial finding 18: qindamouse/service.py:248 caches discovery signatures only after successful discovery. Same-signature retry passed.",
+    "Vendor-specific host mode remains deferred: production drivers do not override the hooks at qindamouse/driver.py:217 and :224, and parity.py:17 does not advertise software-macros/app-profiles as provided. This remains a documented support gap."
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "location": "[qindamouse/service.py:394](/mnt/storage/qindamouse-re/verification-lab/input-service-r3/qindamouse/service.py:394)",
+      "statement": "A press arriving during clone creation can be stranded on the original input device.",
+      "evidence_shows": "The only keys_down() check precedes device identification and clone creation (:398–402); grabbing occurs at :407 without reconciliation. A stand-in injected KEY_1-down during create_device(), when the original desktop still receives input, then released it after the grab. The service consumed both queued transitions as a mapped action, while the original desktop retained KEY_1-down. Cleanup of the clone/actions device cannot release that original-device press.",
+      "suggested_fix": "Establish a reconciled grab boundary that handles queued pre-grab events and presses overlapping setup. Retry acquisition when necessary, and add a regression injecting a press during clone creation."
+    },
+    {
+      "severity": "major",
+      "location": "[qindamouse/input/engine.py:175](/mnt/storage/qindamouse-re/verification-lab/input-service-r3/qindamouse/input/engine.py:175)",
+      "statement": "Nested macro calls apply their trailing delay before executing the child.",
+      "evidence_shows": "The child is pushed at :178, but the call's delay schedules a return at :194–198 before the child runs. A parent calling a 10 ms A-tap with delay_ms=100, followed by B, emitted A-down at 100 ms and A-up/B-down together at 110 ms. The documented event-then-delay semantics (engine.py:8) and HostMacrosInspector.qml:121's 'Then' control require A to start immediately and the pause to follow the child.",
+      "suggested_fix": "Retain the call's trailing delay on its continuation and apply it when the child returns. Test nested calls with nonzero child and call delays."
+    },
+    {
+      "severity": "minor",
+      "location": "[qindamouse/ui/software.py:334](/mnt/storage/qindamouse-re/verification-lab/input-service-r3/qindamouse/ui/software.py:334)",
+      "statement": "Oversized program argument lists escape the Qt slot instead of producing a validation message.",
+      "evidence_shows": "setCommand catches shlex parsing errors, but evaluates act.make() outside that handler and before _set/_stage's error handling. Invoking the slot through QMetaObject with a program plus 65 arguments delivered ActionError to sys.excepthook and produced no backend validation report. Embedded NUL arguments follow the same path.",
+      "suggested_fix": "Catch action-validation errors inside setCommand or perform normalization within the guarded staging operation. Add a Qt-slot test for excessive arguments and NULs."
+    }
+  ]
+}

@@ -69,6 +69,10 @@ class HidTransport:
     def drain(self) -> None:
         self._call(self._need().drain)
 
+    def fileno(self) -> int:
+        """The open hidraw descriptor (the input service polls it for reports)."""
+        return self._need().fd
+
     def sleep(self, ms: int) -> None:
         time.sleep(ms / 1000)
 

@@ -42,6 +42,27 @@ class Change:
             return f"macro {int(self.key) + 1}" + (f" '{name}'" if name else " cleared")
         if self.kind == "active-profile":
             return f"active profile {self.new + 1}"
+        if self.kind in ("host-binding", "app-binding"):     # software.changes
+            app, _, button = self.key.rpartition("/")
+            label = button
+            if spec is not None:
+                try:
+                    label = spec.button(button).label
+                except KeyError:
+                    pass
+            where = f"{app}: " if app else ""
+            what = act.describe(self.new) if self.new else "not run by QindaMouse"
+            return f"{where}{label} -> {what}" + (" (QindaMouse)" if self.new else "")
+        if self.kind == "app-profile":
+            if self.new is None:
+                return f"application profile {self.key} removed"
+            onboard = f", onboard profile {self.new.profile + 1}" \
+                if self.new.profile is not None else ""
+            return f"application profile {self.key}{onboard}"
+        if self.kind == "host-macro":
+            name = getattr(self.new, "name", "") if self.new else ""
+            return f"host macro {int(self.key) + 1}" + (f" '{name}'" if name else
+                                                        "" if self.new else " deleted")
         return f"{self.kind} {self.key}"
 
 

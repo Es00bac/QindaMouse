@@ -42,15 +42,11 @@ python3 -m qindamouse.cli read        # print a mouse's current settings
 python3 -m qindamouse.cli nodes       # every hidraw device, to identify a new mouse
 ```
 
-Access without root needs the udev rule, generated from the device list:
-
-```bash
-sudo install -Dm644 packaging/linux/70-qindamouse.rules /etc/udev/rules.d/70-qindamouse.rules
-sudo udevadm control --reload-rules
-```
-
-Then reconnect the mouse or its receiver. Keep the `70-` prefix: systemd only
-grants the desktop session access when the rule runs before `73-seat-late.rules`.
+The Portage `app-misc/qindamouse` package owns the generated hidraw access
+rules and launchers. Reconnect the mouse or receiver after installation.
+The optional `input-service` USE flag supplies computer bindings, a host macro
+library and application profiles, including its user unit, input access rules
+and uinput module configuration. See [the service guide](docs/INPUT_SERVICE.md).
 
 ## Helping a mouse become verified
 

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=QindaMouse
+Comment=Configure gaming mice and host bindings
+Exec=qindamouse
+Icon=input-mouse
+Terminal=false
+Categories=Settings;HardwareSettings;

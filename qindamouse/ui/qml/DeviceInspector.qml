@@ -94,10 +94,14 @@ Item {
                       : "From the vendor's Windows software, not here yet: " + (page.parity.missing || []).join(", ") + "."
             }
 
+            InputServiceStatus { visible: page.device.connected }
+            ApplicationProfiles { visible: page.device.connected }
+
             // ---- experimental writes ----
             Tk.Flex {
                 objectName: "experimentalBlock"
                 visible: page.device.connected && page.device.needsOptIn === true
+                         && page.device.verificationPending !== true
                 direction: Tk.Flex.Column
                 gap: Tk.Theme.space.sm
                 Tk.Overline { title: "Writes" }
@@ -117,7 +121,15 @@ Item {
                 }
             }
             Tk.Notice {
+                objectName: "protocolVerificationNotice"
+                visible: page.device.connected && page.device.verificationPending === true
+                variant: "warning"
+                iconName: "lock"
+                text: page.device.verificationReason || "Writes are unavailable pending protocol verification."
+            }
+            Tk.Notice {
                 visible: page.device.connected && page.device.needsOptIn !== true
+                         && page.device.verificationPending !== true
                 variant: "success"
                 text: "Writes to this mouse are verified on hardware; Apply writes directly."
             }

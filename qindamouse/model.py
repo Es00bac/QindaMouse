@@ -10,6 +10,7 @@ import copy
 from dataclasses import asdict, dataclass, field
 
 from . import actions as act
+from .verification import metadata_error
 
 SUPPORT_LEVELS = ("verified", "read-verified", "decoded")
 LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
@@ -280,6 +281,9 @@ def spec_from_dict(data: dict) -> DeviceSpec:
         for kind in kinds:
             if kind not in act.ACTION_KINDS:
                 raise SpecError(f"{where}: unknown action kind {kind!r}")
+            if act.host_only(kind):
+                raise SpecError(f"{where}: {kind!r} runs on the computer; firmware "
+                                "cannot store it")
         usb = tuple(UsbMatch(
             vid=_hex16(u["vid"], where), pid=_hex16(u["pid"], where),
             interface=u.get("interface"),
@@ -347,6 +351,9 @@ def spec_from_dict(data: dict) -> DeviceSpec:
                                     f"default: {problem}")
         if spec.factory:
             _check_factory(spec)
+        problem = metadata_error(spec)
+        if problem:
+            raise SpecError(f"{where}: {problem}")
         return spec
     except KeyError as exc:
         raise SpecError(f"{where}: missing field {exc}") from None
@@ -464,6 +471,8 @@ def check_action(spec: "DeviceSpec", action: dict) -> str | None:
     kind = action.get("kind")
     if kind == "default":
         return None
+    if act.host_only(kind):          # the input service runs these; firmware never does
+        return f"{act.ACTION_KINDS[kind].label} is run by QindaMouse, not stored in the mouse"
     if kind not in spec.actions:
         return f"{spec.name} cannot bind {act.ACTION_KINDS[kind].label.lower()}"
     for p in act.ACTION_KINDS[kind].params:

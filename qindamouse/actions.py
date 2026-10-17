@@ -21,7 +21,7 @@ MOD_RCTRL, MOD_RSHIFT, MOD_RALT, MOD_RGUI = 0x10, 0x20, 0x40, 0x80
 @dataclass(frozen=True)
 class Param:
     name: str
-    type: str                     # "int", "choice", "usage", "mods"
+    type: str                     # "int", "choice", "usage", "mods", "text", "argv"
     choices: tuple = ()
     minimum: int = 0
     maximum: int = 0xFFFF
@@ -34,6 +34,7 @@ class ActionKind:
     label: str
     category: str                 # groups the action picker
     params: tuple[Param, ...] = field(default_factory=tuple)
+    host: bool = False            # only the input service performs it; never firmware
 
 
 ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
@@ -71,6 +72,30 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
 
 CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")
 
+# Host ("software") bindings: what the input service (qindamouse.service) does
+# on the computer for a button, as the vendors' Windows software does. The
+# kinds marked ``host`` exist only there; model.check_action refuses them for
+# firmware. HOST_KINDS are the kinds a software binding may use.
+HOST_CATEGORY = "Run by QindaMouse"
+HOST_MACRO_REPEATS = 10_000
+ACTION_KINDS.update({a.kind: a for a in (
+    ActionKind("host-macro", "Host macro", HOST_CATEGORY, (
+        Param("macro", "int", maximum=0xFFFF, default=0),
+        Param("mode", "choice", MACRO_MODES, default="once"),
+        Param("count", "int", minimum=1, maximum=HOST_MACRO_REPEATS, default=1)), host=True),
+    ActionKind("text", "Type text", HOST_CATEGORY, (
+        Param("text", "text", maximum=4096, default=""),), host=True),
+    ActionKind("command", "Run a program", HOST_CATEGORY, (
+        Param("argv", "argv", maximum=64, default=()),), host=True),
+)})
+HOST_KINDS = ("key", "consumer", "mouse", "double-click", "scroll", "fire", "disabled",
+              "host-macro", "text", "command")
+
+
+def host_only(kind: str) -> bool:
+    spec = ACTION_KINDS.get(kind)
+    return spec is not None and spec.host
+
 
 class ActionError(ValueError):
     pass
@@ -85,6 +110,8 @@ def make(kind: str, **params) -> dict:
     action = {"kind": kind}
     for p in spec.params:
         action[p.name] = params.pop(p.name, p.default)
+        if p.type == "argv":                # lists, so equal actions compare equal
+            action[p.name] = list(action[p.name])
     if params:
         raise ActionError(f"{kind}: unknown parameters {sorted(params)}")
     return validate(action)
@@ -94,6 +121,8 @@ def validate(action: dict) -> dict:
     """Check an action dict against its kind; returns it unchanged."""
     if not isinstance(action, dict) or "kind" not in action:
         raise ActionError(f"not an action: {action!r}")
+    if not isinstance(action["kind"], str):
+        raise ActionError("action kind must be text")
     spec = ACTION_KINDS.get(action["kind"])
     if spec is None:
         raise ActionError(f"unknown action kind {action['kind']!r}")
@@ -108,6 +137,15 @@ def validate(action: dict) -> dict:
         if p.type == "choice":
             if value not in p.choices:
                 raise ActionError(f"{spec.kind}.{p.name}: {value!r} not in {p.choices}")
+        elif p.type == "text":
+            if not isinstance(value, str) or len(value) > p.maximum:
+                raise ActionError(f"{spec.kind}.{p.name}: text of at most {p.maximum} "
+                                  "characters needed")
+        elif p.type == "argv":
+            if not isinstance(value, (list, tuple)) or len(value) > p.maximum or \
+                    not all(isinstance(a, str) and "\0" not in a for a in value):
+                raise ActionError(f"{spec.kind}.{p.name}: a list of at most {p.maximum} "
+                                  "strings without NUL characters needed")
         elif not isinstance(value, int) or isinstance(value, bool) \
                 or not p.minimum <= value <= p.maximum:
             raise ActionError(f"{spec.kind}.{p.name}: {value!r} outside "
@@ -161,4 +199,15 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
         return f"Scroll {action.get('dir', 'up')}"
     if kind == "fire":
         return f"Rapid fire {action.get('interval_ms', 40)} ms"
+    if kind == "host-macro":
+        mode = action.get("mode", "once")
+        suffix = f" x{action.get('count', 1)}" if mode == "count" else \
+            ("" if mode == "once" else f" ({mode})")
+        return f"Host macro {action.get('macro', 0) + 1}{suffix}"
+    if kind == "text":
+        text = action.get("text", "").replace("\n", "⏎")
+        return f"Type “{text[:24]}{'…' if len(text) > 24 else ''}”"
+    if kind == "command":
+        argv = action.get("argv") or []
+        return f"Run {argv[0].rsplit('/', 1)[-1]}" if argv else "Run a program"
     return spec.label

@@ -343,6 +343,20 @@ class ParityContractTests(unittest.TestCase):
             with self.assertRaises(SpecError):
                 _mmo_with(windows=bad)
 
+    def test_host_side_features_count_as_provided(self):
+        from qindamouse import parity
+        spec = _mmo_with(windows=["buttons", "software-macros", "app-profiles",
+                                  "action:text", "action:command", "action:host-macro",
+                                  "action:macro"])
+        # The input service performs these on the computer, like the vendors'
+        # Windows software; only the firmware macro binding is still missing.
+        self.assertEqual(parity.gaps(spec), ["action:macro"])
+        have = parity.provided(spec)
+        for feature in ("software-macros", "app-profiles", "action:text",
+                        "action:command", "action:host-macro"):
+            self.assertIn(feature, have)
+        self.assertNotIn("action:macro", have)
+
     def test_layer_bindings_live_beside_the_base_bindings(self):
         from qindamouse import parity
         from qindamouse.model import SpecError
@@ -433,6 +447,62 @@ class ParityContractTests(unittest.TestCase):
         self.assertEqual(s.run_operation("pair"), "Pair receiver: done")
         self.assertEqual(transport.sent, [("feature", b"\x08\x0a")])
         self.assertEqual(len(s.backups()), 1)
+
+
+class ProtocolVerificationTests(unittest.TestCase):
+    def pending_spec(self):
+        return _mmo_with(windows=["buttons", "dpi"], driver={
+            "write_verification": {"pending": ["buttons"],
+                                   "reason": "Button reports lack a host reference trace."}})
+
+    def test_experimental_opt_in_cannot_bypass_missing_protocol_proof(self):
+        from dataclasses import replace
+        from qindamouse.driver import Driver, WriteStep
+        from qindamouse.transport import RecordingTransport
+        spec = self.pending_spec()
+        gate = WriteGate({spec.id})
+        transport = RecordingTransport()
+        driver = Driver(spec, transport, gate)
+        self.assertFalse(gate.allowed(spec))
+        with self.assertRaisesRegex(WriteBlocked, "pending protocol verification"):
+            driver.execute([WriteStep("feature", b"\x01\x02")])
+        self.assertEqual(transport.sent, [])
+        self.assertFalse(gate.allowed(replace(spec, support="verified")))
+        cleared = replace(spec, driver={"write_verification": {"pending": []}})
+        self.assertTrue(gate.allowed(cleared))
+        Driver(cleared, transport, gate).execute([WriteStep("feature", b"\x01\x02")])
+        self.assertEqual(transport.sent, [("feature", b"\x01\x02")])
+
+    def test_pending_features_are_gaps_and_hardware_ui_explains_the_block(self):
+        from qindamouse import parity
+        from qindamouse.ui import present
+        spec = self.pending_spec()
+        self.assertEqual(parity.gaps(spec), ["buttons"])
+        node = HidNode(b"/synthetic/hidraw", 0x04D9, 0xFC55)
+        hardware = present.device_map(DeviceEntry(spec, node), None, True, False)
+        self.assertTrue(hardware["verificationPending"])
+        self.assertIn("reference trace", hardware["verificationReason"])
+        self.assertIn("unavailable", hardware["supportInfo"]["detail"])
+        demo = present.device_map(DeviceEntry(spec, None), None, True, True)
+        self.assertFalse(demo["verificationPending"])
+        self.assertTrue(demo["writable"])
+        with tempfile.TemporaryDirectory() as tmp:
+            session = MouseSession(Path(tmp) / "config", Path(tmp) / "data")
+            session.connect(DeviceEntry(spec, None))
+            session.set_binding("side-1", act.make("key", usage=4))
+            self.assertTrue(session.plan())
+            session.commit()
+            self.assertEqual(session.driver.read().profile().buttons["side-1"],
+                             act.make("key", usage=4))
+            session.disconnect()
+
+    def test_invalid_verification_metadata_is_rejected(self):
+        from qindamouse.model import SpecError
+        for proof in (None, {}, {"pending": "buttons"}, {"pending": ["buttons"]},
+                      {"pending": ["telepathy"], "reason": "missing"},
+                      {"pending": ["buttons", "buttons"], "reason": "missing"}):
+            with self.subTest(proof=proof), self.assertRaises(SpecError):
+                _mmo_with(windows=["buttons"], driver={"write_verification": proof})
 
 
 if __name__ == "__main__":

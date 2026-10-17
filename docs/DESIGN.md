@@ -205,3 +205,29 @@ The window builds from the connected (or demo) device's spec:
 
 `--demo <device-id>` runs any spec against an in-memory demo driver, which is
 how screenshots and UI tests run without hardware.
+
+The Buttons inspector has **On the mouse** and **Run by QindaMouse** targets.
+The latter edits the selected physical button's host binding, either for all
+applications or one application profile. Key capture, modifiers, media keys,
+mouse actions, text, programs and host macros are available there. Removing
+an application override returns to the all-applications binding. Host bindings
+currently use the Normal layer; shifted layers show their onboard bindings
+and do not allow host edits. Text uses the US keyboard layout. Program
+arguments accept quoting and are passed directly to the program.
+
+The Macros page switches between onboard slots and the host macro library.
+Mice without onboard macros open the host library directly. Host macros can
+be named and edited through key, mouse, media, pause and nested-macro events;
+events can be replaced, reordered, deleted and given individual delays.
+Cycles between macros are refused. Playback modes (once, counted, held or
+toggled) belong to the button binding. The library is available independently
+of the mouse's onboard capacity, and referenced macros cannot be deleted.
+
+The Device page manages application ID/window-class patterns, labels and an
+optional onboard profile to select while an application is focused. It also
+shows input-service status, focus tracking and permission problems. These
+controls stage configuration; they do not start the service or change system
+permissions. Apply saves host files and writes the mouse only when an onboard
+binding must change. Host-only edits remain usable when protocol proof blocks
+device writes. `tests.test_ui_software` drives these workflows offscreen with
+demo transports, including that separation.

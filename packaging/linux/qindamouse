@@ -1,0 +1,4 @@
+#!/bin/sh
+# Portage substitutes the selected Python interpreter when installing.
+export PYTHONPATH="/usr/share/qindamouse${PYTHONPATH:+:$PYTHONPATH}"
+exec @PYTHON@ -m qindamouse "$@"
