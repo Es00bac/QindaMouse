@@ -8,13 +8,13 @@ pushed to qinda; main remains `724f7d1`. This documentation checkpoint is on
 
 | Branch | Known checkpoint | Status / outstanding work |
 |---|---|---|
-| `lab` | `d127ea7`, `ca215a1` | Independent review cleared critical/major issues; final native replay evidence and two XD7 field fixtures. Fetch latest tip. |
+| `lab` | `ca215a1` | Independent review cleared critical/major issues; final native replay evidence and two XD7 field fixtures. |
 | `parity-razer` | `dedef58` | Review cleared critical/major issues; 66 full Qt tests passed, 52 targeted checks after final notes. |
 | `parity-corsair` | `6b71364` | 94 full Qt tests passed; third review interrupted. |
 | `parity-asus-rog` | `3f09d00` | 91 targeted checks passed; third review interrupted; full Qt rerun pending. |
-| `parity-logitech` | `505b810` | Transport freeze and receiver-discovery guard pushed; 49 family/registry checks passed. All 13 critical/major r2 findings remain open; partial codec corrections saved externally on qinda. |
+| `parity-logitech` | `576fb45` | Transport freeze and receiver-discovery guard pushed; 49 family/registry checks passed. All 13 critical/major r2 findings remain open; partial codec corrections saved externally on qinda. |
 | `parity-compx` | `f5b289d` | 33 family checks passed; independent re-review interrupted. |
-| `parity-holtek-redragon` | `c26de49` | 51 family/provenance checks passed; independent re-review interrupted. |
+| `parity-holtek-redragon` | `c26de49` plus review checkpoint | 51 family/provenance checks passed; r3 completed with two critical findings: Combo modifier usages and Fire key-usage validation. Fixes/re-review pending; real hardware remains gated. |
 | `parity-small-holtek` | `158dd58` | 73 full Qt tests passed; third review interrupted. |
 | `parity-small-families` | `8228acb` | Areson fixes: 79 core/family checks passed. Sinowealth through `4970c9a`: 21 family checks passed. Both need renewed independent review. |
 | `input-service` | `2d32946` | 103 full tests passed before packaging-only corrections. Completed r3 review has two major and one minor open findings, archived in `docs/verification/input-service-astra-r3.json`. |
@@ -52,6 +52,10 @@ Service r3 is in `input-service/r3/`; interrupted Holtek r3 log is
 `/mnt/storage/qindamouse-re/verification-lab/holtek-r3/`.
 Areson initial findings are committed as
 `docs/verification/areson-astra-initial.json`.
+Logitech unfinished codec patch:
+`/mnt/storage/qindamouse-re/evidence/logitech/review-r2-codec-wip.patch`.
+Corsair cancellation record and review evidence:
+`/mnt/storage/qindamouse-re/evidence/verification-lab/reviews/`.
 Keep shared proof gate `fbf31f9`, wording `c4ace01`, Qt deletion harness
 `1856dac`, scoped review helper `9c088f7`, and final lab memory/register fixes
 when combining branches (adapted cherry-picks can have different hashes).
