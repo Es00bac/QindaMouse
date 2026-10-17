@@ -294,7 +294,8 @@
           "reactive",
           "wave",
           "comet",
-          "comet-random"
+          "comet-random",
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -318,7 +319,8 @@
           "reactive",
           "wave",
           "comet",
-          "comet-random"
+          "comet-random",
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -342,7 +344,8 @@
           "reactive",
           "wave",
           "comet",
-          "comet-random"
+          "comet-random",
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -574,7 +577,7 @@
       {
         "lighting": {
           "logo": {
-            "mode": "wave",
+            "mode": "custom",
             "color": [
               255,
               0,
@@ -584,7 +587,7 @@
             "speed": 50
           },
           "wheel": {
-            "mode": "wave",
+            "mode": "custom",
             "color": [
               255,
               0,
@@ -594,7 +597,7 @@
             "speed": 50
           },
           "underglow": {
-            "mode": "wave",
+            "mode": "custom",
             "color": [
               255,
               0,
@@ -876,5 +879,5 @@
     "binary GladiusII Origin.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x11744: 12 01 key-state layout), TriggerButton (rva 0x11cb8: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0x3b7c)",
     "binary GladiusII Origin.dll MainPage, LinkProgram (program linked to a profile), Update (firmware update), config Mouse/ROG Gladius II/config.ini [Support Function]"
   ],
-  "notes": "Two DPI presets switched by the DPI key. Three lighting areas (logo, scroll wheel, base); wave and comet light every area together. Surface calibration and lift-off distance per profile; with calibration off the lift-off distance is fixed at Low. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
+  "notes": "Two DPI presets switched by the DPI key. Three lighting areas (logo, scroll wheel, base); wave and comet light every area together. Surface calibration and lift-off distance per profile; with calibration off the lift-off distance is fixed at Low. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path."
 }

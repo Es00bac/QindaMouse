@@ -200,7 +200,11 @@ operands, not offered as configurable modes. `factory_packets` records the
 literal LoadDefault -> SetEffct operands separately from ordinary effect
 presets: Gladius II/Origin wave speed 00, COD/PNK direction 01, Pugio default
 wave/cycle black, and Pugio II default comet speed 00 are intentional reset
-values. TUF M5 cycle uses black. Pugio's raw default DPI values 0f/03 mean
+values. Unrepresentable reset states use the preserved custom mode, so an
+ordinary Pugio II blue/medium comet selection still writes speed07 while an
+explicit factory reset writes00. Ordinary setting states are never recognized
+as a reset merely because their visible colour/speed matches. TUF M5 cycle
+uses black. Pugio's raw default DPI values 0f/03 mean
 800/200 DPI with its 50+50 scale.
 
 ### Profiles

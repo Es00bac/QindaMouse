@@ -473,7 +473,18 @@ class Rog64Driver(AsusRogDriver):
             mode = modes[0]
             if "comet-random" in modes and "comet" in modes:
                 mode = "comet-random" if random == 1 else "comet"
-        if mode is None or mode not in zone.modes or brightness > 4:
+        raw_defaults = self.light.get("factory_packets", [])
+        defaults = self.spec.factory.get("profiles", [])
+        reset_only = False
+        if profile < min(len(raw_defaults), len(defaults)) and \
+                defaults[profile].get("lighting", {}).get(zone.id, {}).get("mode") == "custom":
+            raw = bytes.fromhex(raw_defaults[profile])
+            size = 9 if wide else 5
+            reset_only = r[at:at + size] == raw[4:4 + size] and \
+                r[tail:tail + 3] == raw[4 + size:7 + size]
+        unsupported_speed = mode in self.light.get("speed_modes", ["wave"]) and \
+            self.speeds and speed not in self.speeds
+        if mode is None or mode not in zone.modes or brightness > 4 or reset_only or unsupported_speed:
             self.unknown_zones[(profile, zone.id)] = bytes(r[at:at + (9 if wide else 5)])
             self.zone_effects[(profile, zone.id)] = mode or "custom"
             return ZoneState("custom", color, min(brightness, 4) * 25, 50)

@@ -605,6 +605,19 @@ class Rog64ModelTests(unittest.TestCase):
         self.assertEqual(driver._area_packet(0, 0, ZoneState("cycle", (255, 0, 0), 100)),
                          bytes.fromhex("512800000204000000000000").ljust(64, b"\x00"))
 
+    def test_reset_only_operands_do_not_override_an_ordinary_effect_edit(self):
+        driver, config, _ = rog_driver(PUGIO2, RogMouse(PUGIO2))
+        ordinary = {z.id: ZoneState("comet", (0, 0, 255), 100, 50, (), "clockwise")
+                    for z in PUGIO2.zones}
+        # Same blue/medium appearance as reset, but the ordinary path must
+        # still pass7. The preserved reset state has mode custom and passes0.
+        self.assertEqual(driver._light_packets(2, config.profiles[2].lighting, ordinary)[-1][0],
+                         bytes.fromhex("5128030005040000ff000007").ljust(64, b"\x00"))
+        factory = driver.factory_config().profiles[2].lighting
+        self.assertTrue(all(state.mode == "custom" for state in factory.values()))
+        self.assertEqual(driver._light_packets(2, ordinary, factory)[-1][0],
+                         bytes.fromhex("5128030005040000ff000000").ljust(64, b"\x00"))
+
     def test_pugio_ii_comet_speed_and_unsupported_choices(self):
         driver, _, _ = rog_driver(PUGIO2, RogMouse(PUGIO2))
         # Lighting.SetEffect RVA1a92c passes slow/medium/fast9/7/5 for comet.

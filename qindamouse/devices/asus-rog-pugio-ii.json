@@ -313,7 +313,8 @@
           "reactive",
           "wave",
           "comet",
-          "battery"
+          "battery",
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -337,7 +338,8 @@
           "reactive",
           "wave",
           "comet",
-          "battery"
+          "battery",
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -361,7 +363,8 @@
           "reactive",
           "wave",
           "comet",
-          "battery"
+          "battery",
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -675,37 +678,34 @@
       {
         "lighting": {
           "logo": {
-            "mode": "comet",
+            "mode": "custom",
             "color": [
               0,
               0,
               255
             ],
             "brightness": 100,
-            "speed": 50,
-            "direction": "clockwise"
+            "speed": 50
           },
           "wheel": {
-            "mode": "comet",
+            "mode": "custom",
             "color": [
               0,
               0,
               255
             ],
             "brightness": 100,
-            "speed": 50,
-            "direction": "clockwise"
+            "speed": 50
           },
           "base": {
-            "mode": "comet",
+            "mode": "custom",
             "color": [
               0,
               0,
               255
             ],
             "brightness": 100,
-            "speed": 50,
-            "direction": "clockwise"
+            "speed": 50
           }
         }
       }
@@ -940,5 +940,5 @@
     "binary ROG PUGIO II.dll Protocol.SetPower (51 37 00 00 sleep saving blink), GetPower_WirelessInfo_CBFunc (12 07: 4 battery, 5 sleep, 6 blink), Power page (power.baml: sleep 1/2/3/5/10 min/never, blinking at 0-100 %; dongle pairing and power saving controls hidden), power_WirelessProc (battery level = byte 4 mod 5)",
     "binary ROG PUGIO II.dll Performance (performance.baml: button response 4 and 8 ms hidden, 12-32 ms stored 2-7; DPI 0-159)"
   ],
-  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas; wave and comet light every area together; battery mode shows the charge. Lift-off distance, sleep timer and the low-battery warning are stored per profile. Pairing is a button combination on the mouse (left button and DPI key for 3 s); the vendor tool's pairing control is hidden. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. DPI preset settings are decoded, but DPI button actions and random-comet configuration are not present in the vendor key/effect setting paths. Hidden receiver-pairing controls exist in the vendor module; exposed support and host command flow are unverified."
+  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Four DPI presets; the DPI key is not remappable in the vendor tool. Three lighting areas; wave and comet light every area together; battery mode shows the charge. Lift-off distance, sleep timer and the low-battery warning are stored per profile. Pairing is a button combination on the mouse (left button and DPI key for 3 s); the vendor tool's pairing control is hidden. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. DPI preset settings are decoded, but DPI button actions and random-comet configuration are not present in the vendor key/effect setting paths. Hidden receiver-pairing controls exist in the vendor module; exposed support and host command flow are unverified. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path."
 }

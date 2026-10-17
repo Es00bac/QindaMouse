@@ -319,7 +319,8 @@
           "reactive",
           "wave",
           "comet",
-          "comet-random"
+          "comet-random",
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -343,7 +344,8 @@
           "reactive",
           "wave",
           "comet",
-          "comet-random"
+          "comet-random",
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -367,7 +369,8 @@
           "reactive",
           "wave",
           "comet",
-          "comet-random"
+          "comet-random",
+          "custom"
         ],
         "color": true,
         "brightness": true,
@@ -599,7 +602,7 @@
       {
         "lighting": {
           "logo": {
-            "mode": "wave",
+            "mode": "custom",
             "color": [
               0,
               0,
@@ -609,7 +612,7 @@
             "speed": 50
           },
           "wheel": {
-            "mode": "wave",
+            "mode": "custom",
             "color": [
               0,
               0,
@@ -619,7 +622,7 @@
             "speed": 50
           },
           "base": {
-            "mode": "wave",
+            "mode": "custom",
             "color": [
               0,
               0,
@@ -633,7 +636,7 @@
       {
         "lighting": {
           "logo": {
-            "mode": "cycle",
+            "mode": "custom",
             "color": [
               0,
               0,
@@ -643,7 +646,7 @@
             "speed": 50
           },
           "wheel": {
-            "mode": "cycle",
+            "mode": "custom",
             "color": [
               0,
               0,
@@ -653,7 +656,7 @@
             "speed": 50
           },
           "base": {
-            "mode": "cycle",
+            "mode": "custom",
             "color": [
               0,
               0,
@@ -903,5 +906,5 @@
     "binary Pugio.dll MainPage, LinkProgram (program linked to a profile), Update (firmware update), config Mouse/ROG Gladius II/config.ini [Support Function]",
     "binary Pugio.dll Calibration.LoadSettings/SaveChanged: lift-off distance stored 1 low, 2 middle, 3 high; surface codes 9 (Balteus Qi), 0x0a (Balteus), 7, 8, 0-5; Performance.LoadUIDefault (DPI 1600/400)"
   ],
-  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Two DPI presets switched by the DPI key. Three lighting areas (logo, scroll wheel, base); wave and comet light every area together. Surface calibration and lift-off distance per profile; with calibration off the lift-off distance is fixed at Low. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
+  "notes": "Ambidextrous with swappable side buttons; the right-side pair has its own codes (0x1e1, 0x1e2) acting as back and forward. Two DPI presets switched by the DPI key. Three lighting areas (logo, scroll wheel, base); wave and comet light every area together. Surface calibration and lift-off distance per profile; with calibration off the lift-off distance is fixed at Low. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path."
 }
