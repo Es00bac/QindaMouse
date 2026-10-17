@@ -11,6 +11,7 @@ from __future__ import annotations
 from . import actions as act
 from .driver import NotSupported, driver_class
 from .model import WINDOWS_FEATURES, DeviceSpec
+from .verification import pending_features
 
 
 def provided(spec: DeviceSpec, features=frozenset()) -> set[str]:
@@ -56,7 +57,8 @@ def gaps(spec: DeviceSpec) -> list[str] | None:
     if not spec.windows:
         return None
     have = provided(spec, driver_features(spec))
-    return [f for f in spec.windows if f not in have]
+    pending = set(pending_features(spec))
+    return [f for f in spec.windows if f not in have or f in pending]
 
 
 def label(spec: DeviceSpec, feature: str) -> str:
