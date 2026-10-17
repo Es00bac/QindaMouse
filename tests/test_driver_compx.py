@@ -374,14 +374,12 @@ class ProbeTests(unittest.TestCase):
             CompxMouse(factory_image(), **kw)))
         return sorted(s.id for s, _ in found)
 
-    def test_unproved_shared_wired_ids_remain_unresolved(self):
-        node = HidNode(b"/dev/hidraw4", 0x3554, 0xF58F, usages=((0xFF04, 2),))
-        first = self.match(node, cid=2, mid=11)
-        self.assertEqual(first, self.match(node, cid=2, mid=31))
-        self.assertIn("vxe-r1", first)
-        self.assertIn("vxe-r1-se", first)
+    def test_shared_wired_ids_use_vendor_cid_mid_filters(self):
+        node = HidNode(b"/synthetic/hidraw4", 0x3554, 0xF58F, usages=((0xFF04, 2),))
+        self.assertEqual(self.match(node, cid=2, mid=11), ["vxe-r1"])
+        self.assertEqual(self.match(node, cid=2, mid=31), ["vxe-r1-se"])
 
-    def test_receiver_retains_unproved_atk_candidates_but_filters_known_qt_ids(self):
+    def test_receiver_filters_vendor_atk_and_qt_ids(self):
         node = HidNode(b"/dev/hidraw5", 0x373B, 0x101B, usages=((0xFF04, 2),))
         self.assertIn("atk-f1-pro", self.match(node, cid=2, mid=36))
         pulsar = HidNode(b"/dev/hidraw6", 0x3710, 0x5406, interface=1)
@@ -407,30 +405,77 @@ class GateAndBackupTests(unittest.TestCase):
         self.assertEqual(cx.macro_image(macro, qt_tool=True), record("qt-macro-ascii-ab-zero-delays"))
         self.assertEqual(driver._macro_writes(0, macro)[-1][0], record("qt-macro-final-three-bytes"))
 
-    def test_registered_spec_refuses_unverified_io_even_with_opt_in(self):
-        spec = registry.spec("vxe-r1")
-        transport = RecordingTransport()
-        driver = CompxDriver(spec, transport, WriteGate({spec.id}))
-        for operation in (driver.read, driver.backup, driver.status):
-            with self.assertRaises(cx.NotSupported):
-                operation()
-        from qindamouse.model import default_config
-        old = default_config(spec)
+    def test_registered_specs_read_backup_and_status_without_replay_gates(self):
+        for name, cid, mid in (("vxe-r1", 2, 11), ("delux-m800-m900-pro-3395", 93, 1)):
+            spec = registry.spec(name)  # no metadata stripping
+            mouse = CompxMouse(factory_image(), cid=cid, mid=mid)
+            mouse.active = 2
+            driver = CompxDriver(spec, RecordingTransport(mouse), WriteGate({spec.id}))
+            old = driver.read()
+            self.assertEqual(old.active_profile, 2)
+            self.assertEqual(len(old.profiles), 4)
+            self.assertEqual(driver.status()["active_profile"], 2)
+            self.assertEqual(len(driver.backup()["profiles"]), 4)
+            self.assertEqual(mouse.active, 2)
+            with self.assertRaisesRegex(cx.NotSupported, "field-specific restore"):
+                driver.restore({"family": "compx"})
+
+    def test_receiver_effect_edits_are_refused_but_timeout_preserves_raw_mode(self):
+        driver, old, mouse = connect(link=5)
+        driver._rx = bytes.fromhex("7f123456050501")
+        old.profile().lighting["receiver"] = driver._rx_state(driver._rx)
+        old.settings["receiver-light-off"] = 1
+        self.assertEqual(old.profile().lighting["receiver"].mode, "custom")
+        for mode in ("off", "steady", "cycle", "custom"):
+            new = old.copy()
+            new.profile().lighting["receiver"].mode = mode
+            new.profile().lighting["receiver"].color = (1, 2, 3)
+            with self.subTest(mode=mode), self.assertRaisesRegex(cx.NotSupported, "effect values"):
+                driver.plan(old, new)
         new = old.copy()
-        new.profiles[0].buttons["left"] = act.make("mouse", button="middle")
-        with self.assertRaises(WriteBlocked):
-            driver.write(old, new)
-        # Polling/stage edits need the je record's preserved bhop bytes, which
-        # only exist after a read the registered spec refuses.
+        new.settings["receiver-light-off"] = 5
+        self.assertEqual([step.data for step in driver.plan(old, new)],
+                         [bytes.fromhex("08180000000a7f12345605050500000001")])
+        driver.write(old, new)
+        self.assertEqual(driver._rx, bytes.fromhex("7f123456050505"))
+        unrelated = new.copy()
+        unrelated.profile().polling = 500
+        driver.write(new, unrelated)
+        self.assertEqual(driver._rx, bytes.fromhex("7f123456050505"))
+
+    def test_partial_write_restores_original_selector_even_after_lost_selection_reply(self):
+        driver, old, mouse = connect()
         new = old.copy()
-        new.profiles[0].polling = 500
-        with self.assertRaises(cx.NotSupported):
-            driver.write(old, new)
-        with self.assertRaises(WriteBlocked):
-            driver.restore({"family": "compx"})
-        with self.assertRaises(WriteBlocked):
-            driver.run_operation("factory-reset")
-        self.assertEqual(transport.sent, [])
+        new.profiles[2].buttons["left"] = act.make("disabled")
+        exchange = driver._exchange
+        failed = False
+        def lose_selection(request):
+            nonlocal failed
+            result = exchange(request)
+            if request[1] == cx.SET_PROFILE and request[6] == 2 and not failed:
+                failed = True
+                raise cx.DriverError("lost selection reply")
+            return result
+        with mock.patch.object(driver, "_exchange", side_effect=lose_selection):
+            with self.assertRaisesRegex(cx.DriverError, "lost selection"):
+                driver.write(old, new)
+        self.assertTrue(failed)
+        self.assertEqual(mouse.active, old.active_profile)
+        self.assertEqual(driver.active, old.active_profile)
+
+    def test_short_battery_and_version_replies_do_not_decode_padding(self):
+        driver, old, _ = connect()
+        exchange = driver._exchange
+        def short(request):
+            if request[1] in (cx.BATTERY, cx.VERSION):
+                return cx.frame(request[1], length=0)
+            return exchange(request)
+        with mock.patch.object(driver, "_exchange", side_effect=short):
+            with self.assertRaisesRegex(cx.DriverError, "battery reply"):
+                driver.status()
+            config = driver.read()
+            self.assertNotIn("firmware", config.info)
+            self.assertNotIn("battery", config.info)
 
     def test_failed_or_invalid_active_selector_never_switches(self):
         for value in (None, 255, "short", "long"):
@@ -451,11 +496,12 @@ class GateAndBackupTests(unittest.TestCase):
                         operation()
             self.assertEqual(mouse.active, 2)
 
-    def test_unverified_atk_discovery_keeps_candidates_without_traffic(self):
+    def test_atk_identification_uses_the_vendor_reply_decoder(self):
         candidates = [registry.spec("vxe-r1"), registry.spec("vxe-r1-se")]
-        transport = RecordingTransport()
-        self.assertEqual(CompxDriver.probe(None, transport, candidates), candidates)
-        self.assertEqual(transport.sent, [])
+        reply = bytes.fromhex("08010000000801020304020b0500000028")
+        self.assertEqual(sum(reply) & 255, 0x55)
+        with mock.patch.object(CompxDriver, "_ask", return_value=reply):
+            self.assertEqual(CompxDriver.probe(None, RecordingTransport(), candidates), candidates[:1])
 
     def test_unknown_identification_reply_shape_cannot_filter_candidates(self):
         for count in (0, 7, 0x88):
@@ -476,9 +522,9 @@ class GateAndBackupTests(unittest.TestCase):
         with mock.patch.object(driver, "_exchange", side_effect=version):
             self.assertEqual(driver.read().info["firmware"], "16.14")
 
-    def test_registered_atk_plans_reproduce_vendor_forms_but_stay_gated(self):
+    def test_registered_atk_plans_reproduce_vendor_forms_and_only_receiver_zone_is_pending(self):
         # The ATK write paths follow the vendor's own record forms now, so plans
-        # are inspectable; the pending metadata still blocks their execution.
+        # are inspectable; root's scoped policy applies the remaining receiver gap.
         driver, old, _ = connect()
         reports = planned(driver, old, lambda c: c.profile().buttons.update(
             back=act.make("key", usage=4)))
@@ -488,8 +534,8 @@ class GateAndBackupTests(unittest.TestCase):
         new = old.copy()
         new.macros[0] = Macro("", [MacroEvent("key", 4), MacroEvent("key", 4, False, 1)])
         self.assertEqual(len(driver.plan(old, new)), 5)
-        with self.assertRaises(WriteBlocked):
-            WriteGate().check(registry.spec("vxe-r1"))
+        self.assertEqual(registry.spec("vxe-r1").driver["write_verification"]["pending"],
+                         ["zone:receiver"])
 
     def test_vendor_specific_shortcut_tail_and_macro_names_delays(self):
         driver, old, _ = connect("delux-m800-m900-pro-3395", cid=93, mid=1)
@@ -602,15 +648,15 @@ class GateAndBackupTests(unittest.TestCase):
         with self.assertRaises(cx.DriverError):
             driver.restore(image)
 
-    def test_decoded_specs_need_the_opt_in(self):
-        driver, config, mouse = connect(gate=WriteGate())
+    def test_readable_source_state_supplies_preserved_header_bytes(self):
+        driver, config, mouse = connect()
         edited = config.copy()
         edited.profile().polling = 500
-        with self.assertRaises(WriteBlocked):
-            driver.write(config, edited)
-        self.assertEqual(mouse.writes, [])
+        driver.write(config, edited)
+        self.assertTrue(mouse.writes)
+        self.assertEqual(mouse.mem[0:2], bytes.fromhex("0253"))
 
-    def test_backup_restore_round_trip(self):
+    def test_raw_backup_is_inspectable_but_arbitrary_restore_is_refused(self):
         driver, config, mouse = connect()
         original = bytes(mouse.mem)
         image = json.loads(json.dumps(driver.backup()))
@@ -622,9 +668,10 @@ class GateAndBackupTests(unittest.TestCase):
                                        MacroEvent("key", 0x1B, False, 3)])
         driver.write(config, edited)
         self.assertNotEqual(bytes(mouse.mem), original)
-        driver.restore(image)
-        self.assertEqual(bytes(mouse.mem), original)
-        self.assertEqual(driver.read(), config)
+        before = bytes(mouse.mem)
+        with self.assertRaisesRegex(cx.NotSupported, "field-specific restore"):
+            driver.restore(image)
+        self.assertEqual(bytes(mouse.mem), before)
 
 
 if __name__ == "__main__":

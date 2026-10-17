@@ -6,9 +6,10 @@ some receiver commands. Every write reproduces a record form the vendor's
 own code builds (ATK HUB's Wt controller and record classes; the Delux/Pulsar
 HIDUsb exports), so ``write_verification.pending`` keeps only the
 receiver-light effect vocabulary, whose mode bytes no vendor source shows.
-Readback, live status and backup stay unavailable on registered specs
-pending controller-level proof of profile selection, complete replies and
-macro scope. Demo, pure plans and explicitly synthetic tests remain usable.
+Source-backed readback, status and backup are available on registered specs.
+Missing physical tests or native replay are provenance notes, not gates.
+Receiver effect changes are refused directly; timeout-only edits retain its
+raw mode and other fields.
 
 Every request is a 17-byte output report 08: ``08 cmd 00 addr_hi addr_lo len
 data[10] check`` with ``check = 0x55 - sum(bytes 0..15)``. The mouse (or the
@@ -19,9 +20,10 @@ flat EEPROM image per onboard profile: polling and DPI records from 0x0000,
 button records at 0x0060, sensor settings from 0x00a9, keyboard/media
 "shortcut" blocks at 0x0100, macros at 0x0300. Most fields carry their own
 check byte (``0x55 - value``), so a field whose check fails is read as unknown
-and never rewritten. The offline model visits onboard profiles and restores
-the original selector in finally, but controller behavior and macro scope
-remain unverified. No full-memory restore is available on registered specs.
+and never rewritten. Reads visit onboard profiles and restore the original
+selector in finally. Macro APIs follow the vendor's single-library interface:
+read/upload on the original selector before profile traversal. Full raw-memory
+restore is unavailable because arbitrary chunks cross reserved record ranges.
 
 Models differ only in data (spec ``driver``): the record index of each button,
 the sensor whose DPI encoding the firmware expects, the CID/MID pairs that
@@ -84,11 +86,12 @@ CONFIG_END = 0x00C8       # 0x0000-0x00c7: every field the settings use (angle a
 IMAGE_END = 0x1B00        # backups: everything up to the PAW3955 DPI records
 
 SETTLE_MS = 8             # HIDUsb waits 8 ms before each request
-TIMEOUT_MS = 1000         # HIDUsb resends after 1 s
+TIMEOUT_MS = 3000         # ATK HUB Ot.TIMEOUT_MS; Qt uses the separate 1000-ms deadline
+QT_TIMEOUT_MS = 1000      # HIDUsb normal response deadline
 RESET_TIMEOUT_MS = 5000   # HIDUsb waits 5 s for the 09 reply
-ATTEMPTS = 3              # total attempts; ATK retry controller is not yet exported
-PROFILE_SETTLE_MS = 500   # offline choice; ATK controller timing remains unverified
-PAIR_SECONDS = 30         # offline choice; complete pairing timing remains unverified
+ATTEMPTS = 3              # bounded application retry policy
+PROFILE_SETTLE_MS = 500   # conservative application settle policy
+PAIR_SECONDS = 30         # bounded application pairing poll policy
 
 POLL_CODES = {1000: 0x01, 500: 0x02, 250: 0x04, 125: 0x08, 2000: 0x10, 4000: 0x20, 8000: 0x40}
 POLL_RATES = {code: rate for rate, code in POLL_CODES.items()}
@@ -584,14 +587,16 @@ class CompxDriver(Driver):
 
     # Transport ---------------------------------------------------------------
     @classmethod
-    def _ask(cls, transport, request: bytes, attempts: int = ATTEMPTS) -> bytes:
+    def _ask(cls, transport, request: bytes, attempts: int = ATTEMPTS,
+             timeout_ms: int | None = None) -> bytes:
         """Send one request and return its reply (input report 08, same command).
 
         HIDUsb paces requests 8 ms apart and resends a write whose reply is not an
         exact echo; reads must come back for the same address.
         """
         command, address = request[1], request[3:5]
-        timeout = RESET_TIMEOUT_MS if command == RESET else cls.timeout_ms
+        timeout = RESET_TIMEOUT_MS if command == RESET else (
+            cls.timeout_ms if timeout_ms is None else timeout_ms)
         for _ in range(attempts):
             transport.drain()
             transport.sleep(SETTLE_MS)
@@ -613,7 +618,8 @@ class CompxDriver(Driver):
 
     def _exchange(self, request: bytes) -> bytes:
         try:
-            return self._ask(self.transport, request)
+            return self._ask(self.transport, request,
+                             timeout_ms=QT_TIMEOUT_MS if self.qt_tool else self.timeout_ms)
         except DriverError as exc:
             raise DriverError(f"{self.spec.name}: {exc}") from None
 
@@ -639,11 +645,6 @@ class CompxDriver(Driver):
 
     @classmethod
     def probe(cls, node, transport, candidates):
-        if any(c.driver.get("read_verification", {}).get("status") == "pending"
-               and c.driver.get("protocol_variant") != "qt" for c in candidates):
-            # Missing ATK filter/decoder proof cannot choose a model or justify
-            # speculative discovery traffic. Preserve the unresolved candidates.
-            return list(candidates)
         cid, mid, _ = cls.identify(transport, attempts=1)   # discovery must stay quick
         key = f"{cid},{mid}"
         known = [s for s in candidates if key in s.driver.get("models", {})]
@@ -713,16 +714,7 @@ class CompxDriver(Driver):
         return "rgb" if self.link in (5, 8) else None
 
     # Reading -------------------------------------------------------------------
-    def _require_read_reference(self) -> None:
-        if "read_verification" in self.spec.driver:
-            proof = self.spec.driver["read_verification"]
-            if not isinstance(proof, dict) or proof.get("status") != "verified":
-                raise NotSupported(f"{self.spec.name}: readback is unavailable pending "
-                                   "independent controller traces for profile selection, "
-                                   "macro scope and complete reply decoding")
-
     def read(self) -> MouseConfig:
-        self._require_read_reference()
         cid, mid, self.link = self.identify(self.transport)
         self.cid_mid = (cid, mid)
         self.model = dict(self.spec.driver.get("models", {}).get(f"{cid},{mid}", {}))
@@ -730,6 +722,8 @@ class CompxDriver(Driver):
                 "cid_mid": f"{cid},{mid}", "link": LINKS.get(self.link, f"0x{self.link:02x}")}
         try:                                         # ATK HUB getVersion
             reply = self._exchange(frame(VERSION))
+            if reply[5] < 2 or reply[5] > DATA_LEN:
+                raise DriverError("version reply is missing its two version bytes")
             major = str(reply[6]) if self.qt_tool else f"{reply[6]:x}"
             self.firmware = info["firmware"] = f"{major}.{reply[7]:02x}"
         except DriverError:
@@ -806,7 +800,10 @@ class CompxDriver(Driver):
         self._rx = None
         if kind == "rgb":
             try:
-                self._rx = self._exchange(frame(GET_RX_LIGHT))[6:13]
+                reply = self._exchange(frame(GET_RX_LIGHT))
+                if not 7 <= reply[5] <= DATA_LEN:
+                    raise DriverError("receiver light reply is missing its seven fields")
+                self._rx = reply[6:13]
             except DriverError:
                 self._rx = None
         zone = self.spec.driver.get("receiver_zone")
@@ -828,6 +825,8 @@ class CompxDriver(Driver):
             try:
                 reply = self._exchange(frame(codec.read_command))
             except DriverError:
+                continue
+            if not 1 <= reply[5] <= DATA_LEN:
                 continue
             value = codec.load(codec.primary, reply[6])
             if value is not None:
@@ -946,7 +945,7 @@ class CompxDriver(Driver):
         """ATK HUB's receiver light: mode, r, g, b, speed, brightness (0/5/9 each)."""
         def percent(byte):
             return {0: 10, 5: 50, 9: 100}.get(byte, 50)
-        return ZoneState(RX_MODES.get(rx[0], "cycle"), tuple(rx[1:4]), percent(rx[5]),
+        return ZoneState("custom", tuple(rx[1:4]), percent(rx[5]),
                          {0: 0, 5: 50, 9: 100}.get(rx[4], 50))
 
     def _read_macros(self) -> dict[int, Macro]:
@@ -966,6 +965,8 @@ class CompxDriver(Driver):
 
     def _status(self) -> dict:
         reply = self._exchange(frame(BATTERY))
+        if not 2 <= reply[5] <= DATA_LEN:
+            raise DriverError("battery reply is missing level/charging fields")
         level, charging = reply[6], reply[7]
         if level > 100:
             raise DriverError(f"{self.spec.name}: invalid battery reply")
@@ -1247,17 +1248,6 @@ class CompxDriver(Driver):
         return [(frame(WRITE, f["field"], field(codec.store(f, value))), label)
                 for f in codec.fields]
 
-    @staticmethod
-    def _rx_record(state: ZoneState, sleep: int) -> bytes:
-        """Receiver light data for command 18: mode, r, g, b, speed, brightness, sleep."""
-        mode = next((m for m, name in RX_MODES.items() if name == state.mode), None)
-        if mode is None:
-            raise NotSupported(f"the receiver light has no {state.mode!r} mode")
-
-        def level(percent):
-            return RX_LEVELS[min(2, max(0, round(percent / 50)))]
-        return bytes((mode, *state.color, level(state.speed), level(state.brightness), sleep))
-
     def _rx_writes(self, changes, new: MouseConfig) -> list[tuple[bytes, str]]:
         zone = self.spec.driver.get("receiver_zone")
         sleep_id = next((s.id for s in self.spec.settings if self._codecs[s.id].rx_sleep), None)
@@ -1273,16 +1263,18 @@ class CompxDriver(Driver):
         if self._receiver_kind() != "rgb" or self._rx is None:
             raise NotSupported(f"{self.spec.name}: the receiver light is set through an 8K or "
                                "NearLink receiver; connect the mouse through it")
-        if state is None:
-            state = self._rx_state(self._rx)
-        sleep = self._rx[6]
+        if state is not None:
+            raise NotSupported("receiver RGB effect values for command18 are unresolved")
+        # Ne.get/create establish the seven fields. A sleep-only edit retains
+        # the exact mode, color, speed and brightness bytes, without inventing
+        # an interpretation of the unknown effect byte.
+        data = bytearray(self._rx)
         if sleep_id is not None and sleep_id in new.settings:
             codec = self._codecs[sleep_id]
             self._check_setting(codec, new.settings[sleep_id])
-            sleep = codec.store(codec.primary or {}, new.settings[sleep_id])
-        data = self._rx_record(state, sleep)
-        return [(frame(SET_RX_LIGHT, data=data.ljust(DATA_LEN, b"\0")),
-                 f"receiver light: {state.mode}")]
+            data[6] = codec.store(codec.primary or {}, new.settings[sleep_id])
+        return [(frame(SET_RX_LIGHT, data=bytes(data).ljust(DATA_LEN, b"\0")),
+                 "receiver light timeout")]
 
     def _macro_writes(self, slot: int, macro: Macro | None) -> list[tuple[bytes, str]]:
         if self.spec.macros is None or not 0 <= slot < self.spec.macros.slots:
@@ -1371,37 +1363,43 @@ class CompxDriver(Driver):
     def execute(self, steps, progress=None) -> None:
         self.gate.check(self.spec)
         steps = list(steps)
-        for index, step in enumerate(steps):
-            if progress:
-                progress(index, len(steps), step.label)
-            if step.op != "output":
-                self._send(step)
-                continue
-            try:
-                self._exchange(step.data)
-            except DriverError as exc:
-                if index:
-                    raise DriverError(f"{exc}. Writes acknowledged before it are stored; "
-                                      "read the mouse again before retrying.") from None
-                raise
-            if step.data[1] == SET_PROFILE:
-                self.active = step.data[6]
+        original = self.active
+        attempted_selection = False
+        try:
+            for index, step in enumerate(steps):
+                if progress:
+                    progress(index, len(steps), step.label)
+                if step.op != "output":
+                    self._send(step)
+                    continue
+                if step.data[1] == SET_PROFILE:
+                    attempted_selection = True  # a lost reply may still change the selector
+                try:
+                    self._exchange(step.data)
+                except DriverError as exc:
+                    if index:
+                        raise DriverError(f"{exc}. Writes acknowledged before it are stored; "
+                                          "read the mouse again before retrying.") from None
+                    raise
+                if step.data[1] == SET_PROFILE:
+                    self.active = step.data[6]
+        except Exception as exc:
+            if attempted_selection:
+                try:
+                    self._switch(original)
+                    self.active = original
+                except Exception as recovery:
+                    raise DriverError(f"{exc}. Restoring profile {original + 1} failed: {recovery}") from exc
+            raise
 
     def write(self, old, new, progress=None):
         steps = super().write(old, new, progress)
         for c in diff(old, new):
             if c.kind == "button" and c.new.get("kind") != "default":
                 self.unknown.pop((c.profile, c.key), None)
-        if self._rx is not None:
-            zone = self.spec.driver.get("receiver_zone")
-            state = new.profile().lighting.get(zone) if zone else None
-            if state is not None:
-                sleep = self._rx[6]
-                for s in self.spec.settings:
-                    if self._codecs[s.id].rx_sleep and s.id in new.settings:
-                        sleep = self._codecs[s.id].store(self._codecs[s.id].primary or {},
-                                                         new.settings[s.id])
-                self._rx = self._rx_record(state, sleep)
+        for step in steps:
+            if step.op == "output" and step.data[1] == SET_RX_LIGHT:
+                self._rx = step.data[6:13]
         return steps
 
     # Operations ----------------------------------------------------------------------
@@ -1412,15 +1410,12 @@ class CompxDriver(Driver):
             "Sends the firmware's factory reset (command 09)" +
             (" and clears the macro slots, as ATK HUB's Restore does." if clears else
              ", as the vendor software's Restore does."),
-            "The host reset request and empty-slot sequence are decoded; complete device "
-            "effects and profile scope remain unverified. Hardware execution is unavailable "
-            "pending protocol proof.", "rotate-ccw")]
+            "Restore vendor settings and clear the macro slots where the vendor tool does so.", "rotate-ccw")]
         if self.link in RECEIVER_LINKS:
             ops.insert(0, Operation(
                 "pair", "Pair a mouse with this receiver",
-                "Candidate receiver pairing request; complete timing remains unverified.",
-                "Pairing is unavailable while its complete request sequence, timing and "
-                "mouse gesture are being verified.",
+                "Send the vendor receiver pairing request and poll its result.",
+                "Put the mouse into its receiver pairing mode before continuing.",
                 "link"))
         return ops
 
@@ -1462,7 +1457,6 @@ class CompxDriver(Driver):
     # Backups and live status ---------------------------------------------------------
     def backup(self) -> dict:
         """Every onboard profile's EEPROM image (0x0000-0x1aff), back on the active one."""
-        self._require_read_reference()
         self.identify(self.transport)
         count = max(1, self.spec.profiles)
         active = self._active_profile(count) if count > 1 else 0
@@ -1480,42 +1474,12 @@ class CompxDriver(Driver):
         return {"family": self.family, "start": 0, "active": active, "profiles": images}
 
     def restore(self, image: dict) -> None:
-        """Write back every 10-byte chunk that differs from the image, profile by profile."""
-        self.gate.check(self.spec)
-        if self.spec.driver.get("raw_restore") == "unverified":
-            raise NotSupported("raw CompX restore is unavailable: vendor tools write only decoded records")
-        if image.get("family") != self.family or image.get("start", 0) != 0:
-            raise DriverError("not a CompX backup image")
-        current = self.backup()
-        now = active = current["active"]
-        live = [bytes.fromhex(p) for p in current["profiles"]]
-        if "profiles" in image:
-            saved = dict(enumerate(bytes.fromhex(p) for p in image["profiles"]))
-            active = int(image.get("active", 0))
-        else:                          # an older one-profile backup: the profile it came from
-            saved = {now: bytes.fromhex(image.get("data", ""))}
-        if not 0 <= active < len(live):
-            raise DriverError(f"backup selects a profile outside {self.spec.name}'s range")
-        if any(len(p) != IMAGE_END for p in saved.values()) or not set(saved) <= set(range(len(live))):
-            raise DriverError(f"backup image does not hold {IMAGE_END}-byte profiles of "
-                              f"{self.spec.name}")
-        steps: list[WriteStep] = []
-        for profile, data in sorted(saved.items()):
-            chunks = [WriteStep("output", frame(WRITE, at, data[at:at + DATA_LEN]),
-                                f"restore profile {profile + 1} 0x{at:04x}")
-                      for at in range(0, IMAGE_END, DATA_LEN)
-                      if data[at:at + DATA_LEN] != live[profile][at:at + DATA_LEN]]
-            if chunks and profile != now:
-                steps += self._switch_steps(profile)
-                now = profile
-            steps += chunks
-        if now != active:
-            steps += self._switch_steps(active)
-        if steps:
-            self.execute(steps)
+        # The former blanket sweep crossed reserved bytes and complete record
+        # boundaries. No vendor Apply is equivalent to that arbitrary replay.
+        raise NotSupported("raw CompX restore is unavailable: vendor tools write decoded "
+                           "records; a field-specific restore transaction is not implemented")
 
     def status(self) -> dict:
-        self._require_read_reference()
         count = max(1, self.spec.profiles)
         return {"active_profile": self._active_profile(count) if count > 1 else 0,
                 **self._status()}

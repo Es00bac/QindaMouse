@@ -1,0 +1,167 @@
+{
+  "date": "2026-10-17",
+  "kind": "static-vendor-source-audit",
+  "source": {
+    "path_on_qinda": "/mnt/storage/qindamouse-vendor/atk-hub/unpacked/app/resources/main/app.asar.extracted/static/filter-B6RHekbD.js",
+    "sha256": "e62a7f70c49ed277fa7b4f850edd4c86cb88c824b48f6e79da997ff4c75fa3e6",
+    "method_excerpt_offsets": "UTF-8-decoded Unicode codepoint offsets, end exclusive; no module initializer execution",
+    "methods": {
+      "getVersion": {
+        "start_codepoint": 70548,
+        "end_codepoint": 70693,
+        "sha256_utf8_excerpt": "e2c6da541787498735b610c2bfee964107fdd785fc80c4bcab2e6028a283b929"
+      },
+      "getMouseInfo": {
+        "start_codepoint": 70792,
+        "end_codepoint": 71325,
+        "sha256_utf8_excerpt": "9be86acd0348e83fc0597667fd5fabcf5e7f160e20d04d3a57bd7d4a12195fea"
+      },
+      "getMouseCidMid": {
+        "start_codepoint": 71325,
+        "end_codepoint": 71811,
+        "sha256_utf8_excerpt": "2c464177426ae40eafd98fb1674058a34ab281b3a4b73674254db83c054b6a24"
+      },
+      "getCurrentKeyMatrix": {
+        "start_codepoint": 72485,
+        "end_codepoint": 72927,
+        "sha256_utf8_excerpt": "2326ed783ebec6fc15568b9af56d2092853217b5b3ba69a2e9f1ce465ed8a794"
+      },
+      "getMouseFunction": {
+        "start_codepoint": 76484,
+        "end_codepoint": 79340,
+        "sha256_utf8_excerpt": "4707506668a090d723a46b39b4dca164c88e8f67ecff5c6e363619fb0c3d0f40"
+      },
+      "getMacro": {
+        "start_codepoint": 81887,
+        "end_codepoint": 82904,
+        "sha256_utf8_excerpt": "330fa587f7737f3818681297c74048a4c6e2cc0b44ce131d24be736cf96dc00f"
+      },
+      "setMacro": {
+        "start_codepoint": 82904,
+        "end_codepoint": 84517,
+        "sha256_utf8_excerpt": "b5a91795a03f81fd0b0854ebe065e282830fbbf9971ce384b8e0e4ed5c953ac9"
+      },
+      "getProfile": {
+        "start_codepoint": 84517,
+        "end_codepoint": 84637,
+        "sha256_utf8_excerpt": "7f4fa43be30f24b784aa5344c4acacbab35471c05795055bf5e8daf759af8566"
+      },
+      "setProfile": {
+        "start_codepoint": 84637,
+        "end_codepoint": 84723,
+        "sha256_utf8_excerpt": "73d63768673f7330248dcbdd41446dcd68de6823c6b571c993ae92a15a5acfc7"
+      },
+      "getDeviceData": {
+        "start_codepoint": 84723,
+        "end_codepoint": 85618,
+        "sha256_utf8_excerpt": "2f524ba69a3cd0ec7a4299f6b1e18bf8385f605834bdc6f777faa49bc5b95df3"
+      }
+    },
+    "represented_model_cid_mid_table_offsets": {
+      "atk-a9-pro-max": {
+        "2,85": 108188
+      },
+      "atk-a9-ultra": {
+        "1,3": 114894,
+        "2,87": 114273
+      },
+      "atk-a9": {
+        "2,99": 104904
+      },
+      "atk-dragonfly-f1": {
+        "2,1": 96818,
+        "2,2": 97065,
+        "2,3": 97496,
+        "2,4": 97751,
+        "2,5": 98122,
+        "2,6": 98302,
+        "2,19": 99306,
+        "2,20": 99559,
+        "2,33": 98482,
+        "2,48": 98854,
+        "2,52": 99052,
+        "2,104": 97243,
+        "2,105": 97937,
+        "2,106": 98663
+      },
+      "atk-f1-pro": {
+        "2,36": 110035,
+        "2,37": 110183
+      },
+      "atk-f1-ultra": {
+        "2,42": 112243,
+        "2,45": 112737,
+        "2,50": 113254
+      },
+      "atk-x1-pro": {
+        "2,38": 110332,
+        "2,39": 110485
+      },
+      "atk-x1-ultimate": {
+        "2,46": 113083
+      },
+      "atk-x1-ultra": {
+        "2,43": 112429,
+        "2,70": 114047
+      },
+      "vxe-r1-3950": {
+        "2,125": 122816,
+        "2,126": 122970,
+        "2,127": 122666
+      },
+      "vxe-r1-pro": {
+        "2,7": 99726,
+        "2,8": 99894,
+        "2,27": 100129,
+        "2,28": 100369,
+        "2,34": 100926
+      },
+      "vxe-r1-se": {
+        "2,29": 103614,
+        "2,30": 103845,
+        "2,31": 104014,
+        "2,32": 104184,
+        "2,116": 104353,
+        "2,130": 103388
+      },
+      "vxe-r1-ultra": {
+        "1,20": 109757,
+        "2,114": 102965
+      },
+      "vxe-r1": {
+        "2,11": 101158,
+        "2,12": 101382
+      }
+    }
+  },
+  "qt_sources": {
+    "HIDUsb.dll_sha256": "abbc0a8175fe91471ae6e082abacd69137ac725f22079104478e6ff0b7a9e6e1",
+    "generic_reader": "UsbServer_ReadFalshData0x18000fe50 accepts start,length and emits <=10-byte chunks; unflagged branch",
+    "parser": "ProtocolDataParser0x1800074a0, sixteen shortcut/macro slots",
+    "profile": "Delux executable0x1400b47b0 case0e: one-byte reply exposes4 choices;0x1400645f0 selects; corresponding Pulsar handler0x14007a200"
+  },
+  "resolutions": [
+    "All18 read_verification freezes removed. Missing physical tests, native replay or external review are not gates.",
+    "ATK identification offsets and hexadecimal version formatting come from ze/_e and Wt, while Ot matches returned commands and replaces raw reply DataViews.",
+    "Four Qt onboard profiles are represented; active1..3 is no longer rejected merely because specs had a single-profile placeholder.",
+    "Macro APIs follow vendor single-library use: read/upload on original selector; no claim that physical backing storage is identical between selectors.",
+    "Partial-write failure restores original selection, including after lost switch acknowledgement.",
+    "Version/battery/receiver-light reads reject insufficient declared payloads.",
+    "Only receiver lighting zone remains pending. Receiver effects refuse before output; sleep-only edits preserve raw first6bytes. Receiver cache updates only from actually executed command18.",
+    "Raw restore always refuses arbitrary changed-chunk replay across reserved fields."
+  ],
+  "remaining_unsupported": [
+    "receiver command18 numeric effect meanings and effect/color/brightness/speed edits",
+    "raw restore until field-specific vendor transactions are implemented",
+    "Qt macro clear transaction",
+    "ATK rotation combined-record controls and other explicitly unimplemented Windows features",
+    "flagged length0x80 transport branch; current paths use documented unflagged branch"
+  ],
+  "verification": {
+    "command": "python3 -m unittest -q tests.test_driver_compx tests.test_reference_trace tests.test_core tests.test_hidraw tests.test_udev tests.test_art",
+    "result": "85 tests passed in1.384s; final incremental receiver-cache regression rerun passed (same85 tests).",
+    "source_execution": "No new native execution. Existing saved fixture provenance checks passed.",
+    "hardware_access": "None; synthetic transports only",
+    "ui": "Skipped repeated broad UI sweep as requested; root owns combined validation"
+  }
+}

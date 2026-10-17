@@ -1,3 +1,7 @@
+> Historical review snapshot. Current source-audit resolutions and availability
+> are documented in `../protocols/compx.md` and `compx-controller-resolution.json`.
+> Missing hardware/native replay alone is not a protocol restriction.
+
 # compx native record cases: second-model review
 Reviewer: gpt-6-astra (Codex, read-only), 2026-10-17.
 All three partial encoder observations match their case digests, static derivations and Qt codec outputs. No critical or major findings; two notes below. Hardware parity remains unestablished. Inspection and Python checks were read-only; no devices or vendor executables were run.

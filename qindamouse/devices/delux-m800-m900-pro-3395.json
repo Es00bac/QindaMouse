@@ -144,7 +144,7 @@
     2000,
     4000
   ],
-  "profiles": 1,
+  "profiles": 4,
   "macros": {
     "slots": 16,
     "max_events": 70,
@@ -227,14 +227,9 @@
       5
     ],
     "protocol_variant": "qt",
-    "read_verification": {
-      "status": "pending",
-      "reason": "Controller-level profile selection, macro scope and complete replies are not independently reproduced."
-    },
-    "raw_restore": "unverified",
-    "write_verification": {
-      "pending": [],
-      "reason": "Every offered write reproduces a form the vendor's own code builds: named HIDUsb.dll exports, the ProtocolDataUpdate worker and the native encoder runs in docs/protocols/compx.md. Hardware confirmation is still pending, so the spec stays at support level decoded."
+    "raw_restore": "unsupported",
+    "verification_notes": {
+      "source_audit": "Vendor HIDUsb readers, packetizer, parser and setting builders establish these paths; saved encoder fixtures and offline transport checks supplement the source. Physical hardware and complete native replay are not prerequisites."
     }
   },
   "sources": [
@@ -245,7 +240,9 @@
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: record formats and DPI encodings shared with the CompX firmware",
     "binary delux-gaming-driver HIDUsb.dll MouseConfigParser 0x180007060: boolean sensor fields at 0xab/0xaf/0xb1; ProtocolDataUpdate 0x1800079c0: independent per-field writes",
     "binary delux-gaming-driver HIDUsb.dll UsbServer_EnterDonglePairOnlyCid 0x1800104e0 and UsbServer_SetClearSetting 0x1800106f0; CID from vendor Config.ini",
-    "binary delux-gaming-driver DELUX Gaming Driver.exe 0x1400f5fb0: ten DPI-light brightness bytes; 0x1400f61b0 speed stored directly"
+    "binary delux-gaming-driver DELUX Gaming Driver.exe 0x1400f5fb0: ten DPI-light brightness bytes; 0x1400f61b0 speed stored directly",
+    "Delux onUsbDataReceived0x1400b47b0 case0x0e: valid one-byte selector reply exposes four onboard choices; UI0x1400645f0 sends UsbServer_SetCurrentConfig. Pulsar corresponding selector handler0x14007a200.",
+    "source audit docs/verification/compx-controller-resolution.json: read/status/backup, identification/profile/selector recovery and macro-library API; no hardware/native-replay gate; raw restore remains a separate unsupported transaction"
   ],
   "notes": "Decoded from the Delux Gaming Driver; not yet confirmed on hardware. The tool's six drives are three bodies (Picture/Buttoninterface/mouse0..5.png, one per MID) with a PAW3395 or a PAW3950; the tool does not name them, the vendor page lists M800mini PRO, M900PRO, M900PRO V2 and M900mini PRO. Polling up to 4000 Hz (the tool's rate buttons).",
   "lighting": {

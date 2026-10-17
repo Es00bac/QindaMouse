@@ -431,24 +431,12 @@
     "profile_cycle": 255,
     "dpi_led": "dpi",
     "receiver_zone": "receiver",
-    "read_verification": {
-      "status": "pending",
-      "reason": "Controller-level profile selection, macro scope and complete replies are not independently reproduced."
-    },
-    "raw_restore": "unverified",
+    "raw_restore": "unsupported",
     "write_verification": {
       "pending": [
-        "lighting",
-        "zone:receiver",
-        "lighting:off",
-        "lighting:cycle",
-        "lighting:breathing",
-        "lighting:steady",
-        "lighting:neon",
-        "lighting:spectrum-breathing",
-        "lighting:rainbow"
+        "zone:receiver"
       ],
-      "reason": "The receiver-light mode bytes of command 18 still have no vendor source for their effect values; every other write now reproduces a record form ATK HUB's own code builds (docs/protocols/compx.md)."
+      "reason": "Receiver RGB effect values for command18 are unresolved; changes to the receiver lighting zone are refused. Other mouse settings follow the vendor source."
     }
   },
   "sources": [
@@ -458,7 +446,8 @@
     "config atk-hub-3.2.28 demoMode.store-CXKd1LXo.js: CompX key menus (FF), combination encoder, report-rate options per link",
     "binary delux-gaming-driver HIDUsb.dll 0x18000f060 (check byte), 0x180012190 UsbReaderWriterServer (WriteFile of the 17-byte output report 08 at 0x18001264e)",
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: Wt controller write forms (setKey/setShortcutAction/setMouseDpiValues/setMousePerformance/setMacro), at/st composite records, je header, ButtonKeyClass and value enums, Address enum, ReportRate codes, DPI tables le/ge",
-    "binary delux-gaming-driver HIDUsb.dll MouseConfigParser 0x180007060: sensor sleep enable/time at 0xb5/0xb7 with defaults off and 60 s"
+    "binary delux-gaming-driver HIDUsb.dll MouseConfigParser 0x180007060: sensor sleep enable/time at 0xb5/0xb7 with defaults off and 60 s",
+    "source audit docs/verification/compx-controller-resolution.json: read/status/backup, identification/profile/selector recovery and macro-library API; no hardware/native-replay gate; raw restore remains a separate unsupported transaction"
   ],
   "notes": "Decoded from ATK HUB; not yet confirmed on hardware. Reads and writes act on the active onboard profile (4 onboard profiles, switched by a button bound to Profile). Rates above 1000 Hz need an 8K/4K/2K receiver or an 8K cable link; the driver refuses rates the current link cannot carry. No DPI button (ATK HUB flag noBottomButton).",
   "lighting": {
