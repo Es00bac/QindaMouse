@@ -9,10 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 MOUSE_BUTTONS = ("left", "right", "middle", "back", "forward")
-DPI_OPS = ("up", "down", "cycle", "shift", "stage")
+DPI_OPS = ("up", "down", "cycle", "shift", "stage", "lock")
 PROFILE_OPS = ("up", "down", "cycle", "select")
 SCROLL_DIRS = ("up", "down", "left", "right")
 MACRO_MODES = ("once", "count", "hold", "toggle", "any-key")
+LIGHT_TOGGLES = ("all", "dpi", "logo", "strip")     # which lights a toggle switches
 
 MOD_CTRL, MOD_SHIFT, MOD_ALT, MOD_GUI = 0x01, 0x02, 0x04, 0x08
 MOD_RCTRL, MOD_RSHIFT, MOD_RALT, MOD_RGUI = 0x10, 0x20, 0x40, 0x80
@@ -58,14 +59,15 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
         Param("mode", "choice", MACRO_MODES, default="once", opt_in=("any-key",)),
         Param("count", "int", minimum=1, maximum=255, default=1))),
     ActionKind("dpi", "DPI", "Performance", (
-        Param("op", "choice", DPI_OPS, default="cycle"),
+        Param("op", "choice", DPI_OPS, default="cycle", opt_in=("lock",)),
         Param("stage", "int", maximum=15, default=0),
         Param("dpi", "int", maximum=60000, default=400))),
     ActionKind("profile", "Profile", "Performance", (
         Param("op", "choice", PROFILE_OPS, default="cycle"),
         Param("profile", "int", maximum=15, default=0))),
     ActionKind("polling-cycle", "Cycle polling rate", "Performance"),
-    ActionKind("lighting-toggle", "Toggle lighting", "Lighting"),
+    ActionKind("lighting-toggle", "Toggle lighting", "Lighting", (
+        Param("zone", "choice", LIGHT_TOGGLES, default="all", opt_in=("dpi", "logo", "strip")),)),
     ActionKind("lighting-cycle", "Cycle lighting effect", "Lighting"),
     ActionKind("layer-shift", "Shift layer", "Performance"),   # hold: the spec's layer
 )}
@@ -161,6 +163,8 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
             return f"DPI stage {action.get('stage', 0) + 1}"
         if op == "shift":
             return f"DPI shift {action.get('dpi', 400)}"
+        if op == "lock":
+            return f"DPI lock {action.get('dpi', 400)}"
         return f"DPI {op}"
     if kind == "profile":
         op = action.get("op", "cycle")

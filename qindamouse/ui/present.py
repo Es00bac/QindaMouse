@@ -45,7 +45,8 @@ CHOICE_LABELS = {
     "forward": "Forward", "up": "Up", "down": "Down", "cycle": "Cycle",
     "shift": "Sniper", "stage": "Stage", "select": "Select", "once": "Once",
     "count": "Repeat", "hold": "While held", "toggle": "Toggle",
-    "any-key": "Until any key",
+    "any-key": "Until any key", "lock": "Lock", "all": "All lights", "logo": "Logo",
+    "strip": "Light strip",
 }
 MODE_LABELS = {
     "off": "Off", "steady": "Steady", "breathing": "Breathing", "cycle": "Spectrum",
@@ -361,6 +362,9 @@ def options(spec: DeviceSpec | None = None) -> dict:
         "dpiOps": choices("op", _allowed(spec, "dpi", "op", act.DPI_OPS)),
         "profileOps": choices("op", _allowed(spec, "profile", "op", act.PROFILE_OPS)),
         "macroModes": choices("mode", _allowed(spec, "macro", "mode", act.MACRO_MODES)),
+        "lightToggles": [dict(c, text="DPI indicator" if c["value"] == "dpi" else c["text"])
+                         for c in choices("zone", _allowed(spec, "lighting-toggle", "zone",
+                                                           act.LIGHT_TOGGLES))],
         "modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
                       if bit in allowed_bits],
         "keys": [k for k in key_choices() if k["usage"] in keys_allowed],

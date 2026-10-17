@@ -240,9 +240,10 @@ Tk.Flex {
         }
     }
     Tk.PropertyRow {
-        visible: params.kind === "dpi" && params.action.op === "shift"
-        label: "Sniper DPI"
-        hint: "Held, the button switches to this DPI; released, it goes back."
+        visible: params.kind === "dpi" && (params.action.op === "shift" || params.action.op === "lock")
+        label: params.action.op === "lock" ? "Locked DPI" : "Sniper DPI"
+        hint: params.action.op === "lock" ? "The button fixes the sensor at this DPI (the vendor's DPI Lock)."
+            : "Held, the button switches to this DPI; released, it goes back."
         Tk.NumberField {
             value: params.action.dpi || 400
             from: params.spec.dpi ? params.spec.dpi.min : 100
@@ -251,6 +252,14 @@ Tk.Flex {
             suffix: " DPI"
             onValueModified: function(v) { params.editor.setParam("dpi", v) }
         }
+    }
+    Tk.Segmented {
+        visible: params.kind === "lighting-toggle" && (params.options.lightToggles || []).length > 1
+        stretch: true
+        tooltip: "Which lights the button switches"
+        model: params.options.lightToggles || []
+        currentIndex: params.valueIndex(params.options.lightToggles || [], params.action.zone)
+        onActivated: function(i) { params.editor.setParam("zone", params.options.lightToggles[i].value) }
     }
     Tk.Segmented {
         visible: params.kind === "profile"

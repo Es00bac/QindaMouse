@@ -61,7 +61,7 @@ WRITE, READ, RESET = 0x07, 0x08, 0x09
 GET_PROFILE, SET_PROFILE, VERSION = 0x0E, 0x0F, 0x12
 SET_RX_SIMPLE, GET_RX_SIMPLE = 0x14, 0x15        # 4K/"single RGB" receiver LED mode
 SET_RX_LIGHT, GET_RX_LIGHT = 0x18, 0x19          # receiver RGB light
-PAIRED = 3                                      # 06 reply status: pairing succeeded
+PAIRED, PAIR_FAILED = 3, 2                      # 06 status (Delux PairingUsbDataReceived)
 
 POLLING = 0x0000          # [code, check]
 STAGE_COUNT = 0x0002      # [count, check]
@@ -69,6 +69,8 @@ STAGE = 0x0004            # [current stage, check]
 DPI = 0x000C              # 8 x [x, y, ex, check]
 DPI_COLORS = 0x002C       # 8 x [r, g, b, check]
 DPI_LED = 0x004C          # [mode, chk, brightness, chk, speed, chk, enable, chk]
+LIGHT = 0x00A0            # decoration light: [mode, r, g, b, speed, brightness, check of 6]
+LIGHT_ENABLE = 0x00A7     # [enable, chk]
 BUTTONS = 0x0060          # 16 x [class, v1, v2, check]
 SHORTCUTS = 0x0100        # 16 x 0x20: count, count x [state|type, v1, v2], check
 MACROS = 0x0300           # 16 x 0x180: name (31), count, count x 5 bytes, check
@@ -112,6 +114,8 @@ T_MODIFIER, T_KEY, T_MEDIA, T_MOUSE, T_SCROLL = 0, 1, 2, 4, 6
 LED_MODES = {"steady": 1, "breathing": 2}           # the record at 0x004c
 LED_BRIGHTNESS = (16, 128, 255)            # ATK HUB low / medium / high
 LED_SPEED = (1, 3, 5)                      # ATK HUB slow / medium / fast
+LIGHT_TOGGLES = {"all": 0, "dpi": 1, "logo": 3, "strip": 4}   # class 08 v1 (Delux/Pulsar)
+DPI_LOCK = 0x0A                            # class 0a: v1 = the sensor's DPI register value
 MACRO_HEADER = bytes([8]) + bytes([2] * 8) + bytes([0xFF] * 22)   # ATK HUB's name field
 # Receiver RGB light (commands 18/19): mode bytes are ATK HUB's light enum.
 RX_MODES = {0: "off", 1: "cycle", 2: "breathing", 3: "steady", 4: "neon",
@@ -162,6 +166,17 @@ def _writes(address: int, data: bytes, limit: int | None = None) -> list[bytes]:
             chunk = chunk.ljust(min(DATA_LEN, limit - start), b"\0")
         out.append(frame(WRITE, address + start, chunk))
     return out
+
+
+def _level(percent: int, levels) -> int:
+    """The stored level nearest ``percent`` (0-100) on a vendor's level scale."""
+    return levels[min(len(levels) - 1, max(0, round(percent * (len(levels) - 1) / 100)))]
+
+
+def _percent(value: int, levels) -> int:
+    """The percentage a stored level shows as (the nearest level for odd values)."""
+    index = min(range(len(levels)), key=lambda i: abs(levels[i] - value))
+    return round(index * 100 / (len(levels) - 1)) if len(levels) > 1 else 100
 
 
 def _version(text) -> float | None:
@@ -631,9 +646,12 @@ class CompxDriver(Driver):
             raise NotSupported(f"{s.label} {s.text(value)}: {why}")
 
     def _receiver_kind(self) -> str | None:
-        """The receiver light ATK HUB offers on this connection: rgb, single or None."""
+        """The receiver light the vendor tool offers on this connection: rgb, single or None."""
         if self.link not in RECEIVER_LINKS:
             return None
+        if "receiver_light" in self.spec.driver:    # Delux/Pulsar: one status LED (command 14)
+            kind = self.spec.driver["receiver_light"]
+            return None if kind == "none" else kind
         kind = RECEIVER_LIGHTS.get(self.node.pid) if self.node is not None else None
         if kind is not None:
             return None if kind == "none" else kind
@@ -788,8 +806,11 @@ class CompxDriver(Driver):
             return None
         if kind == 0x07 and (v1, v2) == (0, 0):
             return act.make("polling-cycle")
-        if kind == 0x08 and (v1, v2) == (0, 0):
-            return act.make("lighting-toggle")
+        if kind == 0x08 and v2 == 0:
+            zone = next((z for z, code in LIGHT_TOGGLES.items() if code == v1), None)
+            return zone and act.make("lighting-toggle", zone=zone)
+        if kind == DPI_LOCK and v2 == 0:
+            return act.make("dpi", op="lock", dpi=50 * (v1 + 1))
         if kind == 0x09 and v2 == 0 and PROFILE_SELECT <= v1 < PROFILE_SELECT + 4:
             return act.make("profile", op="select", profile=v1 - PROFILE_SELECT)
         return None
@@ -818,18 +839,36 @@ class CompxDriver(Driver):
         active = current if valid(image[STAGE:STAGE + 2]) and current < count else 0
         return DpiConfig(stages, active)
 
+    def _led_levels(self) -> tuple[tuple, tuple]:
+        """The DPI indicator's brightness and speed scales (ATK HUB: 3 each; Delux: 10 and 5)."""
+        drv = self.spec.driver
+        return tuple(drv.get("led_brightness", LED_BRIGHTNESS)), tuple(drv.get("led_speed", LED_SPEED))
+
     def _decode_led(self, image: bytes) -> dict[str, ZoneState]:
+        lighting: dict[str, ZoneState] = {}
         zone = next((z for z in self.spec.zones if z.id == self.spec.driver.get("dpi_led")), None)
-        if zone is None:
-            return {}
-        led = image[DPI_LED:DPI_LED + 8]
-        mode, brightness, speed, enable = led[0], led[2], led[4], led[6]
-        name = next((n for n, m in LED_MODES.items() if m == mode), "steady")
-        if valid(led[6:8]) and enable == 0:
-            name = "off"
-        level = brightness if valid(led[2:4]) else 128
-        return {zone.id: ZoneState(name, (255, 255, 255), round(level * 100 / 255),
-                                   max(0, min(100, (speed - 1) * 25)) if valid(led[4:6]) else 50)}
+        if zone is not None:
+            brightness_levels, speed_levels = self._led_levels()
+            led = image[DPI_LED:DPI_LED + 8]
+            mode, brightness, speed, enable = led[0], led[2], led[4], led[6]
+            name = next((n for n, m in LED_MODES.items() if m == mode), "steady")
+            if valid(led[6:8]) and enable == 0:
+                name = "off"
+            lighting[zone.id] = ZoneState(
+                name, (255, 255, 255),
+                _percent(brightness, brightness_levels) if valid(led[2:4]) else 50,
+                _percent(speed, speed_levels) if valid(led[4:6]) else 50)
+        light = self.spec.driver.get("light_zone")
+        if light:
+            rec, enable = image[LIGHT:LIGHT + 7], image[LIGHT_ENABLE:LIGHT_ENABLE + 2]
+            levels = tuple(self.spec.driver.get("light_levels", RX_LEVELS))
+            if check(rec[:6]) == rec[6] and rec[0] in RX_MODES:
+                name = RX_MODES[rec[0]]
+                if valid(enable) and enable[0] == 0:
+                    name = "off"
+                lighting[light] = ZoneState(name, tuple(rec[1:4]), _percent(rec[5], levels),
+                                            _percent(rec[4], levels))
+        return lighting
 
     @staticmethod
     def _rx_state(rx: bytes) -> ZoneState:
@@ -883,7 +922,13 @@ class CompxDriver(Driver):
         if kind == "polling-cycle":
             return 0x07, 0, 0
         if kind == "lighting-toggle":
-            return 0x08, 0, 0
+            return 0x08, LIGHT_TOGGLES[action["zone"]], 0
+        if kind == "dpi" and action["op"] == "lock":   # Delux DPIChange: dpi / 50 - 1
+            codec, _ = self._codec()
+            raw = action["dpi"] // 50 - 1
+            if codec not in ("x50", "ultra") or action["dpi"] % 50 or not 0 <= raw <= 0xFF:
+                raise NotSupported(f"{self.spec.name} cannot lock at {action['dpi']} DPI")
+            return DPI_LOCK, raw, 0
         if kind == "profile" and action["op"] == "cycle":
             return 0x09, int(drv.get("profile_cycle", 0xFF)), 0
         if kind == "profile" and action["op"] == "select" and 0 <= action["profile"] < 4:
@@ -949,24 +994,52 @@ class CompxDriver(Driver):
                                f"{LINKS.get(self.link, 'current one')}")
         return frame(WRITE, POLLING, field(POLL_CODES[rate])), f"polling {rate} Hz"
 
-    @staticmethod
-    def _led_record(state: ZoneState) -> bytes:
+    def _led_record(self, state: ZoneState) -> bytes:
         """ATK HUB's DPI light record: mode, brightness, speed, enable (mode 00 00 when off)."""
         if state.mode not in ("off", *LED_MODES):
             raise NotSupported(f"the DPI indicator has no {state.mode!r} mode")
-
-        def level(percent, levels):              # ATK HUB offers three levels of each
-            return levels[min(2, max(0, round(percent / 50)))]
-
+        brightness_levels, speed_levels = self._led_levels()
         mode = b"\0\0" if state.mode == "off" else field(LED_MODES[state.mode])
-        return (mode + field(level(state.brightness, LED_BRIGHTNESS))
-                + field(level(state.speed, LED_SPEED)) + field(0 if state.mode == "off" else 1))
+        return (mode + field(_level(state.brightness, brightness_levels))
+                + field(_level(state.speed, speed_levels)) + field(0 if state.mode == "off" else 1))
 
     def _led_writes(self, old: ZoneState | None, new: ZoneState) -> list[tuple[bytes, str]]:
         rec = self._led_record(new)
-        if old is not None and old.mode in ("off", *LED_MODES) and self._led_record(old) == rec:
+        known = old is not None and old.mode in ("off", *LED_MODES)
+        if known and self._led_record(old) == rec:
             return []
-        return [(frame(WRITE, DPI_LED, rec), f"DPI indicator: {new.mode}")]
+        label = f"DPI indicator: {new.mode}"
+        if self.spec.driver.get("led_style") != "fields":
+            return [(frame(WRITE, DPI_LED, rec), label)]
+        # Delux/Pulsar ProtocolDataUpdate: each changed field on its own; "off" only clears
+        # the enable field and keeps the mode the indicator returns to.
+        before = self._led_record(old) if known else b"\xff" * 8
+        return [(frame(WRITE, DPI_LED + at, rec[at:at + 2]), label)
+                for at in range(0, 8, 2)
+                if rec[at:at + 2] != before[at:at + 2] and not (at == 0 and new.mode == "off")]
+
+    def _light_writes(self, old: ZoneState | None, new: ZoneState) -> list[tuple[bytes, str]]:
+        """The decoration light (Delux LedBar): 7-byte record at 0x00a0, enable at 0x00a7."""
+        mode = next((m for m, name in RX_MODES.items() if name == new.mode), None)
+        if mode is None:
+            raise NotSupported(f"{self.spec.name}: the light has no {new.mode!r} effect")
+        levels = tuple(self.spec.driver.get("light_levels", RX_LEVELS))
+
+        def body(state, mode_byte):
+            data = bytes((mode_byte, *state.color, _level(state.speed, levels),
+                          _level(state.brightness, levels)))
+            return data + bytes((check(data),))
+        writes = []
+        label = f"light: {new.mode}"
+        old_mode = next((m for m, name in RX_MODES.items() if old and name == old.mode), None)
+        if new.mode != "off":
+            rec = body(new, mode)
+            if old is None or old.mode == "off" or body(old, old_mode) != rec:
+                writes.append((frame(WRITE, LIGHT, rec), label))
+        if old is None or (old.mode == "off") != (new.mode == "off"):
+            writes.append((frame(WRITE, LIGHT_ENABLE, field(0 if new.mode == "off" else 1)),
+                           label))
+        return writes
 
     def _setting_writes(self, setting_id: str, value) -> list[tuple[bytes, str]]:
         codec = self._codecs.get(setting_id)
@@ -1054,6 +1127,9 @@ class CompxDriver(Driver):
             elif c.kind == "zone":
                 if c.key == rx_zone and rx_zone:
                     continue                         # one receiver light: _rx_writes
+                if c.key == self.spec.driver.get("light_zone"):
+                    writes += self._light_writes(c.old, c.new)
+                    continue
                 if c.key != self.spec.driver.get("dpi_led"):
                     raise NotSupported(f"{self.spec.name} has no lighting zone {c.key!r}")
                 writes += self._led_writes(c.old, c.new)
@@ -1148,14 +1224,22 @@ class CompxDriver(Driver):
         if op_id not in {op.id for op in self.operations()}:
             raise NotSupported(f"{self.spec.name}: pairing needs the mouse's receiver")
         self.gate.check(self.spec)
-        cid, mid = self.cid_mid if self.cid_mid and self.model else (0, 0)
-        self._exchange(frame(PAIR, data=bytes((cid, mid))))     # ATK HUB startPairing
+        drv = self.spec.driver
+        if "pair_cid" in drv:          # Delux/Pulsar EnterDonglePairOnlyCid: 00 00 cid, length 2
+            request = frame(PAIR, data=bytes((0, 0, int(drv["pair_cid"]))), length=2)
+        else:                          # ATK HUB startPairing: cid, mid (0, 0 for any)
+            cid, mid = self.cid_mid if self.cid_mid and self.model else (0, 0)
+            request = frame(PAIR, data=bytes((cid, mid)))
+        self._exchange(request)
         for second in range(PAIR_SECONDS):                       # getPairingStatus
             if progress:
                 progress(second, PAIR_SECONDS, "waiting for the mouse")
             self.transport.sleep(1000)
-            if self._exchange(frame(PAIR_STATUS))[6] == PAIRED:
+            status = self._exchange(frame(PAIR_STATUS))[6]
+            if status == PAIRED:
                 return "Pair a mouse with this receiver: paired"
+            if status == PAIR_FAILED:
+                raise DriverError(f"{self.spec.name}: the receiver reports that pairing failed")
         raise DriverError(f"{self.spec.name}: no mouse paired within {PAIR_SECONDS} seconds")
 
     # Backups and live status ---------------------------------------------------------
