@@ -21,8 +21,29 @@
       "vid": "046d",
       "pid": "c547",
       "usage_page": "ff00",
-      "label": "LIGHTSPEED receiver",
-      "receiver": true
+      "receiver": true,
+      "label": "LIGHTSPEED receiver (LS2)"
+    },
+    {
+      "vid": "046d",
+      "pid": "c54d",
+      "usage_page": "ff00",
+      "receiver": true,
+      "label": "PRO LIGHTSPEED receiver"
+    },
+    {
+      "vid": "046d",
+      "pid": "c543",
+      "usage_page": "ff00",
+      "receiver": true,
+      "label": "LIGHTSPEED receiver (LS2)"
+    },
+    {
+      "vid": "046d",
+      "pid": "c53a",
+      "usage_page": "ff00",
+      "receiver": true,
+      "label": "POWERPLAY"
     }
   ],
   "art": "ergo-7",
@@ -193,7 +214,7 @@
   "profiles": 5,
   "driver": {
     "wpid": [
-      "40a0"
+      "4099"
     ],
     "names": [
       "G502 X PLUS"

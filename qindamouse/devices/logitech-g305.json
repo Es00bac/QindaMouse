@@ -9,8 +9,15 @@
       "vid": "046d",
       "pid": "c539",
       "usage_page": "ff00",
-      "label": "LIGHTSPEED receiver",
-      "receiver": true
+      "receiver": true,
+      "label": "LIGHTSPEED receiver"
+    },
+    {
+      "vid": "046d",
+      "pid": "c53f",
+      "usage_page": "ff00",
+      "receiver": true,
+      "label": "G304/G305 LIGHTSPEED receiver"
     }
   ],
   "art": "ambi-5",

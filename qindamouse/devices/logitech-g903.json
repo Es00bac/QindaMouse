@@ -33,8 +33,15 @@
       "vid": "046d",
       "pid": "c539",
       "usage_page": "ff00",
-      "label": "LIGHTSPEED receiver",
-      "receiver": true
+      "receiver": true,
+      "label": "LIGHTSPEED receiver"
+    },
+    {
+      "vid": "046d",
+      "pid": "c53a",
+      "usage_page": "ff00",
+      "receiver": true,
+      "label": "POWERPLAY"
     }
   ],
   "art": "ambi-5",
@@ -166,7 +173,193 @@
     "wpid": [
       "4067",
       "4087"
-    ]
+    ],
+    "battery_mv": {
+      "c086": [
+        [
+          4182,
+          100
+        ],
+        [
+          4058,
+          90
+        ],
+        [
+          3969,
+          80
+        ],
+        [
+          3894,
+          70
+        ],
+        [
+          3829,
+          60
+        ],
+        [
+          3781,
+          50
+        ],
+        [
+          3747,
+          40
+        ],
+        [
+          3723,
+          30
+        ],
+        [
+          3690,
+          20
+        ],
+        [
+          3640,
+          10
+        ],
+        [
+          2997,
+          0
+        ]
+      ],
+      "4067": [
+        [
+          4182,
+          100
+        ],
+        [
+          4058,
+          90
+        ],
+        [
+          3969,
+          80
+        ],
+        [
+          3894,
+          70
+        ],
+        [
+          3829,
+          60
+        ],
+        [
+          3781,
+          50
+        ],
+        [
+          3747,
+          40
+        ],
+        [
+          3723,
+          30
+        ],
+        [
+          3690,
+          20
+        ],
+        [
+          3640,
+          10
+        ],
+        [
+          2997,
+          0
+        ]
+      ],
+      "c091": [
+        [
+          4182,
+          100
+        ],
+        [
+          4058,
+          90
+        ],
+        [
+          3969,
+          80
+        ],
+        [
+          3894,
+          70
+        ],
+        [
+          3829,
+          60
+        ],
+        [
+          3781,
+          50
+        ],
+        [
+          3747,
+          40
+        ],
+        [
+          3723,
+          30
+        ],
+        [
+          3690,
+          20
+        ],
+        [
+          3640,
+          10
+        ],
+        [
+          2997,
+          0
+        ]
+      ],
+      "4087": [
+        [
+          4182,
+          100
+        ],
+        [
+          4058,
+          90
+        ],
+        [
+          3969,
+          80
+        ],
+        [
+          3894,
+          70
+        ],
+        [
+          3829,
+          60
+        ],
+        [
+          3781,
+          50
+        ],
+        [
+          3747,
+          40
+        ],
+        [
+          3723,
+          30
+        ],
+        [
+          3690,
+          20
+        ],
+        [
+          3640,
+          10
+        ],
+        [
+          2997,
+          0
+        ]
+      ]
+    }
   },
   "params": {
     "dpi.op": {
@@ -190,7 +383,8 @@
     "Logitech HID++ 2.0 documents (cpg-docs, Logitech Google Drive): x0000, x0001, x0003, x0005, x8060, x8061, x8070",
     "046d:c086, wireless PID 0x4067: binary LCore.exe 9.04.49 model table 0x14002a800-0x14002b500 (name, PID/WPID, resource) ('G903'); binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('G903 SE')",
     "HERO: 046d:c091, wireless PID 0x4087: binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('G903')",
-    "side buttons in pairs: LGS 9.04.49 Resources/G900/Manifest/Device_Manifest.xml"
+    "side buttons in pairs: LGS 9.04.49 Resources/G900/Manifest/Device_Manifest.xml",
+    "battery percent from voltage (0x1001): discharge curve in the battery.xml of G HUB depots g903 and g903_hero (the G900 curve, pid 0x4053), remaining energy sampled every 10 %"
   ],
   "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are. DPI down and the wheel tilts are kept as they are (ambi-5 has one DPI key and no tilt).",
   "lighting": {

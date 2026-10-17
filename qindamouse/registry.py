@@ -36,6 +36,24 @@ BOOTLOADERS: dict[tuple[int, int], str] = {
     (0x046D, 0xAAE7): "Logitech PRO HERO c08c bootloader (LGS LCore.exe 0x14002b461)",
     (0x046D, 0xAAF0): "Logitech MX518 c08e bootloader (LGS LCore.exe 0x14002b513)",
     (0x046D, 0xAABE): "Logitech DFU id the G403 updater waits for (G403Update.exe 0x412880)",
+    # Logitech firmware-update modes from G HUB's device database (core depot
+    # data/devices/devices_0001/0002.json, decrypted devices_0004/0016.json and
+    # receivers_*.json): the extra "modes" interface of each model or receiver.
+    (0x046D, 0xAAF7): "Logitech G903 LIGHTSPEED (HERO) c091/4087 DFU (G HUB devices_0001 g903_hero)",
+    (0x046D, 0xAAFD): "Logitech G203 LIGHTSYNC c092 DFU (G HUB devices_0001 g203_lightsync)",
+    (0x046D, 0xAB28): "Logitech G102 LIGHTSYNC c09d DFU (G HUB devices_0001 g203_lightsync)",
+    (0x046D, 0xAAF2): "Logitech G403 HERO c08f DFU (G HUB devices_0002 g403_hero)",
+    (0x046D, 0xAAEF): "Logitech G502 LIGHTSPEED c08d/407f DFU (G HUB devices_0002 g502_wireless)",
+    (0x046D, 0xAAF6): "Logitech G703 LIGHTSPEED (HERO) c090/4086 DFU (G HUB devices_0002 g703_hero)",
+    (0x046D, 0xAB00): "Logitech PRO X SUPERLIGHT c094/4093 DFU (G HUB devices_0001 pro_x_wireless_mouse)",
+    (0x046D, 0xAB0B): "Logitech G502 X PLUS c095/4099 DFU (G HUB devices_0004 g502x_plus)",
+    (0x046D, 0xAB12): "Logitech G502 X LIGHTSPEED c098/409f DFU (G HUB devices_0004 g502x_lightspeed)",
+    (0x046D, 0xAB1C): "Logitech PRO X SUPERLIGHT 2 c09b/40a9 DFU (G HUB devices_0016)",
+    (0x046D, 0xAACA): "Logitech POWERPLAY receiver c53a DFU (G HUB receivers_0001 c53a)",
+    (0x046D, 0xAB30): "Logitech G304/G305 receiver c53f DFU (G HUB receivers_0001 c53f)",
+    (0x046D, 0xAB06): "Logitech LIGHTSPEED receiver c547 DFU (G HUB receivers_0001 c547)",
+    (0x046D, 0xAB24): "Logitech PRO LIGHTSPEED receiver c54d DFU (G HUB receivers_0002 c54d)",
+    (0x046D, 0xAAFC): "Logitech LIGHTSPEED receiver c543 DFU (G HUB receivers_0004 c543)",
     (0x0603, 0x1021): "Sinowealth update mode (Glorious Model O FM 1-0-9 updater, 0x48cb3a)",
     # ASUS ROG/TUF (ROG Armoury II 3.00.44 Mouse/<model>/config.ini "Bootloader" ids,
     # Define.BOOTLOADER_*PID in the model modules, firmware image device descriptors).

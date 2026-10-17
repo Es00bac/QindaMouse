@@ -21,8 +21,15 @@
       "vid": "046d",
       "pid": "c539",
       "usage_page": "ff00",
-      "label": "LIGHTSPEED receiver",
-      "receiver": true
+      "receiver": true,
+      "label": "LIGHTSPEED receiver"
+    },
+    {
+      "vid": "046d",
+      "pid": "c53a",
+      "usage_page": "ff00",
+      "receiver": true,
+      "label": "POWERPLAY"
     }
   ],
   "art": "ergo-7",
@@ -194,7 +201,101 @@
   "driver": {
     "wpid": [
       "407f"
-    ]
+    ],
+    "battery_mv": {
+      "c08d": [
+        [
+          4186,
+          100
+        ],
+        [
+          4069,
+          90
+        ],
+        [
+          3990,
+          80
+        ],
+        [
+          3922,
+          70
+        ],
+        [
+          3859,
+          60
+        ],
+        [
+          3811,
+          50
+        ],
+        [
+          3778,
+          40
+        ],
+        [
+          3751,
+          30
+        ],
+        [
+          3717,
+          20
+        ],
+        [
+          3670,
+          10
+        ],
+        [
+          3479,
+          0
+        ]
+      ],
+      "407f": [
+        [
+          4186,
+          100
+        ],
+        [
+          4069,
+          90
+        ],
+        [
+          3990,
+          80
+        ],
+        [
+          3922,
+          70
+        ],
+        [
+          3859,
+          60
+        ],
+        [
+          3811,
+          50
+        ],
+        [
+          3778,
+          40
+        ],
+        [
+          3751,
+          30
+        ],
+        [
+          3717,
+          20
+        ],
+        [
+          3670,
+          10
+        ],
+        [
+          3479,
+          0
+        ]
+      ]
+    }
   },
   "params": {
     "dpi.op": {
@@ -218,7 +319,8 @@
     "Logitech HID++ 2.0 documents (cpg-docs, Logitech Google Drive): x0000, x0001, x0003, x0005, x8060, x8061, x8070",
     "wired 046d:c08d, wireless PID 0x407f: binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('G502 Wireless', 'G502')",
     "receiver 046d:c539: usb.ids 2025.09.15 (public USB ID registry) ('Lightspeed Receiver'); LGS 9.04.49 Resources/G900/Manifest/Device_Manifest.xml probes it",
-    "button order: G502 layout, LGS 9.04.49 Resources/G502RGB/Manifest/Device_Manifest.xml"
+    "button order: G502 layout, LGS 9.04.49 Resources/G502RGB/Manifest/Device_Manifest.xml",
+    "battery percent from voltage (0x1001): discharge curve in the battery.xml of G HUB depot g502_wireless (pid 0x407f), remaining energy sampled every 10 %"
   ],
   "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are.",
   "lighting": {
