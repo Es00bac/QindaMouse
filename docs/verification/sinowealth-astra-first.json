@@ -1,0 +1,170 @@
+{
+ "summary": "Found discrepancies in candidate write bytes, transaction sequencing, and documentation. The current verification gates block hardware writes, including experimental opt-in. All 15 targeted offline tests passed, but additional in-memory checks reproduced the findings below. No files were changed, vendor code executed, or network/device access performed. Firmware/update functionality was excluded from conclusions.",
+ "confirmed": [
+  "Binary provenance: MO means the permitted OemDrv.exe, SHA256 74d822f9cfd0b229b6612cd46cc8aeb26574311d27b05cc294cd39d66d5380c9; GXT means the permitted Trust GXT 970.exe, SHA256 cb03ad030f514429b5a4107135a07877e247f3c499b4ebabfb41629d05d78769. Their version resources contain 1.0.0.6 and 1.0.0.7, respectively. Both permitted Lowerdev.dll files have SHA256 f565b735a294bcf647efbb82566b8d3257c0539177495406cb2150a7295fe13f.",
+  "The inspected transport, settings, button, macro, and apply-function ranges matched 8,390 instructions in the exported disassembly against the permitted binaries. This was static comparison, not execution.",
+  "Both Cfg.ini files establish MsFw=0x002 and the documented USB IDs. Sensor mappings 06\u21923360, 0b\u21923325 and 0e\u21923327 agree with MO 0x4700a0 and GXT 0x470290; callers mask the sensor byte with 0x3f.",
+  "Usage page ff00, usage 0001, and feature lengths 6/520 are supported by MO 0x413050, callbacks 0x412f60/0x412f80, and Lowerdev.dll 0x10001489. The short/data wrappers prepend report IDs 05/04. Their outgoing builders add no checksum and use the feature API result as write success.",
+  "The short-command bytes for PSD 01, mode 02, settings 11/21/31, debounce 1a and conditional LOD 1b agree with MO 0x413050, 0x413d90, 0x413e00, 0x413e50, 0x417730 and GXT 0x413690, 0x4137d0, 0x417710. PSD V103 agrees with MO Cfg.ini. Read waits are 40 ms for MO and 20 ms for this GXT configuration; constructors MO 0x412e07 and GXT 0x4127c7 establish them.",
+  "Outgoing data headers, payload offset 8 and zero padding agree with MO 0x413bf0, 0x413f10, 0x413fc0, 0x414060 and corresponding GXT builders. Settings declare 0x7b and copy 0x8c bytes; buttons declare/copy 0x50; macros declare 0x200 and contain an ID followed by 0x1fe bytes. The recoil header 04 32 00 25 is present in GXT 0x417710.",
+  "MDNUM 3/6/9 maps to 1/2/3 modes, and even KM values are divided by two: MO 0x473f60 and GXT 0x474330. The supplied configurations therefore select one mode, with six MO buttons and fourteen GXT buttons.",
+  "Settings offsets for marker 00, sensor 01, polling/XY flags 02, enabled-count/current-enabled-ordinal 03, disabled mask 04 and DPI records 05\u201314 agree with MO 0x4158f0 and GXT 0x415410. Polling codes 1/2/3/4 correspond to 125/250/500/1000. The driver implements these layouts, subject to the edge cases below.",
+  "All 117 MO DPISET/DPIHW pairs and all 59 GXT PMW3325 pairs match the specs exactly. GXT's PMW3327 initializer contains 200\u20136200 by 100, 6500\u201312000 by 500, then 12400, with index-plus-one raw values: 0x46ea33\u20130x46ed55 and 0x46fc98. Requested-value nearest-entry snapping is present in the driver.",
+  "Stage RGB storage at 15\u20132c and the documented lighting offsets agree with MO 0x4158f0/0x415e70 and GXT 0x415410/0x415b50, except for the GXT colour special case below. Effect 2 uses colour 31\u201333; effect 3 uses count 35 and palette 36\u20134a; MO effect 10 uses colour 76\u201378. Brightness occupies the high nibble and speed the low nibble where documented.",
+  "MO's R,B,G effect-colour order, GXT's default R,G,B order, and LED-off values 3/0 agree with the supplied Cfg.ini files and loaders MO 0x474a90/GXT 0x4751e0. MO's effect-code/name associations agree with its permitted text.xml and LedOpt1\u20139 entries.",
+  "Mouse masks, double/triple-click records, wheel records, GXT horizontal scrolling, keyboard-record layout, DPI operations, DPI-lock layout, special-function records, macro modes and all 18 documented consumer bitmap mappings agree with MO 0x4147c0/0x4145e0 and GXT 0x414180/0x413f80. Vendor keyboard usages are restricted by a conversion table, as noted below.",
+  "The factory button mappings and slot permutations agree with both Cfg.ini files. The 20-record table and unused record 50 01 00 00 agree with MO 0x415650. MO back/forward occupy slots 4/5; GXT numeric side keys occupy 14,7,8,6,13,12,9,10,11.",
+  "Macro count endianness, three-byte events, classes, pressed bit, modifier collapsing, 12-bit delay field, low-byte-zero substitution and 168-event bound agree with MO 0x414e80 and GXT 0x414950. The literal event bytes in the macro test match those static rules for its inputs.",
+  "Expected report bytes in the tests are constructed separately from driver encoding helpers. They are handwritten static vectors, with the factory-state and sequence limitations below; they are not vendor execution traces.",
+  "Both specs remain decoded. All 38 listed MO Windows features and all 39 listed GXT features are returned as gaps. WriteGate blocks writes despite opt-in. The Model O firmware-update entry remains an unsupported gap and is not a review defect."
+ ],
+ "findings": [
+  {
+   "severity": "critical",
+   "location": "[sinowealth.py:340](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/drivers/sinowealth.py:340)",
+   "statement": "GXT one-colour breathing leaves stale palette bytes that the vendor builder clears.",
+   "evidence_shows": "GXT 0x415b50 initializes the palette to zero, packs enabled colours, and copies all 21 palette bytes to offsets 36\u20134a. With one colour, offsets 39\u20134a are zero. The driver changes only the count and first colour. An in-memory test starting with a multicolour palette retained the other eighteen bytes.",
+   "suggested_fix": "Build the complete effect-3 palette, including zeroing unused entries, and compare the entire palette against an independent vector."
+  },
+  {
+   "severity": "critical",
+   "location": "[sinowealth.py:325](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/drivers/sinowealth.py:325)",
+   "statement": "GXT stage colour (1,1,1) is encoded differently from the vendor.",
+   "evidence_shows": "GXT 0x415410 explicitly converts colour 0x010101 to zero before writing each stage RGB triple. The driver directly writes 01 01 01. This difference was reproduced in memory. The document's unconditional RGB description omits this special case.",
+   "suggested_fix": "Implement and document the GXT-specific conversion, with an independent boundary vector."
+  },
+  {
+   "severity": "critical",
+   "location": "[sinowealth.py:304](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/drivers/sinowealth.py:304)",
+   "statement": "Reducing a DPI configuration to fewer stages leaves omitted stages enabled.",
+   "evidence_shows": "Starting from the six-stage MO fixture, requesting DpiConfig([DpiStage(800)], 0) produces count/current byte 16 and disabled mask c0. A one-enabled-stage configuration requires 11 and fe under MO 0x4158f0. The driver updates mask bits only for supplied stages.",
+   "suggested_fix": "Disable omitted configurable stages, or reject shortened stage lists explicitly; test reduction from six enabled stages to one."
+  },
+  {
+   "severity": "critical",
+   "location": "[sinowealth.py:307](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/drivers/sinowealth.py:307)",
+   "statement": "A colour-only DPI edit can silently disable per-axis mode and repack the DPI records.",
+   "evidence_shows": "The vendor fills use the profile's explicit XY flag independently of whether X equals Y: MO 0x4158f0 and GXT 0x415410. The driver derives XY from unequal raw values. With equal-axis XY records, changing only a stage colour changed byte 02 from 84 to 04 and rewrote the record layout.",
+   "suggested_fix": "Preserve the explicit XY state unless the user changes it; do not infer that state solely from equal axis values."
+  },
+  {
+   "severity": "critical",
+   "location": "[sinowealth.py:358](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/drivers/sinowealth.py:358)",
+   "statement": "Writes reuse stale settings instead of performing the documented vendor read-modify-write transaction.",
+   "evidence_shows": "MO 0x417730 rereads settings before applying changes; GXT 0x417710 rereads them after button/macro writes. The driver copies self.config and emits no intervening read. In a GXT polling-only reproduction, an externally updated inactive-effect colour at payload 31 was overwritten from 55 to cached 00. GXT's selected-effect fill would preserve that byte from its fresh read.",
+   "suggested_fix": "Refresh settings at the appropriate transaction point and apply only the requested changes to that fresh block."
+  },
+  {
+   "severity": "major",
+   "location": "[sinowealth.py:107](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/drivers/sinowealth.py:107)",
+   "statement": "Accepted button and macro inputs exceed the vendor converters' established domain.",
+   "evidence_shows": "MO 0x480b80 and macro encoder 0x414e80 use the 108-entry table at 0x5df160; GXT's table at 0x5e73c0 is identical. Usage 68 is absent, but the driver emits 21 00 68 00 and a class-5 macro event containing 68. MO plans also accept 13 ff 00 00 horizontal scrolling, although only GXT 0x414180 implements it; the MO spec restriction is not enforced in this path.",
+   "suggested_fix": "Enforce model restrictions at the driver boundary and restrict keyboard usages to independently established encodings."
+  },
+  {
+   "severity": "major",
+   "location": "[sinowealth.py:230](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/drivers/sinowealth.py:230)",
+   "statement": "Unknown raw DPI values are silently decoded as nearby supported values without vendor evidence.",
+   "evidence_shows": "The vendor tables establish exact pairs, not nearest-value decoding. An enabled MO raw 00 is displayed as 400, then rewritten as 03 during a colour-only edit. The GXT test fixture likewise enables a stage with raw 00 although its table starts at raw 01. Nearest-entry fallback is applied to enabled and unused slots alike.",
+   "suggested_fix": "Reject or explicitly preserve unknown enabled-stage values. Limit any unused-slot fallback to slots whose values are not being represented as decoded state."
+  },
+  {
+   "severity": "major",
+   "location": "[sinowealth.py:406](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/drivers/sinowealth.py:406)",
+   "statement": "Uniform post-write delays do not reproduce the vendor timing claimed by the document.",
+   "evidence_shows": "GXT 0x417710 sleeps 20 ms before every normal macro write and 38 ms afterward, giving at least 58 ms between successive macro writes; it also sleeps before settings reads/writes. The driver supplies only 38 ms afterward. MO uses 22 ms after macros/buttons but 20 ms after settings; the driver and test_dpi_and_polling expect 22 ms for settings.",
+   "suggested_fix": "Represent operation-specific delays and the complete transaction order, then verify them with independent sequence fixtures."
+  },
+  {
+   "severity": "major",
+   "location": "[sinowealth.py:371](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/drivers/sinowealth.py:371)",
+   "statement": "Independent, sparse and unbound macro writes are not established by the cited vendor apply path.",
+   "evidence_shows": "MO 0x415b40 discovers macros through button bindings and assigns sequential buffer IDs starting at 1; 0x417730 sends those assigned buffers. The driver writes every changed macro using slot+1, even without a binding. An unbound slot-2 macro produced a buffer-3 write. The test with one bound macro also expects buffer 3, whereas the vendor allocator starts that configuration at buffer 1.",
+   "suggested_fix": "Reproduce the vendor allocation/binding sequence, or retain this path as unsupported until independent evidence establishes the alternative fixed-slot semantics."
+  },
+  {
+   "severity": "minor",
+   "location": "[test_driver_sinowealth.py:38](/mnt/storage/qindamouse-re/verification-lab/small-reviews/tests/test_driver_sinowealth.py:38)",
+   "statement": "The purported Model O factory block contains values that do not follow the vendor default-profile initializer.",
+   "evidence_shows": "MO 0x414230 initializes effect speed/brightness to 2/4; Cfg.ini LEDParam changes the selected effect only. With MsFw=2, helper 0x4797f0 does not take the alternate initialization branch. Thus, for example, effect-3 byte 34 is 42, not the fixture's 41. The LOD initializer takes low byte 01 from ShowLODBar=0x020101, while the fixture uses 02. Its 'blue' 00 00 ff effect colour is green under the stated R,B,G ordering.",
+   "suggested_fix": "Correct the independently derived default vector, or label the block as synthetic and distinguish deliberate test values from factory defaults."
+  },
+  {
+   "severity": "minor",
+   "location": "[sinowealth.md:83](/mnt/storage/qindamouse-re/verification-lab/small-reviews/docs/protocols/sinowealth.md:83)",
+   "statement": "The cited Model O path does not reliably refuse a block solely because its marker is not 64.",
+   "evidence_shows": "At MO 0x41335c\u20130x413373, the rejection branch requires retry counter >=4, but the loop tests counters 0\u20133 and exits after incrementing to 4. The error string exists, but its marker-rejection branch is unreachable in this loop. The driver itself does correctly reject a bad marker.",
+   "suggested_fix": "Describe 64 as the emitted/expected marker and distinguish the driver's validation from the vendor's defective rejection branch."
+  },
+  {
+   "severity": "minor",
+   "location": "[sinowealth.md:71](/mnt/storage/qindamouse-re/verification-lab/small-reviews/docs/protocols/sinowealth.md:71)",
+   "statement": "PSD configuration controls comparison, not whether the vendor sends the signature query.",
+   "evidence_shows": "MO 0x413050 sends command 01 before testing configured PSD bytes. GXT 0x412c20 calls 0x413690 before checking whether its PSD is all zero. GXT's supplied PSD setting is commented out, yet the vendor still queries it. The driver intentionally skips that query for GXT.",
+   "suggested_fix": "Correct the conditional-reading description and document the driver's reduced initialization sequence as a deviation requiring verification."
+  },
+  {
+   "severity": "minor",
+   "location": "[sinowealth.md:161](/mnt/storage/qindamouse-re/verification-lab/small-reviews/docs/protocols/sinowealth.md:161)",
+   "statement": "The final bullet-macro record does not always begin with 60.",
+   "evidence_shows": "MO 0x4147c0 returns a provisional 60 record, but 0x415650 replaces its low nibble with a sequential index, producing 61, 62, etc. Then 0x415b40 writes the buffer ID OR 80 into byte 1. The document describes the intermediate first byte as the final wire record.",
+   "suggested_fix": "Document both post-processing steps and distinguish the per-record index from the macro buffer ID."
+  },
+  {
+   "severity": "minor",
+   "location": "[sinowealth.md:181](/mnt/storage/qindamouse-re/verification-lab/small-reviews/docs/protocols/sinowealth.md:181)",
+   "statement": "The Ctrl+A example does not encode a 300 ms A-key hold under the document's own delay convention.",
+   "evidence_shows": "The A-down event d0 1e 04 carries 30 ms. The 300 ms delay is attached to A-up, 51 2c 04. The stated convention and MacroEvent model place delays after their events.",
+   "suggested_fix": "Move the 300 ms delay to A-down, or describe the example as a 30 ms hold followed by a 300 ms pause."
+  },
+  {
+   "severity": "minor",
+   "location": "[sinowealth.md:55](/mnt/storage/qindamouse-re/verification-lab/small-reviews/docs/protocols/sinowealth.md:55)",
+   "statement": "The complete response-header layout and universal no-checksum claim exceed what the cited host readers establish.",
+   "evidence_shows": "MO 0x413cb0/GXT 0x4135b0 request report 04 and copy from offset 8 without checking command, length or reserved header bytes. Short readers likewise do not establish that the response echoes cmd. The synthetic mouse supplies those headers itself. Outgoing builders establish absence of an added checksum, but do not prove every returned byte's meaning.",
+   "suggested_fix": "Document the observed read offset and requested report sizes; mark echoed response fields and unexamined response bytes as unverified."
+  },
+  {
+   "severity": "minor",
+   "location": "[sinowealth.md:59](/mnt/storage/qindamouse-re/verification-lab/small-reviews/docs/protocols/sinowealth.md:59)",
+   "statement": "Host observations are overstated as guarantees about device storage and readback capability.",
+   "evidence_shows": "MO 0x413f10 and GXT 0x413890 establish a declared length of 7b and a caller-supplied copy of 8c bytes; they do not prove which bytes the device persists. The reviewed vendor reader lacks button/macro readback, which does not prove that no such device capability exists. Driver comments and spec notes make both stronger assertions.",
+   "suggested_fix": "Use 'declared length' and 'no readback established through the decoded vendor path'; retain the incomplete-backup limitation without claiming knowledge of excluded device internals."
+  },
+  {
+   "severity": "minor",
+   "location": "[trust-gxt-970.json:421](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/devices/trust-gxt-970.json:421)",
+   "statement": "Trust's Windows audit omits the explicitly enabled effect-10 control.",
+   "evidence_shows": "Trust Cfg.ini sets ShowReaction=1. GXT 0x4751e0 adds code 10 under that condition, and 0x415b50 writes its speed nibble at 75. The protocol document records this control, but neither windows nor write_verification.pending names it separately, despite listing the other additional effects.",
+   "suggested_fix": "Add an explicit unresolved effect-10 gap, using a neutral identifier until its label is established."
+  },
+  {
+   "severity": "minor",
+   "location": "[trust-gxt-970.json:410](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/devices/trust-gxt-970.json:410)",
+   "statement": "The source summary does not distinguish the two Trust sensors' factory DPI defaults.",
+   "evidence_shows": "The source entry summarizes DPI as 800\u20135000 after mentioning both sensors. The permitted Cfg.ini has SENSOR_1 defaults ending at 5000, but SENSOR_2 defaults are 800,1600,2400,3200,4000,6200.",
+   "suggested_fix": "State the two default lists separately."
+  },
+  {
+   "severity": "note",
+   "location": "[sinowealth.md:239](/mnt/storage/qindamouse-re/verification-lab/small-reviews/docs/protocols/sinowealth.md:239)",
+   "statement": "Independent execution coverage remains absent; the current static labels and write blocks are appropriate.",
+   "evidence_shows": "The supplied evidence contains listings/tables/disassembly, and the tests construct a synthetic device and expected vectors. No family trace with binary SHA256, executed function address, inputs and captured vendor output was found. The driver reproductions performed during this review are also not vendor traces.",
+   "suggested_fix": "Keep all affected paths pending until complete, independently produced host-function traces cover records, transport, allocation and sequencing."
+  },
+  {
+   "severity": "note",
+   "location": "[sinowealth.py:203](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/drivers/sinowealth.py:203)",
+   "statement": "Linux access to both reports remains unproved, and empty report-ID metadata bypasses the driver's check.",
+   "evidence_shows": "The vendor selects configuration handles with different feature lengths. No actual Linux descriptor was supplied. _check_node rejects missing IDs only when the ID set is nonempty, so it cannot establish the document's unconditional refusal claim for empty/unknown metadata.",
+   "suggested_fix": "Keep descriptor compatibility as an explicit gap and qualify the check's documented guarantees."
+  },
+  {
+   "severity": "note",
+   "location": "[trust-gxt-970.json:411](/mnt/storage/qindamouse-re/verification-lab/small-reviews/qindamouse/devices/trust-gxt-970.json:411)",
+   "statement": "Trust's exact effect labels and physical side-plate claims were not independently confirmed within the permitted source set.",
+   "evidence_shows": "Their citations point to Trust text.xml and a skin PNG, neither of which is on the vendor-file allowlist. The permitted Cfg.ini establishes logical factory slots, and the executable establishes effect codes and fields, but those are insufficient to establish the cited labels and three-key-plate placement.",
+   "suggested_fix": "Treat these presentation claims as unconfirmed unless suitable host-only excerpts are supplied in the authorized evidence."
+  }
+ ]
+}

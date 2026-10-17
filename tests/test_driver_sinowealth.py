@@ -2,7 +2,7 @@
 
 The emulated mouse answers the two feature reports of the vendors' CDrv8948
 class: 05 carries commands and their answers, 04 carries 520-byte data
-blocks. Its settings block is the Model O's factory state from its Cfg.ini
+blocks. Its settings block is synthetic, using selected values from Cfg.ini
 ([SENSOR_1] DPI 400/800/1600/3200/5000/10000 with DEFLEVEL 2 and DC colours,
 DR 0x1000, LEDParam: Glorious Mode, LedOpt3 colours) laid out the way the
 tool's fills write it (OemDrv.exe 0x4158f0 settings, 0x415e70 lighting).
@@ -19,7 +19,7 @@ import unittest
 from qindamouse import actions as act
 from qindamouse import registry
 from qindamouse.driver import DriverError, NotSupported, WriteBlocked, WriteGate
-from qindamouse.drivers.sinowealth import SinowealthDriver
+from qindamouse.drivers.sinowealth import SinowealthDriver, encode_macro, encode_action, KEY_USAGES
 from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState
 from qindamouse.transport import RecordingTransport
 
@@ -36,7 +36,7 @@ NO_FUNCTION = bytes((0x50, 0x01, 0, 0))
 
 
 def model_o_block() -> bytearray:
-    """The Model O's factory settings block (data bytes of the 04 report)."""
+    """Synthetic Model O-like settings block with deliberate non-default effects/LOD."""
     block = bytearray(0x1F8)
     block[0:5] = (0x64, 0x06, 0x04, 0x36, 0xC0)   # marker, PMW3360, 1000 Hz, 6 on/3rd, 7-8 off
     block[5:11] = (3, 7, 15, 31, 49, 99)               # 400 ... 10000 DPI (DPIHW = DPI / 100 - 1)
@@ -51,7 +51,7 @@ def model_o_block() -> bytearray:
                                        (255, 0, 255), (255, 255, 0), (255, 255, 255))):
         block[0x36 + 3 * index:0x39 + 3 * index] = (r, b, g)
     block[0x4B], block[0x4C], block[0x6C], block[0x74] = 0x41, 0x41, 0x41, 0x41
-    block[0x75:0x79] = (0x01, 0, 0, 255)                # Breathing (Single Color): blue
+    block[0x75:0x79] = (0x01, 0, 0, 255)                # Breathing (Single Color): green in R,B,G order
     block[0x79] = 0x02                                  # LOD byte, not modelled
     block[0x7B:0x8C] = b"\x5a" * 0x11                   # beyond the stored length, as read
     return block
@@ -87,7 +87,7 @@ class SinowealthMouse:
 
 def gxt_block(polling: int = 0x04) -> bytearray:
     """A GXT 970 (PMW3325) block with stage 1 on; the rest as zeros."""
-    return bytearray((0x64, 0x0B, polling, 0x11, 0xFE)).ljust(0x1F8, b"\0")
+    return bytearray((0x64, 0x0B, polling, 0x11, 0xFE, 0x01)).ljust(0x1F8, b"\0")
 
 
 def connect(spec=MODEL_O, block=None, gate=None, **mouse):
@@ -122,7 +122,7 @@ class ReadTests(unittest.TestCase):
                 self.assertIn("setting:debounce", parity.gaps(spec))
                 self.assertIn("action:dpi-lock", parity.gaps(spec))
 
-    def test_factory_block_reads_as_the_vendor_defaults(self):
+    def test_synthetic_block_decodes_the_expected_fields(self):
         _, config, _, transport = connect()
         self.assertEqual(transport.sent, [
             ("feature", bytes((5, 0x01, 0, 0, 0, 0))), ("delay", (40).to_bytes(4, "little")),
@@ -148,7 +148,7 @@ class ReadTests(unittest.TestCase):
         block[1], block[2], block[3], block[4] = 0x0E, 0x83, 0x12, 0xFC   # PMW3327, 500 Hz, XY
         block[5:9] = (74, 1, 57, 59)                    # 12400/200, 5800/6000
         _, config, _, transport = connect(GXT, block)
-        self.assertNotIn(("feature", bytes((5, 0x01, 0, 0, 0, 0))), transport.sent)
+        self.assertIn(("feature", bytes((5, 0x01, 0, 0, 0, 0))), transport.sent)
         stages = config.profile().dpi.stages
         self.assertEqual([(stages[0].x, stages[0].y), (stages[1].x, stages[1].y)],
                          [(12400, 200), (5800, 6000)])
@@ -176,7 +176,7 @@ class PlanTests(unittest.TestCase):
         block[0x15:0x18] = (1, 2, 3)
         steps = driver.plan(config, edited)
         self.assertEqual(sent_features(steps), [settings_report(block)])
-        self.assertEqual([s.ms for s in steps if s.op == "delay"], [22])
+        self.assertEqual([s.ms for s in steps if s.op == "delay"], [20])
 
     def test_dpi_values_snap_to_the_sensor_table(self):
         driver, config, _, _ = connect(GXT, gxt_block(0x03))
@@ -248,15 +248,105 @@ class PlanTests(unittest.TestCase):
                                        MacroEvent("key", 0xE4, False, 3),
                                        MacroEvent("mouse", 0x01, True, 256)])
         edited.profile().buttons["forward"] = act.make("macro", slot=2, mode="hold")
-        steps = driver.plan(config, edited)
+        # The fixed-slot upload/binding shortcut was unproved. The vendor
+        # allocates buffers sequentially through bindings; retain a gap.
+        with self.assertRaises(NotSupported):
+            driver.plan(config, edited)
         events = bytes((0, 5, 0xE0, 20, 0x01, 0xD0, 30, 0x04, 0x51, 0x2C, 0x04,
-                        0x60, 3, 0x01, 0x91, 0x01, 0x01))      # 300 ms = 0x12c; 256 -> low byte 1
-        macro = (bytes((0x04, 0x30, 0x02, 0x00, 0, 0, 0, 0, 3)) + events).ljust(0x208, b"\0")
-        features = sent_features(steps)
-        self.assertEqual(features[0], macro)
-        self.assertEqual(features[1][8 + 4 * 4:8 + 4 * 5], bytes((0x70, 3, 4, 1)))
-        driver.write(config, edited)
-        self.assertEqual(device.macros[3][:len(events)], events)
+                        0x60, 3, 0x01, 0x91, 0x01, 0x01))
+        self.assertEqual(encode_macro(edited.macros[2])[:len(events)], events)
+
+
+
+class ReviewRegressionTests(unittest.TestCase):
+    def test_gxt_clears_unused_breathing_palette(self):
+        block = gxt_block()
+        block[0x36:0x4b] = bytes([0xa5] * 21)
+        driver, old, _, _ = connect(GXT, block)
+        new = old.copy()
+        new.profile().lighting["logo"] = ZoneState("breathing", (10, 20, 30))
+        report = sent_features(driver.plan(old, new))[0]
+        self.assertEqual(report[8 + 0x35:8 + 0x4b], bytes((1, 10, 20, 30)) + bytes(18))
+
+    def test_gxt_stage_colour_sentinel_and_reduced_mask(self):
+        block = gxt_block()
+        block[0x15:0x18] = bytes((3, 4, 5))
+        driver, old, _, _ = connect(GXT, block)
+        new = old.copy()
+        new.profile().dpi.stages[0].color = (1, 1, 1)
+        report = sent_features(driver.plan(old, new))[0]
+        self.assertEqual(report[8 + 0x15:8 + 0x18], bytes(3))
+        driver, old, _, _ = connect()
+        new = old.copy()
+        new.profile().dpi = DpiConfig([DpiStage(800)], 0)
+        report = sent_features(driver.plan(old, new))[0]
+        self.assertEqual(report[8 + 3:8 + 5], bytes.fromhex("11fe"))
+
+    def test_colour_edit_preserves_equal_axis_xy_records(self):
+        block = model_o_block()
+        block[2] |= 0x80
+        block[5:0x15] = bytes.fromhex("030307070f0f1f1f3131636300000000")
+        driver, old, _, _ = connect(block=block)
+        new = old.copy()
+        new.profile().dpi.stages[0].color = (1, 2, 3)
+        report = sent_features(driver.plan(old, new))[0]
+        self.assertEqual(report[8 + 2], 0x84)
+        self.assertEqual(report[8 + 5:8 + 0x15], block[5:0x15])
+
+    def test_unknown_enabled_dpi_is_rejected_but_disabled_raw_stays_intact(self):
+        block = model_o_block()
+        block[5] = 0
+        with self.assertRaisesRegex(DriverError, "enabled DPI register"):
+            connect(block=block)
+        block[5] = 3
+        block[4] |= 2
+        block[6] = 0  # undecoded disabled slot
+        driver, old, _, _ = connect(block=block)
+        new = old.copy()
+        new.profile().dpi.stages[0].color = (1, 2, 3)
+        report = sent_features(driver.plan(old, new))[0]
+        self.assertEqual(report[8 + 6], 0)
+
+    def test_domain_checks_and_macro_allocation_refuse_before_io(self):
+        driver, old, _, transport = connect()
+        for action in (act.make("key", usage=0x68), act.make("scroll", dir="left")):
+            new = old.copy()
+            new.profile().buttons["back"] = action
+            transport.sent.clear()
+            with self.assertRaises(NotSupported):
+                driver.write(old, new)
+            self.assertEqual(transport.sent, [])
+        with self.assertRaises(NotSupported):
+            encode_macro(Macro("", [MacroEvent("key", 0x68)]))
+        new = old.copy()
+        new.macros[2] = Macro("", [MacroEvent("key", 4)])
+        with self.assertRaisesRegex(NotSupported, "sequential allocation"):
+            driver.plan(old, new)
+        new = old.copy()
+        new.profile().buttons["back"] = act.make("macro", slot=2)
+        with self.assertRaisesRegex(NotSupported, "allocation"):
+            driver.plan(old, new)
+
+    def test_live_rmw_preserves_external_changes_and_vendor_order(self):
+        for spec, block, expected_delays in ((MODEL_O, model_o_block(), [40, 22, 20]),
+                                             (GXT, gxt_block(), [38, 38, 20, 38])):
+            with self.subTest(spec=spec.id):
+                driver, old, device, transport = connect(spec, block)
+                new = old.copy()
+                button = "back" if spec == MODEL_O else "side-1"
+                new.profile().buttons[button] = act.make("disabled")
+                new.profile().polling = 125
+                device.block[0x31] = 55  # external update after initial read
+                transport.sent.clear()
+                driver.write(old, new)
+                self.assertEqual(device.block[0x31], 55)
+                features = [data for op, data in transport.sent if op == "feature"]
+                self.assertEqual([x[1] for x in features],
+                                 [0x12, 0x11, 0x11] if spec == GXT else [0x11, 0x12, 0x11])
+                delays = [int.from_bytes(data, "little") for op, data in transport.sent if op == "delay"]
+                self.assertEqual(delays, expected_delays)
+                with self.assertRaisesRegex(NotSupported, "byte previews"):
+                    driver.execute(driver.plan(old, new))
 
 
 class RecordTests(unittest.TestCase):
