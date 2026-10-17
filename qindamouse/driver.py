@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterable
 
 from .model import DeviceSpec, MouseConfig, default_config
+from .verification import write_block_reason
 
 
 class DriverError(RuntimeError):
@@ -91,9 +92,13 @@ class WriteGate:
     experimental: set[str] = field(default_factory=set)   # device ids opted in
 
     def allowed(self, spec: DeviceSpec) -> bool:
-        return not spec.writes_need_opt_in or spec.id in self.experimental
+        return not write_block_reason(spec) and (
+            not spec.writes_need_opt_in or spec.id in self.experimental)
 
     def check(self, spec: DeviceSpec) -> None:
+        reason = write_block_reason(spec)
+        if reason:
+            raise WriteBlocked(f"{spec.name}: {reason}")
         if not self.allowed(spec):
             raise WriteBlocked(
                 f"{spec.name} support is '{spec.support}': its protocol was decoded "

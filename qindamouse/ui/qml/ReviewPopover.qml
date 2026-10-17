@@ -42,7 +42,9 @@ Tk.Popover {
             visible: popover.device.connected && !popover.device.writable
             variant: "info"
             iconName: "lock"
-            text: popover.device.name + " is " + String(popover.device.supportInfo.label || "").toLowerCase()
+            text: popover.device.verificationPending === true
+                  ? popover.device.verificationReason
+                  : popover.device.name + " is " + String(popover.device.supportInfo.label || "").toLowerCase()
                   + ": its writes are not confirmed on hardware yet. Apply explains this and asks you to switch experimental writes on."
             Tk.Flex.shrink: 0
         }
@@ -120,6 +122,7 @@ Tk.Popover {
                 iconName: popover.device.writable ? "check" : "lock"
                 variant: "accent"
                 enabled: popover.staging.hasChanges === true && !popover.staging.blocked
+                         && popover.device.verificationPending !== true
                 onClicked: { popover.close(); popover.host.requestApply() }
             }
         }

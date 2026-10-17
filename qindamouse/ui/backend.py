@@ -7,8 +7,8 @@ editors ``buttons``, ``tuning`` and ``macros`` stage every edit through the
 session, so undo, redo and the plan cover all of them.
 
 AGENT-GUARD: only ``session.commit`` and ``session.restore_backup`` write to a
-mouse; both run the core ``WriteGate``, and a ``WriteBlocked`` from either is
-shown as the opt-in prompt, never retried around the gate.
+mouse; both run the core ``WriteGate``. Pending protocol proof is explained
+without an opt-in prompt; hardware-confirmation opt-in never bypasses it.
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from venus_qml_models import DictListModel  # the single-mouse UI's list model
 from .. import registry
 from ..driver import NotSupported, WriteBlocked
 from ..session import DeviceEntry, MouseSession
+from ..verification import write_block_reason
 from . import present
 from .editors import ButtonEditor, TuningEditor, svg_bounds
 from .macros import MacroEditor
@@ -286,7 +287,21 @@ class MouseBackend(QtCore.QObject):
 
     def _gate_allows(self) -> bool:
         spec = self.spec
-        return spec is not None and (not spec.writes_need_opt_in or self._opted_in())
+        entry = self.session.entry
+        if spec is None or entry is None:
+            return False
+        if entry.demo:
+            return not spec.writes_need_opt_in or self._opted_in()
+        return self.session.gate.allowed(spec)
+
+    def _proof_blocks(self) -> bool:
+        entry = self.session.entry
+        if entry is None or entry.demo:
+            return False
+        reason = write_block_reason(entry.spec)
+        if reason:
+            self.message.emit("warning", "Protocol verification pending", reason)
+        return bool(reason)
 
     @QtCore.pyqtSlot(bool)
     def setExperimental(self, enabled: bool) -> None:  # noqa: N802
@@ -384,7 +399,8 @@ class MouseBackend(QtCore.QObject):
                               self._staging["planError"])
             return
         if not self._gate_allows():
-            self.gateRequested.emit()
+            if not self._proof_blocks():
+                self.gateRequested.emit()
             return
         warnings = self._staging.get("warnings") or []
         if warnings and self._warnings_ack != self._staging_key():
@@ -417,7 +433,8 @@ class MouseBackend(QtCore.QObject):
         try:
             result = call(self._progress)
         except WriteBlocked:
-            self.gateRequested.emit()
+            if not self._proof_blocks():
+                self.gateRequested.emit()
         except NotSupported as exc:  # planned before any byte is sent
             self.report(f"{self.spec.name} cannot write this", exc)
         except Exception as exc:  # transport or driver failure mid-write
@@ -494,7 +511,8 @@ class MouseBackend(QtCore.QObject):
     @QtCore.pyqtSlot(str)
     def restoreBackup(self, path: str) -> None:  # noqa: N802
         if not self._gate_allows():
-            self.gateRequested.emit()
+            if not self._proof_blocks():
+                self.gateRequested.emit()
             return
         ok, _ = self._write("Restoring backup…", "Restore failed",
                             lambda progress: self.session.restore_backup(Path(path)))
@@ -549,8 +567,9 @@ class MouseBackend(QtCore.QObject):
             return
         label = next((op.label for op in self.session.operations() if op.id == op_id), op_id)
         if not self._gate_allows():
-            self.message.emit("warning", label, "Allow experimental writes for this mouse "
-                              "first (Writes, above).")
+            if not self._proof_blocks():
+                self.message.emit("warning", label, "Allow experimental writes for this mouse "
+                                  "first (Writes, above).")
             return
         before = set(self.session.backups()) if not entry.demo else set()
         ok, result = self._write(f"{label}…", f"{label} failed",
