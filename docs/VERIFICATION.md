@@ -48,8 +48,12 @@ must be reproduced by an oracle that is not the driver.
   `/mnt/storage/qindamouse-re/evidence/<family>/` on qinda. Evidence stays
   out of git; it is vendor material.
 - **Reference fixtures** in `tests/fixtures/<family>/`: the inputs and the
-  report bytes of each reference trace (protocol messages, not vendor
-  code). Driver tests compare `plan()` with them byte for byte.
+  report bytes or clearly identified encoded records of each reference
+  trace (protocol messages, not vendor code). A family test must load the
+  fixture and compare the corresponding plan or encoder bytes to establish
+  driver agreement. `tests.test_reference_trace` validates lab provenance;
+  it does not establish driver-plan coverage by itself. Record-only cases
+  do not establish HID framing or transport sequences.
 - **Lab cases** in `lab/cases/<family>.json`: which binary, function and
   inputs produce each host reference trace, so the lab can regenerate it.
   `lab/README.md` documents the native p-code runner, execution boundaries,
