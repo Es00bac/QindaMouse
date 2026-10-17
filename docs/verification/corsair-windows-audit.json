@@ -1,7 +1,7 @@
 {
   "corsair-dark-core-rgb-pro-se": {
     "manifest": "modules/dark_core_rgb_pro_se.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "DarkCoreProMouseEffects",
       "DpiColorSupport": "ShareRgbForAllStages",
@@ -163,7 +163,7 @@
   },
   "corsair-dark-core-rgb-pro": {
     "manifest": "modules/dark_core_rgb_pro.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "DarkCoreProMouseEffects",
       "DpiColorSupport": "ShareRgbForAllStages",
@@ -325,7 +325,7 @@
   },
   "corsair-glaive-rgb-pro": {
     "manifest": "modules/glaive_rgb_pro.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "ShareRgbForAllStages",
@@ -480,7 +480,7 @@
   },
   "corsair-glaive-rgb": {
     "manifest": "modules/glaive_rgb.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -643,7 +643,7 @@
   },
   "corsair-harpoon-rgb-pro": {
     "manifest": "modules/harpoon_rgb_pro.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "UniqueRgbForEachStage",
@@ -764,7 +764,7 @@
   },
   "corsair-harpoon-rgb-wireless": {
     "manifest": "modules/harpoon_rgb_wireless.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "UniqueRgbForEachStage",
@@ -901,7 +901,7 @@
   },
   "corsair-harpoon-rgb": {
     "manifest": "modules/harpoon_rgb.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "UniqueRgbForEachStage",
@@ -1022,7 +1022,7 @@
   },
   "corsair-ironclaw-rgb-wireless": {
     "manifest": "modules/ironclaw_rgb_wireless.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "ShareRgbForAllStages",
@@ -1166,7 +1166,7 @@
   },
   "corsair-ironclaw-rgb": {
     "manifest": "modules/ironclaw_rgb.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "ShareRgbForAllStages",
@@ -1299,7 +1299,7 @@
   },
   "corsair-katar-elite-wireless": {
     "manifest": "modules/katar_elite_wireless.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "M65RgbUltraWirelessMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -1459,7 +1459,7 @@
   },
   "corsair-katar-pro-wireless": {
     "manifest": "modules/katar_pro_wireless.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "UniqueRgbForEachStage",
@@ -1572,7 +1572,7 @@
   },
   "corsair-katar-pro-xt": {
     "manifest": "modules/katar_pro_xt.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "MouseSpecificListEffects",
       "DpiColorSupport": "UniqueRgbForEachStage",
@@ -1691,7 +1691,7 @@
   },
   "corsair-katar-pro": {
     "manifest": "modules/katar_pro.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "MouseSpecificListEffects",
       "DpiColorSupport": "UniqueRgbForEachStage",
@@ -1803,7 +1803,7 @@
   },
   "corsair-katar": {
     "manifest": "modules/katar.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "SingleColorMouseEffects",
       "DeviceLiftHeightLevels": [],
@@ -2130,7 +2130,7 @@
   },
   "corsair-m55-rgb-pro": {
     "manifest": "modules/m55_rgb_pro.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "UniqueRgbForEachStage",
@@ -2269,7 +2269,7 @@
   },
   "corsair-m65-pro-rgb": {
     "manifest": "modules/m65_pro_rgb.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -2418,7 +2418,7 @@
   },
   "corsair-m65-rgb-elite-ig": {
     "manifest": "modules/m65_rgb_elite_ig.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "UniqueRgbForEachStage",
@@ -2570,7 +2570,7 @@
   },
   "corsair-m65-rgb-elite": {
     "manifest": "modules/m65_rgb_elite.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "UniqueRgbForEachStage",
@@ -2722,7 +2722,7 @@
   },
   "corsair-m65-rgb-ultra-wireless-white": {
     "manifest": "modules/m65_rgb_ultra_wireless_white.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "M65RgbUltraWirelessMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -2888,7 +2888,7 @@
   },
   "corsair-m65-rgb-ultra-wireless": {
     "manifest": "modules/m65_rgb_ultra_wireless.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "M65RgbUltraWirelessMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -3054,7 +3054,7 @@
   },
   "corsair-m65-rgb-ultra": {
     "manifest": "modules/m65_rgb_ultra.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "M65RgbUltraMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -3211,7 +3211,7 @@
   },
   "corsair-m65-rgb": {
     "manifest": "modules/m65_rgb.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -3355,7 +3355,7 @@
   },
   "corsair-nightsword-rgb": {
     "manifest": "modules/nightsword_rgb.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "ShareRgbForAllStages",
@@ -3531,7 +3531,7 @@
   },
   "corsair-sabre-pro": {
     "manifest": "modules/sabre_pro.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DpiColorSupport": "UniqueRgbForEachStage",
@@ -3636,7 +3636,7 @@
   },
   "corsair-sabre-rgb-laser": {
     "manifest": "modules/sabre_2.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -3782,7 +3782,7 @@
   },
   "corsair-sabre-rgb-optical": {
     "manifest": "modules/sabre_1.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -3928,7 +3928,7 @@
   },
   "corsair-sabre-rgb-pro-wireless": {
     "manifest": "modules/sabre_rgb_pro_wireless.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "SabreProWirelessMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -4086,7 +4086,7 @@
   },
   "corsair-sabre-rgb-pro": {
     "manifest": "modules/sabre_rgb_pro.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "MouseSpecificListEffects",
       "DpiColorSupport": "ShareRgbForAllStages",
@@ -4229,7 +4229,7 @@
   },
   "corsair-sabre-rgb": {
     "manifest": "modules/sabre_rgb.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -4375,7 +4375,7 @@
   },
   "corsair-sabre": {
     "manifest": "modules/sabre.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -4521,7 +4521,7 @@
   },
   "corsair-scimitar-pro-rgb": {
     "manifest": "modules/scimitar_pro_rgb.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -4676,7 +4676,7 @@
   },
   "corsair-scimitar-rgb-elite": {
     "manifest": "modules/scimitar_elite_rgb.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DeviceLiftHeightLevels": [
@@ -4807,7 +4807,7 @@
   },
   "corsair-scimitar": {
     "manifest": "modules/scimitar.dll",
-    "status": "static; all write paths pending reference execution",
+    "status": "Source-backed protocol selection and supported scalar writes; undecoded profile/action/sensor operations remain gaps.",
     "facts": {
       "BasicLightingSupport": "RgbMouseEffects",
       "DeviceLiftHeightLevels": [

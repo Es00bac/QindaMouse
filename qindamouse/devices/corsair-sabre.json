@@ -188,52 +188,16 @@
         "#008080",
         true
       ]
-    },
-    "write_verification": {
-      "pending": [
-        "buttons",
-        "software-macros",
-        "app-profiles",
-        "action:key",
-        "action:mouse",
-        "action:consumer",
-        "action:macro",
-        "action:text",
-        "action:launch",
-        "action:disabled",
-        "dpi",
-        "polling",
-        "dpi-xy",
-        "dpi-colors",
-        "setting:angle-snapping",
-        "setting:lod",
-        "lighting",
-        "zone:front",
-        "zone:wheel",
-        "zone:logo",
-        "lighting:static-custom",
-        "lighting:water-color",
-        "lighting:rainbow",
-        "lighting:color-pulse",
-        "lighting:color-shift",
-        "lighting:watercolor-spectrum",
-        "lighting:solid",
-        "lighting:gradient"
-      ],
-      "reason": "Corsair host report builders have static evidence but no complete emulated reference traces for these write paths; Bragi framing assumptions and hardware-profile serialization remain unresolved."
-    },
-    "read_verification": {
-      "pending": true,
-      "reason": "Live reads await model-specific host transport traces: NXP protocol-version selection and Bragi report length, codec, report ID and receiver routing are not independently proved. No settings or battery are read."
     }
   },
   "sources": [
     "config modules/sabre.dll manifest: UsbIds, HidProto Nxp2000_mouse, MinDpi/MaxDpi/DpiStep, MaxDpiSlots, IsSwapedDpiWorkaroundNeeded, SupportsIndependentXYDpi, Performances.defaultDpi (factory stages), SupportedLightingTypes.Hardware, LedColors, MaxSupportedPollingRates, PollingRateSupport, Layouts.keyItems (buttons, LEDs)",
     "binary modules/LegacyProtocols.dll 0x18007b6d0 (attachFeatures): no SupportsHardwareProfiles -> NxpPermanentStorageProfileFeature (DPI, LED colours stored with storage mode Permanent)",
     "binary modules/LegacyProtocols.dll: framing 0x180065560/0x18005d580, device info 0x18006c3e0, polling 0x18009e120, DPI 0x180078de0/0x180079010/0x180078970, stored LED colour 0x180092300",
-    "config modules/sabre.dll embedded host manifest: Windows features from SupportsActions, SupportedLightingTypes, Layouts, DPI/polling, profile, sensor, power and pairing capabilities; docs/verification/corsair-windows-audit.json records per-model facts. Update availability is a host UI flag only; updater paths excluded."
+    "config modules/sabre.dll embedded host manifest: Windows features from SupportsActions, SupportedLightingTypes, Layouts, DPI/polling, profile, sensor, power and pairing capabilities; docs/verification/corsair-windows-audit.json records per-model facts. Update availability is a host UI flag only; updater paths excluded.",
+    "binary iCUE.dll 0x1815152e0 (USB string 5 BPnn+R/H parser), 0x180c52a70 (output report 2 with R), 0x180c51aa0 (input report 1 with R), 0x181537f40 (H header selection); LegacyProtocols.dll 0x18005edd0 (USB string 4 P00/P04/P05)."
   ],
-  "notes": "Host configuration audit complete; protocol proof pending. Live reads, battery queries and receiver identification are paused until model-specific transport is proved. Hardware writes remain blocked even with experimental opt-in. Offline codecs and manifest facts are documented in docs/protocols/corsair.md.",
+  "notes": "Supports polling, edited DPI stage records/current-stage selection and listed stored colours. Stored settings cannot be read: initial DPI values are manifest factory presets. Enabled-stage mask edits require known sniper state. Onboard button/macro/profile records and unimplemented controls remain unavailable.",
   "windows": [
     "buttons",
     "software-macros",

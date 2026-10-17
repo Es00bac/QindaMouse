@@ -27,21 +27,20 @@ KATAR_PRO = registry.spec("corsair-katar-pro")
 
 
 def simulation_spec(spec):
-    """A synthetic spec for exercising the recording-only protocol emulator.
+    """Avoid the branch's legacy support-label gate in offline protocol tests.
 
-    Real registry specs keep their pending proof and cannot write, even
-    after experimental opt-in. These tests establish static consistency,
-    not hardware readiness or reference-trace coverage.
+    Root integration removes that gate. No real registry trace gate is
+    cleared here; supported bytes are established by vendor static source.
     """
-    return replace(spec, driver={**spec.driver, "write_verification": {"pending": []},
-                                 "read_verification": {"pending": False}})
+    return replace(spec, support="verified")
 
 
 def gated_simulation_spec(spec, gate):
     synthetic = simulation_spec(spec)
     if gate is not None:
         synthetic = replace(synthetic, driver={**synthetic.driver,
-            "write_verification": spec.driver["write_verification"]})
+            "write_verification": {"pending": ["polling"],
+                                   "reason": "Synthetic polling command is incorrect."}})
     return synthetic
 
 
@@ -56,6 +55,19 @@ def frame(*data: int) -> bytes:
 
 def u32(value: int) -> bytes:
     return value.to_bytes(4, "little")
+
+
+def command_descriptor(input_size=64, output_size=64, numbered=False):
+    # Literal HID collection: byte fields, input report1/output report2 if numbered.
+    return (bytes.fromhex("0642ff0901a1017508") +
+            (b"\x85\x01" if numbered else b"") + bytes((0x95, input_size, 0x81, 2)) +
+            (b"\x85\x02" if numbered else b"") + bytes((0x95, output_size, 0x91, 2, 0xC0)))
+
+
+def bragi_transport(device, version="BP00"):
+    transport = RecordingTransport(device)
+    transport.get_string_descriptor = lambda index, expected=None: version
+    return transport
 
 
 # --- NXP ------------------------------------------------------------------------
@@ -102,6 +114,8 @@ class NxpMouse:
 def nxp_driver(spec=SCIMITAR, node=None, gate=None, mouse=None):
     mouse = mouse or NxpMouse()
     transport = RecordingTransport(mouse)
+    transport.get_string_descriptor = lambda index, expected=None: (
+        "P04" if node is not None and (0xFFC2, 4) in node.usages else "P00")
     driver = CorsairDriver(gated_simulation_spec(spec, gate), transport,
                            gate or WriteGate({spec.id}), node=node)
     driver.open()
@@ -120,6 +134,23 @@ def _with(config, **changes):
 
 
 class NxpReadTests(unittest.TestCase):
+    def test_protocol_string_overrides_collection_inference(self):
+        mouse = NxpMouse()
+        transport = RecordingTransport(mouse)
+        asked = []
+        transport.get_string_descriptor = lambda index, expected=None: asked.append(index) or "P00"
+        node = HidNode(b"/synthetic/hidraw", 0x1B1C, 0x1B1E, usages=((0xFFC2, 4),))
+        driver = CorsairDriver(simulation_spec(SCIMITAR), transport, node=node)
+        driver.read()
+        self.assertEqual(asked, [4])
+        self.assertEqual(transport.sent[0][0], "feature")
+        for version in ("P01", "P03", "P06", "BP00", ""):
+            transport = RecordingTransport(mouse)
+            transport.get_string_descriptor = lambda index, expected=None: version
+            with self.subTest(version=version), self.assertRaises(NotSupported):
+                CorsairDriver(simulation_spec(SCIMITAR), transport).read()
+            self.assertFalse(transport.sent)
+
     def test_single_version_words_are_the_second_result(self):
         for firmware, bootloader, legacy in ((0x0305, 0, 0), (0, 0x0305, 0), (0, 0, 0x0305)):
             with self.subTest(words=(firmware, bootloader, legacy)):
@@ -177,20 +208,14 @@ class VerificationTests(unittest.TestCase):
             self.assertIn("zone:dpi", missing)
             self.assertIn("lighting:rainbow", missing)
 
-    def test_registry_reads_status_probe_and_restore_send_nothing(self):
+    def test_unknown_protocol_refuses_io_without_inventing_a_transport(self):
         specs = [s for s in registry.load_specs().values() if s.family == "corsair"]
         for spec in specs:
             with self.subTest(model=spec.id):
                 transport = RecordingTransport()
                 driver = CorsairDriver(spec, transport, WriteGate({spec.id}))
-                config = driver.read()
-                self.assertIn("unavailable", config.info)
-                self.assertIsNone(config.profile().dpi)
-                self.assertIsNone(config.profile().polling)
-                self.assertEqual(driver.status(), {})
-                self.assertEqual(CorsairDriver.probe(receiver_node(), transport, [spec]), [])
-                with self.assertRaises(WriteBlocked):
-                    driver.restore({"protocol": "bragi", "properties": {"01": "04000000"}})
+                with self.assertRaisesRegex(NotSupported, "select .* transport"):
+                    driver.read()
                 self.assertEqual(transport.sent, [])
 
     def test_nxp_templates_match_native_constructor_records(self):
@@ -206,7 +231,7 @@ class VerificationTests(unittest.TestCase):
                 self.assertEqual(nxp_message(inputs["message_kind"], inputs["command"]),
                                  bytes.fromhex(record["data"]))
 
-    def test_all_registry_models_expose_gaps_and_block_opted_in_writes(self):
+    def test_registry_models_have_no_trace_only_gate(self):
         from qindamouse import parity
         from qindamouse.verification import pending_features
         specs = [s for s in registry.load_specs().values() if s.family == "corsair"]
@@ -214,13 +239,32 @@ class VerificationTests(unittest.TestCase):
         for spec in specs:
             with self.subTest(model=spec.id):
                 self.assertIn("buttons", spec.windows)
-                self.assertIn("dpi", pending_features(spec))
-                self.assertIn("dpi", parity.gaps(spec))
-                with self.assertRaisesRegex(WriteBlocked, "pending protocol verification"):
-                    WriteGate({spec.id}).check(spec)
+                self.assertEqual(pending_features(spec), ())
+                self.assertNotIn("read_verification", spec.driver)
+                self.assertIn("buttons", parity.gaps(spec))
+                self.assertIn("software-macros", parity.gaps(spec))
+                self.assertIn("app-profiles", parity.gaps(spec))
+                WriteGate({spec.id}).check(spec)  # legacy gate compatibility; root removes opt-in
 
 
 class NxpPlanTests(unittest.TestCase):
+    def test_production_stage_edit_preserves_unknown_mask_and_other_records(self):
+        driver, config, mouse, transport = nxp_driver()
+        config.info.pop("nxp_dpi_state")
+        changed = config.copy()
+        changed.profile().dpi.stages[1] = DpiStage(1600, 3200, (0x11, 0x22, 0x33))
+        steps = driver.plan(config, changed)
+        self.assertEqual([s.data for s in steps if s.op != "delay"],
+                         [frame(7, 0x13, 0xD2, 1, 1, 0x40, 6, 0x80, 12, 0x11, 0x22, 0x33)])
+        driver.execute(steps)
+        self.assertEqual(set(mouse.dpi), {0xD2})
+        self.assertNotIn(5, mouse.stored)   # unknown sniper mask bit is never rewritten
+        changed.profile().dpi.stages[0].enabled = False
+        transport.sent.clear()
+        with self.assertRaisesRegex(NotSupported, "enabled-stage mask"):
+            driver.write(config, changed)
+        self.assertEqual(transport.sent, [])
+
     def test_dpi_requires_current_hidden_state_and_preserves_it(self):
         driver, config, _, _ = nxp_driver()
         new = _with(config, dpi=DpiConfig([DpiStage(800)], 0))
@@ -292,7 +336,7 @@ class NxpPlanTests(unittest.TestCase):
         self.assertEqual([s.data for s in steps if s.op != "delay"],
                          [frame(0x07, 0x0A, 0, 0, 1)])
 
-    def test_writes_wait_for_the_experimental_opt_in(self):
+    def test_incorrect_polling_operation_is_refused(self):
         driver, config, mouse, transport = nxp_driver(gate=WriteGate())
         steps = driver.plan(config, _with(config, polling=250))
         transport.sent.clear()
@@ -310,23 +354,31 @@ class BragiDevice:
     Answers: address|error<<4, command, status, value (GetProperty).
     """
 
-    def __init__(self, devices: dict[int, dict[int, bytes]]):
+    def __init__(self, devices: dict[int, dict[int, bytes]], *, numbered=False, extended=False,
+                 input_size=64, output_size=64):
         self.devices = devices
         self.replies: deque[bytes] = deque()
         self.sets: list[tuple[int, int, bytes]] = []
         self.refuse: dict[int, int] = {}            # property -> status for SetProperty
         self.get_refuse: dict[int, int] = {}
+        self.numbered, self.extended = numbered, extended
+        self.input_size, self.output_size = input_size, output_size
 
     def __call__(self, op, arg, length):
         if op == "read":
             return self.replies.popleft() if self.replies else b""
         if op != "output":
             raise AssertionError(f"Bragi uses output and input reports only, not {op}")
-        assert len(arg) == 65 and arg[0] == 0, arg
+        assert len(arg) == self.output_size + 1 and arg[0] == (2 if self.numbered else 0), arg
         msg = bytes(arg[1:])
-        assert msg[0] & 0xF8 == 0x08, msg[:2]        # reply expected, no error bits
-        address, command = msg[0] & 0x07, msg[1]
-        prop = int.from_bytes(msg[2:4], "little")
+        header = 3 if self.extended else 2
+        if self.extended:
+            assert msg[1] == 1
+            address, command = msg[0], msg[2]
+        else:
+            assert msg[0] & 0xF8 == 0x08, msg[:2]
+            address, command = msg[0] & 0x07, msg[1]
+        prop = int.from_bytes(msg[header:header + 2], "little")
         props = self.devices.get(address)
         data = b""
         if props is None:
@@ -337,11 +389,13 @@ class BragiDevice:
         elif command == 0x01:
             status = self.refuse.get(prop, 0)
             if not status:
-                props[prop] = msg[4:8]
-                self.sets.append((address, prop, msg[4:8]))
+                props[prop] = msg[header + 2:header + 6]
+                self.sets.append((address, prop, props[prop]))
         else:
             status = 4                               # CommandNotSupported
-        self.replies.append(message(address, command, status, *data))
+        reply = bytes((address, 0, command, status)) if self.extended else bytes((address, command, status))
+        self.replies.append((b"\x01" if self.numbered else b"") +
+                            (reply + data).ljust(self.input_size, b"\x00"))
         return b""
 
 
@@ -364,7 +418,9 @@ def katar_elite() -> dict[int, bytes]:
 
 def bragi_driver(spec=KATAR_ELITE, devices=None, node=None, gate=None):
     device = BragiDevice(devices if devices is not None else {0: katar_elite()})
-    transport = RecordingTransport(device)
+    transport = bragi_transport(device)
+    node = node or HidNode(b"/synthetic/hidraw", 0x1B1C, 0x1BBA,
+                           report_descriptor=command_descriptor())
     driver = CorsairDriver(gated_simulation_spec(spec, gate), transport,
                            gate or WriteGate({spec.id}), node=node)
     driver.open()
@@ -372,7 +428,8 @@ def bragi_driver(spec=KATAR_ELITE, devices=None, node=None, gate=None):
 
 
 def receiver_node(pid=0x1BA6):
-    return HidNode(b"/dev/hidraw7", 0x1B1C, pid, usages=((0xFF42, 1),))
+    return HidNode(b"/dev/hidraw7", 0x1B1C, pid, usages=((0xFF42, 1),),
+                   report_descriptor=command_descriptor())
 
 
 class BragiReadTests(unittest.TestCase):
@@ -383,7 +440,9 @@ class BragiReadTests(unittest.TestCase):
             bragi_driver(devices={0: props})
         device = BragiDevice({0: katar_elite()})
         device.get_refuse[0x0F] = 7
-        driver = CorsairDriver(simulation_spec(KATAR_ELITE), RecordingTransport(device))
+        driver = CorsairDriver(simulation_spec(KATAR_ELITE), bragi_transport(device),
+                               node=HidNode(b"/synthetic/hidraw", 0x1B1C, 0x1BBA,
+                                            report_descriptor=command_descriptor()))
         with self.assertRaisesRegex(DriverError, "hardware error"):
             driver.read()
 
@@ -524,7 +583,7 @@ class BragiPlanTests(unittest.TestCase):
         with self.assertRaises(NotSupported):
             driver.plan(config, new)
 
-    def test_writes_wait_for_the_experimental_opt_in(self):
+    def test_incorrect_polling_operation_is_refused(self):
         driver, config, device, transport = bragi_driver(gate=WriteGate())
         steps = driver.plan(config, _with(config, polling=250))
         transport.sent.clear()
@@ -543,28 +602,40 @@ class BragiPlanTests(unittest.TestCase):
 
 
 class BragiReceiverTests(unittest.TestCase):
+    def test_extended_receiver_identifies_address_eight_without_bitmap_offset_guess(self):
+        device = BragiDevice({0: {0x36: u32(1)}, 8: {**katar_elite(), 0x12: u32(0x1BBA)}},
+                             numbered=True, extended=True, input_size=48, output_size=32)
+        transport = bragi_transport(device, "BP04+RH")
+        node = replace(receiver_node(), report_descriptor=command_descriptor(48, 32, True))
+        driver = CorsairDriver(simulation_spec(KATAR_ELITE), transport, node=node)
+        config = driver.read()
+        self.assertEqual(config.info["receiver"], "subdevice 8")
+        steps = driver.plan(config, _with(config, polling=500))
+        self.assertEqual(steps[0].data[:10], b"\x02\x08\x01\x01\x01\x00\x03\x00\x00\x00")
+        driver.execute(steps)
+        self.assertEqual(device.sets, [(8, 1, u32(3))])
+
     def devices(self, pid=0x1BBA):
-        return {0: {0x36: u32(0b10)}, 1: {**katar_elite(), 0x12: u32(pid)}}
+        return {0: {0x36: u32(0b1)}, 1: {**katar_elite(), 0x12: u32(pid)}}
 
     def test_probe_names_the_paired_mouse(self):
         node = receiver_node()
-        found = registry.match([node], opener=lambda n: RecordingTransport(
+        found = registry.match([node], opener=lambda n: bragi_transport(
             BragiDevice(self.devices())))
-        self.assertEqual(found, [])  # Real registry receiver probing is frozen.
-        nothing = registry.match([node], opener=lambda n: RecordingTransport(
+        self.assertEqual([spec.id for spec, _ in found], [KATAR_ELITE.id])
+        nothing = registry.match([node], opener=lambda n: bragi_transport(
             BragiDevice({0: {0x36: u32(0)}})))
         self.assertEqual(nothing, [])
 
     def test_probe_sends_identification_requests_only(self):
-        transport = RecordingTransport(BragiDevice(self.devices()))
+        transport = bragi_transport(BragiDevice(self.devices()))
         cls = driver_class("corsair")
         synthetic = [simulation_spec(s) for s in (KATAR_ELITE, KATAR_PRO)]
         present = cls.probe(receiver_node(), transport, synthetic)
         self.assertEqual(present, synthetic[:1])
-        self.assertEqual([m for _, m in transport.sent], [
-            frame(0x08, 0x02, 0x36, 0x00),             # receiver: ConnectedSubdevicesBitmap
-            frame(0x09, 0x02, 0x12, 0x00),             # subdevice 1: UsbPid
-        ])
+        self.assertEqual([m for _, m in transport.sent],
+                         [frame(0x08, 0x02, 0x36, 0)] +
+                         [frame(8 | address, 2, 0x12, 0) for address in range(1, 8)])
 
     def test_a_mouse_behind_the_receiver_is_addressed_as_its_subdevice(self):
         driver, config, device, transport = bragi_driver(
@@ -583,6 +654,39 @@ class BragiReceiverTests(unittest.TestCase):
 
 
 class BragiTransportTests(unittest.TestCase):
+    def test_vendor_protocol_flags_select_ids_header_and_descriptor_lengths(self):
+        for numbered, extended in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(numbered=numbered, extended=extended):
+                version = "BP04" + ("+" + ("R" if numbered else "") + ("H" if extended else "")
+                                     if numbered or extended else "")
+                device = BragiDevice({0: katar_elite()}, numbered=numbered, extended=extended,
+                                     input_size=48, output_size=32)
+                transport = bragi_transport(device, version)
+                node = HidNode(b"/synthetic/hidraw", 0x1B1C, 0x1BBA,
+                               report_descriptor=command_descriptor(48, 32, numbered))
+                driver = CorsairDriver(simulation_spec(KATAR_ELITE), transport, node=node)
+                config = driver.read()
+                self.assertEqual(config.info["battery"], 86)
+                expected = (bytes((2 if numbered else 0,)) +
+                            (b"\x00\x01\x02" if extended else b"\x08\x02") + b"\x13\x00")
+                self.assertEqual(transport.sent[0], ("output", expected.ljust(33, b"\x00")))
+                steps = driver.plan(config, _with(config, polling=500))
+                prefix = (bytes((2 if numbered else 0,)) +
+                          (b"\x00\x01\x01" if extended else b"\x08\x01") +
+                          b"\x01\x00\x03\x00\x00\x00")
+                self.assertEqual(steps[0].data, prefix.ljust(33, b"\x00"))
+                driver.execute(steps)
+                self.assertEqual(device.sets, [(0, 1, u32(3))])
+
+    def test_protocol_descriptor_disagreement_stops_before_command_io(self):
+        node = HidNode(b"/synthetic/hidraw", 0x1B1C, 0x1BBA,
+                       report_descriptor=command_descriptor())
+        for version in ("BP00+R", "BP04+X", "P00", ""):
+            transport = bragi_transport(BragiDevice({0: katar_elite()}), version)
+            with self.subTest(version=version), self.assertRaises(NotSupported):
+                CorsairDriver(simulation_spec(KATAR_ELITE), transport, node=node).read()
+            self.assertEqual(transport.sent, [])
+
     def test_timeout_and_header_errors(self):
         request = frame(0x08, 0x02, 0x01, 0x00)
         with self.assertRaisesRegex(DriverError, "no answer"):

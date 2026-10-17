@@ -107,50 +107,16 @@
     "protocol": "bragi",
     "module": "modules/katar_pro_xt.dll",
     "xy_properties": true,
-    "battery": false,
-    "write_verification": {
-      "pending": [
-        "buttons",
-        "software-macros",
-        "app-profiles",
-        "action:key",
-        "action:mouse",
-        "action:consumer",
-        "action:macro",
-        "action:text",
-        "action:launch",
-        "action:disabled",
-        "dpi",
-        "polling",
-        "dpi-xy",
-        "dpi-colors",
-        "calibration",
-        "lighting",
-        "zone:dpi",
-        "lighting:static",
-        "lighting:rainbow",
-        "lighting:water-color",
-        "lighting:color-pulse",
-        "lighting:color-shift",
-        "lighting:watercolor-spectrum",
-        "lighting:static-custom",
-        "lighting:solid",
-        "lighting:gradient"
-      ],
-      "reason": "Corsair host report builders have static evidence but no complete emulated reference traces for these write paths; Bragi framing assumptions and hardware-profile serialization remain unresolved."
-    },
-    "read_verification": {
-      "pending": true,
-      "reason": "Live reads await model-specific host transport traces: NXP protocol-version selection and Bragi report length, codec, report ID and receiver routing are not independently proved. No settings or battery are read."
-    }
+    "battery": false
   },
   "sources": [
     "config modules/katar_pro_xt.dll manifest: UsbIds, NativeDongle, SlipstreamWizardConnectDeviceImage, HidProto Bragi_mouse, MinDpi/MaxDpi/DpiStep, MaxDpiSlots, SupportsIndependentXYDpi, DpiStageColorEditable/DpiColorSupport, PollingRateSupport, MaxSupportedPollingRates, SupportsGetBatteryLevel, Layouts.keyItems (buttons)",
     "binary iCUE.dll: collections 0x1808adc30 (0xff42 usage 1), header 0x181537e90/0x181537d50, SetProperty 0x181530a70, GetProperty 0x181536320",
     "binary iCUE.dll: DPI read 0x180c23bb0, commit 0x180c23620/0x180c23410, current stage 0x180c21940 (property 1e), stage table 0x1828a9a98, polling 0x180c10f70 case 0x1d",
-    "config modules/katar_pro_xt.dll embedded host manifest: Windows features from SupportsActions, SupportedLightingTypes, Layouts, DPI/polling, profile, sensor, power and pairing capabilities; docs/verification/corsair-windows-audit.json records per-model facts. Update availability is a host UI flag only; updater paths excluded."
+    "config modules/katar_pro_xt.dll embedded host manifest: Windows features from SupportsActions, SupportedLightingTypes, Layouts, DPI/polling, profile, sensor, power and pairing capabilities; docs/verification/corsair-windows-audit.json records per-model facts. Update availability is a host UI flag only; updater paths excluded.",
+    "binary iCUE.dll 0x1815152e0 (USB string 5 BPnn+R/H parser), 0x180c52a70 (output report 2 with R), 0x180c51aa0 (input report 1 with R), 0x181537f40 (H header selection); LegacyProtocols.dll 0x18005edd0 (USB string 4 P00/P04/P05)."
   ],
-  "notes": "Host configuration audit complete; protocol proof pending. Live reads, battery queries and receiver identification are paused until model-specific transport is proved. Hardware writes remain blocked even with experimental opt-in. Offline codecs and manifest facts are documented in docs/protocols/corsair.md.",
+  "notes": "Supports stored DPI settings, stage colours and polling where exposed by this model, plus battery level on battery-capable models. Onboard button/macro/profile files, hardware lighting and charging status remain unavailable. Firmware refusal of a stored-property write is reported directly.",
   "windows": [
     "buttons",
     "software-macros",

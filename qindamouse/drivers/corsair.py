@@ -1,9 +1,8 @@
 """Corsair driver: the NXP ("Nxp2000") and Bragi mice of iCUE 4.33.
 
 The protocols and vendor-software addresses are in docs/protocols/corsair.md.
-All registry models currently suppress live reads, status and receiver probes
-until model-specific transport is independently proved, and block every write.
-The codecs below are available for offline plans and synthetic simulations.
+Transport choices follow indexed vendor USB protocol strings and HID report
+sizes. Unsupported profile/action operations are refused individually.
 
 NXP mice (iCUE's LegacyProtocols.dll) take 64-byte messages on the vendor
 collection (usage page 0xffc2), sent as unnumbered HID reports (report id 0,
@@ -16,14 +15,14 @@ the stored LED colours with storage byte 01 ("permanent") and keeps its own
 copy. ``read`` therefore reports the model's factory DPI stages
 from the iCUE device manifest (``info["assumed"]`` says so) and no polling
 rate, and ``plan`` rewrites every DPI record, the enabled-stage mask and the
-current stage whenever any of them changes, but only with authoritative hidden
-sniper and axis-independence state; production reads cannot supply it. Unread
+current stage with authoritative hidden state. Without it, only edited stage
+records/current-stage selection are written; mask changes are refused. Unread
 lighting is unknown. NXP mice with hardware profiles keep DPI, lighting and buttons in
 profile files that are not decoded; their specs offer the polling rate only.
 
-Bragi mice (iCUE.dll ``bragiprotocol``) take 64-byte messages on usage page
-0xff42, usage 1, as unnumbered output reports, and answer every request with
-an input report. A request starts ``08|address, command``; the answer
+Bragi mice (iCUE.dll ``bragiprotocol``) use usage page 0xff42, usage 1.
+USB string 5 selects report IDs and compact/extended headers; report lengths
+come from the actual descriptor. A compact request starts ``08|address, command``; the answer
 ``address|error<<4, command, status``. Settings are properties: GetProperty
 (02) and SetProperty (01) with a 16-bit property id and a 4-byte value. The
 stored DPI stages, their colours, the enabled-stage mask, the current stage
@@ -33,6 +32,9 @@ receiver the mouse is a subdevice (address 1-7) found through the receiver's
 ConnectedSubdevicesBitmap and each subdevice's UsbPid.
 """
 from __future__ import annotations
+
+import re
+from dataclasses import dataclass
 
 from .. import actions as act
 from ..diff import diff
@@ -61,6 +63,8 @@ NXP_LEDS = {"MouseFrontLed": 0x10, "MouseLogoLed": 0x11, "MouseScrollLed": 0x12,
 
 def nxp_message(kind: int, command: int, payload: bytes | list = b"") -> bytes:
     """A 64-byte NXP message: type (07 set, 0e get), command, arguments."""
+    if len(payload) > NXP_LEN - 2:
+        raise DriverError("NXP payload exceeds its 64-byte message")
     message = bytearray(NXP_LEN)
     message[0], message[1] = kind, command
     message[2:2 + len(payload)] = bytes(payload)
@@ -73,7 +77,7 @@ def nxp_report(kind: int, command: int, payload: bytes | list = b"") -> bytes:
 
 
 # --- Bragi (iCUE.dll bragiprotocol) ---------------------------------------------
-BRAGI_LEN = 64                    # assumed: iCUE takes the size from the HID caps
+BRAGI_LEN = 64                    # default for pure codec examples, not live selection
 BRAGI_REPLY = 0x08                # header bit 3: "reply expected" (writer 0x181537e90)
 BRAGI_SET, BRAGI_GET = 0x01, 0x02  # bragiprotocol::CommandId SetProperty / GetProperty
 BRAGI_TIMEOUT_MS = 750            # QindaMouse conservative timeout policy; vendor options vary
@@ -83,7 +87,7 @@ P_USB_PID = 0x12
 P_FIRMWARE = 0x13                 # major, minor, build (u16)
 P_CURRENT_STAGE = 0x1E            # CurrentStoredMouseSensorResolutionStageIndex, 0-based
 P_ENABLED_STAGES = 0x1F           # bit n = stage n + 1, bit 31 = sniper
-P_SUBDEVICES = 0x36               # ConnectedSubdevicesBitmap, bit n = address n
+P_SUBDEVICES = 0x36               # ConnectedSubdevicesBitmap; routing offset not assumed
 BRAGI_POLLING = (125, 250, 500, 1000, 2000, 4000, 8000)   # value = position + 1
 BRAGI_STATUS = {1: "invalid argument", 2: "insufficient buffer size", 3: "invalid state",
                 4: "command not supported", 5: "property not supported",
@@ -100,25 +104,74 @@ def stage_props(stage: int) -> tuple[int, int, int, int]:
     return 0x18 + stage, 0x23 + 2 * stage, 0x24 + 2 * stage, 0x2F + stage
 
 
+@dataclass(frozen=True)
+class BragiFraming:
+    extended: bool = False
+    numbered: bool = False
+    input_size: int = BRAGI_LEN
+    output_size: int = BRAGI_LEN
+
+    @property
+    def header_size(self):
+        return 3 if self.extended else 2
+
+    def message(self, address, command, payload=b""):
+        limit = 127 if self.extended else 7
+        if not 0 <= address <= limit or not 0 <= command < 128:
+            raise DriverError("invalid Bragi command address or id")
+        header = bytes((address, 1, command)) if self.extended else bytes((8 | address, command))
+        if len(header) + len(payload) > self.output_size:
+            raise DriverError("Bragi payload exceeds the descriptor's output report")
+        return (header + bytes(payload)).ljust(self.output_size, b"\x00")
+
+    def report(self, address, command, payload=b""):
+        # iCUE.dll 0x180c52a70: R flag chooses output report 2; reply is report 1.
+        return bytes((2 if self.numbered else 0,)) + self.message(address, command, payload)
+
+
+def bragi_framing(transport, node=None) -> BragiFraming:
+    """Select BPnn[+RH] from USB string 5 and report sizes from HID caps."""
+    from ..hidraw import report_sizes
+    expected = (node.vid, node.pid) if node is not None else None
+    try:
+        version = transport.get_string_descriptor(5, expected=expected)
+    except (AttributeError, TransportError) as exc:
+        raise NotSupported(f"cannot select Bragi transport: {exc}") from None
+    parsed = re.fullmatch(r"BP[0-9]{2}(?:\+([RH]*))?", version)
+    if not parsed:
+        raise NotSupported(f"unsupported Bragi protocol string {version!r}")
+    flags = parsed.group(1) or ""
+    try:
+        sizes = report_sizes(getattr(node, "report_descriptor", b""))
+    except ValueError as exc:
+        raise NotSupported(f"invalid Bragi report descriptor: {exc}") from None
+    numbered = "R" in flags
+    inputs, outputs = sizes["input"], sizes["output"]
+    input_size, output_size = inputs.get(int(numbered)), outputs.get(2 if numbered else 0)
+    header = 3 if "H" in flags else 2
+    if input_size is None or output_size is None or input_size < header + 5 or output_size < header + 6:
+        raise NotSupported("Bragi command report sizes/IDs do not match its protocol string")
+    return BragiFraming("H" in flags, numbered, input_size, output_size)
+
+
 def bragi_message(address: int, command: int, payload: bytes | list = b"") -> bytes:
-    message = bytearray(BRAGI_LEN)
-    message[0], message[1] = BRAGI_REPLY | (address & 0x07), command
-    message[2:2 + len(payload)] = bytes(payload)
-    return bytes(message)
+    return BragiFraming().message(address, command, payload)
 
 
 def bragi_report(address: int, command: int, payload: bytes | list = b"") -> bytes:
     """The hidraw report: report number 0 (unnumbered), then the message."""
-    return b"\x00" + bragi_message(address, command, payload)
+    return BragiFraming().report(address, command, payload)
 
 
-def bragi_get(address: int, prop: int) -> bytes:
-    return bragi_report(address, BRAGI_GET, prop.to_bytes(2, "little"))
+def bragi_get(address: int, prop: int, framing=None) -> bytes:
+    return (framing or BragiFraming()).report(address, BRAGI_GET, prop.to_bytes(2, "little"))
 
 
-def bragi_set(address: int, prop: int, value: int | bytes) -> bytes:
+def bragi_set(address: int, prop: int, value: int | bytes, framing=None) -> bytes:
+    if not isinstance(value, int) and len(value) > 4:
+        raise DriverError("Bragi scalar properties contain exactly four value bytes")
     raw = value.to_bytes(4, "little") if isinstance(value, int) else bytes(value).ljust(4, b"\x00")
-    return bragi_report(address, BRAGI_SET, prop.to_bytes(2, "little") + raw)
+    return (framing or BragiFraming()).report(address, BRAGI_SET, prop.to_bytes(2, "little") + raw)
 
 
 class BragiStatus(DriverError):
@@ -131,27 +184,37 @@ class BragiStatus(DriverError):
 
 def bragi_exchange(transport, request: bytes, timeout_ms: int = BRAGI_TIMEOUT_MS) -> bytes:
     """Write one request; return the answer's status and data (bytes 2 on)."""
-    address, command = request[1] & 0x07, request[2]
+    framing = getattr(transport, "corsair_framing", BragiFraming())
+    address = request[1] if framing.extended else request[1] & 7
+    command = request[framing.header_size]
     transport.drain()
     transport.write(request)
     for _ in range(3):
-        reply = bytes(transport.read(BRAGI_LEN, timeout_ms))
-        if len(reply) < 3 or reply[0] & 0x07 != address or reply[1] != command:
+        reply = bytes(transport.read(framing.input_size + int(framing.numbered), timeout_ms))
+        if framing.numbered:
+            if not reply or reply[0] != 1:
+                continue
+            reply = reply[1:]
+        header = framing.header_size
+        if len(reply) < header + 1:
             continue
-        if reply[0] >> 4:
-            error = reply[0] >> 4
+        reply_address = reply[0] if framing.extended else reply[0] & 7
+        if reply_address != address or reply[header - 1] != command:
+            continue
+        error = reply[1] if framing.extended else reply[0] >> 4
+        if error:
             raise DriverError(f"Bragi command 0x{command:02x}: "
                               f"{BRAGI_ERROR.get(error, f'error {error}')}")
-        if reply[2]:
+        if reply[header]:
             raise BragiStatus(f"Bragi command 0x{command:02x}: "
-                              f"{BRAGI_STATUS.get(reply[2], f'status {reply[2]}')}", reply[2])
-        return reply[2:]
+                              f"{BRAGI_STATUS.get(reply[header], f'status {reply[header]}')}", reply[header])
+        return reply[header:]
     raise DriverError(f"no answer to Bragi command 0x{command:02x}")
 
 
 def bragi_value(transport, address: int, prop: int) -> bytes:
     """GetProperty: the 4 value bytes after the status byte."""
-    data = bragi_exchange(transport, bragi_get(address, prop))
+    data = bragi_exchange(transport, bragi_get(address, prop, getattr(transport, "corsair_framing", None)))
     if len(data) < 5:
         raise DriverError(f"short answer to property 0x{prop:02x}")
     return data[1:5]
@@ -161,13 +224,19 @@ def subdevice_pids(transport) -> dict[int, int]:
     """Address -> USB PID of every subdevice a receiver reports as connected."""
     bitmap = int.from_bytes(bragi_value(transport, 0, P_SUBDEVICES), "little")
     found = {}
-    for address in range(1, 8):
-        if bitmap >> address & 1:
-            try:
-                found[address] = int.from_bytes(
-                    bragi_value(transport, address, P_USB_PID)[:2], "little")
-            except DriverError:
+    # The bitmap-to-address offset was not established by the old codec.
+    # Identify valid routes by the addressed read itself instead of guessing
+    # that bitmap bit n is address n. These are read-only property requests.
+    framing = getattr(transport, "corsair_framing", BragiFraming())
+    limit = 32 if framing.extended else 7
+    for address in range(1, limit + 1) if bitmap else ():
+        try:
+            found[address] = int.from_bytes(
+                bragi_value(transport, address, P_USB_PID)[:2], "little")
+        except BragiStatus as exc:
+            if exc.status in (4, 5, 6):
                 continue
+            raise
     return found
 
 
@@ -188,21 +257,47 @@ def _hex_rgb(text: str) -> tuple[int, int, int]:
 @register
 class CorsairDriver(Driver):
     family = "corsair"
-    features = frozenset()  # Live transport is pending independent model-level proof.
+    features = frozenset({"battery"})  # queried only on manifest battery-capable models
+    unavailable_features = frozenset({
+        "software-macros", "app-profiles", "action:text", "action:command",
+        "action:host-macro", "action:launch"})
     timeout_ms = 500
 
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)
         self.protocol = spec.driver.get("protocol", "nxp")
-        self.address: int | None = None          # Bragi: 0 wired, 1-7 behind a receiver
+        self.address: int | None = None          # Bragi: 0 wired, nonzero receiver route
         self.stored: dict[int, bytes] = {}       # Bragi: property -> value as last read/set
+        self._transport_ready = False
+        self._nxp_output = False
+
+    def _init_transport(self):
+        if self._transport_ready:
+            return
+        if self.protocol == "bragi":
+            self.transport.corsair_framing = bragi_framing(self.transport, self.node)
+        elif self.protocol == "nxp":
+            expected = (self.node.vid, self.node.pid) if self.node is not None else None
+            try:
+                version = self.transport.get_string_descriptor(4, expected=expected)
+            except (AttributeError, TransportError) as exc:
+                raise NotSupported(f"cannot select NXP transport: {exc}") from None
+            parsed = re.fullmatch(r"P([0-9]+)", version)
+            if not parsed or int(parsed.group(1)) not in (0, 4, 5):
+                raise NotSupported(f"unsupported NXP protocol string {version!r}")
+            self._nxp_output = int(parsed.group(1)) in (4, 5)
+        else:
+            raise NotSupported(f"{self.spec.name}: unknown protocol {self.protocol!r}")
+        self._transport_ready = True
 
     # Receivers -----------------------------------------------------------------
     @classmethod
     def probe(cls, node, transport, candidates):
         """Bragi receivers: ConnectedSubdevicesBitmap, then each subdevice's UsbPid."""
-        if any(s.driver.get("read_verification", {}).get("pending") for s in candidates):
-            return []  # Do not identify a receiver using an unproved framing assumption.
+        try:
+            transport.corsair_framing = bragi_framing(transport, node)
+        except NotSupported:
+            return []       # Unknown framing must not identify every receiver candidate.
         pids = set(subdevice_pids(transport).values())
         return [s for s in candidates
                 if any(u.pid in pids for u in s.usb if not u.receiver)]
@@ -211,10 +306,8 @@ class CorsairDriver(Driver):
     @property
     def nxp_output(self) -> bool:
         """True for P04/P05 firmware: output reports out, input reports back."""
-        usages = getattr(self.node, "usages", ()) or ()
-        if any(u == (NXP_PAGE, 4) for u in usages):
-            return True
-        return bool(self.spec.driver.get("output_reports", False)) and not usages
+        self._init_transport()
+        return self._nxp_output
 
     def _nxp_step(self, command: int, payload, label: str) -> WriteStep:
         report = nxp_report(NXP_SET, command, payload)
@@ -242,6 +335,7 @@ class CorsairDriver(Driver):
     # Bragi transport ---------------------------------------------------------
     def _bragi_address(self) -> int:
         """0 for a mouse on its own cable; its subdevice address behind a receiver."""
+        self._init_transport()
         if self.address is not None:
             return self.address
         node = self.node
@@ -278,16 +372,12 @@ class CorsairDriver(Driver):
         if prop not in self.stored:
             raise NotSupported(f"{self.spec.name}: property 0x{prop:02x} was not successfully read")
         raw = value.to_bytes(4, "little") if isinstance(value, int) else bytes(value)
-        return WriteStep("output", bragi_set(self.address, prop, raw), label,
+        return WriteStep("output", bragi_set(self.address, prop, raw, self.transport.corsair_framing), label,
                          args=(prop, raw))
 
     # Reading -------------------------------------------------------------------
     def read(self) -> MouseConfig:
-        proof = self.spec.driver.get("read_verification", {})
-        if proof.get("pending"):
-            buttons = {b.id: {"kind": "default"} for b in self.spec.buttons}
-            return MouseConfig([ProfileConfig(buttons)], 0, {},
-                               {"unavailable": proof["reason"]})
+        self._init_transport()
         if self.protocol == "bragi":
             return self._bragi_read()
         if self.protocol != "nxp":
@@ -368,13 +458,14 @@ class CorsairDriver(Driver):
         return {"battery": min(100, int.from_bytes(level[:2], "little") // 10)}
 
     # Planning --------------------------------------------------------------------
-    def _nxp_dpi_steps(self, dpi: DpiConfig, state: dict) -> list[WriteStep]:
-        """Every stage record, the enabled mask and the current stage (CommitDpis order).
+    def _nxp_dpi_steps(self, dpi: DpiConfig, state: dict, old: DpiConfig | None = None) -> list[WriteStep]:
+        """CommitDpis order; preserve unknown records/mask on ordinary stage edits.
 
-        Sniper enable and independent-XY flags cannot be read by this path.
-        Callers must supply their authoritative state; factory presets do not
-        establish current state. Production reads therefore cannot plan this.
+        A full mask rewrite requires authoritative sniper state. Production
+        edits can replace explicit stage records without rewriting that mask.
         """
+        if self.spec.dpi is None:
+            raise NotSupported(f"{self.spec.name}: hardware-profile DPI files are not decoded")
         slots = self.spec.dpi.stages
         enabled = [i for i, s in enumerate(dpi.stages) if s.enabled]
         if not 1 <= len(dpi.stages) <= slots or not enabled:
@@ -383,6 +474,19 @@ class CorsairDriver(Driver):
             raise DriverError("the active DPI stage must exist and be enabled")
         sniper = state.get("sniper_enabled")
         independent = state.get("independent_xy")
+        known = isinstance(sniper, bool) and isinstance(independent, list) and \
+                len(independent) >= len(dpi.stages) and all(isinstance(v, bool) for v in independent)
+        if not known:
+            if old is None or len(old.stages) != len(dpi.stages) or \
+                    [s.enabled for s in old.stages] != [s.enabled for s in dpi.stages]:
+                raise NotSupported(f"{self.spec.name}: changing the enabled-stage mask requires "
+                                   "the current sniper enable state, which NXP cannot read")
+            # A stage record explicitly replaces its X/Y/colour values. Its
+            # independent flag is represented by an explicit Y value, even
+            # when the two coordinates are equal. Other records and the mask
+            # remain untouched; no hidden sniper state is guessed.
+            independent = [s.y is not None for s in dpi.stages]
+            sniper = False  # unused: no mask will be sent
         if not isinstance(sniper, bool) or not isinstance(independent, list) or \
                 len(independent) < len(dpi.stages) or \
                 any(not isinstance(v, bool) for v in independent):
@@ -398,18 +502,21 @@ class CorsairDriver(Driver):
                 raise DriverError(f"DPI must be {d.min}-{d.max} in steps of {d.step}")
             if (x != y or independent[slot]) and not d.per_axis:
                 raise NotSupported(f"{self.spec.name} stores one DPI value for both axes")
-            colour = stage.color or (0, 0, 0)
-            steps.append(self._nxp_step(
-                CMD_MOUSE, [DPI_SUBS[slot], PERMANENT, int(independent[slot] or x != y),
-                            x & 0xFF, x >> 8,
-                            y & 0xFF, y >> 8, *colour], f"DPI stage {slot + 1}: {x}"))
+            if known or stage != old.stages[slot]:
+                colour = stage.color or (0, 0, 0)
+                steps.append(self._nxp_step(
+                    CMD_MOUSE, [DPI_SUBS[slot], PERMANENT, int(independent[slot] or x != y),
+                                x & 0xFF, x >> 8,
+                                y & 0xFF, y >> 8, *colour], f"DPI stage {slot + 1}: {x}"))
             if stage.enabled:
                 mask |= 1 << (slot + 1)
-        steps.append(self._nxp_step(CMD_MOUSE, [SUB_ENABLED_DPI, PERMANENT, mask],
-                                    f"DPI stages enabled 0x{mask:02x}"))
+        if known:
+            steps.append(self._nxp_step(CMD_MOUSE, [SUB_ENABLED_DPI, PERMANENT, mask],
+                                        f"DPI stages enabled 0x{mask:02x}"))
         active = dpi.active
-        steps.append(self._nxp_step(CMD_MOUSE, [SUB_CURRENT_DPI, PERMANENT, DPI_INDEX[active]],
-                                    f"DPI stage {active + 1} active"))
+        if known or old.active != active:
+            steps.append(self._nxp_step(CMD_MOUSE, [SUB_CURRENT_DPI, PERMANENT, DPI_INDEX[active]],
+                                        f"DPI stage {active + 1} active"))
         return steps
 
     def _nxp_zone_step(self, zone_id: str, state: ZoneState) -> WriteStep:
@@ -490,7 +597,7 @@ class CorsairDriver(Driver):
         for c in diff(old, new):
             if c.kind == "dpi":
                 steps += (self._bragi_dpi_steps(c.old, c.new) if self.protocol == "bragi"
-                          else self._nxp_dpi_steps(c.new, old.info.get("nxp_dpi_state", {})))
+                          else self._nxp_dpi_steps(c.new, old.info.get("nxp_dpi_state", {}), c.old))
             elif c.kind == "polling":
                 if c.new not in self.spec.polling:
                     raise NotSupported(f"{self.spec.name} cannot poll at {c.new} Hz")
@@ -522,9 +629,9 @@ class CorsairDriver(Driver):
     def warnings(self, old: MouseConfig, new: MouseConfig) -> list[str]:
         if self.protocol != "nxp" or not any(c.kind == "dpi" for c in diff(old, new)):
             return []
-        return ["The mouse cannot report its DPI settings, so every DPI stage, the enabled "
-                "stages and the current stage are written as shown here, replacing what is "
-                "stored (QindaMouse starts from the factory settings)."]
+        return ["The mouse cannot report its DPI settings. Edited stage records replace their "
+                "stored X/Y and colour values as shown; unedited stages and the unknown "
+                "sniper enable bit are preserved. Initial values are manifest factory presets."]
 
     # Writing ---------------------------------------------------------------------
     def execute(self, steps, progress=None) -> None:
@@ -620,8 +727,6 @@ class CorsairDriver(Driver):
 
     # Live information ----------------------------------------------------------------
     def status(self) -> dict:
-        if self.spec.driver.get("read_verification", {}).get("pending"):
-            return {}
         if self.protocol != "bragi":
             return {}
         out = self._battery()
