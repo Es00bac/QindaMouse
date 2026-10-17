@@ -1,5 +1,23 @@
 # Handoff (2026-10-17)
 
+## User policy correction and active test build
+
+The user's later clarification supersedes earlier hardware/trace/review
+requirements for every mouse: vendor utilities and drivers are authoritative;
+hardware ownership/testing, native execution of every path and additional
+model reviews are not prerequisites. No subagents or external model workers.
+
+Support labels no longer impose hardware-confirmation opt-in. Missing native
+trace metadata in this branch is informational rather than a model-wide gate.
+Established Venus Pro writes and implemented vendor-derived configuration
+paths are available. Specific unknown/incorrect encodings remain refused;
+removed or unimplemented transactions still require implementation, not a
+physical mouse. See AGENTS.md, DESIGN.md and VERIFICATION.md for the policy.
+
+This is the small-families test build, not the final integration of all family
+branches. Previous review findings and integration work remain outstanding;
+neither hardware testing nor Astra is a condition for completing that work.
+
 Claude's session hit its limit; Codex continues from here.
 
 ## On main (tested, 261 tests passing at 4d56459, docs-only commits since)

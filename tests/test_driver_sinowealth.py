@@ -106,7 +106,7 @@ def sent_features(steps) -> list[bytes]:
 
 
 class ReadTests(unittest.TestCase):
-    def test_real_candidates_require_independent_execution_before_writing(self):
+    def test_vendor_derived_candidates_write_without_hardware_opt_in(self):
         from qindamouse import parity
         for name in ("glorious-model-o", "trust-gxt-970"):
             with self.subTest(name=name):
@@ -116,11 +116,9 @@ class ReadTests(unittest.TestCase):
                 new = old.copy()
                 new.profile().polling = 125
                 transport.sent.clear()
-                with self.assertRaisesRegex(WriteBlocked, "protocol verification"):
-                    driver.write(old, new)
-                self.assertEqual(transport.sent, [])
-                self.assertIn("setting:debounce", parity.gaps(spec))
-                self.assertIn("action:dpi-lock", parity.gaps(spec))
+                self.assertTrue(driver.write(old, new))
+                self.assertTrue(transport.sent)
+                self.assertEqual(driver.read().profile().polling, 125)
 
     def test_synthetic_block_decodes_the_expected_fields(self):
         _, config, _, transport = connect()
@@ -391,14 +389,14 @@ class RecordTests(unittest.TestCase):
 
 
 class GateTests(unittest.TestCase):
-    def test_decoded_specs_write_only_after_opt_in(self):
+    def test_decoded_specs_write_and_restore_without_hardware_opt_in(self):
         driver, config, device, _ = connect(gate=WriteGate())
         edited = config.copy()
         edited.profile().polling = 500
-        with self.assertRaises(WriteBlocked):
-            driver.write(config, edited)
-        with self.assertRaises(WriteBlocked):
-            driver.restore(driver.backup())
+        image = driver.backup()
+        driver.write(config, edited)
+        self.assertNotEqual(device.block, model_o_block())
+        driver.restore(image)
         self.assertEqual(device.block, model_o_block())
 
 

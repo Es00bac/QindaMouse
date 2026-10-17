@@ -608,8 +608,8 @@
     "microphone-mute"
   ],
   "driver": {
-    "write_verification": {
-      "pending": [
+    "verification_notes": {
+      "reference_execution_pending": [
         "buttons",
         "action:disabled",
         "action:mouse",
@@ -642,7 +642,7 @@
         "setting:double-click-speed",
         "setting:pointer-acceleration"
       ],
-      "reason": "The complete configuration sequence and alternate report builders still need independent vendor traces. The active-profile payload alone has been reproduced."
+      "note": "Native trace coverage is incomplete; vendor-derived implementation and offline checks are valid verification. This is evidence provenance, not a hardware-write prerequisite."
     }
   }
 }

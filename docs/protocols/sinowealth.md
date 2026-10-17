@@ -2,9 +2,10 @@
 
 `qindamouse/drivers/sinowealth.py` represents the wired Glorious Model O/O-
 (first generation, 258a:0036) and Trust GXT 970 Morfix (145f:02b9). Both stay
-`decoded`. Every hardware write feature remains pending independent execution
-proof in the model metadata, including experimental opt-in. No device or
-native vendor executable was used. Firmware/update paths remain excluded.
+`decoded`. Implemented vendor-derived settings writes are available without
+hardware confirmation or opt-in. Missing native traces are provenance notes,
+not write restrictions. No device or native vendor executable was used in
+the offline verification. Firmware/update paths remain excluded.
 
 The candidate can read the settings block and show static byte previews.
 `write()` performs a fresh settings read and applies only requested changes;
@@ -149,8 +150,8 @@ execution, descriptor proof, allocation and complete rollback remain pending.
 
 ## Verification and remaining gaps
 
-All hardware features stay in `write_verification.pending`; hardware opt-in
-cannot waive it. Trust additionally names `lighting:effect-10` explicitly
+Neither hardware tests nor complete native execution are prerequisites.
+Trust additionally names `lighting:effect-10` explicitly
 because ShowReaction=1 exposes that control even though its exact label is
 not established. Macro allocation, full button/macro backup, missing lighting
 controls, debounce, LOD, reset and other Windows gaps remain visible.

@@ -77,36 +77,33 @@ DIRECTION_LABELS = {"left": "Left", "right": "Right", "up": "Up", "down": "Down"
 MOUSE_CODES = ((0x01, "Left button"), (0x02, "Right button"), (0x04, "Middle button"),
                (0x08, "Back button"), (0x10, "Forward button"))
 
-# AGENT-NOTE: the wording is deliberately calm. Most specs are `decoded`
-# (protocols read out of vendor software), so the opt-in is the normal path
-# for a new mouse, not an emergency; the backup makes it reversible.
+# Support labels describe the evidence behind the implementation. Hardware
+# ownership/testing is not a condition for using vendor-derived configuration.
 SUPPORT = {
     "verified": {
         "label": "Verified", "variant": "success", "icon": "circle-check",
-        "summary": "Tested on this mouse",
-        "detail": "An owner has confirmed reading and writing these settings on real "
-                  "hardware. Changes apply directly.",
+        "summary": "Configuration protocol verified",
+        "detail": "Configuration behavior is verified against vendor software, "
+                  "reference traffic or device checks. Changes apply directly.",
     },
     "read-verified": {
         "label": "Read-verified", "variant": "info", "icon": "eye",
-        "summary": "Reading confirmed, writing experimental",
-        "detail": "Reading settings is confirmed on real hardware. Writing uses the "
-                  "decoded protocol, which nobody has confirmed on this mouse yet, so "
-                  "you switch it on yourself.",
+        "summary": "Read path verified; vendor-derived writes",
+        "detail": "The read path is verified. Configuration writes use the vendor-derived "
+                  "protocol; physical-device testing is optional.",
     },
     "decoded": {
         "label": "Decoded", "variant": "info", "icon": "search",
         "summary": "Decoded from the vendor's software",
-        "detail": "The protocol was worked out from the vendor's own software and has "
-                  "not been confirmed on real hardware yet. Reading only asks the mouse "
-                  "for its settings; writing is something you switch on yourself.",
+        "detail": "Configuration behavior is decoded from the vendor's utilities and "
+                  "drivers. Available operations use those protocol definitions; "
+                  "physical-device testing is optional.",
     },
 }
 EXPERIMENTAL_TEXT = (
-    "Experimental writes send the decoded protocol to the mouse. Before the first "
-    "write, QindaMouse saves a backup of the mouse's current settings, and Restore "
-    "on the Device page puts them back if a button or setting does not come out as "
-    "expected.")
+    "Configuration uses the vendor-derived protocol. QindaMouse saves a backup "
+    "before the first write to a non-verified device. Restore availability depends "
+    "on the operations its driver implements.")
 
 
 def action_text(action: dict | None) -> str:
@@ -168,7 +165,7 @@ def pages(spec: DeviceSpec | None) -> list[dict]:
 def support_info(level: str) -> dict:
     info = dict(SUPPORT.get(level, SUPPORT["decoded"]))
     info["level"] = level
-    info["needsOptIn"] = level in ("read-verified", "decoded")
+    info["needsOptIn"] = False
     return info
 
 

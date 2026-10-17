@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GOOD = (ROOT / "dumps/Good_Config_Windows.bin").read_bytes()          # written by the vendor app
 FACTORY = (ROOT / "artifacts/bin/default_after_reset.bin").read_bytes()  # after command 09
 REAL_SPEC = registry.spec("utechsmart-venus-pro")
-SPEC = dataclasses.replace(REAL_SPEC, driver={k:v for k,v in REAL_SPEC.driver.items() if k != "write_verification"})
+SPEC = REAL_SPEC
 
 
 class AresonMouse:

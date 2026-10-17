@@ -391,8 +391,8 @@
     "reset"
   ],
   "driver": {
-    "write_verification": {
-      "pending": [
+    "verification_notes": {
+      "reference_execution_pending": [
         "buttons",
         "action:mouse",
         "action:fire",
@@ -415,7 +415,7 @@
         "lighting:off",
         "reset"
       ],
-      "reason": "The candidate settings and profile paths still need independent vendor execution traces; static decoding and offline emulation alone do not clear this requirement."
+      "note": "Native trace coverage is incomplete; vendor-derived implementation and offline checks are valid verification. This is evidence provenance, not a hardware-write prerequisite."
     }
   }
 }

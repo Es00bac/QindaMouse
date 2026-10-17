@@ -23,9 +23,10 @@ bootloader or firmware analysis belongs to this work.
 Historical reads and static record encoders are retained. **Complete Apply,
 macro upload, raw restore and Windows reset are unavailable.** `plan()`
 refuses a changed configuration; `execute()` refuses a nonempty transaction.
-The spec also keeps every configuration write behind the independent proof
-gate, which experimental opt-in cannot bypass. Clearing metadata alone cannot
-activate the removed legacy transaction.
+There is no blanket gate for missing hardware tests or native traces. The
+missing transaction code must be implemented from the vendor utility; clearing
+metadata alone does not implement it. These specific implementation gaps,
+rather than hardware ownership, explain the remaining unavailable operations.
 
 The inherited old-app sequence used F1 category masks, reset/reconnection and
 delays that have not been established by the host utility. In particular its

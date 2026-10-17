@@ -270,7 +270,9 @@ class DeviceSpec:
 
     @property
     def writes_need_opt_in(self) -> bool:
-        return self.support in ("read-verified", "decoded")
+        # Support labels describe evidence, not permission to configure a mouse.
+        # Vendor-derived protocols do not require physical-device confirmation.
+        return False
 
 
 def spec_from_dict(data: dict) -> DeviceSpec:

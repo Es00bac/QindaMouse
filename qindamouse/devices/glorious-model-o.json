@@ -333,8 +333,10 @@
         ]
       ]
     },
-    "write_verification": {
-      "pending": [
+    "transaction": "mo",
+    "settings_gap_ms": 20,
+    "verification_notes": {
+      "reference_execution_pending": [
         "buttons",
         "action:disabled",
         "action:mouse",
@@ -373,10 +375,8 @@
         "reset",
         "zone:underglow"
       ],
-      "reason": "Independent execution of the full configuration sequence and binding-driven macro allocation remains pending. No button/macro readback is established through the decoded vendor path, so settings backups are incomplete."
-    },
-    "transaction": "mo",
-    "settings_gap_ms": 20
+      "note": "Native trace coverage is incomplete; vendor-derived implementation and offline checks are valid verification. This is evidence provenance, not a hardware-write prerequisite."
+    }
   },
   "sources": [
     "config glorious-model-o-v1 software.d/app/Cfg.ini: [MS] VID 258A PID 0036, PSD V103, MsFw 0x002, RGBIndex 0,2,1, LedOpt1-9 effect codes, LEDParam; [SENSOR_1] PMW3360 DPISET 400-12000 = DPIHW 3-119, DM 6, DPI 400/800/1600/3200/5000/10000, DR 0x1000, MDNUM 3 (one key mode), KM 12 (6 keys), K1-K6 factory actions and slots",

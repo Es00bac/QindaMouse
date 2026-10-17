@@ -473,8 +473,10 @@
         ]
       ]
     },
-    "write_verification": {
-      "pending": [
+    "transaction": "gxt",
+    "settings_gap_ms": 20,
+    "verification_notes": {
+      "reference_execution_pending": [
         "buttons",
         "action:disabled",
         "action:mouse",
@@ -516,10 +518,8 @@
         "action:recoil",
         "lighting:effect-10"
       ],
-      "reason": "Independent execution of the full configuration sequence and binding-driven macro allocation remains pending. No button/macro readback is established through the decoded vendor path, so settings backups are incomplete."
-    },
-    "transaction": "gxt",
-    "settings_gap_ms": 20
+      "note": "Native trace coverage is incomplete; vendor-derived implementation and offline checks are valid verification. This is evidence provenance, not a hardware-write prerequisite."
+    }
   },
   "sources": [
     "config trust-gxt970 app/Cfg.ini: [MS] VID 145F PID 02B9, MsFw 0x002, LedOffVal 0, LEDParam; [SENSOR_1] PMW3325 DPISET 200-5000/100 and 5500-10000/500 = DPIHW 1-59, [SENSOR_2] PMW3327, DM6, factory DPI sensor1 800/1600/2400/3200/4000/5000 and sensor2 800/1600/2400/3200/4000/6200, DR 0x500, MDNUM 3 (one key mode), KM 28 (14 keys), K1-K14 factory actions and slots",

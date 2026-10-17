@@ -88,22 +88,16 @@ class Operation:
 
 @dataclass
 class WriteGate:
-    """Per-session policy: which specs may be written."""
-    experimental: set[str] = field(default_factory=set)   # device ids opted in
+    """Refuse documented protocol defects; support labels never require hardware."""
+    experimental: set[str] = field(default_factory=set)   # legacy saved-setting compatibility
 
     def allowed(self, spec: DeviceSpec) -> bool:
-        return not write_block_reason(spec) and (
-            not spec.writes_need_opt_in or spec.id in self.experimental)
+        return not write_block_reason(spec)
 
     def check(self, spec: DeviceSpec) -> None:
         reason = write_block_reason(spec)
         if reason:
             raise WriteBlocked(f"{spec.name}: {reason}")
-        if not self.allowed(spec):
-            raise WriteBlocked(
-                f"{spec.name} support is '{spec.support}': its protocol was decoded "
-                "from vendor software and has not been confirmed on this hardware. "
-                "Enable experimental writes for this mouse to continue.")
 
 
 class Driver:

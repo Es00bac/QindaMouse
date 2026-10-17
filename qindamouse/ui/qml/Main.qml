@@ -125,9 +125,8 @@ Tk.AppWindow {
         Tk.StatusField {
             objectName: "statusWrites"
             visible: window.device.connected
-            iconName: !window.device.needsOptIn ? "circle-check" : window.device.experimental ? "lock-open" : "lock"
-            text: !window.device.needsOptIn ? "Writes verified"
-                : window.device.experimental ? "Experimental writes on" : "Writes off until you opt in"
+            iconName: window.device.verificationPending ? "lock" : "circle-check"
+            text: window.device.verificationPending ? "Protocol issue" : "Writes available"
             tooltip: "Open the Device page"
             onClicked: window.showPage("device")
         }

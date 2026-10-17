@@ -233,14 +233,14 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(SessionError):
             s.set_polling(333)
 
-    def test_gate_blocks_decoded_until_opted_in(self):
+    def test_support_labels_do_not_require_hardware_confirmation_or_opt_in(self):
         gate = WriteGate()
-        self.assertFalse(gate.allowed(self.spec))
-        with self.assertRaises(WriteBlocked):
-            gate.check(self.spec)
-        self.session.set_experimental(self.spec.id, True)
+        for level in ("decoded", "read-verified", "verified"):
+            spec = _mmo_with(support=level)
+            self.assertTrue(gate.allowed(spec))
+            self.assertFalse(spec.writes_need_opt_in)
+            gate.check(spec)
         self.assertTrue(MouseSession(self.session.config_dir).gate.allowed(self.spec))
-        self.assertTrue(gate.allowed(_mmo_with(support="verified")))
 
     def test_export_import_round_trip(self):
         s = self.session
@@ -251,6 +251,11 @@ class SessionTests(unittest.TestCase):
         s.discard()
         s.import_config(path)
         self.assertEqual(s.staged.profile().buttons["side-2"]["button"], "back")
+
+    def test_no_registered_model_requires_physical_confirmation_opt_in(self):
+        for spec in registry.load_specs().values():
+            with self.subTest(model=spec.id):
+                self.assertFalse(spec.writes_need_opt_in)
 
 
 
@@ -424,10 +429,7 @@ class ParityContractTests(unittest.TestCase):
         s.driver = PairingDriver(spec, transport, s.gate)
         s._set_device_config(s.driver.read())
         self.assertEqual([op.id for op in s.operations()], ["pair"])
-        with self.assertRaises(WriteBlocked):
-            s.run_operation("pair")
         self.assertEqual(transport.sent, [])
-        s.set_experimental(spec.id, True)
         s.set_polling(spec.polling[0])
         with self.assertRaises(SessionError):          # staged edits come first
             s.run_operation("pair")
@@ -441,7 +443,7 @@ class ProtocolVerificationTests(unittest.TestCase):
     def pending_spec(self):
         return _mmo_with(windows=["buttons", "dpi"], driver={
             "write_verification": {"pending": ["buttons"],
-                                   "reason": "Button reports lack a host reference trace."}})
+                                   "reason": "The button-report checksum is incorrect for this revision."}})
 
     def test_experimental_opt_in_cannot_bypass_missing_protocol_proof(self):
         from dataclasses import replace
@@ -469,7 +471,7 @@ class ProtocolVerificationTests(unittest.TestCase):
         node = HidNode(b"/synthetic/hidraw", 0x04D9, 0xFC55)
         hardware = present.device_map(DeviceEntry(spec, node), None, True, False)
         self.assertTrue(hardware["verificationPending"])
-        self.assertIn("reference trace", hardware["verificationReason"])
+        self.assertIn("checksum", hardware["verificationReason"])
         self.assertIn("unavailable", hardware["supportInfo"]["detail"])
         demo = present.device_map(DeviceEntry(spec, None), None, True, True)
         self.assertFalse(demo["verificationPending"])

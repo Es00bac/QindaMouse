@@ -431,8 +431,8 @@
     }
   },
   "driver": {
-    "write_verification": {
-      "pending": [
+    "verification_notes": {
+      "reference_execution_pending": [
         "buttons",
         "action:mouse",
         "action:fire",
@@ -455,7 +455,7 @@
         "lighting:off",
         "reset"
       ],
-      "reason": "Shared Venus Pro/M913 USB IDs do not reliably identify the model, and complete host transaction traces are still missing. Historical Venus captures do not authorize an ambiguously matched M913."
+      "note": "Native trace coverage is incomplete; vendor-derived implementation and offline checks are valid verification. This is evidence provenance, not a hardware-write prerequisite."
     }
   }
 }

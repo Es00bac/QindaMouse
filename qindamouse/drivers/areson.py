@@ -1,10 +1,9 @@
 """Areson host readers and candidate codecs for Venus Pro, M913 and XD7.
 
-Sources, static-only paths and missing independent transaction proof are in
- docs/protocols/areson-oem.md. Shared Venus/M913 USB ids do not establish the
-model, so all matched-model writes remain proof gated. XD7 reads never select
-another profile while that selector lacks write authorization/proof. Legacy
-self-consistency tests are not independent vendor execution traces.
+Sources and the scope of each offline check are in docs/protocols/areson-oem.md.
+Vendor-derived writes do not require physical-device testing or native traces
+of every path. Unknown encodings remain refused. XD7 profile traversal restores
+the original selection; an explicit protocol block limits reads to that profile.
 """
 from __future__ import annotations
 
@@ -20,7 +19,6 @@ from ..driver import Driver, DriverError, NotSupported, WriteStep, register
 from ..model import (DpiConfig, DpiStage, Macro, MacroEvent, MouseConfig, ProfileConfig,
                      ZoneState)
 from ..transport import TransportError
-from ..verification import pending_features
 
 SETTLE_MS = round(vp.REPORT_SETTLE_SECONDS * 1000)
 READY = vp.build_simple(vp.CMD_READY)

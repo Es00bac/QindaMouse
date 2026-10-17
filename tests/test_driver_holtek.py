@@ -208,14 +208,15 @@ class AvailabilityTests(unittest.TestCase):
             driver.restore({})
         self.assertEqual(transport.sent, [])
 
-    def test_real_spec_proof_gate_cannot_be_overridden(self):
+    def test_unimplemented_transaction_is_refused_without_a_hardware_gate(self):
         driver, config, transport = driver_for(spec=DEVICE_SPEC)
         new = config.copy()
         new.active_profile = 3
         transport.sent.clear()
-        with self.assertRaisesRegex(WriteBlocked, "protocol verification"):
+        self.assertTrue(driver.gate.allowed(DEVICE_SPEC))
+        with self.assertRaisesRegex(NotSupported, "not implemented"):
             driver.write(config, new)
-        with self.assertRaises(WriteBlocked):
+        with self.assertRaises(NotSupported):
             driver.restore({})
         self.assertEqual(transport.sent, [])
         self.assertIn("host-mail", parity.gaps(DEVICE_SPEC))

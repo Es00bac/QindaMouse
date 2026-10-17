@@ -409,13 +409,12 @@ class Xd7PlanTests(unittest.TestCase):
             self.assertEqual(mouse.images[p][0xB5:0xB7], rec(6))
             self.assertEqual(mouse.images[p][0x4C:0x52], bytes.fromhex("025380d50352"))
 
-    def test_writes_need_the_opt_in(self):
+    def test_vendor_derived_writes_do_not_need_hardware_opt_in(self):
         driver = AresonDriver(XD7, RecordingTransport(Xd7Mouse(xd7_image())))
         config = driver.read()
         edited = config.copy()
         edited.profile().polling = 250
-        with self.assertRaises(WriteBlocked):
-            driver.write(config, edited)
+        self.assertTrue(driver.write(config, edited))
 
     def test_backup_and_restore_cover_every_profile(self):
         mouse = Xd7Mouse(xd7_image(), active=1)
@@ -560,15 +559,18 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(memory[0x323:0x325], bytes((0, minimum)))
             self.assertEqual(memory[0x328:0x32A], bytes((0, max(2, minimum))))
 
-    def test_shared_usb_match_keeps_the_write_proof_restriction(self):
+    def test_shared_usb_match_preserves_established_venus_writes(self):
         node = HidNode(b"fake", 0x25A7, 0xFA07, interface=1,
                        product="2.4G Wireless Receiver", release=0x1000)
         spec = registry.match([node])[0][0]
-        self.assertFalse(WriteGate({spec.id}).allowed(spec))
-        self.assertIn("reset", parity.gaps(spec))
+        self.assertEqual(spec.id, "utechsmart-venus-pro")
+        self.assertTrue(WriteGate().allowed(spec))
+        self.assertNotIn("reset", parity.gaps(spec))
 
     def test_real_xd7_read_and_backup_never_switch_profiles(self):
         spec = registry.spec("fantech-aria-xd7")
+        spec = dataclasses.replace(spec, driver={**spec.driver, "write_verification": {
+            "pending": ["buttons"], "reason": "Synthetic unresolved transport checksum defect."}})
         for operation in ("read", "backup"):
             mouse = Xd7Mouse(xd7_image(), active=2)
             transport = RecordingTransport(mouse)
@@ -602,20 +604,19 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(parity.gaps(M913), ["reset"])
         self.assertEqual(parity.gaps(VENUS), ["action:chord"])   # needs a hardware capture
 
-    def test_real_candidates_refuse_writes_until_reference_execution_is_complete(self):
+    def test_real_vendor_derived_candidates_can_write_without_physical_tests(self):
         for name in ("redragon-m913", "fantech-aria-xd7"):
             with self.subTest(name=name):
                 spec = registry.spec(name)
-                transport = RecordingTransport()
-                driver = AresonDriver(spec, transport, WriteGate({name}))
-                old = default_config(spec)
+                mouse = Xd7Mouse(xd7_image()) if name == "fantech-aria-xd7" else AresonMouse(GOOD)
+                transport = RecordingTransport(mouse)
+                driver = AresonDriver(spec, transport)
+                old = driver.read()
                 new = old.copy()
                 new.profile().polling = next(r for r in spec.polling if r != old.profile().polling)
-                with self.assertRaisesRegex(WriteBlocked, "protocol verification"):
-                    driver.write(old, new)
-                self.assertEqual(transport.sent, [])
-                self.assertTrue(set(spec.driver["write_verification"]["pending"])
-                                <= set(parity.gaps(spec)))
+                transport.sent.clear()
+                self.assertTrue(driver.write(old, new))
+                self.assertTrue(transport.sent)
 
 
 if __name__ == "__main__":

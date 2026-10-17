@@ -143,7 +143,7 @@ class WindowTests(unittest.TestCase):
         session = self.backend.session
         pending = dataclasses.replace(self.decoded, windows=("buttons",), driver={
             **self.decoded.driver, "write_verification": {
-                "pending": ["buttons"], "reason": "Host reference traces are missing."}})
+                "pending": ["buttons"], "reason": "The vendor report checksum is incorrect."}})
         # Keep the in-memory demo driver; only the entry is synthetic hardware.
         # Any attempted driver write would therefore still be device-free.
         session.entry = DeviceEntry(pending, HidNode(b"/synthetic/hidraw", 0x04D9, 0xFC55))
@@ -160,7 +160,7 @@ class WindowTests(unittest.TestCase):
         self.window.setProperty("currentPage", "device")
         self.backend.deviceChanged.emit()
         self.spin()
-        self.assertIn("reference traces", self.item("protocolVerificationNotice").property("text"))
+        self.assertIn("checksum", self.item("protocolVerificationNotice").property("text"))
         self.assertFalse(any(i.objectName() == "experimentalSwitch" and i.isVisible()
                              for i in self.items()))
 
@@ -276,24 +276,17 @@ class WindowTests(unittest.TestCase):
         self.assertFalse([i for i in self.items() if i.objectName() == "page_macros"])
         self.item("profileSwitcher")               # five profiles
 
-    def test_decoded_spec_explains_the_gate_before_writing(self):
+    def test_decoded_spec_applies_without_hardware_opt_in(self):
         self.connect(self.decoded.id)
-        self.assertFalse(self.backend.device["writable"])
+        self.assertTrue(self.backend.device["writable"])
         self.backend.buttons.select("side-3")
         self.backend.buttons.setKind("disabled")
         self.spin()
         self.click(self.item("applyButton"))
         dialog = self.window.findChild(QtCore.QObject, "gateDialog")
-        self.assertTrue(dialog.property("visible"))
-        text = next(i for i in self.items(dialog.property("contentItem"))
-                    if i.objectName() == "gateText").property("text")
-        self.assertIn("not been confirmed on real hardware", text)
-        self.assertEqual(self.backend.staging["count"], 1)      # nothing written
+        self.assertFalse(dialog.property("visible"))
         self.assertFalse(self.backend.device["experimental"])
 
-        self.backend.enableExperimentalAndApply()
-        self.spin()
-        self.assertTrue(self.backend.device["experimental"])
         self.assertEqual(self.backend.staging["count"], 0)
         self.assertEqual(self.backend.session.driver.read().profile().buttons["side-3"]["kind"],
                          "disabled")

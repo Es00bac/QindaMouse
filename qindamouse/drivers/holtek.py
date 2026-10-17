@@ -475,14 +475,13 @@ class HoltekDriver(Driver):
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
         if not diff(old, new):
             return []
-        raise NotSupported("the complete Holtek write transaction is pending vendor reference "
-                           "proof; static record codecs do not establish a safe Apply")
+        raise NotSupported("the complete Holtek write transaction is not implemented; "
+                           "record encoders alone do not implement Apply")
 
     def execute(self, steps, progress=None) -> None:
         self.gate.check(self.spec)
         if list(steps):
-            raise NotSupported("Holtek write execution is unavailable until its full "
-                               "transaction is independently reproduced")
+            raise NotSupported("the full Holtek Apply transaction is not implemented")
 
     def write(self, old, new, progress=None):
         self.gate.check(self.spec)

@@ -80,22 +80,23 @@ driver's own index or address for it. The spec never contains code.
 
 ## Support levels and the write gate
 
-Most new mice are decoded from vendor software without the hardware on the
-desk. A wrong write can leave a mouse with dead buttons until the vendor tool
-resets it, so writes are gated:
+Vendor utilities and drivers define the protocol. Hardware tests are optional
+for every mouse; support labels record evidence rather than permission:
 
 | Level | Reads | Writes |
 |---|---|---|
-| `verified` | yes | yes. An owner tested reads and writes on hardware. |
-| `read-verified` | yes | only after the user enables experimental writes for that device |
-| `decoded` | yes | only after the user enables experimental writes for that device |
+| `verified` | yes | implemented vendor-verified operations |
+| `read-verified` | yes | implemented vendor-derived operations |
+| `decoded` | yes | implemented vendor-derived operations |
 
-`driver.WriteGate` enforces this in the core, not the UI. Before the first
+`driver.WriteGate` refuses concrete unresolved protocol defects, never a lack
+of physical tests or a native trace of every function. Before the first
 write of a session to a non-`verified` device, `MouseSession` stores the
 driver's raw backup (`Driver.backup()`) under
 `$XDG_DATA_HOME/qindamouse/backups/`, and `restore_backup()` writes it back.
-A spec is promoted only with a hardware report (issue or PR) cited in
-`sources`.
+Verification cites exact vendor behavior and independent offline comparisons
+in `sources`; physical reports are optional additional evidence. Restore is
+offered only where the driver implements the vendor's restore transaction.
 
 ## Actions
 

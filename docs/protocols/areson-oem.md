@@ -1,6 +1,17 @@
 # Areson OEM tool family ("OemDrv.exe")
 
-## Audit checkpoint — 2026-10-17
+## Configuration policy correction — 2026-10-17
+
+The user's project-wide clarification supersedes the older audit restrictions
+below: physical-device testing is never required. Vendor host code, captures
+and focused offline comparisons establish the protocol. Missing complete
+native trace coverage no longer blocks Venus Pro, M913 or XD7 configuration.
+The shared Venus/M913 IDs retain the established Venus matching behavior;
+they do not revoke the original Venus project's verified configuration paths.
+Source-derived unknown encodings and unsupported raw restore remain refused
+for their concrete protocol limitations. Other families follow the same rule.
+
+## Historical audit checkpoint — 2026-10-17
 
 This section supersedes conflicting candidate descriptions below. Further
 documentation cleanup and independent re-review remain pending; the session
