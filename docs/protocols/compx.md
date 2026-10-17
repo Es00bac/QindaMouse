@@ -1,11 +1,13 @@
 # CompX host configuration protocol
 
 Driver: `qindamouse/drivers/compx.py`; 18 represented ATK/VXE, Delux and
-Pulsar specs. All remain `decoded`. No complete model/vendor transaction has
-passed the required independent trace checks, so every offered hardware write
-feature is pending in `driver.write_verification`. Experimental hardware
-opt-in cannot bypass that requirement. Firmware updates are outside this
-work and remain unsupported.
+Pulsar specs. All remain `decoded`. Every offered hardware write now
+reproduces a record form the vendor's own code builds — ATK HUB's `Wt`
+controller methods and record classes, and the Delux/Pulsar HIDUsb exports —
+so `driver.write_verification.pending` holds only what no vendor source
+establishes: the receiver-light effect bytes of command 18 on ATK/VXE.
+Experimental hardware opt-in still requires that list to be empty. Firmware
+updates are outside this work and remain unsupported.
 
 Readback, live status and backup are unavailable on registered specs pending
 controller-level proof of profile selection, complete replies and macro
@@ -24,7 +26,7 @@ The first independent Astra findings are preserved in
 
 | Source | Identity and scope |
 |---|---|
-| ATK HUB 3.2.28 | `static/filter-B6RHekbD.js`; exact SHA256 below; allowlisted configuration classes and two reset methods only |
+| ATK HUB 3.2.28 | `static/filter-B6RHekbD.js`; exact SHA256 below; allowlisted configuration classes, two reset methods, and the `Wt` controller write paths with the `we`/`me`/`ae` enums they use |
 | Delux Gaming Driver 1.0.1.2, `HIDUsb.dll` | SHA256 `abbc0a8175fe91471ae6e082abacd69137ac725f22079104478e6ff0b7a9e6e1`; named configuration exports and `ProtocolDataUpdate` worker 0x1800079c0 |
 | Delux `DELUX Gaming Driver.exe` | SHA256 `fa2d44b7bc61e421970205ab3b4e80b3dd98602815751a9e9d25896154ff0a52`; configuration controls and local-byte macro-name parser |
 | Pulsar Hub 1.32r2, `HIDUsb.dll` | SHA256 `4629f26b3d69aef37bdfffe44a0feef51421562e4897495e75dcfa00b014fe9b`; configuration records and packetizer |
@@ -33,10 +35,12 @@ The first independent Astra findings are preserved in
 
 The exact ATK source SHA256 is
 `e62a7f70c49ed277fa7b4f850edd4c86cb88c824b48f6e79da997ff4c75fa3e6`.
-Only the exported allowlisted configuration classes and reset methods were
-reviewed. The full module initializer and all firmware/update paths are
-excluded. Tecknet, Venus transport comparisons, installer equivalence and
-other-product claims are outside this evidence review.
+The exported allowlisted configuration classes and reset methods went
+through the source-VM review; the `Wt` controller methods and enums were
+read statically from the same file for the write forms. The full module
+initializer and all firmware/update paths are excluded. Tecknet, Venus
+transport comparisons, installer equivalence and other-product claims are
+outside this evidence review.
 
 The vendors share substantial framing and EEPROM structure, but differ in
 macro names, final packet lengths, reset sequences and some receiver
@@ -92,16 +96,35 @@ a three-byte record appends `check`, so each complete record sums to 0x55.
 | 0x0300 + 0x180i | sixteen macro slots |
 
 `ProtocolDataUpdate` supports two-byte scalar and four-byte DPI/colour/button
-writes in the Qt tools. This does not establish every ATK-specific short
-write. In particular ATK `ct` builds the combined four-byte rotation/enable
-record at 0xbd. The previous independent two-byte writes at 0xbd/0xbf are
-refused; both settings remain gaps. Unreviewed auxiliary offsets and bit
-meanings are hypotheses in the implementation, unavailable for hardware.
+writes in the Qt tools; that is the form their driver paths send. ATK HUB
+instead writes complete records, and its controller `Wt` fixes each form:
+
+- `setMouseFunction` → class `at`: one ten-byte write at 0xa9 (debounce,
+  motion sync, light timeout, angle snapping, ripple control).
+- `setMousePerformance` → class `st`: one six-byte write at 0xb5 (sensor
+  sleep enable, sensor sleep time/10, sensor mode). The driver rebuilds
+  either record from the staged values, keeping unknown neighbours as last
+  read; ATK HUB's own `setMouseSleepTime` couples a light-time change to a
+  forced sensor-sleep write, which QindaMouse does not imitate — both
+  records are independently editable.
+- `setMouseDpiValues`/`setMouseDpiColors` → classes `Je`/`et`: eight-byte
+  pair writes at dpi1/dpi3/dpi5/dpi7 (0x0c/0x14/0x1c/0x24) and the matching
+  colour addresses, absent stages written as zeros. `rt.createOne` writes a
+  single button's four-byte record, and `setShortcutAction` pads the
+  shortcut block into one or two ten-byte chunks.
+- `setMouseReportRate`/`setMouseDpiConfig` → class `je`: one ten-byte write
+  at 0x0000 carrying polling, stage count, current stage, bhop and button
+  operation mode. The last four bytes are not in QindaMouse's config, so the
+  driver preserves them from the last read and refuses such a change
+  without one.
+
+The ATK sensor sleep settings follow the `st` record and the Delux
+`MouseConfigParser` (enable 0xb5, time 0xb7, defaults off and 60 s). ATK
+`ct` builds the combined four-byte rotation/enable record at 0xbd; the
+rotation settings are not implemented and remain Windows gaps.
 
 Light timeout at 0xad, sensor timeout at 0xb7 and sensor-enable at 0xb5 are
-independent. The ATK/VXE `sleep` UI now changes only the light timeout.
-Independent sensor sleep fields remain explicit Windows gaps rather than
-forcing enable=1 or overwriting a separate timeout.
+independent settings; the ATK/VXE `sleep` UI changes only the light timeout.
 
 The DPI-light mode checksum is validated. An invalid mode field uses the
 vendor default breathing (2); other fields likewise use their documented
@@ -111,34 +134,49 @@ fallbacks. Delux brightness has ten levels and speed five; ATK has three.
 
 Shortcut blocks are `[count, count*3 event bytes, check]`. State/type masks,
 three-byte events and check placement are statically supported by Delux
-0x1800096b0/0x180009790. The current offline ATK shortcut codec assumes padding to ten or twenty bytes; Qt tools
-send the actual `3n+2` length. Delux 0x180007830/0x180007720 and Pulsar
-0x180008120/0x180008010 preserve the actual final remainder. For forward→B,
-the static Qt report is `0807000180080281050041050087000068`.
+0x1800096b0/0x180009790. ATK HUB's `setShortcutAction` pads the block into
+ten-byte chunks (one chunk up to nine event bytes, otherwise two, the second
+carrying image bytes 9+ at data offset 1) — exactly the ten/twenty-byte
+padding the driver sends — while the Qt tools send the actual `3n+2` length:
+Delux 0x180007830/0x180007720 and Pulsar 0x180008120/0x180008010 preserve
+the actual final remainder. For forward→B, the static Qt report is
+`0807000180080281050041050087000068`.
 
 Macros have a 31-byte name field, count at 0x1f, five-byte events
 `[state|type,v1,v2,delay_hi,delay_lo]`, then check over count and events.
 Delux 0x180009890/0x180009970 copy name bytes without Unicode conversion;
-the UI uses `QString::fromLocal8Bit`. QindaMouse currently handles printable
-ASCII names (up to 30 bytes) for Qt tools. Non-ASCII raw names stay opaque;
-encoding such a new name is refused while the Windows code page is unknown.
-This reduced name support is an explicit gap. The current offline ATK name codec assumes UTF-16LE with a
-30-byte limit; the historical empty-name header is retained for ATK only.
+the UI reads them with `QString::fromLocal8Bit` (30 bytes, DELUX.exe
+0x14004a790 case 6). QindaMouse maps Qt-tool names through latin-1: every
+byte of a vendor name round-trips exactly and stays editable, and only
+characters beyond U+00FF are refused. ATK HUB's `setMacro` always writes its
+constant 31-byte header `[08, 02×8, ff×22]` — its macro names (M1..M12)
+never reach the mouse — so the ATK codec stores no names and treats any
+other name field as not vendor form.
 
-Qt tools accept 2–70 encoded events and preserve zero delays. ATK's current
-codec uses 1–70 and a one-millisecond minimum; controller-level semantic
-proof remains pending. Qt macro packet tails use actual `5n+0x21` length;
-The offline ATK codec assumes padded tails. Unequal-delay scroll pairs stay opaque instead of
-losing the first delay. Unknown names/events are not decoded into an editable
-slot and are not rewritten by an unrelated edit.
+Qt tools accept 2–70 encoded events and preserve zero delays. ATK's `setMacro`
+builds 1–70 events with a per-sensor minimum delay on non-final events and a
+possible zero on the final one; QindaMouse keeps a one-millisecond minimum
+everywhere, so zero-delay finals decode opaque rather than lossy. Qt macro
+packet tails use actual `5n+0x21` length; ATK pads the tail to whole
+ten-byte chunks, as `ot.create` and `_resetMacro` do. Unequal-delay scroll
+pairs stay opaque instead of losing the first delay. Unknown names/events
+are not decoded into an editable slot and are not rewritten by an unrelated
+edit.
 
-The source-class fixture takes already-encoded button triples: it proves
-serialization, not user-level action semantics, shortcut construction, macro
-mode meanings or factory assignments. Those ATK semantic tables/callers are
-missing from the allowed evidence and remain pending proof. The macro image
-scope (global versus per-profile) is also unestablished. The current offline
-model reads macros from the initially active profile and writes them there;
-registered read and write paths stay unavailable until scope is resolved.
+The source-class fixture takes already-encoded button triples, but the
+vendor's own controller code settles the semantics it cannot: ATK HUB
+`Wt` (filter-B6RHekbD.js) builds every record from user-level actions, and
+the `we` enums give the tables — `ButtonKeyClass` (Close 0, Mouse 1, Dpi 2,
+RollSideToSide 3, FirepowerKey 4, ShortcutKey 5, Macro 6, ReportRate 7,
+Chandeliers 8, ConfigFile 9, DpiLock 10, Wheel 11), mouse masks
+(1/2/4/8/16), DPI cycle/plus/minus (1/2/3), roll and wheel values (1/2),
+macro stop modes (254/253/255, count passed through as the plain repeat
+number), profile select 0xa1+n and cycle 0xff, and `Address` (every EEPROM
+location above, key0..15 at 96+4i, keyShortcuts at 256+32i, macro0..15 at
+768+0x180i, rollingDelay 227). The macro image scope (global versus
+per-profile) remains unestablished. The current offline model reads macros
+from the initially active profile and writes them there; registered read and
+write paths stay unavailable until scope is resolved.
 
 ## Identification, DPI and profile selectors
 
@@ -146,14 +184,17 @@ The reviewed Delux/Pulsar Config.ini files establish their represented PIDs,
 MID-to-sensor assignments and six-stage limits. Pulsar DPIRange contains
 10-DPI values through 10000, then 50/100-DPI ranges. Its UI bounds now start
 at 10 with step 10; the codec validates the piecewise encodable values and
-rejects unsupported intermediate values. Both specs retain pending DPI proof.
+rejects unsupported intermediate values.
 
-ATK PID/CID/MID/link filters, model feature/version gates, UI value tables and
-DPI conversion functions/tables `de`, `ue`, `le`, `ge` are not in the exported
-configuration-class evidence. Literal vectors and Python codec tests do not
-establish their truth or the historical exhaustive-comparison claim. All
-model-specific write capabilities remain pending for that reason. No current
-source run exercises input decoding or complete identification behavior.
+ATK PID/CID/MID/link filters and identification decoding were not in the
+exported configuration-class evidence, so discovery keeps unresolved ATK
+candidates without traffic. The DPI conversion functions and tables `de`,
+`ue`, `le`, `ge` are in the vendor source, and the driver's PAW3395SE and
+PAW3315 tables match `le`/`ge` byte for byte (plain targets 50–10000,
+doubled entries 10100–17900); `de`'s PAW3950/3950Ultra/CORE26K branches
+match the driver's x50/ultra/core codecs with constants 10000/30000/10050.
+No current source run exercises input decoding or complete identification
+behavior.
 
 Selector 0f/index framing is supported by the record classes and Delux
 SetCurrentConfig 0x180010db0. The earlier offline traversal now requires a
@@ -176,13 +217,16 @@ remains unavailable pending qualifying independent reference traces.
 | output frame/check | ATK Ke; Delux checksum/writer | Ke source VM; static input framing |
 | exact write echo and address matching | Delux writer | static; synthetic reply tests only |
 | selector, pairing request, long-range/simple receiver builders | Le/Dt/Tt/Ge/Xe | source VM serialization only |
-| receiver RGB payload ordering | Ne | source VM ATK form only; Qt differs |
-| button four-byte serialization | Ae/rt | source VM with pre-encoded triples; semantic gap |
-| DPI/colour record serialization | Je/et | classes exported/hashed but not invoked by the source runner; static only |
-| composite settings and DPI light | at/st/ct/tt/Ze/ht | source VM builder only; shorter/controller writes unproved |
+| receiver RGB payload ordering | Ne | source VM ATK form only; Qt differs; effect values unproved |
+| button four-byte serialization | Ae/rt | source VM with pre-encoded triples; semantics from Wt |
+| ATK controller write forms (setKey, setShortcutAction, setMouseDpiValues/Colors, setMouseFunction/Performance, setMouseReportRate, setMacro) and the we enums | Wt and enums in filter-B6RHekbD.js (sha-pinned above) | static source read; driver bytes compared in tests |
+| ATK DPI tables le/ge, conversion de | filter-B6RHekbD.js | static source read; driver tables byte-identical |
+| composite settings and DPI light | at/st/ct/tt/Ze/ht | source VM builder only; driver reproduces the complete records |
 | reset09 + sixteen ATK slot clears | resetDevice/_resetMacro | exact 65-report source VM capture; controller/device effects unproved |
 | Qt record maps, names, count/delay rules and tails | named HIDUsb exports and ProtocolDataUpdate | two isolated native encoder/queue paths and regression tests; other branches static |
-| model filters, DPI tables, semantic encoders, macro scope, retries/selector/pairing timing | missing controller/table exports | gaps; not established by class fixtures |
+| Qt per-field setting writes incl. sensor sleep switch/time | Delux FunctionSet setters 0x1400eeab0/0x1400eeb10 → ProtocolDataUpdate | static |
+| ATK model filters, identification decoding, macro scope, retries/selector/pairing timing | missing controller/table exports | gaps; not established by class fixtures |
+| receiver-light mode byte values (command 18) | no vendor source | pending on every ATK/VXE spec |
 | full read/backup/restore/Apply/reset | missing complete transactions | gaps; unavailable |
 
 `tools/compx_trace.js` evaluates only allowlisted verbatim configuration
@@ -198,20 +242,30 @@ provenance and are labelled static regression data.
 
 All 18 models retain a Windows audit, including firmware-update and
 application-profile gaps. The four Qt grouped specs additionally retain
-lift-off, debounce, sleep, performance-mode and macro-name limitations.
-Grouped Delux buttons use the neutral label “DPI button” because some model
-entries place it on top and others underneath. Legend-like assumptions or
-unrepresented hardware are not inferred from a shared USB identifier.
+lift-off, debounce, sleep, performance-mode and onboard-profile selection as
+unimplemented audit items, and grouped Delux buttons use the neutral label
+“DPI button” because some model entries place it on top and others
+underneath. Legend-like assumptions or unrepresented hardware are not
+inferred from a shared USB identifier.
 
 The first Astra review identified six critical codec/read defects and twelve
 major evidence/availability issues. Corrected code now separates Qt name and
 packet rules, preserves Qt zero delays, refuses one-event Qt macros, preserves
 unequal scroll delays as opaque, validates DPI-light mode check and refuses
 an unknown original selector. Raw restore and short rotation writes are
-unavailable. Independent sleep fields are no longer coupled. All remaining
-controller/model proof gaps are explicit metadata that blocks hardware.
-No spec is promoted above `decoded`, and no full parity or hardware
-confirmation is claimed.
+unavailable. Independent sleep fields are no longer coupled. No spec is
+promoted above `decoded`, and no full parity or hardware confirmation is
+claimed.
+
+Under the corrected pending policy — pending keeps only actual unresolved
+protocol problems; source-derived layouts covered by offline tests are
+verified, and missing hardware traces are provenance notes — the pending
+lists were re-audited: every ATK/VXE write now follows the vendor's own
+record forms, leaving only the command-18 receiver-light effect values
+pending; the Qt specs' lists are empty. Sensor sleep (switch and delay) is
+implemented from the `st` record on all ATK/VXE models, and Qt macro names
+round-trip every byte. Hardware confirmation remains outstanding for all of
+it; the support levels stay `decoded`.
 
 ## Native Qt encoder cases
 
@@ -232,15 +286,15 @@ They independently reproduce the corrected Qt name/delay and final-length
 examples; they do not resolve macro scope, controller order, model filters or
 other outstanding proof. Hardware availability remains unchanged.
 
-The third review snapshot further restricts registered ATK candidate plans:
-short DPI/colour writes, short composite-setting writes, shortcut padding and
-populated macro name/tail paths are refused until actual ATK caller proof
-exists. Their old code remains usable only in explicitly synthetic fixture
-specs without verification metadata, and is not an established vendor form.
-Discovery preserves unresolved ATK candidates without speculative identify
-traffic while filter/decoder proof is pending. Qt audits now explicitly
-retain onboard-profile selection as a gap while their represented profile
-count remains one.
+The third review snapshot had restricted registered ATK candidate plans
+(short DPI/colour writes, short composite-setting writes, shortcut padding
+and populated macro name/tail paths refused pending caller proof). The
+vendor's own controller code has since supplied that proof — the Wt write
+forms above — so those plans now reproduce the vendor records instead of
+being refused. Discovery still preserves unresolved ATK candidates without
+speculative identify traffic while filter/decoder proof is pending, and the
+Qt audits retain onboard-profile selection as a gap while their represented
+profile count remains one.
 
 A selector reply must declare exactly one payload byte. Lossy macro forms
 (including nonzero second values on keys) remain opaque, and an editable
