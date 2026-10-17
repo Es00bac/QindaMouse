@@ -122,10 +122,16 @@
     "mouse",
     "key",
     "consumer",
+    "browser",
     "dpi",
     "profile",
     "fire",
-    "scroll"
+    "scroll",
+    "macro",
+    "recoil",
+    "polling-up",
+    "polling-down",
+    "lighting-cycle"
   ],
   "dpi": {
     "min": 200,
@@ -142,6 +148,61 @@
     1000
   ],
   "profiles": 5,
+  "lighting": {
+    "zones": [
+      {
+        "id": "logo",
+        "label": "Lighting",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "flash"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true
+      }
+    ]
+  },
+  "macros": {
+    "slots": 7,
+    "max_events": 62,
+    "delays": true,
+    "name_length": 0,
+    "moves": true
+  },
+  "settings": [
+    {
+      "id": "scroll-speed",
+      "label": "Scroll speed",
+      "type": "range",
+      "default": 1,
+      "scope": "profile",
+      "group": "Wheel",
+      "min": 1,
+      "max": 20,
+      "hint": "RDCfg's SCROLL SPEED, 1-20, stored per profile",
+      "driver": {
+        "address": "0x0020"
+      }
+    },
+    {
+      "id": "pointer-speed",
+      "label": "Pointer speed",
+      "type": "range",
+      "default": 10,
+      "scope": "device",
+      "group": "Pointer",
+      "min": 1,
+      "max": 20,
+      "hint": "RDCfg's POINTER SPEED (DefaultProfile.prof mousespeed): the host-side speed applied with Apply; the input service applies it on Linux",
+      "driver": {
+        "host": true
+      }
+    }
+  ],
   "params": {
     "key.mods": {
       "mask": 15
@@ -163,7 +224,22 @@
       "choices": [
         "up",
         "down",
-        "cycle"
+        "cycle",
+        "shift"
+      ]
+    },
+    "dpi.dpi": {
+      "choices": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1100
       ]
     },
     "profile.op": {
@@ -206,13 +282,337 @@
       "min": 1,
       "max": 255
     },
+    "fire.button": {
+      "choices": [
+        "left",
+        "right",
+        "middle",
+        "key"
+      ]
+    },
+    "fire.usage": {
+      "choices": [
+        "0x4",
+        "0x5",
+        "0x6",
+        "0x7",
+        "0x8",
+        "0x9",
+        "0xa",
+        "0xb",
+        "0xc",
+        "0xd",
+        "0xe",
+        "0xf",
+        "0x10",
+        "0x11",
+        "0x12",
+        "0x13",
+        "0x14",
+        "0x15",
+        "0x16",
+        "0x17",
+        "0x18",
+        "0x19",
+        "0x1a",
+        "0x1b",
+        "0x1c",
+        "0x1d",
+        "0x1e",
+        "0x1f",
+        "0x20",
+        "0x21",
+        "0x22",
+        "0x23",
+        "0x24",
+        "0x25",
+        "0x26",
+        "0x27",
+        "0x28",
+        "0x29",
+        "0x2a",
+        "0x2b",
+        "0x2c",
+        "0x2d",
+        "0x2e",
+        "0x2f",
+        "0x30",
+        "0x31",
+        "0x33",
+        "0x34",
+        "0x35",
+        "0x36",
+        "0x37",
+        "0x38",
+        "0x39",
+        "0x3a",
+        "0x3b",
+        "0x3c",
+        "0x3d",
+        "0x3e",
+        "0x3f",
+        "0x40",
+        "0x41",
+        "0x42",
+        "0x43",
+        "0x44",
+        "0x45",
+        "0x46",
+        "0x47",
+        "0x48",
+        "0x49",
+        "0x4a",
+        "0x4b",
+        "0x4c",
+        "0x4d",
+        "0x4e",
+        "0x4f",
+        "0x50",
+        "0x51",
+        "0x52",
+        "0x53",
+        "0x54",
+        "0x55",
+        "0x56",
+        "0x57",
+        "0x58",
+        "0x59",
+        "0x5a",
+        "0x5b",
+        "0x5c",
+        "0x5d",
+        "0x5e",
+        "0x5f",
+        "0x60",
+        "0x61",
+        "0x62",
+        "0x63",
+        "0x65",
+        "0xe0",
+        "0xe1",
+        "0xe2",
+        "0xe3",
+        "0xe4",
+        "0xe5",
+        "0xe6",
+        "0xe7"
+      ]
+    },
     "scroll.dir": {
       "choices": [
         "up",
         "down"
       ]
+    },
+    "macro.slot": {
+      "max": 6
+    },
+    "recoil.slot": {
+      "max": 6
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 255
+    },
+    "recoil.count": {
+      "min": 1,
+      "max": 255
+    },
+    "key.usage": {
+      "choices": [
+        "0x4",
+        "0x5",
+        "0x6",
+        "0x7",
+        "0x8",
+        "0x9",
+        "0xa",
+        "0xb",
+        "0xc",
+        "0xd",
+        "0xe",
+        "0xf",
+        "0x10",
+        "0x11",
+        "0x12",
+        "0x13",
+        "0x14",
+        "0x15",
+        "0x16",
+        "0x17",
+        "0x18",
+        "0x19",
+        "0x1a",
+        "0x1b",
+        "0x1c",
+        "0x1d",
+        "0x1e",
+        "0x1f",
+        "0x20",
+        "0x21",
+        "0x22",
+        "0x23",
+        "0x24",
+        "0x25",
+        "0x26",
+        "0x27",
+        "0x28",
+        "0x29",
+        "0x2a",
+        "0x2b",
+        "0x2c",
+        "0x2d",
+        "0x2e",
+        "0x2f",
+        "0x30",
+        "0x31",
+        "0x33",
+        "0x34",
+        "0x35",
+        "0x36",
+        "0x37",
+        "0x38",
+        "0x39",
+        "0x3a",
+        "0x3b",
+        "0x3c",
+        "0x3d",
+        "0x3e",
+        "0x3f",
+        "0x40",
+        "0x41",
+        "0x42",
+        "0x43",
+        "0x44",
+        "0x45",
+        "0x46",
+        "0x47",
+        "0x48",
+        "0x49",
+        "0x4a",
+        "0x4b",
+        "0x4c",
+        "0x4d",
+        "0x4e",
+        "0x4f",
+        "0x50",
+        "0x51",
+        "0x52",
+        "0x53",
+        "0x54",
+        "0x55",
+        "0x56",
+        "0x57",
+        "0x58",
+        "0x59",
+        "0x5a",
+        "0x5b",
+        "0x5c",
+        "0x5d",
+        "0x5e",
+        "0x5f",
+        "0x60",
+        "0x61",
+        "0x62",
+        "0x63",
+        "0x65",
+        "0xe0",
+        "0xe1",
+        "0xe2",
+        "0xe3",
+        "0xe4",
+        "0xe5",
+        "0xe6",
+        "0xe7"
+      ]
+    },
+    "browser.op": {
+      "choices": [
+        "home",
+        "back",
+        "forward",
+        "stop",
+        "refresh",
+        "search",
+        "favorites"
+      ]
     }
   },
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 500,
+          "enabled": true
+        },
+        {
+          "x": 1000,
+          "enabled": true
+        },
+        {
+          "x": 2000,
+          "enabled": true
+        },
+        {
+          "x": 3000,
+          "enabled": true
+        },
+        {
+          "x": 6200,
+          "enabled": true
+        }
+      ],
+      "active": 0
+    },
+    "polling": 500,
+    "lighting": {
+      "logo": {
+        "mode": "breathing",
+        "color": [
+          255,
+          0,
+          0
+        ],
+        "brightness": 100,
+        "speed": 12
+      }
+    },
+    "active_profile": 0
+  },
+  "windows": [
+    "buttons",
+    "macros",
+    "dpi",
+    "dpi-xy",
+    "polling",
+    "lighting",
+    "profiles",
+    "reset",
+    "software-macros",
+    "action:disabled",
+    "action:mouse",
+    "action:key",
+    "action:consumer",
+    "action:dpi",
+    "action:profile",
+    "action:fire",
+    "action:scroll",
+    "action:macro",
+    "action:recoil",
+    "action:polling-up",
+    "action:polling-down",
+    "action:lighting-cycle",
+    "zone:logo",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:flash",
+    "setting:scroll-speed",
+    "setting:pointer-speed",
+    "action:browser",
+    "setting:macro-capacity"
+  ],
   "driver": {
     "rdcfg": "2931-A V1",
     "sensor": 3327,
@@ -221,7 +621,24 @@
       92
     ],
     "led": 4,
-    "records": 12
+    "records": 12,
+    "read_verification": {
+      "status": "pending",
+      "reason": "Vendor mixed report-02/report-03 reads and macro readback are not independently reproduced."
+    },
+    "write_verification": {
+      "pending": []
+    },
+    "writable_records": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      10,
+      11
+    ]
   },
   "sources": [
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...): protocol (docs/protocols/holtek-redragon.md)",
@@ -230,7 +647,15 @@
     "config REDRAGON Gaming Mouse/2931-A V1/Profile/DefaultProfile.prof: factory button functions, encoded by RDCfg 0x45d280",
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x431fd0: sensor 3327; 0x437960: DPI index 1-92; 0x432cb0: index to DPI",
     "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x432550: lighting type 4 (per-effect records, not decoded)",
-    "vendor images app/skin/mouse/2931-A V1.png and _Side.png: button positions"
+    "vendor images app/skin/mouse/2931-A V1.png and _Side.png: button positions",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x4703b0, 0x4756d0, 0x4bb320: button menu and function table (every binding type)",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45d280: records for macro/gun (91/9d), sniper (9a), fire (99), LED switch (9b), Rate +/- (97/98) (run in an emulator)",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45a9f0, 0x443700, 0x445e80, 0x446750: macro slots (report 04) and steps; 0x4756d0: 7 assignable macros",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x457a20, 0x43b6f0: lighting type 4 records and effect menu",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x458580, 0x460020: scroll speed 1-20 per profile (report 03)",
+    "binary RDCfg.exe 1.0.58 (sha256 9e8c21b1...) 0x45bd70, 0x485b00: pointer speed (SystemParametersInfo) and browser functions run on the host",
+    "config REDRAGON Gaming Mouse/2931-A V1/Profile/DefaultProfile.prof: factory DPI, polling, lighting, scroll speed",
+    "config REDRAGON Gaming Mouse/2931-A V1/Profile/DefaultProfile.prof: mousespeed 10, the factory POINTER SPEED (RDCfg 0x460960 loads it, 0x45f260 applies it host-side via 0x45bd70)"
   ],
-  "notes": "RDCfg model 2931-A V1. One DPI key behind the wheel, two thumb buttons. Lighting type 4 (per-effect records), not offered. Writes are not yet confirmed on hardware. Macros, sniper, LED-switch and browser-key records read as factory default and are preserved."
+  "notes": "Configuration record layouts are derived from RDCfg and verified offline. Live reads currently refuse the old incorrect universal reader; mixed report-02/report-03 readers are required. RDCfg model 2931-A V1. One DPI key behind the wheel, two thumb buttons. Writes are not yet confirmed on hardware. Lighting is one setting for the whole mouse (type 4), shown in every profile."
 }

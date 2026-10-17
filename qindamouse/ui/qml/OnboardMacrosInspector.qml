@@ -17,7 +17,8 @@ Item {
     property int addKind: 0                 // index into kinds
     readonly property var kinds: [
         { "text": "Key", "value": "key" }, { "text": "Mouse", "value": "mouse" },
-        { "text": "Media", "value": "consumer" }, { "text": "Pause", "value": "delay" }]
+        { "text": "Media", "value": "consumer" }, { "text": "Pause", "value": "delay" }].concat(
+        st.moves === true ? [{ "text": "Move", "value": "move" }] : [])
     readonly property string kindValue: kinds[addKind].value
     readonly property var targets: kindValue === "key" ? options.keys
         : kindValue === "mouse" ? options.mouseCodes.map(function(m) { return { "text": m.text, "usage": m.code } })
@@ -211,17 +212,37 @@ Item {
                         currentIndex: page.addKind
                         onActivated: function(i) { page.addKind = i }
                     }
+                    Tk.Flex {
+                        direction: Tk.Flex.Row
+                        align: Tk.Flex.Center
+                        gap: Tk.Theme.space.sm
+                        visible: page.kindValue === "move"
+                        Tk.NumberField {
+                            id: moveX
+                            objectName: "moveX"
+                            value: 10; from: -127; to: 127; label: "X"; scrub: false
+                            tooltip: "Pointer move to the right (negative: left)"
+                            onValueModified: function(v) { value = v }
+                        }
+                        Tk.NumberField {
+                            id: moveY
+                            objectName: "moveY"
+                            value: 0; from: -127; to: 127; label: "Y"; scrub: false
+                            tooltip: "Pointer move down (negative: up)"
+                            onValueModified: function(v) { value = v }
+                        }
+                    }
                     Tk.ComboBox {
                         id: target
                         objectName: "addTarget"
-                        visible: page.kindValue !== "delay"
+                        visible: page.kindValue !== "delay" && page.kindValue !== "move"
                         model: page.targets
                         textRole: "text"
                         tooltip: "Key, button or media key"
                     }
                     Tk.Segmented {
                         id: addAction
-                        visible: page.kindValue !== "delay"
+                        visible: page.kindValue !== "delay" && page.kindValue !== "move"
                         stretch: true
                         tooltip: "Press and release, or one of them"
                         model: [{ "text": "Tap", "value": "tap" }, { "text": "Press", "value": "press" }, { "text": "Release", "value": "release" }]
@@ -233,7 +254,7 @@ Item {
                         gap: Tk.Theme.space.sm
                         Tk.NumberField {
                             id: hold
-                            visible: page.kindValue !== "delay" && addAction.currentIndex === 0 && page.st.delays === true
+                            visible: page.kindValue !== "delay" && page.kindValue !== "move" && addAction.currentIndex === 0 && page.st.delays === true
                             value: 30; from: 0; to: 65535; label: "Held"; suffix: " ms"; scrub: false
                             onValueModified: function(v) { value = v }
                         }
@@ -250,10 +271,14 @@ Item {
                             text: "Add"
                             iconName: "plus"
                             variant: "accent"
-                            enabled: !page.macros.recording && (page.kindValue === "delay" || target.currentIndex >= 0)
+                            enabled: !page.macros.recording && (page.kindValue === "delay" || page.kindValue === "move" || target.currentIndex >= 0)
                             onClicked: {
-                                const code = page.kindValue === "delay" ? 0 : page.targets[target.currentIndex].usage
                                 const at = page.selectedRow >= 0 ? page.selectedRow + 1 : -1
+                                if (page.kindValue === "move") {
+                                    page.macros.addMove(moveX.value, moveY.value, pause.value, at)
+                                    return
+                                }
+                                const code = page.kindValue === "delay" ? 0 : page.targets[target.currentIndex].usage
                                 page.macros.addEvent(page.kindValue, code, addAction.model[addAction.currentIndex].value,
                                                      hold.value, pause.value, at)
                             }

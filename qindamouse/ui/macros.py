@@ -9,6 +9,7 @@ itself for a ``delay`` event.
 """
 from __future__ import annotations
 
+import dataclasses
 import time
 
 from PyQt6 import QtCore
@@ -76,8 +77,10 @@ class MacroEditor(QtCore.QObject):
         rows, t = [], 0
         events = self._events()
         for i, e in enumerate(events):
+            label = f"Move {e.dx:+d}, {e.dy:+d}" if e.kind == "move" else \
+                present.macro_event_label(e.kind, e.code)
             rows.append({"row": i, "kind": e.kind, "code": e.code, "down": e.down,
-                         "delay": e.delay_ms, "label": present.macro_event_label(e.kind, e.code),
+                         "delay": e.delay_ms, "label": label,
                          "icon": present.macro_event_icon(e.kind, e.code), "start": t, "hold": -1,
                          "lane": 0, "stray": False})
             t += e.delay_ms
@@ -131,6 +134,7 @@ class MacroEditor(QtCore.QObject):
             "supported": True, "slots": self._slots, "slot": self.slot,
             "name": macro.name if macro else "", "count": self.events_model.count,
             "capacity": m.max_events, "delays": m.delays, "nameLength": m.name_length,
+            "moves": m.moves,
             "recording": self._recording, "totalMs": self._total, "used": macro is not None,
             "changed": bool(self._slots) and self._slots[self.slot]["changed"],
             "boundTo": bound,
@@ -182,6 +186,14 @@ class MacroEditor(QtCore.QObject):
             new = [MacroEvent(kind, code, action == "press", max(0, delay))]
         self._stage(events[:at] + new + events[at:])
 
+    @QtCore.pyqtSlot(int, int, int, int)
+    def addMove(self, dx: int, dy: int, delay: int, at: int) -> None:  # noqa: N802
+        """A relative pointer move, inserted before ``at`` (-1: at the end)."""
+        events = self._events()
+        at = len(events) if at < 0 else min(at, len(events))
+        move = MacroEvent("move", 0, True, max(0, delay), int(dx), int(dy))
+        self._stage(events[:at] + [move] + events[at:])
+
     @QtCore.pyqtSlot(int)
     def deleteEvent(self, row: int) -> None:  # noqa: N802
         events = self._events()
@@ -201,8 +213,7 @@ class MacroEditor(QtCore.QObject):
     def setDelay(self, row: int, delay: int) -> None:  # noqa: N802
         events = self._events()
         if 0 <= row < len(events) and events[row].delay_ms != delay:
-            e = events[row]
-            events[row] = MacroEvent(e.kind, e.code, e.down, max(0, int(delay)))
+            events[row] = dataclasses.replace(events[row], delay_ms=max(0, int(delay)))
             self._stage(events)
 
     @QtCore.pyqtSlot()

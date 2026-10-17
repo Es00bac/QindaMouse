@@ -1,0 +1,140 @@
+{
+ "summary": "Found six critical discrepancies, five major gaps, and additional documentation issues. Core write framing, tables, and exposed factory values largely agree with the host evidence. Review used static inspection and isolated, in-memory driver reproductions; no files changed, vendor code executed, devices opened, or network accessed. Firmware/update material remained excluded.",
+ "confirmed": [
+  "The permitted RDCfg.exe has SHA256 9e8c21b190a7a7e36016aabb5fa80126d13a085fb601cbb1441509cf78e11257, is PE32, and has a 2022-07-27 timestamp. File checked: /mnt/storage/qindamouse-vendor/redragon-m908/unpacked/app/RDCfg.exe. All vendor addresses below refer to this binary.",
+  "All 54 exported model identities match the permitted userappdata Config.ini. All 35 reviewed specs match their VID, PID and release ranges. The two usage pages and interface-2 collection paths are supported by Config.ini, RDCfg 0x4b20b0, 0x456a50 and 0x4577e0.",
+  "Static builders confirm 16-byte report-02 writes, 64-byte report-03 scroll writes, and 1024-byte report-04 macro writes, including the report ID: 0x45d280, 0x458580 and 0x45aab8.",
+  "F5 00/01 session framing and its 10 ms delay match 0x4578d0. Apply\u2019s category order 04/01/02/08/10 matches 0x45f260 and 0x459c90. The inspected configuration sequence uses commits without a reset.",
+  "The profile-base table at 0x4bb830, current-stage offset +2, five-byte DPI records at +4+6i, four-byte buttons at +0x42+4r, and lighting addresses agree with the documented write builders.",
+  "The button function table at 0x4bb320 supports the documented mouse, keyboard, shortcut, media, DPI, polling, scrolling, profile and LED records. Macro/recoil mode bits, 16-bit repeat counts, fire fields and sniper encodings agree with 0x45d280 and the supplied vectors.",
+  "The six supported sensors\u2019 DPI formulas and register encodings agree statically with 0x432cb0 and 0x4587c0. Both copied register tables match the binary. The asymmetric 3399/3395 X/Y range boundaries are present in the disassembly.",
+  "Polling codes 8/4/2/1, grouped writes at 0x32 and 0x38, and the vendor\u2019s 50 ms write delays are supported by 0x458350, 0x461420 and labels at 0x4bb9e0.",
+  "Scroll speed 1\u201320 and its grouped report match 0x460020 and 0x458580. Lift-off model selection and writes match 0x458e20; the 3/2/1 mm mapping is supported by 0x490e60 and strings at 0x4c0ae4.",
+  "Ordinary lighting mode/flag tables, brightness 1\u20133, speed 1\u20138, and type-4 masks and effect records agree with 0x457a20, 0x432550, 0x43b6f0, 0x43be80 and the archived lighting vectors.",
+  "Macro addressing, 200-byte slots, event triples, pause insertion and the extra terminal pause for multiples of four agree with 0x45a9f0 and the supplied captures. The recorder\u2019s 40/62 list-limit checks and model-specific 7/20 macro limits are visible in 0x443700 and 0x4756d0.",
+  "All 35 specs\u2019 exposed factory button values, DPI, polling, lighting, active profile, scroll speed and applicable lift-off defaults agree with the permitted profiles/configs and model exports. Eighty factory key records also match the binary\u2019s conversion table used by 0x430a70. Omitted controls are addressed below.",
+  "The checked-in rdcfg-vectors.json matches vectors-strict.json. Its provenance identifies the binary digest, and tools/rdcfg_trace.py supplies function addresses, inputs and HID-buffer capture without importing the driver. Existing captures were inspected, not rerun.",
+  "All 35 specs remain decoded. Software macros, pointer speed and browser integration are retained as gaps, and browser usages are absent from offered consumer choices. No finding treats an excluded firmware-update feature as a defect."
+ ],
+ "findings": [
+  {
+   "severity": "critical",
+   "location": "[holtek_redragon.py:846](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:846)",
+   "statement": "Restore writes an extra lighting byte on ordinary lighting models.",
+   "evidence_shows": "RDCfg 0x457a20 writes seven bytes at 0x449+8p. Restore writes eight bytes at 0x448+8p. An isolated reproduction emitted header 02 f3 48 04 08 instead of 02 f3 49 04 07 when restoring profile-1 lighting. This touches the leading byte that the documented vendor operation preserves.",
+   "suggested_fix": "Restore bytes 1\u20137 for ordinary lighting records; retain eight-byte writes only for the documented type-4 records. Assert exact restore addresses and lengths in tests."
+  },
+  {
+   "severity": "critical",
+   "location": "[holtek_redragon.py:861](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:861)",
+   "statement": "Restore writes holes in sparse button layouts.",
+   "evidence_shows": "range(self.records) treats the highest record index as a contiguous writable range. For IMPACT, models.json and RDCfg 0x45e2f0/0x45d280 identify records 0\u201317 and 22\u201323, leaving 18\u201321 unwritten. A differing backup byte at record 18 produced 02 f3 ca 00 04, a write absent from that model\u2019s vendor sequence.",
+   "suggested_fix": "Store an explicit per-model writable-record set and use it during restore, including known unexposed records but excluding holes."
+  },
+  {
+   "severity": "critical",
+   "location": "[holtek_redragon.py:867](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:867)",
+   "statement": "A negative macro slot in an imported backup writes into configuration memory.",
+   "evidence_shows": "Restore checks only int(slot) < self.slots. Slot -1 with 200 bytes passes and produces 04 f3 b0 03 c8, writing 0x03b0\u20130x0477 instead of a macro slot. RDCfg 0x45a9f0 derives the address from an unsigned slot byte, and ordinary driver macro edits already reject negative slots.",
+   "suggested_fix": "Validate every backup slot with 0 <= slot < self.slots before any restore activity, and reject invalid entries."
+  },
+  {
+   "severity": "critical",
+   "location": "[holtek_redragon.py:329](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:329)",
+   "statement": "Macro delay rounding differs from the vendor for the same requested delay.",
+   "evidence_shows": "The driver uses round(ms / 10). RDCfg\u2019s macro editor at 0x443700 divides by 10 using integer truncation, including the fixed-delay path in dec/0x443700.c:89. For 15 ms, the driver emits 06 02 00; the vendor conversion gives 06 01 00.",
+   "suggested_fix": "Match the documented vendor conversion or restrict inputs to exact 10 ms increments. Add independent nonmultiple-of-ten cases."
+  },
+  {
+   "severity": "critical",
+   "location": "[holtek_redragon.py:733](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:733)",
+   "statement": "Removing DPI stages leaves the removed stages enabled on the device.",
+   "evidence_shows": "The loop visits only new.stages and never disables trailing old records. Reducing the factory five-stage configuration to its unchanged first two stages produced no writes. RDCfg 0x4587c0 writes all five records with explicit used flags. Existing tests accept shorter stage lists without checking the remaining flags.",
+   "suggested_fix": "Represent removed stages as disabled records, or reject shortened lists and require explicit enabled flags."
+  },
+  {
+   "severity": "critical",
+   "location": "[holtek_redragon.py:745](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:745)",
+   "statement": "Polling, active-profile and lift-off edits can transmit nonzero companion bytes that the vendor always clears.",
+   "evidence_shows": "Polling copies odd bytes from polling_raw; active-profile and lift-off writes similarly retain raw[1] at lines 674 and 703. RDCfg 0x458350, 0x459160 and 0x458e20 zero their buffers and populate only the setting byte. With a nonzero companion byte, a 1000 Hz edit emitted 01 01 where the vendor emits 01 00.",
+   "suggested_fix": "Encode the vendor\u2019s zero companion bytes, or reject an unrecognized layout instead of incorporating its bytes into a new setting write."
+  },
+  {
+   "severity": "major",
+   "location": "[holtek_redragon.py:452](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:452)",
+   "statement": "The generic report-02 memory reader relies on capabilities not established by the host evidence.",
+   "evidence_shows": "RDCfg 0x45b3a0 requests a 32-byte DPI block using report 03 and retrieves 64 bytes. At 0x45b960 it sends a report-02 four-byte button request but retrieves report 03. The driver substitutes report-02 chunks and replies throughout, additionally reading the complete backup area and macro slots; its own _read_macros comment acknowledges that RDCfg never reads those slots. RedragonMouse merely implements the assumed memory behavior.",
+   "suggested_fix": "Use observed read layouts where supported. Keep generic memory and macro readback as explicit gaps until independent evidence establishes their request/reply behavior."
+  },
+  {
+   "severity": "major",
+   "location": "[holtek-redragon.md:281](~/work_SPaC3/QindaMouse-parity-holtek-redragon/docs/protocols/holtek-redragon.md:281)",
+   "statement": "The traced status and test provenance claims exceed the supplied execution coverage.",
+   "evidence_shows": "The vectors fixture contains no DPI-boundary captures. models.json contains factory DPI reports, and no sensors output is exported; the boundary tests use literals. The test-module introduction also says current-stage, active-profile, session and commit builders were run by models/vectors, although those modes do not invoke those builders. Static agreement and the handcrafted mouse responder do not establish these missing runs.",
+   "suggested_fix": "Mark coverage per case as static, traced or missing. Preserve missing coverage as gaps, and add genuine captures with binary digest, entry address, inputs and output before claiming those cases traced."
+  },
+  {
+   "severity": "major",
+   "location": "[redragon-m990-legend.json:528](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/devices/redragon-m990-legend.json:528)",
+   "statement": "Both Legend specs count buttons as covered while omitting four vendor-configurable side buttons.",
+   "evidence_shows": "RDCfg 0x45e2f0/0x45d280 and models.json map side keys 13\u201316 to records 20\u201323. redragon-m990-legend.json and redragon-legend-2.json stop at side-12 and acknowledge the omission only in notes. Their Windows audits contain only generic buttons coverage, while test_driver_holtek_redragon.py:689 requires exactly the three unrelated gaps.",
+   "suggested_fix": "Expose the four controls or add explicit button-coverage gaps that the audit and its tests preserve."
+  },
+  {
+   "severity": "major",
+   "location": "[holtek_redragon.py:769](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:769)",
+   "statement": "Factory reset can fail whenever the current configuration contains a decoded macro.",
+   "evidence_shows": "factory_config() produces an empty macros dictionary. diff() therefore requests removal of existing macros, and _macro_steps(None) raises NotSupported before the reset plan can execute. Nevertheless, all specs count reset as covered and the document says reset reloads vendor defaults. The factory-reset tests start without macros.",
+   "suggested_fix": "Define reset behavior that restores vendor bindings/defaults while retaining unused slot bytes when erasure is unverified. Test reset from a configuration containing macros, and retain a reset gap until supported."
+  },
+  {
+   "severity": "major",
+   "location": "[holtek_redragon.py:607](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:607)",
+   "statement": "The reset implementation does not restore the complete vendor factory state.",
+   "evidence_shows": "For type-4 lighting, _type4_steps replaces only the selected effect and preserves all inactive records, including during reset. RDCfg 0x457a20 rebuilds all five records from profile data. Separately, an unknown fire record decoded as default can compare equal to the spec\u2019s default action and escape reset; _button_record also prioritizes saved unknown bytes over factory bytes.",
+   "suggested_fix": "Give reset an explicit plan using the model\u2019s vendor factory records, distinct from preservation during ordinary edits. Cover inactive type-4 effects and unknown factory-default bindings."
+  },
+  {
+   "severity": "minor",
+   "location": "[holtek-redragon.md:244](~/work_SPaC3/QindaMouse-parity-holtek-redragon/docs/protocols/holtek-redragon.md:244)",
+   "statement": "The categorical rationale that RDCfg never erases a macro slot is not established.",
+   "evidence_shows": "At 0x45a9f0, a nonzero second argument skips event construction and sends the zero-initialized 200-byte slot payload. The supplied captures exercise only the zero-argument path, and the inspected caller does not establish use of the clearing branch. This supports an unresolved clearing path, not a claim that no such form exists.",
+   "suggested_fix": "Describe clearing as unsupported and untraced. Qualify the negative claim until a reachable host caller and capture establish its behavior."
+  },
+  {
+   "severity": "minor",
+   "location": "[holtek-redragon.md:66](~/work_SPaC3/QindaMouse-parity-holtek-redragon/docs/protocols/holtek-redragon.md:66)",
+   "statement": "The consumer-input thread is described as refreshing configuration values, but the cited codes dispatch browser and mail actions.",
+   "evidence_shows": "The dispatch table at 0x4bfe2c routes ff/1f..26 to browser helpers at 0x45ba70\u20130x45bca0, 0x45f720 and 0x45f940. The actual thread entry is 0x485ae0; 0x485b00 is inside an instruction, explaining the failed exported listing.",
+   "suggested_fix": "Correct the description and entry address, and replace the failed listing export with the actual host function."
+  },
+  {
+   "severity": "minor",
+   "location": "[holtek-redragon.md:298](~/work_SPaC3/QindaMouse-parity-holtek-redragon/docs/protocols/holtek-redragon.md:298)",
+   "statement": "The claimed additional native Ghidra p-code verification is unsupported by the cited artifacts.",
+   "evidence_shows": "lab/cases/holtek-redragon.json specifies only x86-text-interpreter and the vectors mode. The cited fixture identifies that same engine; no corresponding p-code case or captured output is identified.",
+   "suggested_fix": "Cite the actual p-code cases and results, or remove the claim of an additional interpreter check."
+  },
+  {
+   "severity": "note",
+   "location": "[redragon-m908-impact.json:339](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/devices/redragon-m908-impact.json:339)",
+   "statement": "The specs advertise a conservative 31-event macro limit without recording the reduced capacity.",
+   "evidence_shows": "All reviewed specs use max_events=31, while the driver permits 40 events without explicit pauses and up to 62 encoded steps with pauses. RDCfg 0x443700 contains the corresponding 40/62 list-limit checks.",
+   "suggested_fix": "Validate capacity by encoded step count, or document the narrower advertised capacity as a remaining parity limitation."
+  },
+  {
+   "severity": "note",
+   "location": "[holtek_redragon.py:82](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:82)",
+   "statement": "Browser code 0x24 needs a semantic check before host integration.",
+   "evidence_shows": "host_action maps it to consumer usage 0x221. RDCfg\u2019s dispatch table routes it to 0x45bca0, which synthesizes Ctrl+F. The current browser gap correctly prevents this helper alone from establishing parity.",
+   "suggested_fix": "Preserve the vendor\u2019s find-in-page behavior when implementing host dispatch, and test the resulting host action."
+  },
+  {
+   "severity": "note",
+   "location": "[holtek-redragon.md:7](~/work_SPaC3/QindaMouse-parity-holtek-redragon/docs/protocols/holtek-redragon.md:7)",
+   "statement": "Several document assertions remain unverified within the permitted evidence scope.",
+   "evidence_shows": "The installer digest/download equivalence, skin-image claims, HIDApi.dll implementation claim, Venus comparisons, and other-product protocol descriptions refer to vendor files outside the permitted paths. Those files were not inspected.",
+   "suggested_fix": "Keep these assertions explicitly outside this review\u2019s confirmed results; reference a separate permitted evidence review if they are retained."
+  }
+ ]
+}

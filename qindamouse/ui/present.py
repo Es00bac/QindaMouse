@@ -29,13 +29,15 @@ PAGES = (
 KIND_ICONS = {
     "default": "rotate-ccw", "disabled": "circle-off", "mouse": "mouse-pointer-2",
     "double-click": "mouse-pointer", "scroll": "move-vertical", "fire": "crosshair",
-    "key": "keyboard", "consumer": "music", "macro": "list-ordered", "dpi": "gauge",
+    "key": "keyboard", "consumer": "music", "browser": "globe", "macro": "list-ordered",
+    "dpi": "gauge",
     "profile": "layers", "polling-cycle": "activity", "lighting-toggle": "sun",
     "lighting-cycle": "palette", "layer-shift": "arrow-big-up",
     "host-macro": "wand-sparkles", "text": "type",
     "command": "terminal",
     "chord": "keyboard",
     "repeat": "repeat", "polling-step": "arrow-up-down",
+    "polling-up": "chevrons-up", "polling-down": "chevrons-down", "recoil": "target",
 }
 KIND_HINTS = {
     "default": "Whatever the firmware does with this button out of the box.",
@@ -51,6 +53,11 @@ KIND_HINTS = {
     "chord": "Several keys pressed together, with modifiers.",
     "repeat": "One press repeats a mouse button or a key several times.",
     "polling-step": "Each press raises or lowers the polling rate one step.",
+    "browser": "The mouse reports the function and the input service runs it "
+               "on the desktop (home, back, forward, search, ...).",
+    "polling-up": "Each press steps to the next higher polling rate.",
+    "polling-down": "Each press steps to the next lower polling rate.",
+    "recoil": "Plays a macro slot through the firmware's gun-file (recoil control) function.",
 }
 HOST_NOTE = ("Run by QindaMouse: these work while the QindaMouse input service runs "
              "(Device page).")
@@ -67,15 +74,17 @@ MODE_LABELS = {
     "wave": "Wave", "reactive": "Reactive", "neon": "Neon", "flash": "Flash",
     "tail": "Tail", "rave": "Rave", "flicker": "Flicker", "random": "Random",
     "reaction": "Reaction", "custom": "Custom",
+    "trail": "Trail", "spectrum-breathing": "Spectrum breathing",
 }
 MODE_ICONS = {
     "off": "circle-off", "steady": "sun", "breathing": "wind", "cycle": "palette",
     "wave": "waypoints", "reactive": "zap", "neon": "sparkles", "flash": "zap",
     "tail": "wind", "rave": "palette", "flicker": "zap", "random": "sparkles",
-    "reaction": "zap", "custom": "paintbrush",
+    "reaction": "zap", "custom": "paintbrush", "trail": "orbit",
+    "spectrum-breathing": "blend",
 }
 ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash",
-                  "tail", "rave", "flicker", "random", "reaction")
+                  "tail", "rave", "flicker", "random", "reaction", "trail", "spectrum-breathing")
 VIEW_ORDER = ("top", "left", "right", "front", "bottom")
 VIEW_LABELS = {"top": "Top", "left": "Left side", "right": "Right side",
                "front": "Front", "bottom": "Bottom"}
@@ -367,13 +376,15 @@ def macro_event_label(kind: str, code: int) -> str:
         return keys.consumer_name(code)
     if kind == "mouse":
         return dict(MOUSE_CODES).get(code, f"Mouse 0x{code:02X}")
+    if kind == "move":
+        return "Move"
     return "Delay"
 
 
 def macro_event_icon(kind: str, code: int) -> str:
     if kind == "key":
         return "command" if code in keys.MODIFIER_USAGES else "keyboard"
-    return {"mouse": "mouse-pointer", "consumer": "music"}.get(kind, "timer")
+    return {"mouse": "mouse-pointer", "consumer": "music", "move": "move"}.get(kind, "timer")
 
 
 def key_choices() -> list[dict]:
@@ -389,6 +400,16 @@ def media_choices() -> list[dict]:
              0x70: "moon"}
     return [{"usage": u, "text": n, "icon": icons.get(u, "music")}
             for u, n in keys.CONSUMER_NAMES.items()]
+
+
+def browser_choices() -> list[dict]:
+    """The browser functions vendors bind as host-dispatched consumer codes."""
+    icons = {0x223: "house", 0x224: "arrow-left", 0x225: "arrow-right",
+             0x226: "circle-x", 0x227: "refresh-cw", 0x221: "search", 0x22A: "star"}
+    return [{"usage": u, "op": op, "text": keys.CONSUMER_NAMES.get(u, f"Browser 0x{u:03X}"),
+             "icon": icons.get(u, "globe")}
+            for op, u in zip(("home", "back", "forward", "stop", "refresh", "search", "favorites"),
+                             (0x223, 0x224, 0x225, 0x226, 0x227, 0x221, 0x22A))]
 
 
 def _allowed(spec: DeviceSpec | None, kind: str, param: str, values) -> list:
@@ -424,6 +445,8 @@ def options(spec: DeviceSpec | None = None) -> dict:
     allowed_bits = set(_allowed(spec, "key", "mods", mod_bits))
     keys_allowed = set(_allowed(spec, "key", "usage", list(keys.KEY_NAMES)))
     media_allowed = set(_allowed(spec, "consumer", "usage", list(keys.CONSUMER_NAMES)))
+    browser_allowed = set(_allowed(spec, "browser", "op",
+                                   [c["op"] for c in browser_choices()]))
     return {
         "kinds": {k: kind_info(k) for k in act.ACTION_KINDS},
         "mouseButtons": choices("button", _allowed(spec, "mouse", "button", act.MOUSE_BUTTONS)),
@@ -437,10 +460,12 @@ def options(spec: DeviceSpec | None = None) -> dict:
         "chordModifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
                            if bit in set(_allowed(spec, "chord", "mods", mod_bits))],
         "dpiLockValues": [{"value": v, "text": f"{v} DPI"} for v in _dpi_lock_values(spec)],
+        "fireButtons": choices("button", _allowed(spec, "fire", "button", act.FIRE_BUTTONS)),
         "modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
                       if bit in allowed_bits],
         "keys": [k for k in key_choices() if k["usage"] in keys_allowed],
         "media": [m for m in media_choices() if m["usage"] in media_allowed],
+        "browser": [b for b in browser_choices() if b["op"] in browser_allowed],
         "limits": dict(spec.params) if spec is not None else {},
         "modeLabels": MODE_LABELS, "modeIcons": MODE_ICONS,
         "directionLabels": DIRECTION_LABELS,

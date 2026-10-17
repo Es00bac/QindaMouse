@@ -416,6 +416,9 @@
         "reset"
       ],
       "note": "Native trace coverage is incomplete; vendor-derived implementation and offline checks are valid verification. This is evidence provenance, not a hardware-write prerequisite."
+    },
+    "write_verification": {
+      "pending": []
     }
   }
 }

@@ -15,7 +15,7 @@ from .verification import metadata_error
 SUPPORT_LEVELS = ("verified", "read-verified", "decoded")
 LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
                   "neon", "flash", "tail", "rave", "flicker", "random",
-                  "reaction", "custom")
+                  "reaction", "custom", "trail", "spectrum-breathing")
 LIGHTING_DIRECTIONS = ("left", "right", "up", "down", "in", "out", "clockwise",
                        "counterclockwise")
 SETTING_TYPES = ("bool", "choice", "range")
@@ -154,6 +154,7 @@ class MacroSpec:
     max_events: int
     delays: bool = True
     name_length: int = 0
+    moves: bool = False           # events can move the pointer (MacroEvent kind "move")
 
 
 @dataclass(frozen=True)
@@ -482,6 +483,8 @@ def check_action(spec: "DeviceSpec", action: dict) -> str | None:
         return f"{spec.name} cannot bind {act.ACTION_KINDS[kind].label.lower()}"
     for p in act.ACTION_KINDS[kind].params:
         limit = spec.limit(kind, p.name)
+        if not limit and p.opt_in and action.get(p.name, p.default) != p.default:
+            return f"{spec.name} cannot set {kind} {p.name}"
         if not limit or p.name not in action:
             continue
         value = action[p.name]
@@ -533,11 +536,14 @@ class ProfileConfig:
 
 @dataclass
 class MacroEvent:
-    """One macro step. ``kind``: key, mouse, consumer, delay."""
+    """One macro step. ``kind``: key, mouse, consumer, delay, move (a relative
+    pointer move by ``dx``/``dy``)."""
     kind: str
     code: int = 0
     down: bool = True
     delay_ms: int = 0             # delay *after* this event (or the delay itself)
+    dx: int = 0                   # move: pointer motion, positive right and down
+    dy: int = 0
 
 
 @dataclass
