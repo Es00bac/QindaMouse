@@ -624,9 +624,10 @@
     "binary trust-gxt970 Trust GXT 970.exe 0x46dc50: built-in PMW3327 table 200-6200/100, 6500-12000/500, 12400 = raw 1-74",
     "config trust-gxt970 Cfg.ini/text.xml: LedOpt list and tc_ms_led4=Tail, tc_ms_led7=Flicker (the audit's 'rave'), tc_ms_led8=Random; ShowReaction=1 with tc_ms2_led13=Response names effect code 10 'reaction' (the audit's neutral 'effect-10'); no LOD/LODVal/DebounceUi keys exist, so the audit's setting:lod and setting:debounce lines are withdrawn (apply 0x417710 gates LOD on LOD!=0 and the debounce tables stay empty)",
     "binary trust-gxt970 Trust GXT 970.exe 0x414180/0x415b50: the 0xa4 burst family and 0xa6 DPI lock as in MO 0x4147c0; per-effect parameter bytes 0x2e/0x30/0x34/0x4b/0x6c/0x73/0x74/0x75 and the code-10 colour at 0x76-0x78",
-    "config trust-gxt970 Cfg.ini factory: [SENSOR_1] DPI=800,1600,2400,3200,4000,5000 with DC colours, DR=0x500 (500 Hz), DEFLEVEL=1; [MS] LEDParam effect 0 (off)"
+    "config trust-gxt970 Cfg.ini factory: [SENSOR_1] DPI=800,1600,2400,3200,4000,5000 with DC colours, DR=0x500 (500 Hz), DEFLEVEL=1; [MS] LEDParam effect 0 (off)",
+    "binary normal macro allocation: Model O0x415b40 and Trust0x4157c0 (logical K1-K20, unique sequential buffer IDs patched into matrix byte1); Apply Model O0x417730/Trust0x417710 establishes upload/table order and delays"
   ],
-  "notes": "Configuration writes are unavailable pending protocol verification; experimental opt-in cannot override this. Logical side keys follow the configuration slots; exact side-plate geometry is not confirmed by this review. No button/macro readback is established through the decoded vendor path: they read as Factory default, and any button change writes the whole table with the shown bindings. PMW3327 units reach 12400 DPI; the spec offers the PMW3325 range. Lighting brightness and speed are kept as read.",
+  "notes": "Vendor-derived settings, button-table and normal sequentially allocated macro writes are available without hardware opt-in. Logical side keys follow vendor configuration slots; physical side-plate geometry is outside the current evidence. No button/macro readback is established through the decoded vendor path. A button change writes the complete shown table. PMW3327 reaches12400 DPI; the UI offers the PMW3325 range. Lighting brightness and speed remain as read.",
   "windows": [
     "buttons",
     "action:disabled",

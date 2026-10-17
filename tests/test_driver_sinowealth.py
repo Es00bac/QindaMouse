@@ -126,7 +126,9 @@ class ReadTests(unittest.TestCase):
             ("feature", bytes((5, 0x01, 0, 0, 0, 0))), ("delay", (40).to_bytes(4, "little")),
             ("get-feature", b"\x05"),
             ("feature", bytes((5, 0x11, 0, 0, 0, 0))), ("delay", (40).to_bytes(4, "little")),
-            ("get-feature", b"\x04")])
+            ("get-feature", b"\x04"),
+        ("feature", bytes((5, 0x1a, 0, 0, 0, 0))), ("delay", (40).to_bytes(4, "little")),
+        ("get-feature", b"\x05")])
         profile = config.profile()
         self.assertEqual(profile.buttons, {b.id: {"kind": "default"} for b in MODEL_O.buttons})
         self.assertEqual([s.x for s in profile.dpi.stages], [400, 800, 1600, 3200, 5000, 10000])
@@ -246,10 +248,10 @@ class PlanTests(unittest.TestCase):
                                        MacroEvent("key", 0xE4, False, 3),
                                        MacroEvent("mouse", 0x01, True, 256)])
         edited.profile().buttons["forward"] = act.make("macro", slot=2, mode="hold")
-        # The fixed-slot upload/binding shortcut was unproved. The vendor
-        # allocates buffers sequentially through bindings; retain a gap.
-        with self.assertRaises(NotSupported):
-            driver.plan(config, edited)
+        driver.write(config, edited)
+        # Logical forward is the first referenced macro, irrespective of library slot2.
+        self.assertEqual(device.buttons[16:20], bytes.fromhex("70010401"))
+        self.assertEqual(set(device.macros), {1})
         events = bytes((0, 5, 0xE0, 20, 0x01, 0xD0, 30, 0x04, 0x51, 0x2C, 0x04,
                         0x60, 3, 0x01, 0x91, 0x01, 0x01))
         self.assertEqual(encode_macro(edited.macros[2])[:len(events)], events)
@@ -322,8 +324,32 @@ class ReviewRegressionTests(unittest.TestCase):
             driver.plan(old, new)
         new = old.copy()
         new.profile().buttons["back"] = act.make("macro", slot=2)
-        with self.assertRaisesRegex(NotSupported, "allocation"):
+        with self.assertRaisesRegex(NotSupported, "local event data"):
             driver.plan(old, new)
+
+    def test_sparse_shared_macros_allocate_in_logical_button_order(self):
+        for spec, block in ((MODEL_O, model_o_block()), (GXT, gxt_block())):
+            driver, old, device, transport = connect(spec, block)
+            new = old.copy()
+            new.macros[8] = Macro("a", [MacroEvent("key", 4, True, 20)])
+            new.macros[2] = Macro("b", [MacroEvent("key", 5, True, 30)])
+            first, second, third = [b.id for b in spec.buttons[:3]]
+            new.profile().buttons[first] = act.make("macro", slot=8)
+            new.profile().buttons[second] = act.make("macro", slot=2, mode="count", count=7)
+            new.profile().buttons[third] = act.make("macro", slot=8, mode="hold")
+            transport.sent.clear()
+            driver.write(old, new)
+            self.assertEqual(device.buttons[:12], bytes.fromhex("700101017002010770010401"))
+            self.assertEqual(device.macros[1], bytes.fromhex("0001d01404").ljust(510, b"\0"))
+            self.assertEqual(device.macros[2], bytes.fromhex("0001d01e05").ljust(510, b"\0"))
+            features = [raw for op, raw in transport.sent if op == "feature"]
+            self.assertEqual([raw[1] for raw in features],
+                             [0x30, 0x30, 0x12] if spec == GXT else [0x11, 0x30, 0x30, 0x12])
+            macro_reports = [raw for raw in features if raw[1] == 0x30]
+            self.assertEqual(macro_reports[0],
+                             bytes.fromhex("0430020000000000010001d01404").ljust(520, b"\0"))
+            delays = [int.from_bytes(raw, "little") for op, raw in transport.sent if op == "delay"]
+            self.assertEqual(delays, [20, 38, 20, 38, 38] if spec == GXT else [40, 22, 22, 22])
 
     def test_live_rmw_preserves_external_changes_and_vendor_order(self):
         for spec, block, expected_delays in ((MODEL_O, model_o_block(), [40, 22, 20]),
@@ -350,7 +376,7 @@ class ReviewRegressionTests(unittest.TestCase):
 class RecordTests(unittest.TestCase):
     def test_unmodelled_bytes_are_written_back_as_read(self):
         block = model_o_block()
-        block[0x2D] = 7                                  # Rave: no QindaMouse mode
+        block[0x2D] = 0xfe                               # unknown effect remains opaque
         driver, config, device, _ = connect(block=block)
         self.assertEqual(config.profile().lighting["underglow"].mode, "custom")
         edited = config.copy()

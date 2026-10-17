@@ -41,6 +41,10 @@ def provided(spec: DeviceSpec, features=frozenset()) -> set[str]:
     have |= {f"setting:{s.id}" for s in spec.settings}
     if spec.factory:
         have.add("reset")
+    try:
+        have -= getattr(driver_class(spec.family), "unavailable_features", frozenset())
+    except NotSupported:
+        pass
     return have
 
 

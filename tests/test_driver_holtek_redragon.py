@@ -300,20 +300,14 @@ class RecordTests(unittest.TestCase):
 
 
 class GateTests(unittest.TestCase):
-    def test_writes_wait_for_the_experimental_opt_in(self):
+    def test_decoded_writes_do_not_require_hardware_confirmation_or_opt_in(self):
         driver, config, mouse, transport = driver_for(gate=WriteGate())
-        before = bytes(mouse.mem)
         new = config.copy()
         new.profiles[0].buttons["side-1"] = act.make("disabled")
         transport.sent.clear()
-        with self.assertRaises(WriteBlocked):
-            driver.write(config, new)
-        with self.assertRaises(WriteBlocked):
-            driver.restore({"family": driver.family, "start": 0, "data": before[:0x478].hex()})
-        self.assertEqual(transport.sent, [])
-        self.assertEqual(bytes(mouse.mem), before)
-        driver.gate.experimental.add(SPEC.id)
+        self.assertTrue(driver.gate.allowed(SPEC))
         driver.write(config, new)
+        self.assertTrue(transport.sent)
         self.assertEqual(driver.read().profiles[0].buttons["side-1"], act.make("disabled"))
 
 

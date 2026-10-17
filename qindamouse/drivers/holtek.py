@@ -1,9 +1,8 @@
 """Holtek Venus MMO host readers and static record codecs.
 
-Only the active-profile builder has genuine native reference fixtures. The
-old app's complete write/reset sequence disagrees with vendor setting builders;
-it is deliberately not planned or executed here. Macro upload framing has an
-unresolved trailing byte. See docs/protocols/holtek.md for the evidence and gaps.
+Vendor setting wrappers establish profile, polling, DPI, lighting and wheel
+writes without requiring hardware or native execution. Complete button Apply
+and macro upload remain unresolved; the latter has an uninitialized final byte. See docs/protocols/holtek.md for the evidence and gaps.
 """
 from __future__ import annotations
 
@@ -27,7 +26,8 @@ ADDR_LED_CLEAR = 0x0446        # hid.exe writes [00 00] here before the LED reco
 ADDR_WHEEL = 0x0020            # hid.exe 0x410070 writes five [wheel lines, 0] pairs here (Apply)
 STAGES = 5                     # DPI entries the vendor reads and writes per profile
 MACRO_BASE, MACRO_SIZE, MACRO_SLOTS = 0x0478, 200, 15   # hid.exe 0x412b50; ldcfg MACRO_LIST 0-14
-MACRO_EVENTS = 63              # ldcfg 0x424a30 stops recording at 63 events
+MACRO_READ_SLOTS = 20          # hid.exe 0x412830 traversal; only 15 binding slots
+MACRO_EVENTS = 63              # conservative serializer capacity, not a recorder boundary guarantee
 MACRO_CHUNK = 50               # hid.exe 0x411f00 reads a slot as 4 x 50 bytes
 
 # Button records [type, b1, b2, b3] (hid.exe function table 0x47d470).
@@ -325,6 +325,13 @@ class _Memory:
 @register
 class HoltekDriver(Driver):
     family = "holtek"
+    unavailable_features = frozenset({
+        "buttons", "macros", "reset", "setting:pointer-speed",
+        "setting:double-click-speed", "setting:pointer-acceleration",
+        "action:disabled", "action:mouse", "action:key", "action:consumer",
+        "action:browser", "action:macro", "action:fire", "action:repeat", "action:dpi",
+        "action:profile", "action:scroll", "action:polling-step", "action:lighting-cycle",
+    })
 
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)
@@ -350,18 +357,17 @@ class HoltekDriver(Driver):
             active = self._read_active(memory)
             leds = [memory.read(0x449 + 8 * p, 7) for p in range(PROFILES)]
             first, second = memory.read(hp.ADDR_POLLING, 5), memory.read(hp.ADDR_POLLING + 6, 3)
-            wheels = memory.read_long(ADDR_WHEEL, 2 * PROFILES)
             dpis = [memory.read_long(base + 2, 0x20) for base in hp.PROFILE_BASE_ADDRS]
             records = [{b.id: (None if self._index[b.id] in self.UNREAD_RECORDS else
                                memory.read(_record_address(p, self._index[b.id]), 4))
                         for b in self.spec.buttons} for p in range(PROFILES)]
             macros = {}
-            for slot in range(MACRO_SLOTS):
+            for slot in range(MACRO_READ_SLOTS):
                 address = MACRO_BASE + MACRO_SIZE * slot
                 raw = b"".join(memory.read_long(address + MACRO_CHUNK * k, MACRO_CHUNK)
                                for k in range(MACRO_SIZE // MACRO_CHUNK))
                 macro = decode_macro(raw)
-                if macro is not None:
+                if macro is not None and slot < MACRO_SLOTS:
                     macros[slot] = macro
         finally:
             memory.session(True)
@@ -382,7 +388,7 @@ class HoltekDriver(Driver):
             if zone:
                 self.led_records[p] = leds[p]
                 lighting[zone] = self._decode_light(leds[p])
-            settings = self._profile_settings(p, wheels[2 * p])
+            settings = self._profile_settings(p, 0)
             profiles.append(ProfileConfig(buttons, self._decode_dpi(dpis[p]),
                                           hp.POLLING_CODE_TO_RATE.get(self.polling_codes[p]),
                                           lighting, settings))
@@ -514,19 +520,83 @@ class HoltekDriver(Driver):
         return codes
 
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
-        if not diff(old, new):
+        """Vendor's individual setting wrappers (hid.exe 0x410830..0x4109c0).
+
+        Each wrapper writes all five profiles for its setting. This differs
+        from complete Apply, which also reallocates macros and rewrites buttons.
+        """
+        if len(old.profiles) != PROFILES or len(new.profiles) != PROFILES:
+            raise DriverError("the Venus MMO has five profiles")
+        changes = diff(old, new)
+        if not changes:
             return []
-        raise NotSupported("the complete Holtek write transaction is not implemented; "
-                           "record encoders alone do not implement Apply")
+        packets = []
+        kinds = {c.kind for c in changes}
+        if kinds - {"active-profile", "dpi", "polling", "zone", "setting"}:
+            raise NotSupported("Holtek button Apply and macro allocation/upload are not implemented")
+        for c in changes:
+            if c.kind == "zone" and c.key != self.spec.zones[0].id:
+                raise NotSupported("unknown Holtek lighting zone")
+            if c.kind == "setting" and (c.profile < 0 or c.key != "wheel-scroll-lines"):
+                raise NotSupported(f"Holtek {c.key} requires a host pointer-settings implementation")
 
-    def execute(self, steps, progress=None) -> None:
-        self.gate.check(self.spec)
-        if list(steps):
-            raise NotSupported("the full Holtek Apply transaction is not implemented")
+        def commit(mask):
+            packets.append(bytes((2, 0xF1, 2, mask)).ljust(16, b"\0"))
 
-    def write(self, old, new, progress=None):
-        self.gate.check(self.spec)
-        return super().write(old, new, progress)
+        # 0x410830 -> 0x410230(...,1): two polling blocks and mask08.
+        if "polling" in kinds:
+            codes = self._polling_codes({c.profile: c.new for c in changes if c.kind == "polling"})
+            if any(code not in hp.POLLING_CODE_TO_RATE for code in codes):
+                raise NotSupported("cannot rewrite an unknown polling code in the five-profile block")
+            pairs = b"".join(bytes((code, 0)) for code in codes)
+            packets += [_f3(0x32, pairs[:6]), _f3(0x38, pairs[6:])]
+            commit(8)
+        # 0x410860 -> 0x410140(...,1); no F5 session in these wrappers.
+        if "active-profile" in kinds:
+            packets += active_profile_reports(new.active_profile)
+        # 0x410890 -> 0x40fb00(stage,1): each changed stage across all profiles.
+        dpi_changes = {c.profile: c for c in changes if c.kind == "dpi"}
+        for c in dpi_changes.values():
+            self._dpi_packets(c.profile, c.old, c.new)  # complete validation before I/O
+        for slot in range(STAGES):
+            if any(c.old is None or c.old.stages[slot] != c.new.stages[slot]
+                   for c in dpi_changes.values()):
+                for profile, cfg in enumerate(new.profiles):
+                    if cfg.dpi is None or len(cfg.dpi.stages) != STAGES:
+                        raise NotSupported("read all five DPI profiles before applying a stage")
+                    stage = cfg.dpi.stages[slot]
+                    raw, flag = encode_stage(stage.x)
+                    packets.append(_f3(hp.PROFILE_BASE_ADDRS[profile] + 4 + 6 * slot,
+                                       bytes((int(stage.enabled), raw, flag, 0, 0))))
+                commit(2)
+        # 0x4108c0 -> 0x40fc60(...,1): current stages plus masks02 and10.
+        if any(c.old is None or c.old.active != c.new.active for c in dpi_changes.values()):
+            for profile, cfg in enumerate(new.profiles):
+                if cfg.dpi is None or not 0 <= cfg.dpi.active < STAGES:
+                    raise NotSupported("read all five active DPI stages before applying")
+                packets.append(_f3(hp.PROFILE_BASE_ADDRS[profile] + 2,
+                                   bytes((cfg.dpi.active, 0))))
+            commit(2)
+            commit(0x10)
+        # 0x410920 -> 0x410070: one long report, ten bytes, no F1.
+        if "setting" in kinds:
+            pairs = bytearray()
+            for cfg in new.profiles:
+                lines = cfg.settings.get("wheel-scroll-lines", 1)
+                if type(lines) is not int or not 1 <= lines <= 10:
+                    raise NotSupported("wheel scroll lines must be 1-10")
+                pairs += bytes((lines, 0))
+            packets.append(bytes((3, 0xF3, 0x20, 0, 10, 0, 0, 0)) + bytes(pairs) + bytes(46))
+        # 0x410940 -> 0x40fe30: clear then all five LED records and mask04.
+        if "zone" in kinds:
+            packets.append(_f3(ADDR_LED_CLEAR, bytes(2)))
+            for profile, cfg in enumerate(new.profiles):
+                zone = self.spec.zones[0].id
+                if zone not in cfg.lighting:
+                    raise NotSupported("read all five lighting profiles before applying")
+                packets += self._led_packets(profile, cfg.lighting[zone])
+            commit(4)
+        return [WriteStep("feature", packet, "Holtek vendor setting wrapper") for packet in packets]
 
     def factory_config(self) -> MouseConfig:
         raise NotSupported("Windows reset includes a zero-interval fire record and a full "

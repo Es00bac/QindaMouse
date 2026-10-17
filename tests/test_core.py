@@ -340,7 +340,7 @@ class ParityContractTests(unittest.TestCase):
         from qindamouse.model import SpecError
         plain = _mmo_with()
         self.assertIsNone(parity.gaps(plain))           # not audited
-        spec = _mmo_with(settings=SETTINGS, windows=[
+        spec = _mmo_with(family="test-parity-contract", settings=SETTINGS, windows=[
             "buttons", "action:key", "action:layer-shift", "setting:lod", "setting:motion-sync",
             "pairing", "polling", "zone:logo"])
         self.assertEqual(parity.gaps(spec), ["action:layer-shift", "setting:motion-sync", "pairing"])
@@ -356,7 +356,8 @@ class ParityContractTests(unittest.TestCase):
         import json
         data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-mmo.json").read_text())
         data["buttons"][3]["layer_defaults"] = {"shift": {"kind": "disabled"}}
-        spec = _mmo_with(layers=[{"id": "shift", "label": "Shift"}], buttons=data["buttons"],
+        spec = _mmo_with(family="test-parity-contract",
+                         layers=[{"id": "shift", "label": "Shift"}], buttons=data["buttons"],
                          windows=["buttons", "layers"])
         side = data["buttons"][3]["id"]
         s = self.session

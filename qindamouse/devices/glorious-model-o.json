@@ -537,9 +537,10 @@
     "binary glorious-model-o-v1 OemDrv.exe 0x4700a0: sensor code 6 = PMW3360 (settings byte 1)",
     "config glorious-model-o-v1 Cfg.ini: LedOpt6=4 (Tail), LedOpt7=7 (Rave, two colours); text.xml tc_ms_led6=Tail, tc_ms_led7=Rave, tc_combokey=Key Combination, tc_snipe/tc_keysnipe=DPI Lock, tc_fire1/2 Loop 1-255 and Intervals 5-255",
     "binary glorious-model-o-v1 OemDrv.exe 0x4147c0: the 0xa4 burst family - mouse targets 0xf0-0xf4 -> [31 mask interval count], a key -> [32 usage interval count]; 0xa6 DPI lock -> [42 raw] from the DPIHW table; command 0x1a is the debounce get (0x413050, values 2-8 ms else 5) and set (0x417730)",
-    "config glorious-model-o-v1 Cfg.ini factory: [SENSOR_1] DPI=400,800,1600,3200,5000,10000 with DC colours, DR=0x1000 (1000 Hz), DEFLEVEL=2; [MS] LEDParam effect 0 (off)"
+    "config glorious-model-o-v1 Cfg.ini factory: [SENSOR_1] DPI=400,800,1600,3200,5000,10000 with DC colours, DR=0x1000 (1000 Hz), DEFLEVEL=2; [MS] LEDParam effect 0 (off)",
+    "binary normal macro allocation: Model O0x415b40 and Trust0x4157c0 (logical K1-K20, unique sequential buffer IDs patched into matrix byte1); Apply Model O0x417730/Trust0x417710 establishes upload/table order and delays"
   ],
-  "notes": "Configuration writes are unavailable pending protocol verification; experimental opt-in cannot override this. The firmware's button table and macro buffers cannot be read back (the vendor tool keeps its own copy): they read as Factory default, and any button change writes the whole table with the shown bindings. Lighting brightness and speed are kept as read.",
+  "notes": "Vendor-derived settings, button-table and normal sequentially allocated macro writes are available without hardware opt-in. No button/macro readback is established through the decoded vendor path: they display Factory default until locally edited; a button change writes the complete shown table. Settings edits refresh and preserve unrelated bytes. Lighting brightness and speed remain as read.",
   "windows": [
     "buttons",
     "action:disabled",

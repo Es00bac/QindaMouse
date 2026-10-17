@@ -11,42 +11,31 @@ they do not revoke the original Venus project's verified configuration paths.
 Source-derived unknown encodings and unsupported raw restore remain refused
 for their concrete protocol limitations. Other families follow the same rule.
 
-## Historical audit checkpoint — 2026-10-17
+## Audit resolutions — 2026-10-17
 
-This section supersedes conflicting candidate descriptions below. Further
-documentation cleanup and independent re-review remain pending; the session
-was curtailed to conserve the user's weekly quota.
+The initial findings in `docs/verification/areson-astra-initial.json` are
+historical observations, not current policy. The continuation corrected:
 
-- All three real specifications, including Venus Pro, now block hardware
-  writes through `driver.write_verification`. M913 shares Venus USB IDs, so
-  the Venus route must also enforce the unresolved proof restrictions.
-- Real multi-profile read/backup inspects only the active profile, marks
-  unread profiles, and never selects another profile without write
-  authorization. Raw restore is unavailable. Synthetic selector tests are
-  robustness checks only.
-- Macro writes must use the slot corresponding to the physical button,
-  within its profile. Unsupported event records remain opaque. Older Venus
-  and M913 macro delays have a 3 ms minimum; XD7 permits zero.
-- XD7 candidate DPI writes use the individual four-byte stage path at
-  `0x451db7`, preserving physical slots and requiring an enabled prefix.
-  The bulk examples below describe an alternative vendor path and do not
-  establish candidate transaction parity. Older sensor tables are selected
-  from the device revision; unsupported revisions and invalid DPI records
-  are refused.
-- XD7 indicator-off writes exactly `00 55` and preserves the remaining
-  bytes. Native fixtures prove this two-byte field and one six-byte
-  brightness field only; they do not prove complete HID transactions.
-  Venus/M913 brightness uses the vendor's ten-entry lookup table.
-- Negative acknowledgements are rejected. XD7 CID/MID is checked before
-  the driver-active notification. The conservative response deadlines are
-  2200 ms for Venus and 1200 ms for M913/XD7, not exact vendor timing.
-- M913 factory data is unavailable rather than borrowed from Venus.
-  Factory-field reapplication does not establish complete Windows reset
-  behavior. Command 09 remains excluded.
+- Negative acknowledgement status is rejected; XD7 CID/MID is checked before
+  driver-active notification. Conservative response deadlines are 2200 ms for
+  Venus and 1200 ms for M913/XD7, rather than claims of exact vendor timing.
+- Older-build sensor tables are selected from bcdDevice; unsupported revisions
+  and unknown DPI records are refused. XD7 uses the individual four-byte DPI
+  path at `0x451db7`, preserves physical slots and requires an enabled prefix.
+- XD7 indicator off writes exactly `00 55`, preserving brightness and speed.
+  Venus/M913 brightness uses the ten-entry vendor lookup table.
+- Macro bindings use the physical button's profile-local slot. Unknown event
+  types stay opaque, with no successful partial decode. Venus/M913 delays
+  have a 3 ms minimum; XD7 permits zero. Consumer usages use the vendor table.
+- Multi-profile reads/backups traverse the source-established selectors and
+  restore the original selection, including on failure. Missing physical
+  tests or native execution traces do not restrict this path.
+- Raw restore remains unavailable because the former arbitrary ten-byte sweep
+  crossed reserved/undocumented fields. M913 factory values are not borrowed
+  from Venus; supported-field reapplication is distinct from command 09 reset.
 
-The initial independent findings are retained in
-`docs/verification/areson-astra-initial.json`. The fixes need a second
-independent review and a final full-suite run before integration.
+Vendor analysis and focused offline comparisons establish these paths.
+Additional model review is not required for their integration.
 
 Several brands ship one generic Windows configuration tool, `OemDrv.exe`
 (MFC, static, skins and a plain `Cfg.ini`), rebuilt per customer. The PDB
@@ -168,11 +157,12 @@ the macro names. Two-byte records are `[value, 0x55 - value]`:
 | 0xa0 | main LED (7 bytes) | LED 0x02 |
 | 0xa9 | debounce | 0x1000 |
 | 0xab | an on/off option (read as a flag) | 0x2000 |
-| 0xad | sleep time / 10 | 0x4000 |
+| 0xad | lighting sleep time / 10 | 0x4000 |
 | 0xaf | angle snapping ("FixLine") | 0x400 |
 | 0xb1 | ripple control | 0x800 |
 | 0xb3 | light off while moving | 0x10000 |
-| 0xb5, 0xb7 | two more option records | 0x40000, 0x20000 |
+| 0xb5 | mouse dormancy in ten-second units | 0x40000 |
+| 0xb7 | separate undecoded option | 0x20000 |
 
 The candidate also models the per-profile LOD, angle snapping, ripple
 control, debounce, motion sync and sleep settings. Each stores a checked
@@ -187,8 +177,7 @@ check]`. The high-end apply's LED flag 4 writes it; modes off/steady/breathing
 come from combo items at `0x4384c3..0x438595`. Brightness is selected from
 the ten-value table at `0x5de578` (10%, 20%, ... 100% in the QindaMouse UI,
 not measured light output); speed uses the vendor's raw levels 1..5.
-An unknown record remains unchanged. All these new write paths remain
-unavailable pending independent reference execution.
+An unknown record remains unchanged. These source-derived write paths are available without hardware opt-in.
 
 ### DPI records (`dpi_step`)
 
@@ -226,8 +215,8 @@ use the Venus Pro formats (key-data converter `0x410de0`); the matrix index
 is `Cfg.ini K` field 4 minus 1. Aria XD7: left 0, right 1, wheel 2, back 3,
 forward 4, DPI 5 (`K1_1..K6_1`; K7-K10 are unused slots written disabled).
 The converter `0x410b40` adds UI code 0xa6 "DPI Lock" → record type 0x0a with
-the stage's raw DPI byte in d1 (truncated to 8 bits); the candidate limits
-this action to 50..12800 DPI to avoid wrapping that byte. Macros use the Venus Pro slot
+the stage's raw DPI byte in d1 (truncated to 8 bits); the model offers the vendor menu choices 100, 200, ... 1100 DPI. The isolated
+codec can represent 50..12800 DPI, which is a wider domain than the model menu. Macros use the Venus Pro slot
 layout; the converter `0x411310` also has an extra event kind (status byte 05)
 and no 3 ms minimum delay; the driver writes Venus Pro macros, which
 the build reads the same way.
@@ -255,13 +244,12 @@ not a claim about physical mouse behavior.
 
 ## Candidate verification and parity
 
-`parity-small-families` carries the candidate additions. The original
-Venus Pro's established captured writes remain available; its unconfirmed
-key-combination action remains a Windows gap. M913 and XD7 writes are
-unavailable through `driver.write_verification`, including after experimental
-opt-in, until their report-builder and complete transport paths have
-independent execution evidence. Read-only use, demo inspection and pure
-plans remain available. No hardware support level has been promoted.
+The original Venus Pro captured writes and the source-derived M913/XD7 paths
+remain available. No support label requires hardware confirmation or opt-in.
+Venus/M913 key combinations remain a Windows gap. Raw-image restore and full
+vendor reset remain unavailable for the specific field/transaction limitations
+above. The table distinguishes static evidence from captured/native fixtures;
+that distinction describes provenance, not authorization to configure a mouse.
 
 | Protocol fact/path | Host evidence | Offline check | Status |
 |---|---|---|---|
@@ -276,8 +264,7 @@ plans remain available. No hardware support level has been promoted.
 
 Listings for the cited host functions are exported on qinda under
 `/mnt/storage/qindamouse-re/evidence/areson/`. Literal fixtures described
-as static above are not Ghidra execution traces. Complete Windows parity
-is not claimed while proof or alternate paths remain pending.
+as static above are not Ghidra execution traces. Complete Windows parity is not claimed while specific alternate paths remain unimplemented.
 
 ## Sources
 

@@ -448,12 +448,13 @@ RGB_MODE_BREATHING = 0x03
 RGB_EFFECT_SPEED_DEFAULT = 3
 RGB_EFFECT_SPEED_MIN = 1
 RGB_EFFECT_SPEED_MAX = 5
-RGB_MIN_BRIGHTNESS = 0  # build_rgb encodes this as the captured raw minimum 0x01
+RGB_MIN_BRIGHTNESS = 0  # build_rgb clamps to the vendor table minimum0x011
 # Raw minimum is excellent for a single channel but the physical LED's green
 # channel overwhelms red there, making mixed battery colors look pure green.
-# Ten percent is the next capture-confirmed setting and remains deliberately
-# dim while rendering yellow/orange transitions reliably.
-BATTERY_LED_BRIGHTNESS = 10
+# The established indicator sends raw0x1e. Under the vendor ten-level table
+# this is level2 (20%), preserving its mixed-color output after the codec fix.
+BATTERY_LED_BRIGHTNESS = 20
+
 
 # ASCII to HID mapping for Quick Text Macro
 # Maps char -> (keycode, modifier_mask)

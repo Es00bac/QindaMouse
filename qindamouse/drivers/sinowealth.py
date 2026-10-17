@@ -34,7 +34,7 @@ CMD_DEBOUNCE = 0x1A            # MO FindDev 0x413050 reads it; Apply 0x417730 wr
 WRITE_CONFIG, WRITE_BUTTONS, WRITE_MACRO = 0x11, 0x12, 0x30
 CONFIG_STORED = 0x7b       # declared length field; device persistence is not established
 CONFIG_SENT = 0x8c         # bytes the vendor copies into that write
-MARKER = 0x64              # settings byte 0; the vendor refuses a block without it
+MARKER = 0x64              # expected marker; driver rejects it despite defective MO retry branch
 SLOTS = 8                  # DPI stage records
 BUTTON_SLOTS = 20
 NO_FUNCTION = bytes((0x50, 0x01, 0, 0))
@@ -420,8 +420,9 @@ class SinowealthDriver(Driver):
         if code in EFFECT_COLOR:
             self._store_color(config, EFFECT_COLOR[code], state.color)
 
-    def _button_table(self, buttons: dict) -> bytes:
+    def _button_table(self, buttons: dict, library: dict | None = None) -> tuple[bytes, dict]:
         table = [NO_FUNCTION] * BUTTON_SLOTS
+        allocated, macros = {}, {}
         dpi_table = self._tables.get(self.config[1] & 0x3F) if self.config else None
         for b in self.spec.buttons:
             action = buttons.get(b.id, {"kind": "default"})
@@ -431,9 +432,20 @@ class SinowealthDriver(Driver):
             if problem:
                 raise NotSupported(problem)
             if action.get("kind") == "macro":
-                raise NotSupported("macro binding allocation is unavailable pending vendor sequence proof")
+                slot = action["slot"]
+                if library is None or slot not in library:
+                    raise NotSupported(f"macro {slot + 1} has no local event data")
+                if slot not in allocated:
+                    buffer_id = len(allocated) + 1
+                    if buffer_id > MACRO_SLOTS:
+                        raise NotSupported("the vendor supports at most ten normal macro buffers")
+                    allocated[slot] = buffer_id
+                    macros[buffer_id] = encode_macro(library[slot])
+                # MO0x415b40/GXT0x4157c0 allocate once per referenced macro,
+                # traversing logical K1..K20, then patch byte1 at matrix slot.
+                action = {**action, "slot": allocated[slot] - 1}
             table[self._slot[b.id] - 1] = encode_action(action, dpi_table)
-        return b"".join(table)
+        return b"".join(table), macros
 
     def _images(self, old: MouseConfig, new: MouseConfig):
         """(settings block or None, button table or None, {buffer id: macro bytes},
@@ -444,7 +456,7 @@ class SinowealthDriver(Driver):
         table, macros, extra = None, {}, []
         for c in diff(old, new):
             if c.kind == "button":
-                table = self._button_table(new.profile().buttons)
+                table, macros = self._button_table(new.profile().buttons, new.macros)
             elif c.kind == "dpi":
                 self._apply_dpi(config, c.new)
             elif c.kind == "polling":
@@ -462,8 +474,11 @@ class SinowealthDriver(Driver):
                 extra = [WriteStep("feature", _command(CMD_DEBOUNCE, c.new), "debounce"),
                          WriteStep("delay", ms=20)]
             elif c.kind == "macro":
-                raise NotSupported("macro uploads are unavailable pending the vendor's binding-driven "
-                                   "sequential allocation and complete transaction trace")
+                bindings = new.profile().buttons
+                if c.new is not None and not any(a.get("kind") == "macro" and a["slot"] == int(c.key)
+                                                  for a in bindings.values()):
+                    raise NotSupported("an unbound macro has no vendor sequential allocation")
+                table, macros = self._button_table(bindings, new.macros)
             elif c.kind == "active-profile":
                 raise NotSupported(f"the {self.spec.name} has one profile")
         config[0] = MARKER
@@ -488,10 +503,19 @@ class SinowealthDriver(Driver):
         return ([WriteStep("delay", ms=self._gap), report] if self._gxt else
                 [report, WriteStep("delay", ms=self._settings_gap)])
 
+    def _macro_steps(self, macros: dict) -> list[WriteStep]:
+        steps = []
+        for buffer_id, payload in macros.items():
+            if self._gxt:
+                steps.append(WriteStep("delay", ms=20))
+            steps += [WriteStep("feature", macro_report(buffer_id, payload), "macro"),
+                      WriteStep("delay", ms=self._gap)]
+        return steps
+
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
         """Cached byte preview only; write() rereads before building settings."""
-        config, table, _, extra = self._images(old, new)
-        steps = list(extra)
+        config, table, macros, extra = self._images(old, new)
+        steps = list(extra) + self._macro_steps(macros)
         if table is not None:
             steps += [WriteStep("feature", buttons_report(table), "buttons"),
                       WriteStep("delay", ms=self._gap)]
@@ -506,8 +530,8 @@ class SinowealthDriver(Driver):
         raise NotSupported("Sinowealth plans are byte previews; use write() for fresh read-modify-write")
 
     def write(self, old, new, progress=None):
-        self.gate.check(self.spec)  # proof/opt-in check precedes even read commands
-        config, table, _, extra = self._images(old, new)  # reject unsupported inputs before I/O
+        self.gate.check(self.spec)
+        config, table, macros, extra = self._images(old, new)  # reject unsupported inputs before I/O
         if config is None and table is None and not extra:
             return []
         steps = list(extra)
@@ -529,7 +553,7 @@ class SinowealthDriver(Driver):
         if not self._gxt:
             refresh()  # MO0x417730 reads general data before table/settings updates
         if table is not None:
-            part = [WriteStep("feature", buttons_report(table), "buttons"),
+            part = self._macro_steps(macros) + [WriteStep("feature", buttons_report(table), "buttons"),
                     WriteStep("delay", ms=self._gap)]
             super().execute(part, progress)
             steps += part

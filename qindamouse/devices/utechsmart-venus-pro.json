@@ -332,7 +332,7 @@
     "binary UtechSmart/Venus wireless/OemDrv.exe 0x43aaa0: [OPT] defaults; Cfg.ini ShowDpiColor=0, ShowDpiEffect=0, ShowMainEffect=0, ShowFWUpdate=0 hide DPI colours, the DPI and main LED effects and the update link",
     "capture usbcap/reset to default wireless.pcapng: the vendor's Reset sends only 09; factory values come from artifacts/bin/default_after_reset.bin"
   ],
-  "notes": "Write in wired mode for reliable flash writes. DPI uses the PMW3335 table (every captured unit); PMW3325/PMW3330 builds have other ranges. Writes now remain blocked on these shared USB identities until model discrimination and complete host proof are established. Factory staging only reapplies supported settings; it is not the vendor command09 reset.",
+  "notes": "Write in wired mode for reliable flash writes. DPI sensor tables are selected from the device revision; unknown revisions and encodings are refused. Established Venus writes and vendor-derived configuration remain available without hardware opt-in. Factory staging reapplies supported fields; it is not command09 reset. Raw-image restore is unsupported.",
   "params": {
     "key.mods": {
       "mask": 15
