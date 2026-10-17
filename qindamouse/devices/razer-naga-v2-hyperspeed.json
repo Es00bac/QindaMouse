@@ -208,8 +208,6 @@
         "dpi-xy",
         "polling",
         "layers",
-        "software-macros",
-        "app-profiles",
         "battery",
         "pairing",
         "calibration",
@@ -232,10 +230,9 @@
         "action:dpi",
         "action:on-the-fly-sensitivity",
         "action:profile",
-        "action:text",
         "action:windows-shortcut"
       ],
-      "reason": "Only the Naga Pro wired polling sender has complete native report-buffer traces. Host read/reply validation, model transport, other settings, bindings, profiles and operations remain unproved; no hardware writes are enabled."
+      "reason": "Model-specific binding, profile, lighting, sensor, power and receiver codecs are not implemented. These specific operations remain unavailable; host macros and application profiles use the input service."
     }
   },
   "sources": [

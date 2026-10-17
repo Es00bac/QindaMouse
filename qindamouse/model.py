@@ -73,6 +73,16 @@ def _release(value, where: str) -> tuple[int, int]:
     return low, high
 
 
+def _feature_report(value, where: str) -> tuple[int, int]:
+    if not isinstance(value, (list, tuple)) or len(value) != 2 or \
+            any(isinstance(v, bool) or not isinstance(v, int) for v in value):
+        raise SpecError(f"{where}: feature_report must be [report ID, body bytes]")
+    report_id, length = value
+    if not 0 <= report_id <= 255 or not 1 <= length <= 4096:
+        raise SpecError(f"{where}: invalid feature report ID or size")
+    return report_id, length
+
+
 @dataclass(frozen=True)
 class UsbMatch:
     vid: int
@@ -84,6 +94,7 @@ class UsbMatch:
     receiver: bool = False        # a receiver PID several models share: probed
     product: str = ""             # case-insensitive substring of the USB product string
     release: tuple[int, int] | None = None   # bcdDevice range (inclusive) of this model
+    feature_report: tuple[int, int] | None = None   # (report ID, body bytes), from host caps
 
     def matches(self, node) -> bool:
         if (node.vid, node.pid) != (self.vid, self.pid):
@@ -98,6 +109,15 @@ class UsbMatch:
         if self.release is not None and bcd is not None and \
                 not self.release[0] <= bcd <= self.release[1]:
             return False
+        if self.feature_report is not None:
+            from .hidraw import report_sizes
+            try:
+                reports = report_sizes(getattr(node, "report_descriptor", b""))["feature"]
+            except ValueError:
+                return False
+            report_id, length = self.feature_report
+            if reports.get(report_id) != length:
+                return False
         if self.usage_page is None and self.usage is None:
             return True
         collections = getattr(node, "usages", ()) or (
@@ -308,7 +328,9 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             usage=_hex16(u["usage"], where) if "usage" in u else None,
             label=u.get("label", ""), receiver=bool(u.get("receiver", False)),
             product=u.get("product", ""),
-            release=_release(u["release"], where) if "release" in u else None)
+            release=_release(u["release"], where) if "release" in u else None,
+            feature_report=_feature_report(u["feature_report"], where)
+                           if "feature_report" in u else None)
             for u in data["usb"])
         buttons = []
         seen = set()

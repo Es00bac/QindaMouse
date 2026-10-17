@@ -2,15 +2,13 @@
 
 Five models are audited against their actual Synapse3 device packages:
 NagaPro, NagaV2Pro, NagaV2HyperSpeed, DeathAdderV3Pro and BasiliskV3Pro.
-All specs stay `decoded`. Every live read and status request is paused;
-all writes remain blocked, including after experimental opt-in. The driver
-returns unknown state and sends no traffic. Battery is a visible gap.
-
-The only implemented plan is a NagaPro wired polling **sender preview**.
-Four complete 91-byte buffers agree with isolated native vendor execution.
-Reply validation, receiver routing and other model/feature paths remain
-unproved. `execute` refuses even if a synthetic caller clears proof metadata;
-a sender buffer is insufficient to implement a complete transaction.
+All specs stay `decoded`; support labels require no hardware opt-in.
+NagaPro wired polling can be read and written through the configuration
+host's GetFeature/SetFeature path. Four complete91-byte sender buffers
+match isolated vendor emulation; static host listings independently establish
+reply validation. Runtime feature descriptors select report0 with90 body
+bytes. Other model/feature codecs, including receiver routing and battery,
+remain specific implementation gaps and send no guessed traffic.
 
 Historical updater/image claims were removed from the driver, tests and
 spec sources. Update images, bootloaders, modes and updater checks are
@@ -82,7 +80,7 @@ No incomplete factory reset is offered as a complete restore.
 
 | Model | Model-specific Windows controls and conditions | Current QindaMouse gap |
 |---|---|---|
-| NagaPro |3 swappable 2/6/12-button plates; 5 onboard profiles; logo/side RGB, static/breathing/spectrum/reactive/audiometer, brightness and idle/display-off lighting; smart/surface calibration; charging/power | All features pending; wired polling sender preview only |
+| NagaPro |3 swappable 2/6/12-button plates; 5 onboard profiles; logo/side RGB, static/breathing/spectrum/reactive/audiometer, brightness and idle/display-off lighting; smart/surface calibration; charging/power | Wired polling read/write; other hardware codecs pending |
 | NagaV2Pro |Same plate/profile family; haptic scroll presets/reordering, tension/steps/custom curves, browser detection and high-resolution scrolling; smart/asymmetric calibration; RGB | All live transactions pending |
 | NagaV2HyperSpeed |19 programmable controls, manual dual-mode wheel; unlit, AA battery; smart/asymmetric calibration; host profiles | All live transactions pending; generic scroll/haptic XML defaults do not establish software wheel controls |
 | DeathAdderV3Pro |Unlit; one onboard memory configuration; smart/asymmetric calibration; optional HyperPolling accessory/high-rate path | All live transactions pending; no multi-profile switch inferred from single storage |
@@ -99,8 +97,9 @@ capability flag; usability remains unresolved. Their onboard macros are
 therefore retained as explicit gaps, without assuming storage support.
 The other macro menus establish host macros.
 
-All listed Windows features remain in `parity.gaps()` via absent codecs or
-`driver.write_verification.pending`. Firmware-update stays a gap by design.
+Missing hardware features remain in `parity.gaps()` via absent codecs or
+`driver.write_verification.pending`. The input service supplies host macros,
+application profiles and text actions. Firmware-update stays a gap by design.
 Accessory/high-speed polling, pairing, calibration, lighting, macros and
 profile serialization have no guessed wire implementation.
 
@@ -142,24 +141,30 @@ all four fixtures under `tests/fixtures/razer/` are complete sender buffers.
 `HostPollingTests` compares both `polling_report` and applicable plan bytes
 to those fixtures. No timing or reply-completion claim follows from them.
 
-## Further host commands: static, not enabled
+## Host reads and transaction checks
 
 These NagaPro configuration-host listings replace historical image-derived
-claims. They are not generalized to another model or used for traffic.
+claims. Only the wired NagaPro polling getter and transaction code are
+implemented; fields requiring an unresolved storage selector remain unused.
 
 | Host function | Descriptor / decoded fields | Status |
 |---|---|---|
-|`0x10029900` |polling read through protocol vtable+0x5c4 |static; get/reply trace pending |
+|`0x10029900` |polling read through protocol vtable+0x5c4, command0085/size1 |implemented, offline reply-model tests |
 |`0x100266b0`, wrapper`0x100244c0` |battery read 0780, size 2, storage/route argument, returned argument 1; percent conversion truncates raw×100/255 |static; disabled |
 |`0x10026900`, wrapper`0x10024540` |charging-status read 0784, size 2, returned argument 1 |static raw value; disabled |
 |`0x1002aaf0` / `0x1002ec30` |sleep read 0783 / set 0703, two-byte big-endian value |static; disabled |
 |`0x100271d0` / `0x1002b990` |current X/Y sensitivity read 0485 / set 0405, size 7: storage byte, BE16 X, BE16 Y, zero16 |static; disabled |
-|`0x10027510` |generic GetFeature builds host transaction route\|1f and validates returned routing, command, status, size and checksum before decode |static; complete request/reply fixtures pending |
+|`0x10027510` |generic GetFeature builds host transaction route\|1f and validates returned routing, command, status, size and checksum before decode |implemented for polling, malformed/busy/timeout tests |
 
-Native Get/Set methods contain locks, retries and device access; no timing
-or success-policy implementation is inferred from the four sender cases.
-Interface 0 and boot-mouse usage filtering are retained conservative registry
-filters from the historical spec, not current host-proved collection facts.
+The setter0x1002bc10 polls replies because its caller0x1002e080 passes1.
+Statuses0/1 remain busy,2 succeeds only after correlation and checksum
+validation, and other statuses fail. QindaMouse additionally requires the
+expected payload size before decoding a scalar. Its100ms pacing and39 reply
+attempts bound one exchange to4 seconds of scheduled waits; these are
+conservative policy values, not a claim about vendor-object initialization.
+Mutating requests are sent once, including after timeout or malformed replies.
+The wired registry entry uses `feature_report: [0, 90]`, so a changed interface
+number is accepted only when the actual feature descriptor still matches.
 Exact PID identity is independently present in each configuration middleware
 module/export name; the lab does not prove Linux collection selection.
 Bluetooth, alternative receiver slots and optional accessories remain gaps.
@@ -168,11 +173,12 @@ Bluetooth, alternative receiver slots and optional accessories remain gaps.
 
 | Fact | Host evidence | Independent check | Status |
 |---|---|---|---|
-|Exact model defaults and assignment menu |versioned primary package XML/JSON/TXT, hashes in Windows audit |spec/audit consistency tests; Astra review required |static |
+|Exact model defaults and assignment menu |versioned primary package XML/JSON/TXT, hashes in Windows audit |spec/audit consistency tests |static |
 |NagaPro wired polling sender, padding/checksum |`0x10021ec0`→`0x1002e080`→`0x1002bc10`→HID boundary`0x1002be4a` |4 native fixtures and encoder/plan comparisons |traced sender only |
-|Other native command fields |functions in static table above |saved Ghidra exports; Astra review required |static, disabled |
-|Reply/timing/model transport/receiver routing |partial native host listings |complete traces missing |pending, all live traffic frozen |
-|Linux collection filtering |retained conservative registry constraints |matching regression only |pending host proof |
+|Other native command fields |functions in static table above |saved Ghidra exports |static, codec/storage selector gaps |
+|Wired polling replies |GetFeature0x10027510, SetFeature0x1002bc10 |independent reply model and malformed/busy/timeout tests |source-derived, implemented |
+|Linux wired collection filtering |host91-byte buffer contract plus runtime report descriptor |correct/wrong/moved-interface matching regressions |implemented |
+|Receiver/model routing |no complete model-specific routing implementation |explicit no-traffic refusal |unsupported |
 
 ## Art and remaining implementation
 

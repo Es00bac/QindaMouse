@@ -52,6 +52,11 @@ Qt-free and covered by offline tests. Only `ui/` imports PyQt6.
 
 `qindamouse/devices/<id>.json` describes one model. Fields:
 
+A USB entry can also specify `feature_report: [report_id, body_bytes]` when
+the vendor selects its configuration collection by feature-report capability.
+The runtime descriptor must match before the node is offered; the length
+excludes the report-ID prefix used by Linux feature-report ioctls.
+
 | Field | Meaning |
 |---|---|
 | `id` | stable kebab-case id, also the file name |

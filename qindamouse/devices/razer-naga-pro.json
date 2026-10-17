@@ -8,10 +8,11 @@
     {
       "vid": "1532",
       "pid": "008f",
-      "interface": 0,
-      "usage_page": "0001",
-      "usage": "0002",
-      "label": "cable"
+      "label": "cable",
+      "feature_report": [
+        0,
+        90
+      ]
     },
     {
       "vid": "1532",
@@ -218,17 +219,14 @@
     "host_device_id": 143,
     "read_verification": {
       "pending": true,
-      "reason": "Live state is unknown: the Synapse configuration host read/reply path and exact model transport are not independently proved. Historical updater-derived reads have been removed."
+      "reason": "Wired Naga Pro polling is readable; other hardware fields and receiver routing have no implemented codec."
     },
     "write_verification": {
       "pending": [
         "buttons",
         "dpi",
         "dpi-xy",
-        "polling",
         "layers",
-        "software-macros",
-        "app-profiles",
         "battery",
         "pairing",
         "calibration",
@@ -252,7 +250,6 @@
         "action:on-the-fly-sensitivity",
         "action:lighting-cycle",
         "action:profile",
-        "action:text",
         "action:windows-shortcut",
         "lighting",
         "setting:lighting-brightness",
@@ -269,7 +266,7 @@
         "profiles",
         "macros"
       ],
-      "reason": "Only the Naga Pro wired polling sender has complete native report-buffer traces. Host read/reply validation, model transport, other settings, bindings, profiles and operations remain unproved; no hardware writes are enabled."
+      "reason": "Model-specific binding, profile, lighting, sensor, power and receiver codecs are not implemented. These specific operations remain unavailable; host macros and application profiles use the input service."
     }
   },
   "sources": [
@@ -278,7 +275,7 @@
     "binary NagaPro middleware/RzCtl_008F.dll: exact configuration-host module; USB PID is encoded in module/export name. Collection selection remains pending host proof.",
     "binary RzCtl_008F.dll SHA256216060f0602ed21e7487685df3de1bc5eaef1728e8d2aafb87850f835ef0920a 0x10021ec0 ->0x1002e080 ->0x1002bc10: wired polling sender, four genuine native p-code fixtures in tests/fixtures/razer; response and receiver paths pending"
   ],
-  "notes": "Host configuration audit complete; live state is unknown and no device traffic is sent. All Windows features remain visible gaps until independently proved. Naga Pro wired polling has a sender-only plan preview; writes remain blocked even after experimental opt-in. The generic picture omits some real controls; see the protocol document for art requests.",
+  "notes": "Wired polling read/write follows Synapse RzCtl_008F.dll with validated replies. The report descriptor selects the90-byte configuration feature. Receiver routing and other hardware codecs remain unsupported.",
   "windows": [
     "buttons",
     "dpi",

@@ -1,19 +1,41 @@
 """Razer Synapse3 host protocol, audited without a device.
 
-Registry devices currently send no read, status or write traffic: complete
-host read/reply sequences are unproved. The Naga Pro wired polling encoder
-matches genuine native p-code traces; its pure plan is a preview because
-response validation and model-level transport still need independent proof.
+The Naga Pro wired polling path follows RzCtl_008F.dll's configuration host
+GetFeature/SetFeature routines. Other model/routing/feature codecs remain
+explicit gaps. Runtime report descriptors select the configuration channel.
 See docs/protocols/razer.md for the exact vendor DLL/configuration sources.
 """
 from __future__ import annotations
 
 from ..diff import diff
-from ..driver import Driver, NotSupported, WriteStep, register
+from ..driver import Driver, DriverError, NotSupported, WriteStep, register
+from ..hidraw import report_sizes
 from ..model import MouseConfig, ProfileConfig
 
 REPORT_LEN = 91
 POLLING_INTERVALS = {125: 8, 250: 4, 500: 2, 1000: 1}
+# Bounded read polling is QindaMouse policy. The host waits before each API
+# call and bounds busy polling at 40 iterations / 4 seconds; writes are never
+# resent after an ambiguous reply (the vendor itself can resend).
+PACE_MS = 100
+REPLY_ATTEMPTS = 39
+
+
+def _checksum(report: bytes) -> int:
+    value = 0
+    for byte in report[3:89]:
+        value ^= byte
+    return value
+
+
+def _report(command: int, payload: bytes) -> bytes:
+    report = bytearray(REPORT_LEN)
+    report[2] = 0x1F
+    report[5:7] = len(payload).to_bytes(2, "big")
+    report[7:9] = command.to_bytes(2, "big")
+    report[9:9 + len(payload)] = payload
+    report[89] = _checksum(report)
+    return bytes(report)
 
 
 def polling_report(hz: int) -> bytes:
@@ -26,12 +48,7 @@ def polling_report(hz: int) -> bytes:
     """
     if isinstance(hz, bool) or not isinstance(hz, int) or hz not in POLLING_INTERVALS:
         raise NotSupported(f"unproved Razer polling rate {hz!r}")
-    report = bytearray(REPORT_LEN)
-    report[2] = 0x1F  # CProtocol25 route-base0 |1f; receiver route is unproved here.
-    report[6:10] = bytes((1, 0, 5, POLLING_INTERVALS[hz]))
-    for byte in report[3:89]:
-        report[89] ^= byte
-    return bytes(report)
+    return _report(0x0005, bytes((POLLING_INTERVALS[hz],)))
 
 
 @register
@@ -39,9 +56,47 @@ class RazerDriver(Driver):
     family = "razer"
     features = frozenset()
 
+    def _wired_channel(self) -> bool:
+        if self.spec.id != "razer-naga-pro" or self.node is None or \
+                (self.node.vid, self.node.pid) != (0x1532, 0x008F):
+            return False
+        try:
+            return report_sizes(self.node.report_descriptor)["feature"].get(0) == 90
+        except ValueError:
+            return False
+
+    def _exchange(self, request: bytes) -> bytes:
+        """Host 0x10027510 / 0x1002bc10: correlate, bound, validate, then decode."""
+        self.transport.sleep(PACE_MS)
+        self.transport.send_feature(request)
+        for _ in range(REPLY_ATTEMPTS):
+            self.transport.sleep(PACE_MS)
+            reply = self.transport.get_feature(0, REPORT_LEN)
+            if len(reply) != REPORT_LEN or reply[0] != 0:
+                raise DriverError(f"{self.spec.name}: invalid feature reply length/report ID")
+            if reply[2] != request[2] or reply[7:9] != request[7:9]:
+                raise DriverError(f"{self.spec.name}: reply belongs to another request")
+            if reply[1] in (0, 1):
+                continue
+            if reply[1] != 2:
+                raise DriverError(f"{self.spec.name}: command rejected with status {reply[1]:02x}")
+            if _checksum(reply) != reply[89]:
+                raise DriverError(f"{self.spec.name}: invalid reply checksum")
+            if reply[5:7] != request[5:7]:
+                raise DriverError(f"{self.spec.name}: unexpected reply payload length")
+            return bytes(reply[9:9 + int.from_bytes(reply[5:7], "big")])
+        raise DriverError(f"{self.spec.name}: timed out waiting for a completed reply")
+
     def read(self) -> MouseConfig:
-        """Unknown state, with no traffic from excluded historical evidence."""
+        """Read the established wired polling selector; leave other state unknown."""
         buttons = {button.id: {"kind": "default"} for button in self.spec.buttons}
+        if self._wired_channel():
+            interval = self._exchange(_report(0x0085, b"\0"))[0]
+            rates = {value: hz for hz, value in POLLING_INTERVALS.items()}
+            if interval not in rates:
+                raise DriverError(f"{self.spec.name}: unknown polling interval {interval}")
+            return MouseConfig([ProfileConfig(buttons, polling=rates[interval])], 0, {},
+                               {"configuration": "Wired polling; other hardware state unavailable"})
         reason = self.spec.driver.get("read_verification", {}).get("reason",
             "Live state is unavailable until the Synapse host read/reply path is independently proved.")
         return MouseConfig([ProfileConfig(buttons)], 0, {}, {"unavailable": reason})
@@ -50,32 +105,38 @@ class RazerDriver(Driver):
         return {}
 
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
-        """Preview the one native-traced sender; never enable a transaction."""
+        """Only the source-established Naga Pro wired polling path is editable."""
         if len(old.profiles) != 1 or len(new.profiles) != 1:
             raise NotSupported("Razer profile storage is not decoded")
         unchanged = new.copy()
         unchanged.profile(0).polling = old.profile(0).polling
         unchanged.info = old.info
         if unchanged.to_dict() != old.to_dict():
-            raise NotSupported(f"{self.spec.name}: only a wired polling report preview is decoded")
+            raise NotSupported(f"{self.spec.name}: only wired polling is decoded")
         changes = diff(old, new)
         if not changes:
             return []
-        wired = self.node is not None and (self.node.vid, self.node.pid) == (0x1532, 0x008F)
-        if self.spec.id != "razer-naga-pro" or not wired:
-            raise NotSupported(f"{self.spec.name}: this model/connection has no complete host sender trace")
+        if not self._wired_channel():
+            raise NotSupported(f"{self.spec.name}: this model/collection has no decoded configuration channel")
         if any(c.kind != "polling" or c.profile != 0 for c in changes):
-            raise NotSupported(f"{self.spec.name}: only a wired polling report preview is decoded")
+            raise NotSupported(f"{self.spec.name}: only wired polling is decoded")
         steps = []
         for change in changes:
             if isinstance(change.new, bool) or change.new not in self.spec.polling:
                 raise NotSupported(f"{self.spec.name} does not offer polling {change.new!r}")
             steps.append(WriteStep("feature", polling_report(change.new),
-                                   f"polling {change.new} Hz; response handling pending"))
+                                   f"polling {change.new} Hz"))
         return steps
 
     def execute(self, steps, progress=None) -> None:
-        self.gate.check(self.spec)
-        # Even a synthetic spec clearing pending metadata cannot turn the
-        # sender-only preview into a transaction lacking reply validation.
-        raise NotSupported(f"{self.spec.name}: host reply handling is not independently proved")
+        steps = list(steps)
+        if not self._wired_channel():
+            raise NotSupported(f"{self.spec.name}: no decoded configuration channel")
+        allowed = {polling_report(hz) for hz in self.spec.polling if hz in POLLING_INTERVALS}
+        if any(step.op != "feature" or step.data not in allowed for step in steps):
+            raise NotSupported(f"{self.spec.name}: unsupported write operation")
+        with self.gate.for_features(self.spec, ("polling",)):
+            for index, step in enumerate(steps):
+                if progress:
+                    progress(index, len(steps), step.label)
+                self._exchange(step.data)
