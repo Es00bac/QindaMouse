@@ -185,6 +185,10 @@ _probe_cache: dict[tuple, tuple[float, tuple[str, ...]]] = {}
 def probe(node: HidNode, family: str, candidates: list[DeviceSpec],
           opener=None) -> list[DeviceSpec]:
     """``candidates`` (one family, one receiver node) that its driver confirms."""
+    # Keep pending candidates visible without opening an unverified collection.
+    # This must precede both the cache and opener: family open() is not used here.
+    if any(s.driver.get("hardware_transport_pending") for s in candidates):
+        return list(candidates)
     import time
     from .driver import DriverError, NotSupported, driver_class
     from .transport import HidTransport, TransportError
