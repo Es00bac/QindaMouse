@@ -208,6 +208,186 @@
       "max": 255
     }
   },
+  "settings": [
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "record": "sensor",
+        "byte": 0,
+        "codec": "bool",
+        "on": 1,
+        "off": 0
+      }
+    },
+    {
+      "id": "ripple-control",
+      "label": "Ripple control",
+      "type": "bool",
+      "default": true,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "record": "sensor",
+        "byte": 1,
+        "codec": "bool",
+        "on": 1,
+        "off": 0
+      }
+    },
+    {
+      "id": "debounce",
+      "label": "Key response time",
+      "type": "range",
+      "min": 2,
+      "max": 25,
+      "unit": "ms",
+      "default": 4,
+      "scope": "profile",
+      "group": "Buttons",
+      "driver": {
+        "record": "lighting",
+        "byte": 7
+      }
+    },
+    {
+      "id": "sleep",
+      "label": "Sleep time",
+      "type": "range",
+      "min": 1,
+      "max": 60,
+      "unit": "min",
+      "default": 1,
+      "scope": "profile",
+      "group": "Power",
+      "hint": "The tool's 'Sleep Time' (lights off).",
+      "driver": {
+        "record": "lighting",
+        "byte": 6
+      }
+    },
+    {
+      "id": "deep-sleep",
+      "label": "Deep sleep time",
+      "type": "range",
+      "min": 1,
+      "max": 60,
+      "unit": "min",
+      "default": 10,
+      "scope": "profile",
+      "group": "Power",
+      "driver": {
+        "record": "lighting",
+        "byte": 1,
+        "codec": "nibbles"
+      }
+    }
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 800,
+          "color": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "x": 1600,
+          "color": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "x": 2400,
+          "color": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "x": 3200,
+          "color": [
+            255,
+            255,
+            0
+          ]
+        },
+        {
+          "x": 5000,
+          "color": [
+            0,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 18000,
+          "color": [
+            255,
+            0,
+            255
+          ]
+        }
+      ],
+      "active": 1
+    },
+    "polling": 1000,
+    "lighting": {
+      "logo": {
+        "mode": "off",
+        "color": [
+          0,
+          255,
+          0
+        ],
+        "brightness": 100,
+        "speed": 50
+      }
+    }
+  },
+  "windows": [
+    "buttons",
+    "action:disabled",
+    "action:mouse",
+    "action:double-click",
+    "action:fire",
+    "action:scroll",
+    "action:key",
+    "action:consumer",
+    "action:macro",
+    "action:dpi",
+    "macros",
+    "dpi",
+    "dpi-colors",
+    "polling",
+    "battery",
+    "reset",
+    "setting:ripple-control",
+    "setting:angle-snapping",
+    "setting:debounce",
+    "setting:sleep",
+    "setting:deep-sleep",
+    "setting:bluetooth",
+    "lighting",
+    "zone:logo",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:neon",
+    "lighting:cycle",
+    "lighting:static-dpi",
+    "lighting:breathing-dpi"
+  ],
   "driver": {
     "keys": {
       "length": 59,
@@ -261,7 +441,8 @@
     "binary AttackShark.exe 0x49393c: DPI = 50 v up to v 200, 100 (v - 100) above (18000)",
     "binary AttackShark.exe 0x4970d0 / 0x4993c0: sensor record with PAW3311 codes (tables 0x4eb674, 0x4eb4e4), stage flags for v 201-220 and range bits for v 221+",
     "binary AttackShark.exe 0x4989f0, 0x499220: reads (A0 request) per record when the firmware version is the model id, else one 0a record of 0x80 bytes",
-    "binary AttackShark.exe 0x49a380, table 0x4ebf40: factory keys and DPI 800/1600/2400/3200/5000/18000 (stage 2)"
+    "binary AttackShark.exe 0x49a380, table 0x4ebf40: factory keys and DPI 800/1600/2400/3200/5000/18000 (stage 2); 0x49393c clamps the rate to index 3 (1000 Hz)",
+    "binary AttackShark.exe 0x495060: angle snap (04 byte 3) and ripple (byte 4) 0/1; 0x481bc0/0x481a40: Sleep Time and Deep Sleep Time 1-60 min, key response 2-25 ms"
   ],
-  "notes": "The R1 page of Attack Shark Software 1.0.0.2. The older X3 tool used the same cable id (1d57:fa61) for the X3, so an X3 on its original firmware is offered as an R1; the driver refuses a mouse whose firmware reports another model id. Each button plays its own macro (macro N belongs to key slot N). Static DPI and breathing DPI lighting read as 'custom' and are kept; ripple, angle snap, key response time and the two sleep timers are kept as read until the core has settings for them. The fire key's rate is the firmware's own."
+  "notes": "The R1 page of Attack Shark Software 1.0.0.2. The older X3 tool used the same cable id (1d57:fa61) for the X3, so an X3 on its original firmware is offered as an R1; the driver refuses a mouse whose firmware reports another model id. Each button plays its own macro (macro N belongs to key slot N). Static DPI and breathing DPI lighting read as 'custom' and are kept. The fire key's rate is the firmware's own. Bluetooth is configured through the Windows GATT API and is not supported."
 }

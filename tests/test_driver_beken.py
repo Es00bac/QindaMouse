@@ -145,7 +145,8 @@ OPTED_IN = WriteGate({MMO.id})
 def mmo_records(version=(0x01, 0x18), active=1) -> dict:
     """The factory state of all five profiles, as the mouse returns each record."""
     records = {(bk.VERSION, 0): bytes((0x0B, 8, *version)).ljust(8, b"\0"),
-               (bk.PROFILE, 0): bytes((0x0C, 10, active, 5)).ljust(10, b"\0")}
+               (bk.PROFILE, 0): bytes((0x0C, 10, active, 5)).ljust(10, b"\0"),
+               (bk.WAKE, 0): bytes.fromhex("070801fe01fe0000")}
     for p in range(1, 6):
         keys = KEYS_DEFAULT[1:]
         records[(bk.KEYS, p)] = (bytes((0x08, 0x5D, p)) + keys + bk.checksum(keys))
@@ -223,7 +224,8 @@ class MadCatzReadTests(unittest.TestCase):
         self.check_factory(config)
         self.assertEqual(config.info["firmware"], "1.22")
         requests = [d for op, d in transport.sent if op == "feature" and d[0] == bk.REQUEST]
-        self.assertEqual({d[1] for d in requests}, {bk.VERSION, bk.PROFILE, bk.PROFILE_DATA})
+        self.assertEqual({d[1] for d in requests},
+                         {bk.VERSION, bk.PROFILE, bk.PROFILE_DATA, bk.WAKE})
 
     def test_unknown_keys_read_as_default_and_are_kept(self):
         records = mmo_records()
@@ -272,7 +274,8 @@ class MadCatzPlanTests(unittest.TestCase):
         self.assertEqual([s.ms for s in steps if s.op == "delay"], [400, 400, 200] * 2)
 
     def test_dpi_record(self):
-        stages = [DpiStage(400), DpiStage(800, 1000), DpiStage(1600), DpiStage(6400, enabled=False)]
+        stages = [DpiStage(400), DpiStage(800, 1000), DpiStage(1600),
+                  DpiStage(6400, enabled=False)]
         _, _, _, steps, _ = self.plan(
             lambda c: setattr(c.profiles[0], "dpi", DpiConfig(stages, 2)))
         body = bytearray(SENSOR_DEFAULT[1:])
@@ -335,6 +338,41 @@ class MadCatzPlanTests(unittest.TestCase):
         self.assertEqual(again.macros, {4: edited.macros[4]})
         self.assertEqual(again.profiles[0].buttons["side-3"],
                          act.make("macro", slot=4, mode="count", count=3))
+
+
+class MadCatzSettingTests(unittest.TestCase):
+    def test_settings_read_and_write(self):
+        driver, mouse, transport = mmo(mmo_records(version=(0x01, 0x22)))
+        config = driver.read()
+        # SENSOR_DEFAULT: lift 0, angle snap 00 (off), CenterOffset 0; KEYS_DEFAULT slot 9 27 00
+        self.assertEqual(config.profiles[0].settings, {"lod": 0, "angle-snapping": False,
+                                                       "rotation": 0, "shift-mode": 0})
+        self.assertEqual(config.settings, {"wake": 1})
+        new = config.copy()
+        new.profiles[1].settings.update({"lod": 1, "angle-snapping": True, "shift-mode": 90})
+        new.settings["wake"] = 0
+        sent = [s.data for s in driver.plan(config, new) if s.op == "feature"]
+        body = bytearray(SENSOR_DEFAULT[1:])
+        body[0], body[1] = 1, 0x11                   # 2 mm; angle snapping on (11)
+        keys = bytearray(KEYS_DEFAULT[1:])
+        keys[28] = 0x5A                              # slot 9: 27 5a 00, press to toggle
+        payload = bytes(keys) + bk.checksum(bytes(keys))
+        chunks = [(bytes((0x08, 0x40, 2, 0)) + payload[:60]).ljust(95, b"\0"),
+                  (bytes((0x08, 0x24, 2, 1)) + payload[60:]).ljust(95, b"\0")]
+        shift = [bytes((0x18,)) + c[1:] for c in chunks]
+        self.assertEqual(sent, chunks * 2 + shift + [bk.record(bk.SENSOR, 0x38, 2, bytes(body)),
+                                                     bytes.fromhex("070800ff01fe0000")])
+
+    def test_factory_values_come_from_the_vendor_reset(self):
+        driver, _, _ = mmo()
+        factory = driver.factory_config()
+        profile = factory.profiles[4]
+        self.assertEqual([s.x for s in profile.dpi.stages], [800, 1600, 3200, 6400])
+        self.assertEqual(profile.dpi.active, 1)
+        self.assertEqual(profile.polling, 1000)
+        self.assertEqual(profile.lighting["logo"], ZoneState("breathing", (255, 0, 0), 100, 75))
+        self.assertEqual(profile.settings["rotation"], 2)
+        self.assertEqual(factory.settings, {"wake": 1})
 
 
 class MadCatzWriteTests(unittest.TestCase):
@@ -503,6 +541,36 @@ class AttackSharkTests(unittest.TestCase):
         light = bytes((0x10, 0x03, 0xA4, 0xFF, 0x00, 0x00, 0x01, 0x04))
         self.assertEqual(features(driver.plan(old, new)),
                          [bk.record(bk.LIGHT, 0x0F, 1, light)])
+
+    def test_r1_power_and_sensor_settings(self):
+        driver, _ = shark(R1, SharkMouse(0x10, R1_SENSOR))
+        config = driver.read()
+        self.assertEqual(config.profile().settings, {"angle-snapping": False,
+                                                     "ripple-control": True, "debounce": 4,
+                                                     "sleep": 1, "deep-sleep": 10})
+        new = config.copy()
+        new.profile().settings.update({"deep-sleep": 25, "sleep": 30, "debounce": 10,
+                                       "angle-snapping": True})
+        light = bytes((0x00, 0x13, 0x98, 0x00, 0xFF, 0x00, 30, 10))   # 25 = 0x19 in nibbles
+        sensor = bytearray(R1_SENSOR[3:50])
+        sensor[0] = 1
+        self.assertEqual(features(driver.plan(config, new)),
+                         [bk.record(bk.SENSOR, 0x38, 1, bytes(sensor)),
+                          bk.record(bk.LIGHT, 0x0F, 1, light)])
+        new.profile().settings["sleep"] = 61
+        with self.assertRaises(bk.DriverError):
+            driver.plan(config, new)
+
+    def test_x3_lift_off_and_motion_sync_follow_x3_exe(self):
+        driver, _ = shark(X3, SharkMouse(0x4D, X3_SENSOR))
+        config = driver.read()
+        self.assertEqual(config.profile().settings["motion-sync"], True)
+        new = config.copy()
+        new.profile().settings.update({"lod": 1, "motion-sync": False})
+        sensor = bytearray(X3_SENSOR[3:50])
+        sensor[0], sensor[4] = 1, 0
+        self.assertEqual(features(driver.plan(config, new)),
+                         [bk.record(bk.SENSOR, 0x38, 1, bytes(sensor))])
 
     def test_receiver_writes_wait_for_the_acknowledgement(self):
         mouse = SharkMouse(0x10, R1_SENSOR, receiver=True)

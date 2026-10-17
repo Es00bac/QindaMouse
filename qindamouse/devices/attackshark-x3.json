@@ -175,6 +175,204 @@
       "max": 255
     }
   },
+  "settings": [
+    {
+      "id": "lod",
+      "label": "Lift-off distance",
+      "type": "choice",
+      "choices": [
+        [
+          0,
+          "1 mm"
+        ],
+        [
+          1,
+          "2 mm"
+        ]
+      ],
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "record": "sensor",
+        "byte": 0
+      }
+    },
+    {
+      "id": "ripple-control",
+      "label": "Ripple control",
+      "type": "bool",
+      "default": true,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "record": "sensor",
+        "byte": 1,
+        "codec": "bool",
+        "on": 1,
+        "off": 0
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "record": "sensor",
+        "byte": 3,
+        "codec": "bool",
+        "on": 1,
+        "off": 0
+      }
+    },
+    {
+      "id": "motion-sync",
+      "label": "Motion sync",
+      "type": "bool",
+      "default": true,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "record": "sensor",
+        "byte": 4,
+        "codec": "bool",
+        "on": 1,
+        "off": 0
+      }
+    },
+    {
+      "id": "debounce",
+      "label": "Key response time",
+      "type": "range",
+      "min": 2,
+      "max": 25,
+      "unit": "ms",
+      "default": 4,
+      "scope": "profile",
+      "group": "Buttons",
+      "driver": {
+        "record": "lighting",
+        "byte": 7
+      }
+    },
+    {
+      "id": "sleep",
+      "label": "Sleep time",
+      "type": "range",
+      "min": 1,
+      "max": 60,
+      "unit": "min",
+      "default": 1,
+      "scope": "profile",
+      "group": "Power",
+      "hint": "The tool's 'Sleep Time' (lights off).",
+      "driver": {
+        "record": "lighting",
+        "byte": 6
+      }
+    },
+    {
+      "id": "deep-sleep",
+      "label": "Deep sleep time",
+      "type": "range",
+      "min": 1,
+      "max": 60,
+      "unit": "min",
+      "default": 10,
+      "scope": "profile",
+      "group": "Power",
+      "driver": {
+        "record": "lighting",
+        "byte": 1,
+        "codec": "nibbles"
+      }
+    }
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 800,
+          "color": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "x": 1600,
+          "color": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "x": 2400,
+          "color": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "x": 3200,
+          "color": [
+            255,
+            255,
+            0
+          ]
+        },
+        {
+          "x": 5000,
+          "color": [
+            0,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 26000,
+          "color": [
+            255,
+            0,
+            255
+          ]
+        }
+      ],
+      "active": 1
+    },
+    "polling": 1000
+  },
+  "windows": [
+    "buttons",
+    "action:disabled",
+    "action:mouse",
+    "action:double-click",
+    "action:fire",
+    "action:scroll",
+    "action:key",
+    "action:consumer",
+    "action:macro",
+    "action:dpi",
+    "macros",
+    "dpi",
+    "dpi-colors",
+    "polling",
+    "battery",
+    "reset",
+    "setting:ripple-control",
+    "setting:angle-snapping",
+    "setting:debounce",
+    "setting:sleep",
+    "setting:deep-sleep",
+    "setting:bluetooth",
+    "setting:lod",
+    "setting:motion-sync"
+  ],
   "driver": {
     "keys": {
       "length": 59,
@@ -234,8 +432,9 @@
     "binary hiddriver_1.dll (= the Mad Catz MOJO7 hiddriver family, PDB '5 Profile-BK3633'): record framing, A0 read request; docs/protocols/beken.md",
     "config attackshark-r1 res/MS/MS_2/ms_2_page.xml (and attackshark-x3 X3.exe res/MS/MS_1): five keys, DPI sliders 1-520, lift-off, ripple, angle snap, motion sync, sleep timers; lighting page hidden",
     "binary AttackShark.exe 0x48b4fc, 0x4859d0 (X3.exe 0x413fe0): DPI = 50 v, v 1-520, stored as v - 1 over the DpiX (low) and DpiY (high) bytes",
-    "binary AttackShark.exe 0x48f380 (X3.exe 0x41c9e0): factory keys, DPI 800/1600/2400/3200/5000/26000 (stage 2), motion sync on",
+    "binary AttackShark.exe 0x48f380 (X3.exe 0x41c9e0): factory keys, DPI 800/1600/2400/3200/5000/26000 (stage 2), rate index 3 (1000 Hz), motion sync on",
+    "binary X3.exe 0x413fe0, 0x4111fa: lift-off in sensor byte 3 (0 = 1 mm, 1 = 2 mm), ripple byte 4, angle snap byte 6, motion sync byte 7",
     "binary X3.exe 0x4080a3: the older X3 tool's cable id 1d57:fa61"
   ],
-  "notes": "The X3 page of Attack Shark Software 1.0.0.2 and the older X3 tool. Neither tool reads the mouse; when it does not answer reads, QindaMouse starts from the tools' factory records and writes whole records like they do. X3s still on the original firmware use the cable id 1d57:fa61 and are matched by the R1 spec, which refuses them by model id. Each button plays its own macro. Lift-off, ripple, angle snap, motion sync, key response time and the sleep timers are kept as read until the core has settings for them; the lighting record is kept because it carries the timers."
+  "notes": "The X3 page of Attack Shark Software 1.0.0.2 and the older X3 tool. Neither tool reads the mouse; when it does not answer reads, QindaMouse starts from the tools' factory records and writes whole records like they do. X3s still on the original firmware use the cable id 1d57:fa61 and are matched by the R1 spec, which refuses them by model id. Each button plays its own macro. Lift-off follows X3.exe (sensor byte 3); the newer tool's X3 page shows it but never sends it. The lighting record carries the timers and is kept. Bluetooth is not supported."
 }

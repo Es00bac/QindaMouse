@@ -412,8 +412,198 @@
       "1c02"
     ],
     "pace": 400,
-    "gap": 200
+    "gap": 200,
+    "wake_from": "1.19"
   },
+  "settings": [
+    {
+      "id": "lod",
+      "label": "Lift-off distance",
+      "type": "choice",
+      "choices": [
+        [
+          0,
+          "1 mm"
+        ],
+        [
+          1,
+          "2 mm"
+        ]
+      ],
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "record": "sensor",
+        "byte": 0
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "record": "sensor",
+        "byte": 1,
+        "codec": "bool",
+        "on": 17,
+        "off": 1
+      }
+    },
+    {
+      "id": "rotation",
+      "label": "Rotation angle",
+      "type": "choice",
+      "choices": [
+        [
+          0,
+          "-30\u00b0"
+        ],
+        [
+          1,
+          "-10\u00b0"
+        ],
+        [
+          2,
+          "0\u00b0"
+        ],
+        [
+          3,
+          "+10\u00b0"
+        ],
+        [
+          4,
+          "+30\u00b0"
+        ]
+      ],
+      "default": 2,
+      "scope": "profile",
+      "group": "Sensor",
+      "hint": "The H.U.D.'s Rotation Angle Adjustment (centre calibration).",
+      "driver": {
+        "record": "sensor",
+        "byte": 4
+      }
+    },
+    {
+      "id": "shift-mode",
+      "label": "Shift button",
+      "type": "choice",
+      "choices": [
+        [
+          0,
+          "Hold to shift"
+        ],
+        [
+          90,
+          "Press to toggle"
+        ]
+      ],
+      "default": 0,
+      "scope": "profile",
+      "group": "Buttons",
+      "driver": {
+        "record": [
+          "keys",
+          "shift keys"
+        ],
+        "byte": 28
+      }
+    },
+    {
+      "id": "wake",
+      "label": "Wake up on",
+      "type": "choice",
+      "choices": [
+        [
+          1,
+          "Movement"
+        ],
+        [
+          0,
+          "Key press"
+        ]
+      ],
+      "default": 1,
+      "scope": "device",
+      "group": "Power",
+      "hint": "Read and written with firmware 1.19 and later.",
+      "driver": {
+        "record": "wake",
+        "byte": 0
+      }
+    }
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 800
+        },
+        {
+          "x": 1600
+        },
+        {
+          "x": 3200
+        },
+        {
+          "x": 6400
+        }
+      ],
+      "active": 1
+    },
+    "polling": 1000,
+    "lighting": {
+      "logo": {
+        "mode": "breathing",
+        "color": [
+          255,
+          0,
+          0
+        ],
+        "brightness": 100,
+        "speed": 75
+      }
+    }
+  },
+  "windows": [
+    "buttons",
+    "action:disabled",
+    "action:mouse",
+    "action:scroll",
+    "action:key",
+    "action:consumer",
+    "action:macro",
+    "action:dpi",
+    "action:profile",
+    "action:left-action",
+    "action:right-action",
+    "setting:shift-layer",
+    "setting:shift-mode",
+    "macros",
+    "dpi",
+    "dpi-xy",
+    "polling",
+    "lighting",
+    "zone:logo",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:neon",
+    "setting:lod",
+    "setting:angle-snapping",
+    "setting:rotation",
+    "setting:wake",
+    "profiles",
+    "battery",
+    "reset",
+    "app-profiles",
+    "firmware-update"
+  ],
   "sources": [
     "binary MOJO7/Api/hiddriver.dll (H.U.D. 1.0.38): Send*/Query* exports 0x100031d0-0x10004240; read request 0x10002b10; notifications 0x10002630; feature collection usage page 000b 0x10002950",
     "IL mcz.allinone.devices.dll 1.0.1.1 MOJO7.Api.DriverApi: struct layouts PROFILE, RATE, SENSOR, LIGHT, KEYS, BUTTON_INFO, MACRO; BUTTON_FUNCTION_TABLE, KEY_SETTING_INDEX, LIGHT_MODE, RATE_ENUM",
@@ -425,7 +615,12 @@
     "IL mcz.allinone.devices.dll MOJO7.Model.MacroModel.ToStruct: loop type/count, UTF-8 name (20), entries (attr, key): 01/81 press/release, F0-F4 mouse buttons, delays in 25/50/100 ms units, FE link",
     "IL mcz.allinone.devices.dll MOJO7.Device.LoadProfileData: firmware 1.19+ reads one 0a record per profile (rate byte 3, sensor 5, lighting 55, keys 65, shift keys 157)",
     "res mojo7 keyassignpageview.baml callouts on Main.png/Side.png: positions of LeftClick ... Button7, AccurateClick (5D press), WheelLeft/WheelRight (thumb wheel)",
-    "vendor doc Quick Start Guide (M.M.O.7+): 16-item product overview, DPI 800/1600/3200/6400 with level 2 default, max 26000"
+    "vendor doc Quick Start Guide (M.M.O.7+): 16-item product overview, DPI 800/1600/3200/6400 with level 2 default, max 26000",
+    "IL mcz.allinone.devices.dll MOJO7.ViewModel.FunctionSettingPageViewModel and controls LiftingHeightSetter: lift-off 0 = 1 mm, 1 = 2 mm; angle snapping 11 on, 01 off; CenterOffset 0-4 = -30..+30 degrees (SensorModel.ToDefault 2)",
+    "IL mcz.allinone.devices.dll MOJO7.Model.KeysModel.SetFnType: slot 9 = 27 FnType 00, HoldPress 0, ShortPress 5a",
+    "IL mcz.allinone.devices.dll MOJO7.Device.LoadWakeMode/SetWakeMode (firmware 1.19+), DeviceBase .ctor wake mode 1; hiddriver.dll SendWakeMode 0x10004240",
+    "IL mcz.allinone.devices.dll MOJO7.Device.ResetToFactory and Constant: factory DPI 800/1600/3200/6400 level 2, 1000 Hz, breathing red at brightness 8, speed 2",
+    "IL mcz.allinone.devices.dll AppLinkServiceBase: profiles linked to programs (foreground executable); FwUpdateUtils: firmware update"
   ],
-  "notes": "Each control also has a shift-layer binding (record 18, H.U.D. 'Shift' layout); it is read and kept but not editable yet. The shift button on the right side (slot 9) and its hold/click mode, lift-off distance, angle snapping, rotation angle, wake mode and the lighting sleep byte are kept as read until the core has settings for them. Macro ids 1-20 are offered (the tool states no limit); macros of more than 49 entries chain to further records in the H.U.D. and are read, but QindaMouse writes one record per macro. Mapped onto the mmo-12-side shell until an R.A.T.-style shell exists; labels name the real controls."
+  "notes": "Each control also has a shift-layer binding (record 18, H.U.D. 'Shift' layout); it is read and kept but not editable yet. The left and right action functions (3d, 3e) have no action kind; 'Factory default' restores them. The lighting sleep byte has no control in the H.U.D. and is kept. Rotation: the H.U.D. shows 0 degrees (2) for a new profile while its restore record holds 0. Macro ids 1-20 are offered (the tool states no limit); macros of more than 49 entries chain to further records in the H.U.D. and are read, but QindaMouse writes one record per macro. Mapped onto the mmo-12-side shell until an R.A.T.-style shell exists; labels name the real controls."
 }

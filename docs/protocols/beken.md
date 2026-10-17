@@ -264,12 +264,26 @@ the shift layer. Profile apply and restore: keys, keys again, shift keys,
 lighting, sensor, rate, 200 ms after each (`Device.SendProfile`). The active
 profile is written with `0c 0a id ~id 05 fa` when it differs.
 
-### Restore defaults (not sent by QindaMouse yet)
+### Restore defaults
 
 `Device.ResetToFactory` sends the `Constant` records with the current profile
 number: `KEYS_DEFAULT` (twice), the same table for the shift layer,
 `LIGHT_DEFAULT`, `SENSOR_DEFAULT`, `RATE_DEFAULT` (1000 Hz). These are ordinary
-record writes.
+record writes, so QindaMouse restores defaults through the spec's `factory`
+values and button defaults instead of a command: DPI 800/1600/3200/6400 at
+level 2, 1000 Hz, breathing red at full brightness. Two differences: the
+H.U.D. resets the current profile only, and its restore record sets the
+rotation byte to 0 while its new profiles use 2 (0°); the spec's default is 2.
+
+### Settings (spec `settings`)
+
+| Id | Record, byte | Values |
+|---|---|---|
+| `lod` | 04 byte 0 | 0 = 1 mm, 1 = 2 mm |
+| `angle-snapping` | 04 byte 1 | `11` on, `01` off (`00` reads as off) |
+| `rotation` | 04 byte 4 | 0-4 = −30°, −10°, 0°, +10°, +30° |
+| `shift-mode` | 08 and 18, slot 9 byte 1 | 0 hold, `5a` press to toggle |
+| `wake` | 07 | 1 movement, 0 key press; device-wide, firmware 1.19+ (`Device.LoadWakeMode`) |
 
 ## Attack Shark R1 and X3 (`attackshark-r1`, `attackshark-x3`)
 
@@ -403,6 +417,21 @@ pages hide the lighting controls but send this record for its timers.
 Records go in the order 0c, 04, 05, 06, 08, 09, only the ones that changed
 (0x496da0, diff 0x485320).
 
+### Settings (spec `settings`)
+
+| Id | R1 | X3 | Values |
+|---|---|---|---|
+| `angle-snapping` | 04 byte 0 | 04 byte 3 | 0/1 |
+| `ripple-control` | 04 byte 1 | 04 byte 1 | 0/1 |
+| `lod` | — | 04 byte 0 (X3.exe) | 0 = 1 mm, 1 = 2 mm |
+| `motion-sync` | — | 04 byte 4 | 0/1 |
+| `debounce` | 05 byte 7 | 05 byte 7 | 2-25 ms |
+| `sleep` | 05 byte 6 | 05 byte 6 | 1-60 min |
+| `deep-sleep` | 05 bytes 1-2, high nibbles | same | 1-60 min |
+
+Restoring defaults writes the factory values above (the tools' "Reset
+Profile" rewrites the factory records).
+
 ### Factory records (test vectors)
 
     R1 04: 04 38 01 00 01 3f 20 20 12 25 38 4b 75 d3 00 00 00 00 00 00 00 00 00 00 02
@@ -421,8 +450,9 @@ the end of a 12-entry table); the other 16 pages.
 
 ## Windows features and QindaMouse support
 
-"Kept" means the driver reads the field and writes it back unchanged; such
-fields wait for the core's settings and operations.
+Each spec's `windows` list records what the vendor software offers;
+`python3 -m qindamouse.cli parity <id>` lists what is still missing. "Kept"
+means the driver reads the field and writes it back unchanged.
 
 ### M.M.O. 7+ (H.U.D. 1.0.38)
 
@@ -434,24 +464,25 @@ fields wait for the core's settings and operations.
 | Keyboard key with Ctrl/Shift/Alt/Win; Word and System entries | done (`key`) | `11 mods usage` |
 | Media, browser and e-mail functions (15) | done (`consumer`) | `16`-`26` |
 | Profile cycle | done | `34` |
-| Left/right action functions (`3d`/`3e`) | not yet: no action kind; kept, and "default" restores them | `KEYS_DEFAULT` |
-| Shift layer (second binding of every control) | not yet: no layers in the core; kept | 18, `SendKeys_Fn` |
-| Shift button hold/click mode | not yet (settings) | `27 00/5a 00`, `SetFnType` |
+| Left/right action functions (`3d`/`3e`) | **missing**: no action kind for them; kept, and "Factory default" restores them | `KEYS_DEFAULT` |
+| Shift layer (a second binding for every control) | **missing**: the core has no button layers; record 18 is kept | `SendKeys_Fn` |
+| Shift button: hold or press to toggle | done (setting `shift-mode`) | 08/18 slot 9 `27 00/5a 00` |
 | Macros: record/edit, delays, name, 3 repeat modes and count | done (ids 1-20, up to 49 entries) | 09, `MacroModel.ToStruct` |
-| Macros longer than one record (linked) | read; writing not yet | `fe` link entry |
+| Macros longer than one record (linked) | read; written only up to 49 entries | `fe` link entry |
 | DPI: 1-4 stages, 200-26000 in 200s, X/Y, current stage | done | 04 bytes 2, 5-21 |
-| DPI stage colours | kept (the H.U.D. has no picker either) | 04 bytes 22-45 |
+| DPI stage colours | kept (the H.U.D. has no colour picker either) | 04 bytes 22-45 |
 | Polling 125/250/500/1000 Hz | done | 06 |
-| Lighting: 5 modes, colour, brightness 1-8, speed 1-5 | done | 05 bytes 0-5 |
-| Lift-off distance 1/2 mm | not yet (settings) | 04 byte 0 |
-| Angle snapping | not yet (settings) | 04 byte 1 (`11`/`01`) |
-| Sensor rotation −30°..+30° | not yet (settings) | 04 byte 4 |
-| Wake on move / key | not yet (settings) | 07 |
+| Lighting: 5 effects, colour, brightness 1-8, speed 1-5 | done | 05 bytes 0-5 |
+| Lift-off distance 1/2 mm | done (setting `lod`) | 04 byte 0 |
+| Angle snapping | done (setting `angle-snapping`) | 04 byte 1 (`11`/`01`) |
+| Rotation angle −30°..+30° | done (setting `rotation`) | 04 byte 4 |
+| Wake on movement / key | done (setting `wake`, firmware 1.19+) | 07 |
 | Five onboard profiles, switching the active one | done | 0c |
-| Profile names, import/export, link to a program | host-side (QindaMouse has its own export) | — |
+| Profile names, import/export | host-side; QindaMouse has its own export and import | — |
+| Profiles linked to programs | **missing** (`app-profiles`, the input service's job) | `AppLinkServiceBase` |
 | Battery level; DPI/profile changes on the mouse | done (`status`) | notices `40`, `10`, `80` |
-| Restore defaults | not yet (operations); the records are `Constant.*_DEFAULT` | `Device.ResetToFactory` |
-| Firmware update | do not send | see below |
+| Restore defaults | done (spec `factory`: the `Constant` records, written like edits) | `Device.ResetToFactory` |
+| Firmware update | **missing** by design: do not send | below |
 
 ### Attack Shark R1 (Attack Shark Software 1.0.0.2, page 3)
 
@@ -466,14 +497,14 @@ fields wait for the core's settings and operations.
 | DPI: 6 stages, 50-18000 (50s to 10000, then 100s), current stage, colours | done | 04 |
 | Polling 125/250/500/1000 Hz | done | 06 |
 | Lighting off, static, breathing, neon, colour breathing; colour, brightness, speed | done | 05 |
-| Lighting static DPI / breathing DPI | read as "custom" and kept; choosing them not yet | 05 modes 5, 6 |
-| Key response time 2-25 ms | not yet (settings) | 05 byte 7 |
-| Ripple control, angle snap | not yet (settings) | 04 bytes 0, 1 |
-| Sleep time and deep sleep time, 1-60 min | not yet (settings) | 05 bytes 1, 2, 6 |
+| Lighting static DPI / breathing DPI | **missing**: no effect names for them; read as "custom" and kept | 05 modes 5, 6 |
+| Key response time 2-25 ms | done (setting `debounce`) | 05 byte 7 |
+| Ripple control, angle snap | done (settings) | 04 bytes 0, 1 |
+| Sleep time and deep sleep time, 1-60 min | done (settings `sleep`, `deep-sleep`) | 05 bytes 6 and 1-2 |
 | Battery and charging | done (`status`) | notice `40` |
-| PC-side profiles; one onboard profile | done (one profile) | 0c |
-| Reset profile (rewrite of the factory records) | not yet (operations) | 0x49a380 |
-| Bluetooth mode | not yet (GATT on Windows) | 0x40acd0 |
+| PC-side profiles; one onboard profile | done (one profile; QindaMouse export/import) | 0c |
+| Reset profile | done (spec `factory`) | 0x49a380 |
+| Bluetooth mode | **missing**: the tool writes through the Windows GATT API | 0x40acd0 |
 
 ### Attack Shark X3 (Attack Shark Software page 2, X3.exe)
 
@@ -483,12 +514,12 @@ fields wait for the core's settings and operations.
 | Actions and macros as the R1 | done | as above |
 | DPI: 6 stages, 50-26000 in 50s, current stage, colours | done | 04 |
 | Polling | done | 06 |
-| Lift-off 1/2 mm, ripple, angle snap, motion sync | not yet (settings) | 04 bytes 0-4 |
-| Key response time, sleep timers | not yet (settings) | 05 |
+| Lift-off 1/2 mm, ripple, angle snap, motion sync | done (settings; lift-off where X3.exe puts it) | 04 bytes 0, 1, 3, 4 |
+| Key response time, sleep timers | done (settings) | 05 |
 | Lighting | not offered by the tools | — |
 | Battery and charging | done (`status`) | notice `40` |
-| Reset profile | not yet (operations) | 0x48f380 |
-| Bluetooth mode | not yet | 0x48b187 |
+| Reset profile | done (spec `factory`) | 0x48f380 |
+| Bluetooth mode | **missing** (GATT) | 0x48b187 |
 
 ## Do not send
 

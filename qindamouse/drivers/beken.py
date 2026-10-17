@@ -23,10 +23,12 @@ the lighting record, the read path, the write order and pacing, and the model
 id that tells Attack Shark mice apart behind their shared receiver.
 
 Unknown firmware records. Every record is read whole and kept raw in
-``self.records``; ``plan`` patches only the fields a change owns (sensor
-options, timers, the shift layer and unknown keys stay as read) and writes the
-record back. A key the driver would not write back identically reads as
-``{"kind": "default"}`` and is rewritten only when its owner rebinds it.
+``self.records``; ``plan`` patches only the fields a change owns (buttons,
+DPI, rate, lighting, macros and the spec's ``settings``, each of which names
+its record and byte) and writes the record back with the rest, such as the
+shift layer, unchanged. A key the driver would not write back identically
+reads as ``{"kind": "default"}`` and is rewritten only when its owner rebinds
+it.
 
 Do not send: feature ``10 08 00 ..`` (Mad Catz Update.exe enters the BK3633
 bootloader with it), anything to the bootloader id (``registry.BOOTLOADERS``)
@@ -389,6 +391,7 @@ def paw3311_record(v: int) -> tuple[int, int, int]:
 @register
 class BekenDriver(Driver):
     family = "beken"
+    features = frozenset({"battery"})          # status() reports the battery notices
 
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)
@@ -530,12 +533,28 @@ class BekenDriver(Driver):
             for head in range(1, self._profiles + 1):
                 self._read_profile_records(head)
             macros = self._read_macros()
+            self._read_wake()
         profiles = [self._decode_profile(head) for head in range(1, self._profiles + 1)]
         if self.firmware:
             info["firmware"] = self.firmware
         if T_BATTERY in self.notices and self.notices[T_BATTERY][1] <= 10:
             info["battery"] = self.notices[T_BATTERY][1] * 10
-        return MouseConfig(profiles, active, macros, info)
+        return MouseConfig(profiles, active, macros, info, self._decode_settings("device", 0))
+
+    def _read_wake(self) -> None:
+        """Record 07 (H.U.D. Device.LoadWakeMode: firmware 1.19 and later only)."""
+        since = self.layout.get("wake_from")
+        if since is None or not self._version_at_least(since):
+            return
+        mode = self._ask(WAKE, 8)[2]
+        self.records[(WAKE, 0)] = complement(mode) + bytes((0x01, 0xFE))
+
+    def _version_at_least(self, wanted: str) -> bool:
+        try:
+            return tuple(int(p) for p in self.firmware.split(".")) >= \
+                tuple(int(p) for p in wanted.split("."))
+        except ValueError:
+            return False
 
     def _read_version(self) -> None:
         reply = self._ask(VERSION, 8)
@@ -566,11 +585,7 @@ class BekenDriver(Driver):
             return False
         if rule == "model_id":
             return self.records[(VERSION, 0)][0] != self.layout["model_id"]
-        try:
-            return tuple(int(p) for p in self.firmware.split(".")) >= \
-                tuple(int(p) for p in rule.split("."))
-        except ValueError:
-            return False
+        return self._version_at_least(rule)
 
     def _read_active_profile(self) -> int:
         if self._profiles < 2:
@@ -630,7 +645,53 @@ class BekenDriver(Driver):
             if state is not None:
                 lighting[self.spec.zones[0].id] = state
         return ProfileConfig(buttons, self.decode_dpi(self.records[(SENSOR, head)]),
-                             polling, lighting)
+                             polling, lighting, self._decode_settings("profile", head))
+
+    # Settings (spec ``settings``: each names its record, byte and codec) ---------------
+    def _setting_records(self, setting, head: int) -> list[tuple[int, int]]:
+        names = setting.driver["record"]
+        ids = {name: rid for rid, name in NAMES.items()}
+        out = []
+        for name in [names] if isinstance(names, str) else names:
+            rid = ids[name]
+            out.append((rid, 0 if rid in (WAKE, PROFILE) else head))
+        return out
+
+    def _decode_settings(self, scope: str, head: int) -> dict:
+        out = {}
+        for setting in self.spec.settings:
+            if setting.scope != scope:
+                continue
+            key = self._setting_records(setting, head)[0]
+            if key not in self.records:
+                continue
+            body, d = self.records[key], setting.driver
+            at, codec = d["byte"], d.get("codec", "byte")
+            if codec == "bool":
+                value = body[at] == d.get("on", 1)
+            elif codec == "nibbles":    # high nibbles of two bytes (Attack Shark deep sleep)
+                value = body[at] & 0xF0 | body[at + 1] >> 4
+            else:
+                value = body[at]
+            if setting.problem(value) is None:
+                out[setting.id] = value
+        return out
+
+    def _encode_setting(self, setting, body: bytearray, value) -> None:
+        problem = setting.problem(value)
+        if problem:
+            raise DriverError(problem)
+        d = setting.driver
+        at, codec = d["byte"], d.get("codec", "byte")
+        if codec == "bool":
+            body[at] = d.get("on", 1) if value else d.get("off", 0)
+        elif codec == "nibbles":
+            body[at] = body[at] & 0x0F | value & 0xF0
+            body[at + 1] = body[at + 1] & 0x0F | (value & 0x0F) << 4
+        else:
+            body[at] = value
+        if d["record"] == "wake":
+            body[:2] = complement(value)          # 07 08 mode ~mode 01 fe
 
     # Macros ----------------------------------------------------------------------------
     def _macro_ids(self) -> list[int]:
@@ -841,6 +902,11 @@ class BekenDriver(Driver):
             elif c.kind == "zone":
                 self.encode_light(head, body(LIGHT, head), c.new)
                 labels[(LIGHT, head)] = [f"lighting: {c.new.mode}"]
+            elif c.kind == "setting":
+                setting = self.spec.setting(c.key)
+                for key in self._setting_records(setting, head):
+                    self._encode_setting(setting, body(*key), c.new)
+                    labels.setdefault(key, []).append(f"{setting.label}: {setting.text(c.new)}")
             elif c.kind == "macro":
                 macros.add(int(c.key))
             elif c.kind == "active-profile":
@@ -899,6 +965,8 @@ class BekenDriver(Driver):
             return [(bytes((RATE, 9, head)) + bytes(body)).ljust(9, b"\0")]
         if report_id == PROFILE:
             return [(bytes((PROFILE, 10)) + bytes(body)).ljust(10, b"\0")]
+        if report_id == WAKE:
+            return [(bytes((WAKE, 8)) + bytes(body)).ljust(8, b"\0")]
         if report_id == MACRO:
             return split(MACRO, head, bytes(body) + checksum(body), 64,
                          self._link("macro_full_last", False))
