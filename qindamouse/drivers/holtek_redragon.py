@@ -238,12 +238,10 @@ def encode_button(action: dict, sniper: dict | None = None, led: int = 0x04,
             # byte zero: Ctrl+Shift is 8f 03 00 00, never 8f 01 e1 00.
             return bytes((COMBO, mods | 1 << (usage - 0xE0), 0, 0))
         return bytes((COMBO, mods, usage, 0))
-    if kind == "consumer":
-        usage = action["usage"]
-        if usage in CONSUMER_USAGES:
-            return bytes((CONSUMER, 0x01, usage & 0xFF, usage >> 8))
-        if usage in BROWSER:
-            return bytes((CONSUMER, 0x01, 0xFF, BROWSER[usage]))
+    if kind == "consumer" and action["usage"] in CONSUMER_USAGES:
+        return bytes((CONSUMER, 0x01, action["usage"] & 0xFF, action["usage"] >> 8))
+    if kind == "browser" and action["usage"] in BROWSER:
+        return bytes((CONSUMER, 0x01, 0xFF, BROWSER[action["usage"]]))
     if kind == "dpi" and action["op"] in DPI_OPS:
         return bytes((DPI_OPS[action["op"]], 0, 0, 0))
     if kind == "dpi" and action["op"] == "shift" and sniper and action["dpi"] in sniper:
@@ -304,7 +302,7 @@ def decode_button(record: bytes, sniper: dict | None = None, led: int = 0x04,
     elif kind == COMBO and b1:
         candidate = act.make("key", usage=b2, mods=b1)
     elif kind == CONSUMER and b2 == 0xFF and b3 in BROWSER_CODES:
-        candidate = act.make("consumer", usage=BROWSER_CODES[b3])
+        candidate = act.make("browser", usage=BROWSER_CODES[b3])
     elif kind == CONSUMER:
         candidate = act.make("consumer", usage=b2 | b3 << 8)
     elif kind in DPI_OPS.values():

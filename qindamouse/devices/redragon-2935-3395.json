@@ -122,6 +122,7 @@
     "mouse",
     "key",
     "consumer",
+    "browser",
     "dpi",
     "profile",
     "fire",
@@ -229,6 +230,17 @@
         "00e2",
         "0183",
         "018a"
+      ]
+    },
+    "browser.usage": {
+      "choices": [
+        "0x221",
+        "0x223",
+        "0x224",
+        "0x225",
+        "0x226",
+        "0x227",
+        "0x22a"
       ]
     },
     "dpi.op": {

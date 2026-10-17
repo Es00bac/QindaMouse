@@ -199,6 +199,27 @@ Tk.Flex {
         }
     }
 
+    // ---- browser key (the host performs the function) ----
+    Tk.Flex {
+        objectName: "browserKeys"
+        visible: params.kind === "browser"
+        direction: Tk.Flex.Row
+        wrap: Tk.Flex.Wrap
+        gap: Tk.Theme.space.xs
+        Repeater {
+            model: params.options.browser
+            Tk.Chip {
+                required property var modelData
+                small: true
+                text: modelData.text
+                iconName: modelData.icon
+                active: params.action.usage === modelData.usage
+                tooltip: modelData.text
+                onClicked: params.editor.setParam("usage", modelData.usage)
+            }
+        }
+    }
+
     // ---- macro ----
     Tk.PropertyRow {
         visible: (params.kind === "macro" || params.kind === "recoil")

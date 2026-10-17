@@ -333,7 +333,7 @@ class PlanTests(unittest.TestCase):
             (act.make("consumer", usage=0x18A), "02f39a00040000008e018a0100000000"),
             (act.make("consumer", usage=0x183), "02f39a00040000008e01830100000000"),
             (act.make("consumer", usage=0xCD), "02f39a00040000008e01cd0000000000")]
-        cases += [(act.make("consumer", usage=usage), f"02f39a00040000008e01ff{code:02x}00000000")
+        cases += [(act.make("browser", usage=usage), f"02f39a00040000008e01ff{code:02x}00000000")
                   for usage, code in ((0x223, 0x1F), (0x224, 0x20), (0x225, 0x21), (0x226, 0x22),
                                       (0x227, 0x23), (0x221, 0x24), (0x22A, 0x25))]
         driver, old, mouse, _ = driver_for()
@@ -848,6 +848,20 @@ class R3ReviewFixes(unittest.TestCase):
         self.assertIn(2, driver.macro_raw)
 
 
+class ParityFeatureTests(unittest.TestCase):
+    """The Windows-parity items closed for this family (protocol document)."""
+
+    def test_browser_bindings_round_trip_through_a_plan(self):
+        driver, old, _, _ = driver_for()
+        action = act.make("browser", usage=0x224)             # browser back: 8e 01 ff 20
+        new = old.copy()
+        new.profiles[0].buttons["side-1"] = action
+        self.assertIn(bytes.fromhex("02f39a0004000000") + bytes.fromhex("8e01ff20") + bytes(4),
+                      features(driver.plan(old, new)))
+        self.assertEqual(driver._decode(bytes.fromhex("8e01ff20")), action)
+        self.assertIsNone(driver._decode(bytes.fromhex("8e01ff26")))   # mail: host code, not a binding
+
+
 class HostTests(unittest.TestCase):
     def test_browser_functions_run_on_the_host(self):
         """RDCfg 0x485ae0: consumer input [id, ff, 1f..25] -> the host performs it."""
@@ -885,7 +899,7 @@ class MatchTests(unittest.TestCase):
                 with self.subTest(spec=spec.id):
                     gaps = parity.gaps(spec)
                     self.assertTrue(set(spec.driver["write_verification"]["pending"]).issubset(gaps))
-                    self.assertTrue({"software-macros", "setting:pointer-speed", "action:browser",
+                    self.assertTrue({"software-macros", "setting:pointer-speed",
                                      "setting:macro-capacity"}.issubset(gaps))
                     if "legend" in spec.id:
                         self.assertTrue({f"action:side-{i}" for i in range(13, 17)}.issubset(gaps))

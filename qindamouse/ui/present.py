@@ -28,7 +28,8 @@ PAGES = (
 KIND_ICONS = {
     "default": "rotate-ccw", "disabled": "circle-off", "mouse": "mouse-pointer-2",
     "double-click": "mouse-pointer", "scroll": "move-vertical", "fire": "crosshair",
-    "key": "keyboard", "consumer": "music", "macro": "list-ordered", "dpi": "gauge",
+    "key": "keyboard", "consumer": "music", "browser": "globe", "macro": "list-ordered",
+    "dpi": "gauge",
     "profile": "layers", "polling-cycle": "activity", "lighting-toggle": "sun",
     "lighting-cycle": "palette", "layer-shift": "arrow-big-up",
     "polling-up": "chevrons-up", "polling-down": "chevrons-down", "recoil": "target",
@@ -40,6 +41,8 @@ KIND_HINTS = {
     "polling-cycle": "Each press steps to the next polling rate.",
     "lighting-toggle": "Each press turns the lighting on or off.",
     "lighting-cycle": "Each press steps to the next lighting effect.",
+    "browser": "The mouse reports the function and the input service runs it "
+               "on the desktop (home, back, forward, search, ...).",
     "layer-shift": "While held, the other buttons use their shift-layer bindings.",
     "polling-up": "Each press steps to the next higher polling rate.",
     "polling-down": "Each press steps to the next lower polling rate.",
@@ -332,6 +335,15 @@ def media_choices() -> list[dict]:
             for u, n in keys.CONSUMER_NAMES.items()]
 
 
+def browser_choices() -> list[dict]:
+    """The browser functions vendors bind as host-dispatched consumer codes."""
+    icons = {0x223: "house", 0x224: "arrow-left", 0x225: "arrow-right",
+             0x226: "circle-x", 0x227: "refresh-cw", 0x221: "search", 0x22A: "star"}
+    return [{"usage": u, "text": keys.CONSUMER_NAMES.get(u, f"Browser 0x{u:03X}"),
+             "icon": icons.get(u, "globe")}
+            for u in (0x223, 0x224, 0x225, 0x226, 0x227, 0x221, 0x22A)]
+
+
 def _allowed(spec: DeviceSpec | None, kind: str, param: str, values) -> list:
     """``values`` limited by the spec's ``params`` (order kept)."""
     if spec is None:
@@ -355,6 +367,8 @@ def options(spec: DeviceSpec | None = None) -> dict:
     allowed_bits = set(_allowed(spec, "key", "mods", mod_bits))
     keys_allowed = set(_allowed(spec, "key", "usage", list(keys.KEY_NAMES)))
     media_allowed = set(_allowed(spec, "consumer", "usage", list(keys.CONSUMER_NAMES)))
+    browser_allowed = set(_allowed(spec, "browser", "usage",
+                                   [c["usage"] for c in browser_choices()]))
     return {
         "kinds": {k: kind_info(k) for k in act.ACTION_KINDS},
         "mouseButtons": choices("button", _allowed(spec, "mouse", "button", act.MOUSE_BUTTONS)),
@@ -367,6 +381,7 @@ def options(spec: DeviceSpec | None = None) -> dict:
                       if bit in allowed_bits],
         "keys": [k for k in key_choices() if k["usage"] in keys_allowed],
         "media": [m for m in media_choices() if m["usage"] in media_allowed],
+        "browser": [b for b in browser_choices() if b["usage"] in browser_allowed],
         "limits": dict(spec.params) if spec is not None else {},
         "modeLabels": MODE_LABELS, "modeIcons": MODE_ICONS,
         "directionLabels": DIRECTION_LABELS,
