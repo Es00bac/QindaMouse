@@ -94,6 +94,9 @@ Item {
                       : "From the vendor's Windows software, not here yet: " + (page.parity.missing || []).join(", ") + "."
             }
 
+            InputServiceStatus { visible: page.device.connected }
+            ApplicationProfiles { visible: page.device.connected }
+
             // ---- experimental writes ----
             Tk.Flex {
                 objectName: "experimentalBlock"

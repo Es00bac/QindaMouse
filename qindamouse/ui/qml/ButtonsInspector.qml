@@ -13,6 +13,7 @@ Item {
     readonly property var spec: backend.deviceSpec
     readonly property var action: sel.action || ({ "kind": "" })
     readonly property var buttons: spec.buttons || []
+    property bool editingHost: false
 
     function buttonIndex(id) {
         for (let i = 0; i < buttons.length; ++i) if (buttons[i].id === id) return i
@@ -54,7 +55,7 @@ Item {
             }
             Tk.Segmented {
                 objectName: "layerSwitch"
-                visible: page.sel.id !== "" && (page.spec.layers || []).length > 0
+                visible: page.sel.id !== "" && !page.editingHost && (page.spec.layers || []).length > 0
                 stretch: true
                 tooltip: "Edit the normal bindings, or what each button does while the shift button is held"
                 model: [{ "text": "Normal", "value": "" }].concat((page.spec.layers || []).map(function(l) { return { "text": l.label, "value": l.id } }))
@@ -66,10 +67,30 @@ Item {
                 onActivated: function(i) { page.editor.setLayer(i === 0 ? "" : page.spec.layers[i - 1].id) }
             }
 
+            Tk.Segmented {
+                objectName: "bindingTarget"
+                visible: page.sel.id !== ""
+                enabled: page.editor.layer === ""
+                stretch: true
+                model: [{text: "On the mouse", value: false}, {text: "Run by QindaMouse", value: true}]
+                currentIndex: page.editingHost ? 1 : 0
+                onActivated: function(i) { backend.buttonEditor.endCapture(); page.editingHost = i === 1 }
+            }
+            SoftwareBindings {
+                objectName: "softwareBindings"
+                visible: page.sel.id !== "" && page.editingHost && page.editor.layer === ""
+                host: page.host
+            }
+            Tk.Caption {
+                visible: page.editor.layer !== ""
+                text: "Run by QindaMouse bindings use the Normal layer. Select Normal to edit them."
+                wrapMode: Text.Wrap
+            }
+
             // ---- the binding ----
             Tk.Card {
                 objectName: "bindingCard"
-                visible: page.sel.id !== ""
+                visible: page.sel.id !== "" && !page.editingHost
                 Tk.Flex {
                     direction: Tk.Flex.Column
                     gap: Tk.Theme.space.md
@@ -104,7 +125,7 @@ Item {
                         direction: Tk.Flex.Row
                         align: Tk.Flex.Center
                         gap: Tk.Theme.space.xs
-                        visible: (page.sel.keys || []).length > 0
+                        visible: page.sel.host !== true && (page.sel.keys || []).length > 0
                         Repeater {
                             model: page.sel.keys || []
                             Tk.Flex {
@@ -120,8 +141,8 @@ Item {
                     }
                     Tk.Label {
                         objectName: "bindingText"
-                        visible: (page.sel.keys || []).length === 0
-                        text: page.sel.text || ""
+                        visible: page.sel.host === true || (page.sel.keys || []).length === 0
+                        text: page.sel.firmwareText || page.sel.text || ""
                         font.pixelSize: Tk.Theme.font.title
                         font.weight: Font.DemiBold
                         color: page.sel.changed ? Tk.Theme.color.warning : Tk.Theme.color.text
@@ -148,7 +169,7 @@ Item {
             // ---- read-only mice: no picker, say why ----
             Tk.Flex {
                 objectName: "readOnlyButtons"
-                visible: page.sel.id !== "" && page.spec.remappable === false
+                visible: page.sel.id !== "" && !page.editingHost && page.spec.remappable === false
                 direction: Tk.Flex.Column
                 gap: Tk.Theme.space.sm
                 Tk.Overline { title: "Action" }
@@ -165,7 +186,7 @@ Item {
 
             // ---- action picker ----
             Tk.Flex {
-                visible: page.sel.id !== "" && page.spec.remappable !== false
+                visible: page.sel.id !== "" && !page.editingHost && page.spec.remappable !== false
                 direction: Tk.Flex.Column
                 gap: Tk.Theme.space.md
                 Tk.Overline { title: "Action" }
@@ -200,11 +221,16 @@ Item {
 
             // ---- parameters of the chosen action ----
             ActionParams {
-                visible: page.sel.id !== "" && page.spec.remappable !== false
+                visible: page.sel.id !== "" && !page.editingHost && page.spec.remappable !== false
                 host: page.host
                 action: page.action
             }
         }
+    }
+
+    Connections {
+        target: page.editor
+        function onChanged() { if (page.editor.layer !== "") page.editingHost = false }
     }
 
     component KeyCapChip: Rectangle {

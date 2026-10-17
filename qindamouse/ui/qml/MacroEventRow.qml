@@ -12,6 +12,7 @@ Tk.Box {
     property bool selected: false
     property bool delays: true
     property int count: 0
+    property var editor: backend.macroEditor
     signal picked()
 
     objectName: "macroEvent_" + index
@@ -44,7 +45,7 @@ Tk.Box {
         }
         Tk.Label { text: rowBox.model.label; Tk.Flex.grow: 1; Tk.Flex.basis: 0; Tk.Flex.minWidth: Tk.Theme.size.control }
         Tk.Badge {
-            visible: rowBox.model.kind !== "delay"
+            visible: rowBox.model.kind !== "delay" && rowBox.model.kind !== "macro"
             text: rowBox.model.down ? "Press" : "Release"
             variant: rowBox.model.down ? "accent" : "default"
         }
@@ -52,28 +53,28 @@ Tk.Box {
             objectName: "delayField"
             visible: rowBox.delays
             value: rowBox.model.delay
-            from: 0; to: 65535
+            from: 0; to: rowBox.editor === backend.macroEditor ? 65535 : 3600000
             suffix: " ms"
             small: true
             scrub: false
             implicitWidth: Tk.Theme.size.fieldWidth * 0.75
             tooltip: rowBox.model.kind === "delay" ? "Length of this pause" : "Pause after this event"
             Tk.Flex.shrink: 0
-            onValueModified: function(v) { backend.macroEditor.setDelay(rowBox.index, v) }
+            onValueModified: function(v) { rowBox.editor.setDelay(rowBox.index, v) }
         }
         Tk.IconButton {
             iconName: "chevron-up"; small: true; tooltip: "Move up"
             enabled: rowBox.index > 0
-            onClicked: backend.macroEditor.moveEvent(rowBox.index, -1)
+            onClicked: rowBox.editor.moveEvent(rowBox.index, -1)
         }
         Tk.IconButton {
             iconName: "chevron-down"; small: true; tooltip: "Move down"
             enabled: rowBox.index < rowBox.count - 1
-            onClicked: backend.macroEditor.moveEvent(rowBox.index, 1)
+            onClicked: rowBox.editor.moveEvent(rowBox.index, 1)
         }
         Tk.IconButton {
             iconName: "x"; small: true; danger: true; tooltip: "Delete event"
-            onClicked: backend.macroEditor.deleteEvent(rowBox.index)
+            onClicked: rowBox.editor.deleteEvent(rowBox.index)
         }
     }
 }

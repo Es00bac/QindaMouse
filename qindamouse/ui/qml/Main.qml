@@ -26,6 +26,8 @@ Tk.AppWindow {
     property var zonePreview: null
     property bool calloutsVisible: true
     property string currentZone: ""          // the lighting zone being edited
+    property bool hostMacrosWanted: false
+    signal hostMacrosRequested()
     readonly property bool menuHosted: globalMenuHost.hosted
     readonly property var device: backend.device
     readonly property var staging: backend.staging
@@ -44,7 +46,11 @@ Tk.AppWindow {
     function applyTheme(preset) { desktopTheme.active = false; Tk.Theme.applyPreset(preset) }
     function applyDesktopTheme() { desktopTheme.active = false; desktopTheme.active = true }
     function applyDensity(mode) { Tk.Density.modeName = mode }
-    function requestApply() { if (staging.hasChanges && !backend.busy.active) backend.apply() }
+    function requestApply() {
+        contentItem.forceActiveFocus(Qt.OtherFocusReason)
+        if (staging.hasChanges && !backend.busy.active) backend.apply()
+    }
+    function showHostMacros() { hostMacrosWanted = true; showPage("macros"); hostMacrosRequested() }
     function requestDevice(key) {
         if (key === backend.currentKey) return
         if (staging.hasChanges) { switchConfirm.pendingKey = key; switchConfirm.open() }

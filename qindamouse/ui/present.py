@@ -12,6 +12,7 @@ from .. import actions as act
 from .. import art, keys, parity
 from ..diff import Change
 from ..model import DeviceSpec, MouseConfig
+from ..input import codes
 from ..verification import write_block_reason
 
 STATE_LABELS = {"error": "Cannot open", "demo": "Demo", "connected": "Open now",
@@ -270,8 +271,8 @@ def binding_map(spec: DeviceSpec, staged: MouseConfig, device: MouseConfig,
     is shown instead of the firmware binding it rides on."""
     now = staged.profile(profile).buttons
     before = device.profile(profile).buttons if profile < len(device.profiles) else {}
-    host_now = _host_bindings(software, scope)
-    host_before = _host_bindings(saved, scope)
+    host_now = _host_bindings(software, scope) if not layer else {}
+    host_before = _host_bindings(saved, scope) if not layer else {}
     out = {}
     for b in spec.buttons:
         key = f"{b.id}@{layer}" if layer else b.id
@@ -423,7 +424,8 @@ def options(spec: DeviceSpec | None = None) -> dict:
         "support": {level: support_info(level) for level in SUPPORT},
         # software bindings: whatever the computer can send, firmware limits aside
         "host": {"modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES],
-                 "keys": key_choices(), "media": media_choices(),
+                 "keys": [k for k in key_choices() if k["usage"] in codes.HID_KEYS],
+                 "media": [m for m in media_choices() if m["usage"] in codes.CONSUMER_KEYS],
                  "mouseButtons": choices("button", act.MOUSE_BUTTONS),
                  "scrollDirs": choices("dir", act.SCROLL_DIRS),
                  "macroModes": choices("mode", act.MACRO_MODES), "note": HOST_NOTE},
