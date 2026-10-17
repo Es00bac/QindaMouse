@@ -143,7 +143,35 @@
   ],
   "profiles": 1,
   "driver": {
-    "surface_tuning": true
+    "surface_tuning": true,
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "layers",
+        "action:mouse",
+        "action:key",
+        "action:consumer",
+        "action:disabled",
+        "action:dpi",
+        "action:layer-shift",
+        "dpi",
+        "polling",
+        "lighting",
+        "zone:logo",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "lighting:wave",
+        "setting:onboard-mode",
+        "calibration",
+        "reset",
+        "macros",
+        "action:macro",
+        "lighting:decomposition"
+      ],
+      "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
+    }
   },
   "params": {
     "dpi.op": {

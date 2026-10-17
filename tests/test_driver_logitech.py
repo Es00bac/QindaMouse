@@ -10,7 +10,10 @@ the record encoders in Logitech's Onboard Memory Manager and LGS).
 """
 from __future__ import annotations
 
+import json
 import unittest
+from dataclasses import replace
+from pathlib import Path
 
 from qindamouse import actions as act
 from qindamouse import registry
@@ -214,6 +217,7 @@ class Receiver:
 
 
 def connect(mouse=None, gate=WriteGate({G502.id}), spec=G502, node=None):
+    spec = replace(spec, driver={**spec.driver, "write_verification": {"pending": []}})
     mouse = mouse or HidppMouse()
     transport = RecordingTransport(mouse)
     driver = HidppDriver(spec, transport, gate, node)
@@ -234,6 +238,33 @@ def written_sector(steps):
 
 
 class FramingTests(unittest.TestCase):
+    def test_button_records_match_executed_native_vendor_encoder(self):
+        # Genuine p-code output, not a handcrafted expected-byte table. These
+        # observations prove records only; transport/save paths remain pending.
+        root = Path(__file__).parent / "fixtures/logitech"
+        cases = {"key-left-ctrl-a": act.make("key", usage=4, mods=1),
+                 "consumer-play-pause": act.make("consumer", usage=0xCD),
+                 "gshift-function": act.make("layer-shift"),
+                 "disabled-function": act.make("disabled")}
+        for case, action in cases.items():
+            with self.subTest(case=case):
+                fixture = json.loads((root / f"{case}.json").read_text())
+                self.assertEqual(fixture["oracle"]["kind"], "ghidra-pcode-host")
+                self.assertEqual(hidpp.encode_button(action),
+                                 bytes.fromhex(fixture["observations"][0]["data"]))
+
+    def test_real_specs_block_untraced_write_paths_after_opt_in(self):
+        for spec in registry.load_specs().values():
+            if not spec.family.startswith("logitech"):
+                continue
+            with self.subTest(model=spec.id):
+                transport = RecordingTransport()
+                driver_class = G600Driver if spec.family == "logitech-g600" else HidppDriver
+                driver = driver_class(spec, transport, WriteGate({spec.id}))
+                with self.assertRaisesRegex(WriteBlocked, "pending protocol verification"):
+                    driver.execute([WriteStep("feature", bytes(4))])
+                self.assertEqual(transport.sent, [])
+
     def test_short_long_and_very_long_requests(self):
         self.assertEqual(hidpp.frame(0xFF, 0, 1, b"\x00\x00\x5a"),
                          bytes.fromhex("10ff001d00005a"))
@@ -592,7 +623,8 @@ class G600Mouse:
 class G600Tests(unittest.TestCase):
     def connect(self, gate=WriteGate({G600.id})):
         mouse = G600Mouse()
-        driver = G600Driver(G600, RecordingTransport(mouse), gate)
+        spec = replace(G600, driver={**G600.driver, "write_verification": {"pending": []}})
+        driver = G600Driver(spec, RecordingTransport(mouse), gate)
         driver.open()
         return driver, driver.read(), mouse
 

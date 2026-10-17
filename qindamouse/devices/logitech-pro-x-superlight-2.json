@@ -144,7 +144,38 @@
     "names": [
       "PRO X SUPERLIGHT 2",
       "PRO X 2"
-    ]
+    ],
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "layers",
+        "action:mouse",
+        "action:key",
+        "action:consumer",
+        "action:disabled",
+        "action:dpi",
+        "action:layer-shift",
+        "action:profile",
+        "action:battery-check",
+        "dpi",
+        "dpi-xy",
+        "polling",
+        "profiles",
+        "setting:onboard-mode",
+        "setting:profile-enabled",
+        "setting:polling-wired",
+        "setting:lod",
+        "setting:lod-shift",
+        "setting:bunny-hopping",
+        "setting:lightforce-mode",
+        "setting:surface-mode",
+        "pairing",
+        "reset",
+        "macros",
+        "action:macro"
+      ],
+      "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
+    }
   },
   "params": {
     "dpi.op": {

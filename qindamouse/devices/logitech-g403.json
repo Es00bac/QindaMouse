@@ -248,7 +248,37 @@
         ]
       ]
     },
-    "surface_tuning": true
+    "surface_tuning": true,
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "layers",
+        "action:mouse",
+        "action:key",
+        "action:consumer",
+        "action:disabled",
+        "action:dpi",
+        "action:layer-shift",
+        "action:battery-check",
+        "dpi",
+        "polling",
+        "lighting",
+        "zone:logo",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "zone:wheel",
+        "setting:onboard-mode",
+        "setting:angle-snapping",
+        "pairing",
+        "calibration",
+        "reset",
+        "macros",
+        "action:macro"
+      ],
+      "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
+    }
   },
   "params": {
     "dpi.op": {

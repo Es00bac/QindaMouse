@@ -341,7 +341,7 @@
         ],
         "color": true,
         "brightness": false,
-        "speed": true
+        "speed": false
       }
     ]
   },
@@ -454,6 +454,32 @@
     "lighting:cycle",
     "reset",
     "software-macros",
-    "app-profiles"
-  ]
+    "app-profiles",
+    "setting:lighting-speed"
+  ],
+  "driver": {
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "layers",
+        "action:mouse",
+        "action:key",
+        "action:disabled",
+        "action:dpi",
+        "action:profile",
+        "action:layer-shift",
+        "dpi",
+        "polling",
+        "profiles",
+        "lighting",
+        "zone:side",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "reset"
+      ],
+      "reason": "G600 profile encodings have static LGS evidence, but complete independent host report traces are still missing."
+    }
+  }
 }

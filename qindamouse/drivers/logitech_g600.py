@@ -162,7 +162,9 @@ class G600Driver(Driver):
             effect = EFFECTS.get(data[EFFECT] & 0x03, "custom")
             if effect == "steady" and not any(data[RGB:RGB + 3]):
                 effect = "off"                  # G HUB's Off: steady black (see _put_zone)
-            speed = round(100 - data[DURATION] * 99 / 255)
+            # The effect-rate byte is known, but its time scale is not. Keep
+            # it opaque instead of inventing a percentage conversion.
+            speed = 50
             self.rates[n] = (data[DURATION], speed)
             lighting[self.spec.zones[0].id] = ZoneState(effect, tuple(data[RGB:RGB + 3]), 100,
                                                         speed)
@@ -252,8 +254,9 @@ class G600Driver(Driver):
                 raise NotSupported(f"the G600 has no {state.mode!r} lighting")
             data[EFFECT] = (data[EFFECT] & 0xFC) | code
         raw, speed = self.rates.get(n, (data[DURATION], None))
-        data[DURATION] = raw if state.speed == speed else \
-            max(0, min(round((100 - state.speed) * 255 / 99), 255))
+        if state.speed != speed:
+            raise NotSupported("the G600 lighting speed encoding is not independently verified")
+        data[DURATION] = raw
 
     # Writing --------------------------------------------------------------------
     def _send(self, step: WriteStep) -> None:

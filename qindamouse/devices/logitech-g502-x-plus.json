@@ -223,6 +223,43 @@
     ],
     "zone_slots": {
       "strip": 1
+    },
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "layers",
+        "action:mouse",
+        "action:key",
+        "action:consumer",
+        "action:disabled",
+        "action:dpi",
+        "action:layer-shift",
+        "action:scroll",
+        "action:profile",
+        "action:battery-check",
+        "dpi",
+        "dpi-xy",
+        "polling",
+        "profiles",
+        "lighting",
+        "zone:strip",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "lighting:wave",
+        "setting:onboard-mode",
+        "setting:profile-enabled",
+        "setting:polling-wired",
+        "pairing",
+        "reset",
+        "macros",
+        "action:macro",
+        "action:wheel-up-down",
+        "lighting:signature",
+        "lighting:per-led-animation"
+      ],
+      "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
     }
   },
   "params": {
