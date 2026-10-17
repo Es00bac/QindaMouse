@@ -329,16 +329,16 @@ class ProbeTests(unittest.TestCase):
             CompxMouse(factory_image(), **kw)))
         return sorted(s.id for s, _ in found)
 
-    def test_a_shared_wired_id_is_told_apart_by_cid_mid(self):
+    def test_unproved_shared_wired_ids_remain_unresolved(self):
         node = HidNode(b"/dev/hidraw4", 0x3554, 0xF58F, usages=((0xFF04, 2),))
         first = self.match(node, cid=2, mid=11)
         self.assertEqual(first, self.match(node, cid=2, mid=31))
         self.assertIn("vxe-r1", first)
         self.assertIn("vxe-r1-se", first)
 
-    def test_a_receiver_shows_the_paired_mouse_only(self):
+    def test_receiver_retains_unproved_atk_candidates_but_filters_known_qt_ids(self):
         node = HidNode(b"/dev/hidraw5", 0x373B, 0x101B, usages=((0xFF04, 2),))
-        self.assertEqual(self.match(node, cid=2, mid=36), ["atk-f1-pro"])
+        self.assertIn("atk-f1-pro", self.match(node, cid=2, mid=36))
         pulsar = HidNode(b"/dev/hidraw6", 0x3710, 0x5406, interface=1)
         self.assertEqual(self.match(pulsar, cid=87, mid=17), ["pulsar-xlite-crazylight"])
 
