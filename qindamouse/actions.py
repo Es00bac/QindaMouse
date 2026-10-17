@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 MOUSE_BUTTONS = ("left", "right", "middle", "back", "forward")
-DPI_OPS = ("up", "down", "cycle", "shift", "stage")
+DPI_OPS = ("up", "down", "cycle", "shift", "stage", "lock")   # lock: stay at `dpi` until pressed again
 PROFILE_OPS = ("up", "down", "cycle", "select")
 SCROLL_DIRS = ("up", "down", "left", "right")
 MACRO_MODES = ("once", "count", "hold", "toggle")
@@ -67,6 +67,11 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
     ActionKind("lighting-toggle", "Toggle lighting", "Lighting"),
     ActionKind("lighting-cycle", "Cycle lighting effect", "Lighting"),
     ActionKind("layer-shift", "Shift layer", "Performance"),   # hold: the spec's layer
+    ActionKind("chord", "Key chord", "Keyboard", (       # keys pressed together; usage2/3 0 = none
+        Param("usage", "usage", maximum=0xFF, default=0x04),
+        Param("usage2", "usage", maximum=0xFF, default=0),
+        Param("usage3", "usage", maximum=0xFF, default=0),
+        Param("mods", "mods", maximum=0xFF, default=0))),
 )}
 
 CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")
@@ -153,6 +158,8 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
             return f"DPI stage {action.get('stage', 0) + 1}"
         if op == "shift":
             return f"DPI shift {action.get('dpi', 400)}"
+        if op == "lock":
+            return f"DPI lock {action.get('dpi', 400)}"
         return f"DPI {op}"
     if kind == "profile":
         op = action.get("op", "cycle")
@@ -161,4 +168,8 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
         return f"Scroll {action.get('dir', 'up')}"
     if kind == "fire":
         return f"Rapid fire {action.get('interval_ms', 40)} ms"
+    if kind == "chord":
+        mods = [n for bit, n in MOD_NAMES if action.get("mods", 0) & bit]
+        usages = [u for u in (action.get(p, 0) for p in ("usage", "usage2", "usage3")) if u]
+        return "+".join(mods + [key_name(u) if key_name else f"0x{u:02X}" for u in usages])
     return spec.label

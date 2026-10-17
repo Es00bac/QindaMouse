@@ -30,6 +30,7 @@ KIND_ICONS = {
     "key": "keyboard", "consumer": "music", "macro": "list-ordered", "dpi": "gauge",
     "profile": "layers", "polling-cycle": "activity", "lighting-toggle": "sun",
     "lighting-cycle": "palette", "layer-shift": "arrow-big-up",
+    "chord": "keyboard",
 }
 KIND_HINTS = {
     "default": "Whatever the firmware does with this button out of the box.",
@@ -39,12 +40,14 @@ KIND_HINTS = {
     "lighting-toggle": "Each press turns the lighting on or off.",
     "lighting-cycle": "Each press steps to the next lighting effect.",
     "layer-shift": "While held, the other buttons use their shift-layer bindings.",
+    "chord": "Several keys pressed together, with modifiers.",
 }
 CHOICE_LABELS = {
     "left": "Left", "right": "Right", "middle": "Middle", "back": "Back",
     "forward": "Forward", "up": "Up", "down": "Down", "cycle": "Cycle",
     "shift": "Sniper", "stage": "Stage", "select": "Select", "once": "Once",
     "count": "Repeat", "hold": "While held", "toggle": "Toggle",
+    "lock": "Lock",
 }
 MODE_LABELS = {
     "off": "Off", "steady": "Steady", "breathing": "Breathing", "cycle": "Spectrum",
@@ -109,9 +112,12 @@ def action_text(action: dict | None) -> str:
 
 def action_keys(action: dict | None) -> list[str]:
     """The keys of a keyboard binding, one entry per key cap."""
-    if not action or action.get("kind") != "key":
+    if not action or action.get("kind") not in ("key", "chord"):
         return []
     mods = [name for bit, name in act.MOD_NAMES if action.get("mods", 0) & bit]
+    if action["kind"] == "chord":
+        return mods + [keys.key_name(action.get(p, 0)) for p in ("usage", "usage2", "usage3")
+                       if action.get(p, 0)]
     return mods + [keys.key_name(action.get("usage", 0))]
 
 
