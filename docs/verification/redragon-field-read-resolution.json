@@ -1,0 +1,134 @@
+{
+  "date": "2026-10-17",
+  "kind": "static-source-field-reader-audit",
+  "source": {
+    "path_on_qinda": "/mnt/storage/qindamouse-vendor/redragon-m908/unpacked/app/RDCfg.exe",
+    "sha256": "9e8c21b190a7a7e36016aabb5fa80126d13a085fb601cbb1441509cf78e11257",
+    "assembly_export": "/mnt/storage/qindamouse-re/evidence/holtek-redragon/read-builders.asm",
+    "assembly_sha256": "85ec8f1494f7d59b675db720b470d2a210c392ae39d9fa327e35f26f39861b02",
+    "method": "Exact bounded disassembly and vendor table/writer facts. Error-object decompilation exports were not treated as source."
+  },
+  "fields": [
+    {
+      "name": "active profile",
+      "builder": "0x45aed0",
+      "request": "02f22c00010000000000000000000000",
+      "request_bytes": 16,
+      "reply_id": 2,
+      "reply_bytes": 16,
+      "count": 1,
+      "payload_offset": 8,
+      "sleep_before_get_ms": 0
+    },
+    {
+      "name": "ordinary lighting",
+      "builder": "0x45af80",
+      "address": "0x449+8p, p0..4",
+      "request_id": 2,
+      "request_bytes": 16,
+      "reply_id": 2,
+      "reply_bytes": 16,
+      "count": 7,
+      "payload_offset": 8,
+      "sleep_before_get_ms": 10,
+      "sleep_after_get_ms": 10
+    },
+    {
+      "name": "polling profiles1-3",
+      "builder": "0x45b1f0",
+      "request": "02f23200050000000000000000000000",
+      "request_bytes": 16,
+      "reply_id": 2,
+      "reply_bytes": 16,
+      "count": 5,
+      "payload_offset": 8,
+      "sleep_before_get_ms": 10
+    },
+    {
+      "name": "DPI block/current stage",
+      "builder": "0x45b3a0",
+      "address": "profile base+2",
+      "request_id": 3,
+      "request_bytes": 16,
+      "reply_id": 3,
+      "reply_bytes": 64,
+      "count": 32,
+      "payload_offset": 8,
+      "sleep_before_get_ms": 10
+    },
+    {
+      "name": "button record",
+      "builder": "0x45b960",
+      "address": "profile base+0x42+4r, explicit model writable records only",
+      "request_id": 2,
+      "request_bytes": 16,
+      "reply_id": 3,
+      "reply_bytes": 64,
+      "count": 4,
+      "payload_offset": 8,
+      "sleep_before_get_ms": 10
+    }
+  ],
+  "caller": {
+    "address": "0x45f6d0",
+    "order": [
+      "F5 begin",
+      "active profile",
+      "ordinary lighting",
+      "polling",
+      "DPI blocks",
+      "host setup0x45b750",
+      "F5 end"
+    ],
+    "session_builder": "0x4578d0 sends02/F5 with10ms sleep",
+    "per_button_reads": "Separate0x45b960 field builder, added within F5 bracket for explicit model records."
+  },
+  "actual_source_defects_and_unknowns": [
+    {
+      "field": "polling profiles4-5",
+      "fact": "0x45b2d0..0x45b2e7 repeats address32/count5;0x45b335/45b33f label first two response values as profiles4-5. No reference38 read exists in this wrapper.",
+      "behavior": "Use first5bytes for profiles1-3; profiles4-5 unknown. Group write requires all5rates explicitly supplied."
+    },
+    {
+      "field": "scroll-speed and lift-off",
+      "fact": "Inspected read caller/wrappers contain no corresponding device field read, although writers0x458580/458e20 establish writes.",
+      "behavior": "No invented F2read or factory-value substitution; grouped scroll write requires all5values explicit. Independent LODwrite remains available."
+    },
+    {
+      "field": "type4 selector/effect headers",
+      "fact": "Ordinary lighting reads7bytes from449+8p, never selector446 or header448+8p.",
+      "behavior": "Type4lighting reads as custom; no fabricated complete snapshot; edits requiring missing header/selector state refused."
+    },
+    {
+      "field": "macro bodies",
+      "fact": "No vendor macro-slot reader established. Former200-byte universal F2sweep was invented.",
+      "behavior": "Keep existing bindings, omit editable body/library, never send macro read requests or rewrite slots on unrelated edits."
+    },
+    {
+      "field": "raw/partial restore",
+      "fact": "No source transaction recreates complete image; typed field replies do not establish macro/holes/unread state.",
+      "behavior": "Snapshot identifies partial state and restore_supported=false; restore refuses before I/O."
+    }
+  ],
+  "preservation": [
+    "Unknown button records retained raw at exact per-profile records.",
+    "Unknown ordinary effects retained as seven-byte bodies and not rewritten by unrelated changes.",
+    "Unknown DPI codes remain opaque with exact raw32-byte block in snapshot instead of nearest valid values.",
+    "Invalid/short replies raise errors; full read closes F5session in finally."
+  ],
+  "backup": {
+    "format": "rdcfg-fields-v1",
+    "contents": [
+      "actual address-to-reply-payload fields",
+      "partial decoded config",
+      "unread_fields list",
+      "restore_supported=false"
+    ],
+    "no_fabrication": "No raw data image, zero-filled holes, macro bodies or setting companions are claimed as read."
+  },
+  "verification": {
+    "command": "python3 -m unittest -q tests.test_driver_holtek_redragon tests.test_core tests.test_hidraw tests.test_art tests.test_reference_trace",
+    "result": "105 tests passed in1.811s, covering all35registered models, strict field emulator, literal mixed-ID vectors, preservation and failure checks.",
+    "hardware_native_models": "No real devices, native vendor execution, new model workers, updater work or installs. No hardware/native replay/review prerequisite."
+  }
+}

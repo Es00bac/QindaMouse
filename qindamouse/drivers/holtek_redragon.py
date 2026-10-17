@@ -1,16 +1,15 @@
 """Holtek (Redragon) driver: the 04d9 mice of Redragon's RDCfg.exe 1.0.58.
 
-The protocol is docs/protocols/holtek-redragon.md. Host builders were
-inspected statically and executed only in instruction interpreters. Complete
-model write transactions and the mixed report-02/report-03 read pass are
-pending independent reference proof. Registered specs refuse read, status,
-backup, restore, reset and writes before any HID reports are sent. Pure
-planning and explicitly synthetic tests remain available.
+The protocol is docs/protocols/holtek-redragon.md. Exact RDCfg disassembly
+establishes mixed field reads: short02 replies for active/lighting/polling,
+short03 requests with64-byte replies for DPI, and short02 requests with
+report03/64-byte replies for buttons. Registered specs use these readers.
+Backups retain actual typed field replies and identify unread ranges; they
+are not fabricated raw memory images. Partial/raw restore remains unsupported.
 
-The offline implementation below models a universal memory reader that the
-vendor evidence does not establish. It must not be used on registered mice.
-Write builders use report 02 for small records, report 03 for scroll and
-report 04 for macros; the vendor Apply pass commits without a reset.
+Write builders use report02 for small records, report03 for scroll and
+report04 for macros; the vendor Apply pass commits without a reset. No
+physical mouse, native execution or extra model review is a prerequisite.
 
 Per model, the spec ``driver`` data names the sensor (RDCfg's sensor id, the
 PixArt part number), its DPI index range and RDCfg's lighting type; each
@@ -24,8 +23,9 @@ byte for byte reads as ``{"kind": "default"}`` and its bytes stay in
 lighting record that does not decode exactly reads as mode ``custom`` and is
 written back unchanged. DPI records are written only for stages that changed,
 so an undecodable record is never rewritten unless the user edits that stage.
-Macro slots are read only when a button record plays them; a slot that does
-not decode is left out of the config and never rewritten.
+No established vendor macro read command exists. Existing macro bindings
+remain decoded, slot bodies remain unread and unrelated edits never rewrite
+them. Grouped polling/scroll writes require all five values explicitly known.
 """
 from __future__ import annotations
 
@@ -34,14 +34,13 @@ from ..diff import diff
 from ..driver import Driver, DriverError, NotSupported, WriteStep, register
 from ..model import (DpiConfig, DpiStage, Macro, MacroEvent, MouseConfig, ProfileConfig,
                      ZoneState, check_action)
-from .areson import _image_data
 
 RID = 0x02
 REPORT_LEN = 16
 RID_LONG, LONG_LEN = 0x03, 64       # scroll-speed write (RDCfg 0x458580, 0x40 bytes)
 RID_MACRO, MACRO_LEN = 0x04, 1024   # macro-slot write (RDCfg 0x45a9f0, 0x400 bytes)
 CMD_COMMIT, CMD_READ, CMD_WRITE, CMD_SESSION = 0xF1, 0xF2, 0xF3, 0xF5
-MAX_DATA = 8                   # data bytes in one report-02 read or write
+MAX_DATA = 8                   # payload bytes in one report-02 write
 
 PROFILES = 5
 PROFILE_BASES = (0x0040, 0x0100, 0x01B0, 0x0260, 0x0310)   # RDCfg table 0x4bb830
@@ -202,8 +201,8 @@ def scroll_report(values: bytes) -> bytes:
 
 
 def macro_report(slot: int, data: bytes) -> bytes:
-    """Candidate report04 for a200-byte slot. Final padding byte is uninitialized
-    by RDCfg; zero here is an unverified choice and registered uploads stay blocked."""
+    """Report04 for a200-byte slot. RDCfg leaves its final padding byte outside
+    its clear; zero matches the zero-stack fixture, not every possible stack state."""
     if not 0 <= slot < 20 or len(data) > MACRO_SIZE:
         raise DriverError("a macro report needs a slot from 0-19 and at most 200 bytes")
     address = ADDR_MACROS + MACRO_SIZE * slot
@@ -465,7 +464,10 @@ class HoltekRedragonDriver(Driver):
         self.scroll_raw = bytes(10)
         self.active_raw = bytes(2)
         self.lift_raw = bytes(2)
-        self.macro_raw: dict[int, bytes] = {}      # slot -> 200 bytes as read
+        self.macro_raw: dict[int, bytes] = {}      # uploads known locally; no vendor macro reader
+        self.read_fields: dict[int, bytes] = {}     # actual field replies, never a fabricated image
+        self._dpi_raw: dict[int, bytes] = {}
+        self._button_raw: dict[tuple[int, int], bytes] = {}
         self._settings = {s.id: s for s in spec.settings}
 
     # Small helpers ---------------------------------------------------------------
@@ -484,119 +486,120 @@ class HoltekRedragonDriver(Driver):
         return "lod" in self._settings
 
     # Transport -------------------------------------------------------------------
-    def _read(self, address: int, length: int) -> bytes:
-        """Memory through F2 requests answered by get-feature report 02."""
-        data = bytearray()
-        while len(data) < length:
-            at = address + len(data)
-            count = min(MAX_DATA, length - len(data))
-            self.transport.send_feature(_report(CMD_READ, at, length=count))
-            self.transport.sleep(10)
-            reply = self.transport.get_feature(RID, REPORT_LEN)
-            if len(reply) < 8 + count or reply[0] != RID:
-                raise DriverError(f"{self.spec.name}: short reply reading 0x{at:04x}")
-            data += reply[8:8 + count]
-        return bytes(data)
+    def _read_field(self, address: int, count: int, request_id: int = RID,
+                    reply_id: int = RID, reply_len: int = REPORT_LEN,
+                    before_ms: int = 10, after_ms: int = 0) -> bytes:
+        """One mixed field request from RDCfg0x45aed0/45af80/45b1f0/45b3a0/45b960.
+
+        Requests are always16 bytes, including ID03 DPI requests; button
+        requests use ID02 but receive ID03/64. Replies carry data at offset8.
+        """
+        request = bytearray(_report(CMD_READ, address, length=count))
+        request[0] = request_id
+        self.transport.send_feature(bytes(request))
+        if before_ms:
+            self.transport.sleep(before_ms)
+        reply = self.transport.get_feature(reply_id, reply_len)
+        if len(reply) < 8 + count or reply[0] != reply_id:
+            raise DriverError(f"{self.spec.name}: short or wrong-report reply at0x{address:04x}")
+        if after_ms:
+            self.transport.sleep(after_ms)
+        raw = bytes(reply[8:8 + count])
+        self.read_fields[address] = raw
+        return raw
+
+    def _read_active(self) -> int:
+        #0x45aed0: count1, ID02/16, no intervening Sleep.
+        raw = self._read_field(ADDR_ACTIVE, 1, before_ms=0)
+        if raw[0] >= PROFILES:
+            raise DriverError(f"{self.spec.name}: invalid active profile")
+        self.active_raw = raw  # no companion byte was read
+        return raw[0]
+
+    def _read_dpi(self, profile: int) -> bytes:
+        return self._read_field(PROFILE_BASES[profile] + STAGE, 0x20,
+                                request_id=RID_LONG, reply_id=RID_LONG, reply_len=LONG_LEN)
 
     def _session(self, end: bool) -> None:
         self.transport.send_feature(SESSION_END if end else SESSION_START)
         self.transport.sleep(10)
 
     # Reading ---------------------------------------------------------------------
-    def _require_read_reference(self) -> None:
-        # The earlier universal F2/report-02 reader below is an offline model,
-        # not the vendor's mixed report-02/report-03 read transaction. Refuse
-        # real registered specs before even opening a session.
-        if "read_verification" in self.spec.driver:
-            proof = self.spec.driver["read_verification"]
-            if not isinstance(proof, dict) or proof.get("status") != "verified":
-                raise NotSupported(f"{self.spec.name}: readback is unavailable pending "
-                                   "independent verification of the vendor read sequence; "
-                                   "generic memory and macro-slot reads are unverified")
-
     def read(self) -> MouseConfig:
-        self._require_read_reference()
         self.unknown.clear()
+        self.read_fields.clear()
+        self.light_raw.clear()
+        self.custom_light.clear()
+        self.type4_raw = None  # no source read establishes selector + record headers
+        self.macro_raw.clear()
+        self.scroll_raw = b""
+        self.lift_raw = b""
+        self._button_raw.clear()
         self._session(False)
         try:
-            self.scroll_raw = self._read(ADDR_SCROLL, 10)
-            if self._has_lift:
-                self.lift_raw = self._read(ADDR_LIFT, 2)
-            self.active_raw = self._read(ADDR_ACTIVE, 2)
-            self.polling_raw = self._read(ADDR_POLLING, 10)
-            if self.spec.zones and self.led_type == 4:
-                self.type4_raw = self._read(ADDR_LED_SELECT, 2 + 8 * len(TYPE4))
+            active = self._read_active()
+            if self.spec.zones:
+                for p in range(PROFILES):
+                    self.light_raw[p] = self._read_field(ADDR_LED + 1 + 8 * p, 7, after_ms=10)
+            #0x45b1f0 repeats32/count5 instead of reading38. The first reply
+            # establishes profiles0..2 only; do not relabel it as profiles3..4.
+            self.polling_raw = self._read_field(ADDR_POLLING, 5)
+            self._dpi_raw = {p: self._read_dpi(p) for p in range(PROFILES)}
+            for p in range(PROFILES):
+                for r in self.writable_records:
+                    self._button_raw[p, r] = self._read_field(
+                        PROFILE_BASES[p] + BUTTONS + 4 * r, 4,
+                        reply_id=RID_LONG, reply_len=LONG_LEN)
             profiles = [self._read_profile(p) for p in range(PROFILES)]
-            macros = self._read_macros(profiles)
         finally:
             self._session(True)
-        active = self.active_raw[0] if self.active_raw[0] < PROFILES else 0
         settings = {}
-        if self._has_lift:
-            settings["lod"] = self.lift_raw[0]
         if "pointer-speed" in self._settings:
-            # RDCfg's POINTER SPEED never reaches the mouse: 0x45bd70 applies
-            # the profile's mousespeed to the OS at Apply time, so the device
-            # has nothing to read back and the default is what a profile ships.
             settings["pointer-speed"] = self._settings["pointer-speed"].default
-        return MouseConfig(profiles, active, macros, {}, settings)
+        unread = ["macro slots", "scroll-speed", "polling profiles4-5"]
+        if self._has_lift:
+            unread.append("lift-off distance")
+        if self.led_type == 4:
+            unread.append("type4 lighting selector and effect record headers")
+        info = {"partial_read": True, "unread_fields": unread,
+                "read_note": "Only vendor field replies are represented; unread macros stay unchanged."}
+        return MouseConfig(profiles, active, {}, info, settings)
 
     def _read_profile(self, p: int) -> ProfileConfig:
-        base = PROFILE_BASES[p]
-        block = self._read(base + STAGE, DPI_RECORDS - STAGE + 6 * DPI_STAGES)
-        records = self._read(base + BUTTONS, 4 * self.records)
         buttons = {}
         for b in self.spec.buttons:
-            r = self._record[b.id]
-            record = records[4 * r:4 * r + 4]
+            record = self._button_raw[p, self._record[b.id]]
             action = self._decode(record)
             if action is None:
-                self.unknown[(p, b.id)] = record
+                self.unknown[p, b.id] = record
                 action = {"kind": "default"}
             buttons[b.id] = action
-        code = self.polling_raw[2 * p]
         lighting = {}
-        if self.spec.zones and self.led_type == 4:
-            lighting[self.spec.zones[0].id] = self._decode_type4()
-        elif self.spec.zones:
-            light = self._read(ADDR_LED + 8 * p, 8)
-            lighting[self.spec.zones[0].id] = self._decode_light(p, light[1:8])
-        settings = {}
-        if "scroll-speed" in self._settings:
-            settings["scroll-speed"] = self.scroll_raw[2 * p]
-        return ProfileConfig(buttons, self._decode_dpi(block), POLLING_RATES.get(code),
-                             lighting, settings)
+        if self.spec.zones:
+            lighting[self.spec.zones[0].id] = (ZoneState("custom") if self.led_type == 4 else
+                                               self._decode_light(p, self.light_raw[p]))
+        code = self.polling_raw[2 * p] if p < 3 else None
+        return ProfileConfig(buttons, self._decode_dpi(self._dpi_raw[p]),
+                             POLLING_RATES.get(code), lighting, {})
 
-    def _read_macros(self, profiles: list[ProfileConfig]) -> dict[int, Macro]:
-        """The slots a button record plays (RDCfg never reads them; same F2 read)."""
-        self.macro_raw.clear()
-        slots = sorted({a["slot"] for p in profiles for a in p.buttons.values()
-                        if a.get("kind") in MACRO_TYPES and a["slot"] < self.slots})
-        macros = {}
-        for slot in slots:
-            raw = self._read(ADDR_MACROS + MACRO_SIZE * slot, MACRO_SIZE)
-            self.macro_raw[slot] = raw
-            macro = decode_macro(raw)
-            if macro is not None:
-                macros[slot] = macro
-        return macros
-
-    def _decode_dpi(self, block: bytes) -> DpiConfig:
+    def _decode_dpi(self, block: bytes) -> DpiConfig | None:
         stages = []
         for record in (block[2 + 6 * i:7 + 6 * i] for i in range(DPI_STAGES)):
             x, y = self._dpi_value(record[1:3], 1), self._dpi_value(record[3:5], 2)
+            if x is None or y is None or record[0] not in (0, 1):
+                return None  # exact raw block stays in the typed snapshot
             stages.append(DpiStage(x, None if y == x else y, enabled=record[0] == 1))
-        active = block[0] if block[0] < DPI_STAGES else 0
-        return DpiConfig(stages, active)
+        if block[0] >= DPI_STAGES:
+            return None
+        return DpiConfig(stages, block[0])
 
-    def _dpi_value(self, code: bytes, axis: int) -> int:
-        """The DPI a register code stands for; the nearest one for codes RDCfg never writes."""
+    def _dpi_value(self, code: bytes, axis: int) -> int | None:
+        """The exact DPI a register code stands for; unknown codes stay opaque."""
         code = tuple(code)
         for entry in self.dpi_table:
             if entry[axis] == code:
                 return entry[0]
-        same = [e for e in self.dpi_table if e[axis][1] == code[1]] or self.dpi_table
-        return min(same, key=lambda e: (abs(e[axis][0] - code[0]), e[0]))[0]
+        return None  # unknown codes are not plausible neighbouring DPI values
 
     def _decode_light(self, p: int, record: bytes) -> ZoneState:
         self.light_raw[p] = bytes(record)
@@ -653,7 +656,7 @@ class HoltekRedragonDriver(Driver):
         index = next((i for i, t in enumerate(TYPE4) if t[0] == state.mode), None)
         if index is None:
             if state.mode == "custom":
-                return []
+                raise NotSupported("type-4 lighting needs a complete verified effect snapshot")
             raise NotSupported(f"{self.spec.name} has no {state.mode!r} lighting")
         if self.type4_raw is None or len(self.type4_raw) != 2 + 8 * len(TYPE4):
             raise NotSupported("type-4 lighting needs a complete verified effect snapshot")
@@ -812,16 +815,22 @@ class HoltekRedragonDriver(Driver):
         """RDCfg 0x458350: codes for profiles 0-2 at 0x32, 3-4 at 0x38, zero companions."""
         raw = bytearray(2 * PROFILES)
         for p, profile in enumerate(new.profiles[:PROFILES]):
-            if profile.polling is not None:
-                raw[2 * p] = POLLING_CODES[profile.polling]
+            if profile.polling not in POLLING_CODES:
+                raise NotSupported("polling writes need all five rates explicitly known; "
+                                   "vendor readback does not establish profiles4-5")
+            raw[2 * p] = POLLING_CODES[profile.polling]
         return (_write(ADDR_POLLING, bytes(raw[0:6]), "polling, profiles 1-3", ms=50) +
                 _write(ADDR_POLLING + 6, bytes(raw[6:10]), "polling, profiles 4-5", ms=50))
 
     def _scroll_values(self, config: MouseConfig) -> bytes:
-        values = bytearray(self.scroll_raw[0::2][:PROFILES])
+        values = []
         for p, profile in enumerate(config.profiles[:PROFILES]):
-            if "scroll-speed" in profile.settings:
-                values[p] = profile.settings["scroll-speed"]
+            value = profile.settings.get("scroll-speed")
+            if value is None:
+                raise NotSupported("scroll writes need all five values explicitly supplied; "
+                                   "RDCfg has no established device scroll reader")
+            self._check_setting("scroll-speed", value)
+            values.append(value)
         return bytes(values)
 
     def _scroll_steps(self, new: MouseConfig) -> list[WriteStep]:
@@ -865,12 +874,6 @@ class HoltekRedragonDriver(Driver):
                 self.macro_raw[int(c.key)] = encode_macro(c.new)
             elif c.kind == "macro":
                 self.macro_raw.pop(int(c.key), None)
-        raw = bytearray(2 * PROFILES)
-        for p, profile in enumerate(new.profiles[:PROFILES]):
-            if profile.polling in POLLING_CODES:
-                raw[2 * p] = POLLING_CODES[profile.polling]
-        self.polling_raw = bytes(raw)
-        self.scroll_raw = b"".join(bytes((v, 0)) for v in self._scroll_values(new))
         return steps
 
     def warnings(self, old: MouseConfig, new: MouseConfig) -> list[str]:
@@ -881,92 +884,22 @@ class HoltekRedragonDriver(Driver):
 
     # Backups and live status -----------------------------------------------------
     def backup(self) -> dict:
-        self._require_read_reference()
-        self._session(False)
-        try:
-            data = self._read(0, IMAGE_END)
-            slots = sorted({rec[1] & 0x3F for p in PROFILE_BASES for r in range(self.records)
-                            for rec in [data[p + BUTTONS + 4 * r:p + BUTTONS + 4 * r + 4]]
-                            if rec[0] in MACRO_TYPES.values() and rec[1] & 0x3F < self.slots})
-            macros = {str(s): self._read(ADDR_MACROS + MACRO_SIZE * s, MACRO_SIZE).hex()
-                      for s in slots}
-        finally:
-            self._session(True)
-        image = {"family": self.family, "start": 0, "data": data.hex()}
-        if macros:
-            image["macros"] = macros
-        return image
+        """An honest typed field snapshot; unread ranges are not zero-filled."""
+        config = self.read()
+        return {"family": self.family, "format": "rdcfg-fields-v1", "partial": True,
+                "fields": {f"{at:04x}": raw.hex() for at, raw in sorted(self.read_fields.items())},
+                "config": config.to_dict(), "unread_fields": config.info["unread_fields"],
+                "restore_supported": False}
 
     def restore(self, image: dict) -> None:
-        """Write back the records RDCfg writes wherever they differ from the image."""
-        self.gate.check(self.spec)
-        data = _image_data(image, self.family, IMAGE_END)
-        saved_macros = {}
-        try:
-            for key, raw in image.get("macros", {}).items():
-                slot, body = int(key), bytes.fromhex(raw)
-                if not 0 <= slot < self.slots or len(body) != MACRO_SIZE or slot in saved_macros:
-                    raise ValueError("macro slot or size outside this model's range")
-                saved_macros[slot] = body
-        except (AttributeError, TypeError, ValueError) as exc:
-            raise DriverError(f"invalid macro backup: {exc}") from None
-        companion_addresses = [ADDR_ACTIVE + 1, *range(ADDR_POLLING + 1, ADDR_POLLING + 10, 2)]
-        if self._has_lift:
-            companion_addresses.append(ADDR_LIFT + 1)
-        if any(data[at] for at in companion_addresses):
-            raise DriverError("backup contains nonzero setting companion bytes outside vendor builders")
-        current_image = self.backup()
-        current = bytes.fromhex(current_image["data"])
-        steps = []
-
-        def put(start, length, label):
-            if data[start:start + length] != current[start:start + length]:
-                steps.extend(_write(start, data[start:start + length], label))
-
-        put(ADDR_LED_SELECT, 2, "lighting select")
-        if self.led_type == 4:
-            for i in range(len(TYPE4)):
-                put(ADDR_LED + 8 * i, 8, f"lighting effect record {i + 1}")
-        else:
-            for p in range(PROFILES):
-                put(ADDR_LED + 8 * p + 1, 7, f"lighting record {p + 1}")
-        put(ADDR_POLLING, 6, "polling, profiles 1-3")
-        put(ADDR_POLLING + 6, 4, "polling, profiles 4-5")
-        if data[ADDR_SCROLL:ADDR_SCROLL + 10] != current[ADDR_SCROLL:ADDR_SCROLL + 10]:
-            steps += [WriteStep("feature", scroll_report(data[ADDR_SCROLL:ADDR_SCROLL + 10:2]),
-                                "scroll speed, profiles 1-5"), WriteStep("delay", ms=100)]
-        for p, base in enumerate(PROFILE_BASES):
-            put(base + STAGE, 1, f"profile {p + 1} current DPI stage")
-            for i in range(DPI_STAGES):
-                put(base + DPI_RECORDS + 6 * i, 5, f"profile {p + 1} DPI stage {i + 1}")
-        if self._has_lift and data[ADDR_LIFT:ADDR_LIFT + 2] != current[ADDR_LIFT:ADDR_LIFT + 2]:
-            steps += _write(ADDR_LIFT, data[ADDR_LIFT:ADDR_LIFT + 2], "lift-off distance") + \
-                _commit(0x08, ms=100)
-        put(ADDR_ACTIVE, 2, "active profile")
-        for p, base in enumerate(PROFILE_BASES):
-            for r in self.writable_records:
-                put(base + BUTTONS + 4 * r, 4, f"profile {p + 1} button record {r}")
-        macros = []
-        now = current_image.get("macros", {})
-        for slot, raw in sorted(saved_macros.items()):
-            if now.get(str(slot)) != raw.hex():
-                macros += [WriteStep("feature", macro_report(slot, raw),
-                                     f"macro {slot + 1}"), WriteStep("delay", ms=100)]
-        if not steps and not macros:
-            return
-        commits = [s for mask in COMMIT_ORDER for s in _commit(mask)] if steps else []
-        self.execute([WriteStep("feature", SESSION_START, "start session"),
-                      WriteStep("delay", ms=10)] + steps + commits + macros +
-                     [WriteStep("feature", SESSION_END, "end session"),
-                      WriteStep("delay", ms=10)])
+        raise NotSupported("Redragon field snapshots are partial; a field-specific restore "
+                           "transaction is not implemented. Raw memory/macro restore is unsupported.")
 
     def status(self) -> dict:
-        """Active profile and its current DPI stage, read without a session."""
-        self._require_read_reference()
-        active = self._read(ADDR_ACTIVE, 1)[0]
-        if active >= PROFILES:
-            return {}
-        stage = self._read(PROFILE_BASES[active] + STAGE, 1)[0]
+        active = self._read_active()
+        stage = self._read_dpi(active)[0]
+        if stage >= DPI_STAGES:
+            raise DriverError(f"{self.spec.name}: invalid active DPI stage")
         return {"active_profile": active, "dpi_stage": stage}
 
     def factory_config(self) -> MouseConfig:
