@@ -37,6 +37,26 @@ BOOTLOADERS: dict[tuple[int, int], str] = {
     (0x046D, 0xAAF0): "Logitech MX518 c08e bootloader (LGS LCore.exe 0x14002b513)",
     (0x046D, 0xAABE): "Logitech DFU id the G403 updater waits for (G403Update.exe 0x412880)",
     (0x0603, 0x1021): "Sinowealth update mode (Glorious Model O FM 1-0-9 updater, 0x48cb3a)",
+    # ASUS ROG/TUF (ROG Armoury II 3.00.44 Mouse/<model>/config.ini "Bootloader" ids,
+    # Define.BOOTLOADER_*PID in the model modules, firmware image device descriptors).
+    # A Spatha in its bootloader keeps 181c/1824 and reports bcdDevice 0xD000; the
+    # asus-rog driver refuses such a node.
+    (0x0B05, 0x1850): "ROG Gladius II bootloader (config.ini; P502_BL hex descriptor)",
+    (0x0B05, 0x1851): "ROG Pugio bootloader (config.ini; P503_BL hex descriptor)",
+    (0x0B05, 0x187C): "ROG Gladius II Origin bootloader (config.ini; P504_BL hex)",
+    (0x0B05, 0x18B2): "ROG Gladius II Origin COD bootloader (config.ini)",
+    (0x0B05, 0x18CE): "ROG Gladius II Origin PNK LTD bootloader (config.ini)",
+    (0x0B05, 0x18DE): "ROG Gladius II Core bootloader (config.ini)",
+    (0x0B05, 0x189F): "ROG Gladius II Wireless bootloader (config.ini)",
+    (0x0B05, 0x18A1): "ROG Gladius II Wireless receiver bootloader (Define)",
+    (0x0B05, 0x1907): "ROG Pugio II bootloader (config.ini)",
+    (0x0B05, 0x1909): "ROG Pugio II receiver bootloader (Define; P705 dongle image)",
+    (0x0B05, 0x18E2): "ROG Strix Impact II bootloader (config.ini)",
+    (0x0B05, 0x18B5): "ROG Strix Carry bootloader (config.ini)",
+    (0x0B05, 0x18E4): "ROG Chakram bootloader (config.ini)",
+    (0x0B05, 0x18E6): "ROG Chakram receiver bootloader (config.ini; P704 dongle image)",
+    (0x0B05, 0x1911): "TUF Gaming M3 bootloader (config.ini)",
+    (0x0B05, 0x189A): "TUF Gaming M5 bootloader (Define; SM9320 image descriptor)",
 }
 
 

@@ -1,0 +1,365 @@
+{
+  "id": "asus-rog-spatha",
+  "name": "ROG Spatha (wired)",
+  "vendor": "ASUS",
+  "family": "asus-rog",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "0b05",
+      "pid": "181c",
+      "interface": 1,
+      "usage_page": "0008",
+      "usage": "004b",
+      "label": "wired"
+    }
+  ],
+  "art": "mmo-12-side",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "left"
+      },
+      "driver": {
+        "record": 0
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "right"
+      },
+      "driver": {
+        "record": 1
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "mouse",
+        "button": "middle"
+      },
+      "driver": {
+        "record": 2
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI switch",
+      "view": "top",
+      "default": {
+        "kind": "dpi",
+        "op": "cycle",
+        "stage": 0,
+        "dpi": 400
+      },
+      "driver": {
+        "record": 5
+      }
+    },
+    {
+      "id": "side-1",
+      "label": "Forward",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "forward"
+      },
+      "driver": {
+        "record": 4
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-2",
+      "label": "Back",
+      "view": "left",
+      "default": {
+        "kind": "mouse",
+        "button": "back"
+      },
+      "driver": {
+        "record": 3
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-4",
+      "label": "Side 9",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 38,
+        "mods": 0
+      },
+      "driver": {
+        "record": 6
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-5",
+      "label": "Side =",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 46,
+        "mods": 0
+      },
+      "driver": {
+        "record": 7
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-7",
+      "label": "Side 8",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 37,
+        "mods": 0
+      },
+      "driver": {
+        "record": 8
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-8",
+      "label": "Side -",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 45,
+        "mods": 0
+      },
+      "driver": {
+        "record": 9
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-10",
+      "label": "Side 7",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 36,
+        "mods": 0
+      },
+      "driver": {
+        "record": 10
+      },
+      "group": "side-panel"
+    },
+    {
+      "id": "side-11",
+      "label": "Side 0",
+      "view": "left",
+      "default": {
+        "kind": "key",
+        "usage": 39,
+        "mods": 0
+      },
+      "driver": {
+        "record": 11
+      },
+      "group": "side-panel"
+    }
+  ],
+  "actions": [
+    "disabled",
+    "mouse",
+    "double-click",
+    "scroll",
+    "key",
+    "consumer",
+    "dpi"
+  ],
+  "params": {
+    "dpi.op": {
+      "choices": [
+        "cycle"
+      ]
+    },
+    "key.usage": {
+      "choices": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        103,
+        224,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231
+      ]
+    },
+    "consumer.usage": {
+      "choices": [
+        233,
+        234,
+        226,
+        205,
+        182,
+        181,
+        183
+      ]
+    }
+  },
+  "dpi": {
+    "min": 50,
+    "max": 8200,
+    "step": 50,
+    "stages": 2,
+    "per_axis": true,
+    "stage_colors": false
+  },
+  "polling": [
+    125,
+    250,
+    500,
+    1000,
+    1500,
+    2000
+  ],
+  "profiles": 6,
+  "lighting": {
+    "zones": [
+      {
+        "id": "logo",
+        "label": "Logo",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "reactive"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": false
+      }
+    ]
+  },
+  "driver": {
+    "protocol": "spatha",
+    "connection": "wired"
+  },
+  "sources": [
+    "binary SPATHALib.dll (ROG Armoury II 3.00.44, Mouse/ROG Spatha): Lib.LoadDataProgress rva 0x25f3c (C4 14 session, DF 19 profile register, DB reads of 20 bytes from 0x0100 to 0x0704), Lib.WriteData rva 0x26814 (profile record offsets, DE byte writes, ENSPATHASetting), Functions.ChangeProfile rva 0x2003c, Functions.GetButtonFWKeyCode rva 0x249d4 (button records)",
+    "binary SPATHALib.dll HIDFunction.ListForHidDevice rva 0x257fc: configuration path is mi_01&col03; SPATHALib.Properties.Resources._277: the factory profile image (defaults)",
+    "binary Spatha.dll Define: 0b05:181c wired (PID), 0b05:1824 wireless (wirelessPID); Define/KeyTable MOUSE_KEY_CODE_HIGH/LOW (button codes), Buttons.LoadButtonSetting and SaveChanged (record per button), Performance.SaveChanged (DPI = slider x 50 + 50, raw = DPI / 50, polling choices), buttons.baml (key positions)",
+    "binary Upgrade_Spatha/mouse/Firmware.bin 0x7b98 and receiver/Firmware.bin 0x553a: interface 1 collection 3 (usage page 0x08, usage 0x4B) declares feature reports 0x0C (8 bytes) and 0x10 (32 bytes)",
+    "config Mouse/ROG Spatha/config.ini: Pid_0 0x181c 'Normal', Pid_1 0x1824 'Normal wireless'; Config_Spatha config1-6.ini: five profiles and Default"
+  ],
+  "notes": "Twelve programmable buttons: left, right, wheel click, the DPI key behind the wheel, forward and back along the top of the thumb area, and six keys below them in three rows of two (factory: 9 =, 8 -, 7 0). Wheel up and down are bindable too but not drawn. The scroll-wheel and side light zones are kept as read; only the logo is offered. Breathing writes one colour to both breathing colours; colour cycle uses the vendor's palette. Macros (record type 6, data at 0x0800 + 0x1800 x profile) are not written. A Spatha in its bootloader (bcdDevice 0xD000) is refused. Wired mode has its own polling rate and brightness, stored beside the wireless ones."
+}
