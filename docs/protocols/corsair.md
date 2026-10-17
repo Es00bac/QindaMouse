@@ -4,13 +4,33 @@ Decoded from CORSAIR iCUE 4.33.138 (offline MSI, catalogue entry
 `corsair-icue4`, sha256 `67331160...fe206`), without hardware. Driver:
 `qindamouse/drivers/corsair.py`; specs `corsair-*.json` (33 models).
 
+**Verification status (2026-10-17): all hardware writes are pending.**
+The existing command encoder and its recording-device tests establish
+static consistency, not emulated vendor output. Each model now records a
+manifest-backed Windows feature inventory and `driver.write_verification`.
+The shared gate refuses writes even after experimental opt-in. Reading,
+staging and reviewing pure plans remain available. No Corsair case has yet
+reproduced a complete configuration report in the host p-code lab.
+
+The per-model source facts and Windows lists are in
+`docs/verification/corsair-windows-audit.json`. The audit includes the host
+action vocabulary, software macros and application profiles; per-model
+DPI, axis and colour controls; hardware-profile capability; angle snapping,
+lift height, calibration, tilt gestures/calibration, wireless power and
+pairing controls; and every advertised lighting zone/effect. A manifest's
+generic RGB registry alone does not establish that a model has body RGB;
+the lighting list also requires a corresponding body LED in its layout.
+Unresolved hardware profile files, live lighting, host action handling,
+sensor/power commands and framing remain visible gaps. Model-specific
+factory configuration has not been fully decoded, so no partial factory
+reset is advertised as complete.
+
 ## Sources
 
 | Binary | sha256 (first 8) | Image base | What it holds |
 |---|---|---|---|
 | `modules/LegacyProtocols.dll` | `903cdc5e` | `0x180000000` | the NXP ("Nxp2000") protocol, exported C++ names |
 | `iCUE.dll` | `42f8146c` | `0x180000000` | the Bragi protocol (`bragiprotocol`), device features, manifest registry |
-| `BragiFwUpd.exe` | `fdd29522` | `0x140000000` | Bragi transport (firmware updater, same `bragiprotocol` library) |
 | `UniversalKey.dll` | | `0x180000000` | key and LED ids (`UniversalKey::Id`) |
 | `DeviceCommands.dll` | | | command enums (`DpiIndex`, `DeviceStorageMode`) |
 | `modules/<model>.dll` | | | one per model: the JSON device manifest (`:/devices/<model>_manifest.cuebmf`) |
@@ -19,8 +39,31 @@ Decoded from CORSAIR iCUE 4.33.138 (offline MSI, catalogue entry
 and values come from the Qt meta-object tables (`Q_ENUM_NS`), which list
 every key with its value; the meta-object address is given once per enum.
 LegacyProtocols.dll and the iCUE.dll functions named here were decompiled
-with Ghidra (REA); the rest of iCUE.dll and BragiFwUpd.exe were read as
-objdump disassembly.
+with Ghidra (REA). Earlier notes below contain historical updater
+attributions; those paths were not inspected or emulated during this
+handoff and are excluded as current verification oracles. The current
+review is restricted to host configuration DLLs, extracted manifests and
+their exported host function listings. Firmware/update images, updater
+checks and bootloader paths are outside scope.
+
+## Fact and oracle status
+
+| Fact group | Host configuration evidence | Test coverage | Status |
+|---|---|---|---|
+| NXP 64-byte message, type/command fields, report number | `LegacyProtocols.dll` `NxpReport::build` `0x180065560`, `NxpMessage` constructor `0x1800ff0c0`, HID adapters `0x1800ea2e0` / `0x1800e79e0` | `tests.test_driver_corsair` NXP read/plan cases | static; complete sink trace pending |
+| NXP DPI subcommands, storage byte, XY/colour fields, mask/current-stage mapping | `0x180078de0`, `0x180079010`, `0x180078970`, `0x18005a220` | NXP DPI plan tests | static; trace pending |
+| NXP polling interval and stored LED fields | `0x18009e120`, `0x18009dd10`, `0x180092300` | NXP polling/lighting plan tests | static; trace pending |
+| NXP replies, P00/P04/P05 transport distinction | `0x180061180`, `0x180063580`, `0x18005d970` | NXP P00/P04 recording tests | static; descriptor-based selection is an inference |
+| Bragi property identifiers, scalar/colour encoding, update order | `iCUE.dll` tables `0x1828a9a98` / `0x1828a91f8`, setters `0x180c23620`, `0x180c23410`, `0x1815a0b80` | Bragi read/plan tests | static; trace pending |
+| Bragi header form, report number, 64-byte report size and receiver bitmap mapping | header `0x181537e90`; unresolved model-level choices below | Bragi recording tests use the stated assumptions | pending independent host trace; writes blocked |
+| Bragi reply status/error and property timeouts | `0x181530a70`, `0x181530c05`–`0x181530c29`, enum tables | error/timeout tests | static; trace pending |
+| Per-model capabilities, USB identities, keys and factory DPI tables | exact `modules/<model>.dll` embedded host manifest; audit JSON links each model | registry/art tests and NXP factory-read test | static; hardware unconfirmed |
+
+Firmware evidence for every row is out of scope. A recording-device test
+is a hand-authored simulator of the documented protocol, never firmware or
+vendor-code execution. Its synthetic specs explicitly clear pending proof
+only inside the test; registry specs remain blocked and have an opt-in
+regression test covering all 33 models.
 
 ## Which mice use which protocol
 

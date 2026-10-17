@@ -109,12 +109,75 @@
   "driver": {
     "protocol": "nxp",
     "storage": "hardware-profiles",
-    "module": "modules/ironclaw_rgb.dll"
+    "module": "modules/ironclaw_rgb.dll",
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "software-macros",
+        "app-profiles",
+        "action:key",
+        "action:mouse",
+        "action:consumer",
+        "action:macro",
+        "action:text",
+        "action:launch",
+        "action:disabled",
+        "dpi",
+        "polling",
+        "dpi-xy",
+        "dpi-colors",
+        "profiles",
+        "macros",
+        "setting:angle-snapping",
+        "calibration",
+        "lighting",
+        "zone:wheel",
+        "zone:logo",
+        "lighting:rainbow",
+        "lighting:color-pulse",
+        "lighting:color-shift",
+        "lighting:static-custom",
+        "lighting:solid",
+        "lighting:gradient"
+      ],
+      "reason": "Corsair host report builders have static evidence but no complete emulated reference traces for these write paths; Bragi framing assumptions and hardware-profile serialization remain unresolved."
+    }
   },
   "sources": [
     "config modules/ironclaw_rgb.dll manifest: UsbIds, HidProto Nxp2000_mouse, SupportsHardwareProfiles, MaxSupportedPollingRates, PollingRateSupport, Layouts.keyItems (buttons, LEDs)",
     "binary modules/LegacyProtocols.dll 0x18007b6d0 (attachFeatures): SupportsHardwareProfiles -> NxpRestrictedHardwareProfileStorageFeature (profile files, not decoded); NxpPollingRateFeature for PollingRateSupport",
-    "binary modules/LegacyProtocols.dll: framing 0x180065560/0x18005d580, device info 0x18006c3e0, polling 0x18009e120"
+    "binary modules/LegacyProtocols.dll: framing 0x180065560/0x18005d580, device info 0x18006c3e0, polling 0x18009e120",
+    "config modules/ironclaw_rgb.dll embedded host manifest: Windows features from SupportsActions, SupportedLightingTypes, Layouts, DPI/polling, profile, sensor, power and pairing capabilities; docs/verification/corsair-windows-audit.json records per-model facts. Update availability is a host UI flag only; updater paths excluded."
   ],
-  "notes": "This mouse keeps DPI, lighting and buttons in hardware-profile files on the mouse, whose format is not decoded yet: QindaMouse only reads its firmware version and sets the polling rate (which the mouse does not report)."
+  "notes": "This mouse keeps DPI, lighting and buttons in hardware-profile files on the mouse, whose format is not decoded yet: QindaMouse only reads its firmware version and sets the polling rate (which the mouse does not report).",
+  "windows": [
+    "buttons",
+    "software-macros",
+    "app-profiles",
+    "action:key",
+    "action:mouse",
+    "action:consumer",
+    "action:macro",
+    "action:text",
+    "action:launch",
+    "action:disabled",
+    "dpi",
+    "polling",
+    "dpi-xy",
+    "dpi-colors",
+    "profiles",
+    "macros",
+    "setting:angle-snapping",
+    "calibration",
+    "lighting",
+    "zone:wheel",
+    "zone:logo",
+    "lighting:rainbow",
+    "lighting:color-pulse",
+    "lighting:color-shift",
+    "lighting:static-custom",
+    "lighting:solid",
+    "lighting:gradient",
+    "firmware-update"
+  ]
 }

@@ -188,12 +188,79 @@
         "#008080",
         true
       ]
+    },
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "software-macros",
+        "app-profiles",
+        "action:key",
+        "action:mouse",
+        "action:consumer",
+        "action:macro",
+        "action:text",
+        "action:launch",
+        "action:disabled",
+        "dpi",
+        "polling",
+        "dpi-xy",
+        "dpi-colors",
+        "setting:angle-snapping",
+        "setting:lod",
+        "calibration",
+        "lighting",
+        "zone:front",
+        "zone:logo",
+        "lighting:static-custom",
+        "lighting:water-color",
+        "lighting:rainbow",
+        "lighting:color-pulse",
+        "lighting:color-shift",
+        "lighting:watercolor-spectrum",
+        "lighting:solid",
+        "lighting:gradient",
+        "action:dpi"
+      ],
+      "reason": "Corsair host report builders have static evidence but no complete emulated reference traces for these write paths; Bragi framing assumptions and hardware-profile serialization remain unresolved."
     }
   },
   "sources": [
     "config modules/m65_pro_rgb.dll manifest: UsbIds, HidProto Nxp2000_mouse, MinDpi/MaxDpi/DpiStep, MaxDpiSlots, IsSwapedDpiWorkaroundNeeded, SupportsIndependentXYDpi, Performances.defaultDpi (factory stages), SupportedLightingTypes.Hardware, LedColors, MaxSupportedPollingRates, PollingRateSupport, Layouts.keyItems (buttons, LEDs)",
     "binary modules/LegacyProtocols.dll 0x18007b6d0 (attachFeatures): no SupportsHardwareProfiles -> NxpPermanentStorageProfileFeature (DPI, LED colours stored with storage mode Permanent)",
-    "binary modules/LegacyProtocols.dll: framing 0x180065560/0x18005d580, device info 0x18006c3e0, polling 0x18009e120, DPI 0x180078de0/0x180079010/0x180078970, stored LED colour 0x180092300"
+    "binary modules/LegacyProtocols.dll: framing 0x180065560/0x18005d580, device info 0x18006c3e0, polling 0x18009e120, DPI 0x180078de0/0x180079010/0x180078970, stored LED colour 0x180092300",
+    "config modules/m65_pro_rgb.dll embedded host manifest: Windows features from SupportsActions, SupportedLightingTypes, Layouts, DPI/polling, profile, sensor, power and pairing capabilities; docs/verification/corsair-windows-audit.json records per-model facts. Update availability is a host UI flag only; updater paths excluded."
   ],
-  "notes": "The mouse cannot report its DPI, polling or lighting settings (iCUE never reads them either): QindaMouse shows the factory DPI stages from the iCUE manifest and no polling rate until you write your own. Buttons are fixed in firmware: iCUE 4 only remaps them in software."
+  "notes": "The mouse cannot report its DPI, polling or lighting settings (iCUE never reads them either): QindaMouse shows the factory DPI stages from the iCUE manifest and no polling rate until you write your own. Buttons are fixed in firmware: iCUE 4 only remaps them in software.",
+  "windows": [
+    "buttons",
+    "software-macros",
+    "app-profiles",
+    "action:key",
+    "action:mouse",
+    "action:consumer",
+    "action:macro",
+    "action:text",
+    "action:launch",
+    "action:disabled",
+    "dpi",
+    "polling",
+    "dpi-xy",
+    "dpi-colors",
+    "setting:angle-snapping",
+    "setting:lod",
+    "calibration",
+    "lighting",
+    "zone:front",
+    "zone:logo",
+    "lighting:static-custom",
+    "lighting:water-color",
+    "lighting:rainbow",
+    "lighting:color-pulse",
+    "lighting:color-shift",
+    "lighting:watercolor-spectrum",
+    "lighting:solid",
+    "lighting:gradient",
+    "firmware-update",
+    "action:dpi"
+  ]
 }

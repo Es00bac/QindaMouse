@@ -1,0 +1,4574 @@
+{
+  "corsair-dark-core-rgb-pro-se": {
+    "manifest": "modules/dark_core_rgb_pro_se.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "DarkCoreProMouseEffects",
+      "DpiColorSupport": "ShareRgbForAllStages",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 3,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_2000Hz"
+      },
+      "MinDpi": 100,
+      "PairingImplementation": "Manual",
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#00bfff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#00bfff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00bfff",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "PowerPerformance": [
+        "SleepMode_HostControlled_999min",
+        "SleepMode_SeparateSleepTimeoutInPowerSave",
+        "PowerSaveMode_OnlyWireless",
+        "ControllerType_Bragi"
+      ],
+      "ProfilesStorageSize": 3,
+      "SupportedLightingTypes": {
+        "MouseRgbWireless": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsGetBatteryLevel": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSyncHardwareDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "MouseScrollLed",
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3",
+        "MouseSideAccent1Led",
+        "MouseSideAccent2Led",
+        "MouseSideAccent3Led",
+        "MouseSideAccent4Led",
+        "MouseSideAccent5Led",
+        "MouseLogoLed",
+        "MouseSideAccent6Led",
+        "MouseMultiPurposeIndicator"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "calibration",
+      "pairing",
+      "battery",
+      "setting:sleep",
+      "setting:power-save",
+      "lighting",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "firmware-update"
+    ]
+  },
+  "corsair-dark-core-rgb-pro": {
+    "manifest": "modules/dark_core_rgb_pro.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "DarkCoreProMouseEffects",
+      "DpiColorSupport": "ShareRgbForAllStages",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 3,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_2000Hz"
+      },
+      "MinDpi": 100,
+      "PairingImplementation": "Manual",
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#00bfff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#00bfff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00bfff",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "PowerPerformance": [
+        "SleepMode_HostControlled_999min",
+        "SleepMode_SeparateSleepTimeoutInPowerSave",
+        "PowerSaveMode_OnlyWireless",
+        "ControllerType_Bragi"
+      ],
+      "ProfilesStorageSize": 3,
+      "SupportedLightingTypes": {
+        "MouseRgbWireless": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsGetBatteryLevel": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSyncHardwareDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "MouseScrollLed",
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3",
+        "MouseSideAccent1Led",
+        "MouseSideAccent2Led",
+        "MouseSideAccent3Led",
+        "MouseSideAccent4Led",
+        "MouseSideAccent5Led",
+        "MouseLogoLed",
+        "MouseSideAccent6Led",
+        "MouseMultiPurposeIndicator"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "calibration",
+      "pairing",
+      "battery",
+      "setting:sleep",
+      "setting:power-save",
+      "lighting",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "firmware-update"
+    ]
+  },
+  "corsair-glaive-rgb-pro": {
+    "manifest": "modules/glaive_rgb_pro.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "ShareRgbForAllStages",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#00bfff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#00bfff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00bfff",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#00bfff",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "ProfilesStorageSize": 1,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": 3500,
+        "type": "Trace"
+      },
+      "leds": [
+        "MouseFrontLed",
+        "MouseEdgesLed",
+        "MouseLogoLed",
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3",
+        "MouseDpiIndicator4",
+        "MouseDpiIndicator5"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "calibration",
+      "lighting",
+      "zone:front",
+      "zone:underglow",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-glaive-rgb": {
+    "manifest": "modules/glaive_rgb.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "SingleColor",
+      "DpiStep": 1,
+      "MaxDpi": 16000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": null,
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": null,
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": null,
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": null,
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": null,
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "ProfilesStorageSize": 1,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": 3500,
+        "type": "Trace"
+      },
+      "leds": [
+        "MouseFrontLed",
+        "MouseEdgesLed",
+        "MouseLogoLed",
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3",
+        "MouseDpiIndicator4",
+        "MouseDpiIndicator5"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "setting:lod",
+      "calibration",
+      "lighting",
+      "zone:front",
+      "zone:underglow",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-harpoon-rgb-pro": {
+    "manifest": "modules/harpoon_rgb_pro.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "MaxDpi": 12000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 200,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseDpiLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-colors",
+      "firmware-update"
+    ]
+  },
+  "corsair-harpoon-rgb-wireless": {
+    "manifest": "modules/harpoon_rgb_wireless.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 200,
+      "MaxDpi": 10000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 200,
+      "PairingImplementation": "Manual",
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1000,
+                "dpiY": 1000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 5000,
+                "dpiY": 5000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "PowerPerformance": [
+        "SleepMode_HostControlled_999min",
+        "SleepMode_SeparateSleepTimeoutInPowerSave",
+        "PowerSaveMode_OnlyWireless",
+        "ControllerType_Bragi"
+      ],
+      "SupportedLightingTypes": {
+        "MouseRgbWireless": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsGetBatteryLevel": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-colors",
+      "setting:angle-snapping",
+      "pairing",
+      "battery",
+      "setting:sleep",
+      "setting:power-save",
+      "lighting",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "firmware-update"
+    ]
+  },
+  "corsair-harpoon-rgb": {
+    "manifest": "modules/harpoon_rgb.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 250,
+      "MaxDpi": 6000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 250,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 500,
+                "dpiY": 500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1000,
+                "dpiY": 1000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 2000,
+                "dpiY": 2000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#ffff00",
+                "dpiX": 4000,
+                "dpiY": 4000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#0000ff",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#008080",
+                "dpiX": 250,
+                "dpiY": 250,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseDpiLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-colors",
+      "firmware-update"
+    ]
+  },
+  "corsair-ironclaw-rgb-wireless": {
+    "manifest": "modules/ironclaw_rgb_wireless.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "ShareRgbForAllStages",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 3,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "PairingImplementation": "Manual",
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#00bfff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#00bfff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00bfff",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "PowerPerformance": [
+        "SleepMode_HostControlled_999min",
+        "SleepMode_SeparateSleepTimeoutInPowerSave",
+        "PowerSaveMode_OnlyWireless",
+        "ControllerType_Bragi"
+      ],
+      "ProfilesStorageSize": 3,
+      "SupportedLightingTypes": {
+        "MouseRgbWireless": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsGetBatteryLevel": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "MouseFrontLed",
+        "MouseScrollLed",
+        "MouseLogoLed",
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "calibration",
+      "pairing",
+      "battery",
+      "setting:sleep",
+      "setting:power-save",
+      "lighting",
+      "zone:front",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "firmware-update"
+    ]
+  },
+  "corsair-ironclaw-rgb": {
+    "manifest": "modules/ironclaw_rgb.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "ShareRgbForAllStages",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 3,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#00bfff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#00bfff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00bfff",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "ProfilesStorageSize": 3,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": 2300,
+        "type": "Trace"
+      },
+      "leds": [
+        "MouseScrollLed",
+        "MouseDpiIndicator1",
+        "MouseLogoLed",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "calibration",
+      "lighting",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-katar-elite-wireless": {
+    "manifest": "modules/katar_elite_wireless.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "M65RgbUltraWirelessMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High",
+        "Calibrated"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 26000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_2000Hz"
+      },
+      "MinDpi": 100,
+      "PairingImplementation": "Manual",
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1200,
+                "dpiY": 1200,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 200,
+                "dpiY": 200,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "PowerPerformance": [
+        "SleepMode_StoreInDevice",
+        "SleepMode_HostControlled_99min",
+        "SleepMode_SeparateSleepTimeoutInPowerSave",
+        "PowerSaveMode_OnlyWireless",
+        "ControllerType_Bragi"
+      ],
+      "ProfilesStorageSize": 1,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsGetBatteryLevel": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSurfaceCalibration": true,
+      "SupportsSyncDpiWithHardwareProfile": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "setting:lod",
+      "calibration",
+      "pairing",
+      "battery",
+      "setting:sleep",
+      "setting:power-save",
+      "lighting",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-katar-pro-wireless": {
+    "manifest": "modules/katar_pro_wireless.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "MaxDpi": 10000,
+      "MaxDpiSlots": 3,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 200,
+      "PairingImplementation": "Manual",
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PowerPerformance": [
+        "SleepMode_HostControlled_999sec480_999sec30",
+        "SleepMode_StoreInDevice",
+        "SleepMode_SeparateSleepTimeoutInPowerSave",
+        "PowerSaveMode_OnlyWireless",
+        "ControllerType_Bragi",
+        "SupportsResetToDefault"
+      ],
+      "SupportedLightingTypes": {
+        "MouseRgbWireless": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsGetBatteryLevel": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseDpiLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-colors",
+      "pairing",
+      "battery",
+      "setting:sleep",
+      "setting:power-save",
+      "firmware-update",
+      "reset"
+    ]
+  },
+  "corsair-katar-pro-xt": {
+    "manifest": "modules/katar_pro_xt.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "MouseSpecificListEffects",
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 3,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "StaticLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSyncHardwareDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "MouseDpiLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "calibration",
+      "firmware-update"
+    ]
+  },
+  "corsair-katar-pro": {
+    "manifest": "modules/katar_pro.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "MouseSpecificListEffects",
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "MaxDpi": 12400,
+      "MaxDpiSlots": 3,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 200,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "StaticLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseScrollLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-colors",
+      "lighting",
+      "zone:wheel",
+      "lighting:static",
+      "lighting:rainbow",
+      "lighting:water-color",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-katar": {
+    "manifest": "modules/katar.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "SingleColorMouseEffects",
+      "DeviceLiftHeightLevels": [],
+      "DpiStep": 100,
+      "HardwareStorageSlotsCount": 1,
+      "MaxDpi": 8000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": null,
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": null,
+                "dpiX": 2000,
+                "dpiY": 2000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": null,
+                "dpiX": 4000,
+                "dpiY": 4000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": null,
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Custom",
+          "pointerSpeed": 10
+        },
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": null,
+                "dpiX": 600,
+                "dpiY": 600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": null,
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": null,
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": null,
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": false,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Corsair Daz",
+          "pointerSpeed": 12
+        },
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": false,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": null,
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": null,
+                "dpiX": 1800,
+                "dpiY": 1800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": null,
+                "dpiX": 4000,
+                "dpiY": 4000,
+                "enabled": false,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": null,
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": false,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "WoW Bajheera",
+          "pointerSpeed": 1
+        },
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": null,
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": null,
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": null,
+                "dpiX": 4000,
+                "dpiY": 4000,
+                "enabled": false,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": null,
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": false,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Dignitas nvc",
+          "pointerSpeed": 10
+        },
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": null,
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": null,
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": null,
+                "dpiX": 4000,
+                "dpiY": 4000,
+                "enabled": false,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": null,
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": false,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": null,
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Dignitas Zaccubus",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "ProfilesStorageSize": 1,
+      "SupportedLightingTypes": {
+        "MouseSingleColor": {
+          "Hardware": [
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "SingleColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "lighting",
+      "zone:logo",
+      "lighting:static-custom",
+      "lighting:single-color-pulse",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-m55-rgb-pro": {
+    "manifest": "modules/m55_rgb_pro.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "MaxDpi": 12400,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 200,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-colors",
+      "lighting",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-m65-pro-rgb": {
+    "manifest": "modules/m65_pro_rgb.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "HardwareStorageSlotsCount": 1,
+      "MaxDpi": 12000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#ffff00",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#008080",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSyncHardwareDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": 4500,
+        "type": "Trace"
+      },
+      "leds": [
+        "MouseFrontLed",
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "setting:angle-snapping",
+      "setting:lod",
+      "calibration",
+      "lighting",
+      "zone:front",
+      "zone:logo",
+      "lighting:static-custom",
+      "lighting:water-color",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update",
+      "action:dpi"
+    ]
+  },
+  "corsair-m65-rgb-elite-ig": {
+    "manifest": "modules/m65_rgb_elite_ig.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "ProfilesStorageSize": 1,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": 2300,
+        "type": "Trace"
+      },
+      "leds": [
+        "MouseScrollLed",
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "calibration",
+      "lighting",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update",
+      "action:dpi"
+    ]
+  },
+  "corsair-m65-rgb-elite": {
+    "manifest": "modules/m65_rgb_elite.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "ProfilesStorageSize": 1,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": 2300,
+        "type": "Trace"
+      },
+      "leds": [
+        "MouseScrollLed",
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "calibration",
+      "lighting",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update",
+      "action:dpi"
+    ]
+  },
+  "corsair-m65-rgb-ultra-wireless-white": {
+    "manifest": "modules/m65_rgb_ultra_wireless_white.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "M65RgbUltraWirelessMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Lowest",
+        "UltraLow",
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 26000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_2000Hz"
+      },
+      "MinDpi": 100,
+      "PairingImplementation": "Manual",
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1200,
+                "dpiY": 1200,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "PowerPerformance": [
+        "SleepMode_StoreInDevice",
+        "SleepMode_HostControlled_999min15_999min5",
+        "SleepMode_SeparateSleepTimeoutInPowerSave",
+        "PowerSaveMode_OnlyWireless",
+        "ControllerType_Bragi"
+      ],
+      "ProfilesStorageSize": 1,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsGetBatteryLevel": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSurfaceCalibration": true,
+      "SupportsSyncDpiWithHardwareProfile": true,
+      "SupportsTiltCalibration": true,
+      "SupportsTiltGestures": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "setting:lod",
+      "calibration",
+      "setting:tilt-gestures",
+      "setting:tilt-calibration",
+      "pairing",
+      "battery",
+      "setting:sleep",
+      "setting:power-save",
+      "lighting",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update",
+      "action:dpi"
+    ]
+  },
+  "corsair-m65-rgb-ultra-wireless": {
+    "manifest": "modules/m65_rgb_ultra_wireless.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "M65RgbUltraWirelessMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Lowest",
+        "UltraLow",
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 26000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_2000Hz"
+      },
+      "MinDpi": 100,
+      "PairingImplementation": "Manual",
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1200,
+                "dpiY": 1200,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "PowerPerformance": [
+        "SleepMode_StoreInDevice",
+        "SleepMode_HostControlled_999min15_999min5",
+        "SleepMode_SeparateSleepTimeoutInPowerSave",
+        "PowerSaveMode_OnlyWireless",
+        "ControllerType_Bragi"
+      ],
+      "ProfilesStorageSize": 1,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsGetBatteryLevel": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSurfaceCalibration": true,
+      "SupportsSyncDpiWithHardwareProfile": true,
+      "SupportsTiltCalibration": true,
+      "SupportsTiltGestures": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "setting:lod",
+      "calibration",
+      "setting:tilt-gestures",
+      "setting:tilt-calibration",
+      "pairing",
+      "battery",
+      "setting:sleep",
+      "setting:power-save",
+      "lighting",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update",
+      "action:dpi"
+    ]
+  },
+  "corsair-m65-rgb-ultra": {
+    "manifest": "modules/m65_rgb_ultra.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "M65RgbUltraMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Lowest",
+        "UltraLow",
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 26000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_8000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1200,
+                "dpiY": 1200,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "ProfilesStorageSize": 1,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSurfaceCalibration": true,
+      "SupportsSyncDpiWithHardwareProfile": true,
+      "SupportsTiltCalibration": true,
+      "SupportsTiltGestures": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "MouseDpiLed",
+        "MouseLogoLed",
+        "MouseScrollLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "setting:lod",
+      "calibration",
+      "setting:tilt-gestures",
+      "setting:tilt-calibration",
+      "lighting",
+      "zone:logo",
+      "zone:wheel",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update",
+      "action:dpi"
+    ]
+  },
+  "corsair-m65-rgb": {
+    "manifest": "modules/m65_rgb.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "HardwareStorageSlotsCount": 1,
+      "MaxDpi": 8200,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#ffff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#008080",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseScrollLed",
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "setting:angle-snapping",
+      "setting:lod",
+      "lighting",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:static-custom",
+      "lighting:water-color",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update",
+      "action:dpi"
+    ]
+  },
+  "corsair-nightsword-rgb": {
+    "manifest": "modules/nightsword_rgb.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "ShareRgbForAllStages",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 3,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi1",
+            "settings": {
+              "Dpi1": {
+                "color": "#00bfff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#00bfff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00bfff",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "ProfilesStorageSize": 3,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": 3500,
+        "type": "Trace"
+      },
+      "leds": [
+        "MouseFrontLed",
+        "MouseScrollLed",
+        "MouseLogoLed",
+        "MouseEdgesLed",
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "calibration",
+      "lighting",
+      "zone:front",
+      "zone:wheel",
+      "zone:logo",
+      "zone:underglow",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update",
+      "action:dpi"
+    ]
+  },
+  "corsair-sabre-pro": {
+    "manifest": "modules/sabre_pro.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_8000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1200,
+                "dpiY": 1200,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 3200,
+                "dpiY": 3200,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 200,
+                "dpiY": 200,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "MouseDpiLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "setting:angle-snapping",
+      "calibration",
+      "firmware-update"
+    ]
+  },
+  "corsair-sabre-rgb-laser": {
+    "manifest": "modules/sabre_2.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "HardwareStorageSlotsCount": 1,
+      "MaxDpi": 8200,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#ffff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#008080",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 4,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseFrontLed",
+        "MouseScrollLed",
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "setting:angle-snapping",
+      "setting:lod",
+      "lighting",
+      "zone:front",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:static-custom",
+      "lighting:water-color",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-sabre-rgb-optical": {
+    "manifest": "modules/sabre_1.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "HardwareStorageSlotsCount": 1,
+      "MaxDpi": 6400,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#ffff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#008080",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 4,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseFrontLed",
+        "MouseScrollLed",
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "setting:angle-snapping",
+      "setting:lod",
+      "lighting",
+      "zone:front",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:static-custom",
+      "lighting:water-color",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-sabre-rgb-pro-wireless": {
+    "manifest": "modules/sabre_rgb_pro_wireless.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "SabreProWirelessMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High",
+        "Calibrated"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 26000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_2000Hz"
+      },
+      "MinDpi": 100,
+      "PairingImplementation": "Manual",
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1200,
+                "dpiY": 1200,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 3200,
+                "dpiY": 3200,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 200,
+                "dpiY": 200,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "PowerPerformance": [
+        "SleepMode_HostControlled_99min",
+        "SleepMode_SeparateSleepTimeoutInPowerSave",
+        "PowerSaveMode_OnlyWireless",
+        "ControllerType_Bragi"
+      ],
+      "ProfilesStorageSize": 5,
+      "SupportedLightingTypes": {
+        "MouseRgbWireless": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsGetBatteryLevel": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsSyncDpiWithHardwareProfile": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "Key_Profile",
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "setting:lod",
+      "calibration",
+      "pairing",
+      "battery",
+      "setting:sleep",
+      "setting:power-save",
+      "lighting",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-sabre-rgb-pro": {
+    "manifest": "modules/sabre_rgb_pro.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "MouseSpecificListEffects",
+      "DpiColorSupport": "ShareRgbForAllStages",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_8000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi3",
+            "settings": {
+              "Dpi1": {
+                "color": "#ffffff",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#ffffff",
+                "dpiX": 1200,
+                "dpiY": 1200,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#ffffff",
+                "dpiX": 1600,
+                "dpiY": 1600,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#ffffff",
+                "dpiX": 3200,
+                "dpiY": 3200,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 200,
+                "dpiY": 200,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": -1,
+        "type": "DeviceControlled"
+      },
+      "leds": [
+        "MouseScrollLed",
+        "MouseLogoLed",
+        "MouseDpiIndicator1",
+        "MouseDpiIndicator2",
+        "MouseDpiIndicator3"
+      ],
+      "HidProto": "Bragi_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "setting:angle-snapping",
+      "calibration",
+      "lighting",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-sabre-rgb": {
+    "manifest": "modules/sabre_rgb.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "HardwareStorageSlotsCount": 1,
+      "MaxDpi": 10000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#ffff00",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#008080",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 4,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseFrontLed",
+        "MouseScrollLed",
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "setting:angle-snapping",
+      "setting:lod",
+      "lighting",
+      "zone:front",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:static-custom",
+      "lighting:water-color",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-sabre": {
+    "manifest": "modules/sabre.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "HardwareStorageSlotsCount": 1,
+      "MaxDpi": 6400,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#ffff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#008080",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 4,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseFrontLed",
+        "MouseScrollLed",
+        "MouseDpiLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "setting:angle-snapping",
+      "setting:lod",
+      "lighting",
+      "zone:front",
+      "zone:wheel",
+      "zone:logo",
+      "lighting:static-custom",
+      "lighting:water-color",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-scimitar-pro-rgb": {
+    "manifest": "modules/scimitar_pro_rgb.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 16000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#ffff00",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#0000ff",
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#008080",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "ProfilesStorageSize": 3,
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": 3500,
+        "type": "Trace"
+      },
+      "leds": [
+        "MouseFrontLed",
+        "MouseScrollLed",
+        "MouseDpiLed",
+        "MouseSideLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "setting:lod",
+      "calibration",
+      "lighting",
+      "zone:front",
+      "zone:wheel",
+      "zone:side",
+      "zone:logo",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:static-custom",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  },
+  "corsair-scimitar-rgb-elite": {
+    "manifest": "modules/scimitar_elite_rgb.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 1,
+      "MaxDpi": 18000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#800080",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#ffff00",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 3,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "ProfilesStorageSize": 3,
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsHardwareProfiles": true,
+      "SupportsIndependentXYDpi": true,
+      "SurfaceCalibrationSupport": {
+        "trace": 3500,
+        "type": "Trace"
+      },
+      "leds": [
+        "MouseFrontLed",
+        "MouseScrollLed",
+        "MouseDpiLed",
+        "MouseSideLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "profiles",
+      "macros",
+      "setting:angle-snapping",
+      "setting:lod",
+      "calibration",
+      "lighting",
+      "zone:front",
+      "zone:wheel",
+      "zone:side",
+      "zone:logo",
+      "firmware-update"
+    ]
+  },
+  "corsair-scimitar": {
+    "manifest": "modules/scimitar.dll",
+    "status": "static; all write paths pending reference execution",
+    "facts": {
+      "BasicLightingSupport": "RgbMouseEffects",
+      "DeviceLiftHeightLevels": [
+        "Low",
+        "Average",
+        "High"
+      ],
+      "DpiColorSupport": "UniqueRgbForEachStage",
+      "DpiStageColorEditable": true,
+      "DpiStep": 100,
+      "HardwareStorageSlotsCount": 1,
+      "MaxDpi": 12000,
+      "MaxDpiSlots": 5,
+      "MaxSupportedPollingRates": {
+        "defaultDevice": "PR_1000Hz"
+      },
+      "MinDpi": 100,
+      "Performances": [
+        {
+          "defaultDpi": {
+            "defaultSettingIndex": "Dpi2",
+            "settings": {
+              "Dpi1": {
+                "color": "#ff0000",
+                "dpiX": 800,
+                "dpiY": 800,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi2": {
+                "color": "#ffffff",
+                "dpiX": 1500,
+                "dpiY": 1500,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi3": {
+                "color": "#00ff00",
+                "dpiX": 3000,
+                "dpiY": 3000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi4": {
+                "color": "#ffff00",
+                "dpiX": 6000,
+                "dpiY": 6000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "Dpi5": {
+                "color": "#00bfff",
+                "dpiX": 9000,
+                "dpiY": 9000,
+                "enabled": true,
+                "independentXY": false
+              },
+              "SniperDpi": {
+                "color": "#008080",
+                "dpiX": 400,
+                "dpiY": 400,
+                "enabled": true,
+                "independentXY": false
+              }
+            }
+          },
+          "liftHeight": 4,
+          "name": "Default",
+          "pointerSpeed": 10
+        }
+      ],
+      "PollingRateSupport": "ReadWrite",
+      "SupportedLightingTypes": {
+        "MouseRgb": {
+          "Hardware": [
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com"
+          ],
+          "Software": [
+            "WaterColorLightingTypeData.lightings.cue.corsair.com",
+            "RainbowLightingTypeData.lightings.cue.corsair.com",
+            "ColorPulseLightingTypeData.lightings.cue.corsair.com",
+            "ColorShiftLightingTypeData.lightings.cue.corsair.com",
+            "WatercolorSpectrumLightingTypeData.lightings.cue.corsair.com",
+            "StaticCustomLightingTypeData.lightings.cue.corsair.com",
+            "SolidLightingTypeData.lightings.cue.corsair.com",
+            "GradientLightingTypeData.lightings.cue.corsair.com"
+          ]
+        }
+      },
+      "SupportsActions": true,
+      "SupportsAngleSnapping": true,
+      "SupportsIndependentXYDpi": true,
+      "SupportsSyncHardwareDpi": true,
+      "leds": [
+        "MouseFrontLed",
+        "MouseScrollLed",
+        "MouseDpiLed",
+        "MouseSideLed",
+        "MouseLogoLed"
+      ],
+      "HidProto": "Nxp2000_mouse",
+      "host_update_offered": true
+    },
+    "windows": [
+      "buttons",
+      "software-macros",
+      "app-profiles",
+      "action:key",
+      "action:mouse",
+      "action:consumer",
+      "action:macro",
+      "action:text",
+      "action:launch",
+      "action:disabled",
+      "dpi",
+      "polling",
+      "dpi-xy",
+      "dpi-colors",
+      "setting:angle-snapping",
+      "setting:lod",
+      "lighting",
+      "zone:front",
+      "zone:wheel",
+      "zone:side",
+      "zone:logo",
+      "lighting:static-custom",
+      "lighting:water-color",
+      "lighting:rainbow",
+      "lighting:color-pulse",
+      "lighting:color-shift",
+      "lighting:watercolor-spectrum",
+      "lighting:solid",
+      "lighting:gradient",
+      "firmware-update"
+    ]
+  }
+}

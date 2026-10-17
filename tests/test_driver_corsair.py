@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import unittest
 from collections import deque
+from dataclasses import replace
 
 from qindamouse import actions as act
 from qindamouse import registry
@@ -21,6 +22,16 @@ SCIMITAR = registry.spec("corsair-scimitar")
 SCIMITAR_PRO = registry.spec("corsair-scimitar-pro-rgb")
 KATAR_ELITE = registry.spec("corsair-katar-elite-wireless")
 KATAR_PRO = registry.spec("corsair-katar-pro")
+
+
+def simulation_spec(spec):
+    """A synthetic spec for exercising the recording-only protocol emulator.
+
+    Real registry specs keep their pending proof and cannot write, even
+    after experimental opt-in. These tests establish static consistency,
+    not hardware readiness or reference-trace coverage.
+    """
+    return replace(spec, driver={**spec.driver, "write_verification": {"pending": []}})
 
 
 def message(*data: int) -> bytes:
@@ -78,7 +89,8 @@ class NxpMouse:
 def nxp_driver(spec=SCIMITAR, node=None, gate=None, mouse=None):
     mouse = mouse or NxpMouse()
     transport = RecordingTransport(mouse)
-    driver = CorsairDriver(spec, transport, gate or WriteGate({spec.id}), node=node)
+    driver = CorsairDriver(simulation_spec(spec) if gate is None else spec, transport,
+                           gate or WriteGate({spec.id}), node=node)
     driver.open()
     return driver, driver.read(), mouse, transport
 
@@ -113,6 +125,21 @@ class NxpReadTests(unittest.TestCase):
         self.assertEqual(config.info["firmware"], "3.05")
         steps = driver.plan(config, _with(config, polling=500))
         self.assertEqual([(s.op, s.data) for s in steps], [("output", frame(0x07, 0x0A, 0, 0, 2))])
+
+
+class VerificationTests(unittest.TestCase):
+    def test_all_registry_models_expose_gaps_and_block_opted_in_writes(self):
+        from qindamouse import parity
+        from qindamouse.verification import pending_features
+        specs = [s for s in registry.load_specs().values() if s.family == "corsair"]
+        self.assertEqual(len(specs), 33)
+        for spec in specs:
+            with self.subTest(model=spec.id):
+                self.assertIn("buttons", spec.windows)
+                self.assertIn("dpi", pending_features(spec))
+                self.assertIn("dpi", parity.gaps(spec))
+                with self.assertRaisesRegex(WriteBlocked, "pending protocol verification"):
+                    WriteGate({spec.id}).check(spec)
 
 
 class NxpPlanTests(unittest.TestCase):
@@ -235,7 +262,8 @@ def katar_elite() -> dict[int, bytes]:
 def bragi_driver(spec=KATAR_ELITE, devices=None, node=None, gate=None):
     device = BragiDevice(devices if devices is not None else {0: katar_elite()})
     transport = RecordingTransport(device)
-    driver = CorsairDriver(spec, transport, gate or WriteGate({spec.id}), node=node)
+    driver = CorsairDriver(simulation_spec(spec) if gate is None else spec, transport,
+                           gate or WriteGate({spec.id}), node=node)
     driver.open()
     return driver, driver.read(), device, transport
 
