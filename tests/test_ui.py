@@ -136,10 +136,11 @@ class WindowTests(unittest.TestCase):
         top = self.view("top")
         element = next(e for e in top["elements"] if e["id"] == "btn-left")
         shape = self.item("btn-left")
-        # A corner of the bounding box outside the curved outline is not the button.
+        # A corner of the bounding box outside the curved outline is not the button
+        # (another button, e.g. a fire key, may sit there in some shells).
         self.backend.buttons.select("right")
         self.click(shape, self.inside(shape, element["bounds"], want=False))
-        self.assertEqual(self.backend.buttons.selected, "right")
+        self.assertNotEqual(self.backend.buttons.selected, "left")
         self.click(shape, self.inside(shape, element["bounds"]))
         self.assertEqual(self.backend.buttons.selected, "left")
 
