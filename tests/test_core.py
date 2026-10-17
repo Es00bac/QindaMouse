@@ -35,6 +35,13 @@ class ActionTests(unittest.TestCase):
         with self.assertRaises(act.ActionError):
             act.validate({"kind": "key", "usage": 0x1E, "bogus": 1})
 
+    def test_key_names(self):
+        from qindamouse import keys
+        self.assertEqual(act.describe(act.make("key", usage=0x1E, mods=act.MOD_CTRL),
+                                      keys.key_name), "Ctrl+1")
+        self.assertEqual(keys.usage_for("page up"), 0x4B)
+        self.assertEqual(keys.consumer_name(0xCD), "Play/Pause")
+
     def test_describe(self):
         self.assertEqual(act.describe(act.make("key", usage=0x04, mods=3),
                                       key_name=lambda u: "A"), "Ctrl+Shift+A")
