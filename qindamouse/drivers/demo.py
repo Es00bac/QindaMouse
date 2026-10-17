@@ -28,6 +28,17 @@ class DemoDriver(Driver):
         return [WriteStep("call", label=c.describe(self.spec), target="demo.apply",
                           args=(c.kind, c.profile, c.key)) for c in diff(old, new)]
 
+    def warnings(self, old, new):
+        """The real family driver's warnings (pure), so demos show them too."""
+        from ..driver import driver_class
+        try:
+            real = driver_class(self.spec.family)
+        except Exception:
+            return []
+        if real is DemoDriver:
+            return []
+        return real(self.spec, RecordingTransport()).warnings(old, new)
+
     def execute(self, steps, progress=None):
         raise NotImplementedError("use write(); the demo applies whole configs")
 

@@ -381,6 +381,18 @@ class SinowealthDriver(Driver):
         config[0] = MARKER
         return (bytes(config) if bytes(config) != self.config else None), table, macros
 
+    def warnings(self, old: MouseConfig, new: MouseConfig) -> list[str]:
+        kinds = {c.kind for c in diff(old, new)}
+        out = []
+        if "button" in kinds:
+            out.append("The mouse cannot report its button settings, so every button is "
+                       "written as shown here. Bindings made in the vendor software, or "
+                       "before QindaMouse was last opened, are replaced by these.")
+        if "macro" in kinds:
+            out.append("Macro memory cannot be read back: the macros shown here replace "
+                       "whatever is stored in the mouse.")
+        return out
+
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
         config, table, macros = self._images(old, new)
         reports = [(macro_report(buffer, data), f"macro {buffer}")

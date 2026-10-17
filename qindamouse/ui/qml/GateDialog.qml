@@ -48,6 +48,14 @@ Tk.Dialog {
                   ? "QindaMouse saves a backup of the mouse's settings before the first write. This demo writes nothing and the switch lasts until you close the app."
                   : backend.options.experimentalText
         }
+        Tk.Notice {
+            objectName: "gateNotes"
+            visible: (backend.deviceSpec.notes || "").length > 0
+            variant: "warning"
+            iconName: "info"
+            title: "About this mouse"
+            text: backend.deviceSpec.notes || ""
+        }
         Tk.Caption {
             text: "The choice is remembered for this model; turn it off again on the Device page."
             visible: !dialog.device.demo

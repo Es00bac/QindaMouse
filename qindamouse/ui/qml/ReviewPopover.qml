@@ -60,6 +60,18 @@ Tk.Popover {
             text: "Demo mouse: Apply updates the demo. Nothing is sent to hardware."
             Tk.Flex.shrink: 0
         }
+        Repeater {
+            model: popover.staging.warnings || []
+            Tk.Notice {
+                required property string modelData
+                objectName: "reviewWarning"
+                variant: "warning"
+                iconName: "triangle-alert"
+                title: "Before you apply"
+                text: modelData
+                Tk.Flex.shrink: 0
+            }
+        }
         Tk.Notice {
             visible: (popover.staging.planError || "").length > 0
             variant: "warning"

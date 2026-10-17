@@ -132,6 +132,23 @@ class WindowTests(unittest.TestCase):
                     self.spin()
                     self.item(f"btn-{name}")
 
+    def test_driver_warnings_need_confirmation_before_apply(self):
+        self.connect("glorious-model-o")
+        asked = []
+        self.backend.warningsRequested.connect(lambda: asked.append(True))
+        spec = registry.spec("glorious-model-o")
+        button = next(b for b in spec.buttons if b.default["kind"] == "mouse")
+        self.backend.session.set_binding(button.id, {"kind": "disabled"})
+        self.backend.after_edit()
+        self.backend.setExperimental(True)
+        self.backend.apply()
+        self.spin()
+        self.assertEqual(asked, [True])
+        self.assertTrue(self.backend.staging["hasChanges"])      # nothing written yet
+        self.backend.confirmWarningsAndApply()
+        self.spin()
+        self.assertFalse(self.backend.staging["hasChanges"])
+
     def test_read_only_mouse_explains_instead_of_offering_actions(self):
         self.connect("razer-naga-pro")
         self.backend.buttons.select("left")

@@ -210,6 +210,15 @@ class MouseSession:
             return []
         return self.driver.plan(self.device_config, self.staged)
 
+    def warnings(self) -> list[str]:
+        """What the driver says the owner should know before this write."""
+        if self.driver is None or not self.changes():
+            return []
+        try:
+            return list(self.driver.warnings(self.device_config, self.staged))
+        except Exception:          # a warning must never block reviewing a change
+            return []
+
     def discard(self) -> None:
         if self.device_config is not None:
             self._set_device_config(self.device_config)

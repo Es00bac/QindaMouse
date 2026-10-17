@@ -39,6 +39,7 @@ class MouseBackend(QtCore.QObject):
     statusChanged = QtCore.pyqtSignal()
     backupsChanged = QtCore.pyqtSignal()
     gateRequested = QtCore.pyqtSignal()
+    warningsRequested = QtCore.pyqtSignal()
     message = QtCore.pyqtSignal(str, str, str)      # kind, title, text
     notified = QtCore.pyqtSignal(str, str, str)     # variant, title, text (toast)
 
@@ -61,6 +62,7 @@ class MouseBackend(QtCore.QObject):
         self._spec_map: dict = {}
         self._views: list = []
         self._staging: dict = {}
+        self._warnings_ack: tuple = ()
         self._busy = {"active": False, "text": "", "value": 0, "total": 0}
         self._status: dict = {}
         self._backups: list = []
@@ -341,7 +343,9 @@ class MouseBackend(QtCore.QObject):
         entry = s.entry
         first_write = bool(entry and not entry.demo and spec.support != "verified"
                            and spec.id not in self._backed_up)
+        warnings = s.warnings() if changes else []
         self._staging = {
+            "warnings": warnings,
             "count": len(changes), "hasChanges": bool(changes), "changes": changes,
             "plan": plan, "planError": plan_error, "canUndo": s.can_undo(),
             "canRedo": s.can_redo(), "backupFirst": first_write,
@@ -382,6 +386,10 @@ class MouseBackend(QtCore.QObject):
         if not self._gate_allows():
             self.gateRequested.emit()
             return
+        warnings = self._staging.get("warnings") or []
+        if warnings and self._warnings_ack != self._staging_key():
+            self.warningsRequested.emit()
+            return
         self.macros.stopRecording()
         entry = self.session.entry
         before = set(self.session.backups()) if not entry.demo else set()
@@ -420,6 +428,15 @@ class MouseBackend(QtCore.QObject):
         self._set_busy(False)
         self.after_edit()
         return False, None
+
+    def _staging_key(self) -> tuple:
+        return tuple(c.describe() for c in self.session.changes())
+
+    @QtCore.pyqtSlot()
+    def confirmWarningsAndApply(self) -> None:  # noqa: N802
+        """The owner read the driver's warnings for exactly these changes."""
+        self._warnings_ack = self._staging_key()
+        self.apply()
 
     @QtCore.pyqtSlot()
     def enableExperimentalAndApply(self) -> None:  # noqa: N802

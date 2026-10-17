@@ -76,6 +76,7 @@ Tk.AppWindow {
             toast.show()
         }
         function onGateRequested() { gateDialog.open() }
+        function onWarningsRequested() { warningsDialog.open() }
     }
 
     Shortcut { sequences: [StandardKey.Undo]; onActivated: backend.undo() }
@@ -247,6 +248,7 @@ Tk.AppWindow {
     }
 
     GateDialog { id: gateDialog; objectName: "gateDialog" }
+    WarningsDialog { id: warningsDialog }
     Tk.MessageDialog {
         id: aboutDialog
         title: "QindaMouse"

@@ -126,6 +126,11 @@ class Driver:
         """Pure: the steps that turn ``old`` into ``new``. No I/O."""
         raise NotImplementedError
 
+    def warnings(self, old: MouseConfig, new: MouseConfig) -> list[str]:
+        """Plain-language consequences of writing ``new`` the owner should
+        confirm first (e.g. "every button is rewritten"). Pure, like ``plan``."""
+        return []
+
     def execute(self, steps: Iterable[WriteStep],
                 progress: Callable[[int, int, str], None] | None = None) -> None:
         self.gate.check(self.spec)

@@ -105,6 +105,20 @@ class ReceiverProbeTests(unittest.TestCase):
         self.assertEqual(sorted(s.id for s, _ in found), ["mouse-a", "mouse-b"])
 
 
+class WarningTests(unittest.TestCase):
+    def test_driver_warnings_reach_the_session_in_demo_too(self):
+        spec = registry.spec("glorious-model-o")
+        with tempfile.TemporaryDirectory() as tmp:
+            session = MouseSession(Path(tmp) / "c", Path(tmp) / "d")
+            session.connect(DeviceEntry(spec, None))
+            self.assertEqual(session.warnings(), [])
+            button = next(b for b in spec.buttons if b.default["kind"] == "mouse")
+            session.set_binding(button.id, act.make("disabled"))
+            warnings = session.warnings()
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("every button", warnings[0])
+
+
 class ParamLimitTests(unittest.TestCase):
     def test_limits_are_enforced_by_the_session_and_specs(self):
         from qindamouse.model import SpecError, check_action, spec_from_dict
