@@ -789,6 +789,32 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(driver.read(), config)
 
 
+class R3ReviewFixes(unittest.TestCase):
+    """Regressions for the findings of the third Astra review."""
+
+    def test_combo_modifier_usages_fold_into_the_mask(self):
+        """RDCfg 0x45d280/0x45d820: a modifier usage becomes a mask bit and the
+        ordinary-key byte stays zero; 8f 01 e1 00 is never written."""
+        for action in ({"kind": "key", "usage": 0xE1, "mods": act.MOD_CTRL},
+                       {"kind": "key", "usage": 0xE0, "mods": act.MOD_SHIFT}):
+            action = act.normalize(action)
+            self.assertEqual(hr.encode_button(action), bytes.fromhex("8f030000"))
+        # a single modifier stays a single-key record, as before
+        self.assertEqual(hr.encode_button(act.make("key", usage=0xE0)),
+                         bytes.fromhex("9000e000"))
+        # ordinary keys with modifiers are unchanged
+        self.assertEqual(hr.encode_button(act.make("key", usage=0x1B, mods=act.MOD_CTRL)),
+                         bytes.fromhex("8f011b00"))
+        # the folded record decodes to an editable action that re-encodes it
+        for raw, expected in ((bytes.fromhex("8f030000"), (0xE0, act.MOD_SHIFT)),
+                              (bytes.fromhex("8f0f0000"), (0xE0, 0x0E))):
+            action = hr.decode_button(raw)
+            self.assertEqual((action["usage"], action["mods"]), expected)
+            self.assertEqual(hr.encode_button(action), raw)
+        # 8f 01 00 00 (Ctrl alone as a combo) does not round-trip: stays raw
+        self.assertIsNone(hr.decode_button(bytes.fromhex("8f010000")))
+
+
 class HostTests(unittest.TestCase):
     def test_browser_functions_run_on_the_host(self):
         """RDCfg 0x485ae0: consumer input [id, ff, 1f..25] -> the host performs it."""

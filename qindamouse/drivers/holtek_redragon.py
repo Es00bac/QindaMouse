@@ -228,10 +228,15 @@ def encode_button(action: dict, sniper: dict | None = None, led: int = 0x04,
         mods, usage = action["mods"], action["usage"]
         if usage not in KEY_USAGES:
             raise NotSupported("key usage is outside RDCfg's conversion table")
-        if not mods:
-            return bytes((KEY, 0, usage, 0))
         if mods & ~0x0F:
             raise NotSupported("key records take left Ctrl, Shift, Alt and Win only")
+        if not mods:
+            return bytes((KEY, 0, usage, 0))
+        if 0xE0 <= usage <= 0xE7:
+            # RDCfg 0x45d280 (0x45d820, 0x45da60) converts a modifier usage
+            # through 0x430ac0 into its mask bit and leaves the ordinary-key
+            # byte zero: Ctrl+Shift is 8f 03 00 00, never 8f 01 e1 00.
+            return bytes((COMBO, mods | 1 << (usage - 0xE0), 0, 0))
         return bytes((COMBO, mods, usage, 0))
     if kind == "consumer":
         usage = action["usage"]
@@ -288,6 +293,11 @@ def decode_button(record: bytes, sniper: dict | None = None, led: int = 0x04,
         candidate = act.make("mouse", button=names[kind])
     elif kind == KEY:
         candidate = act.make("key", usage=b2, mods=0)
+    elif kind == COMBO and b1 and not b2 and not b1 & ~0x0F:
+        # Modifier-only combo (8f mm 00 00): the lowest set bit stands for the
+        # key, the rest is the mask; re-encoding folds the bit back in.
+        bit = b1 & -b1
+        candidate = act.make("key", usage=0xE0 + bit.bit_length() - 1, mods=b1 & ~bit)
     elif kind == COMBO and b1:
         candidate = act.make("key", usage=b2, mods=b1)
     elif kind == CONSUMER and b2 == 0xFF and b3 in BROWSER_CODES:
