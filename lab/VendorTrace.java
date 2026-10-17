@@ -1,0 +1,223 @@
+// Emulate an allowlisted host report builder. Never execute vendor code natively.
+// @category QindaMouse.Verification
+
+import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import ghidra.app.emulator.EmulatorHelper;
+import ghidra.app.script.GhidraScript;
+import ghidra.framework.Application;
+import ghidra.pcode.memstate.MemoryFaultHandler;
+import ghidra.program.model.address.Address;
+
+public class VendorTrace extends GhidraScript {
+    private EmulatorHelper emu;
+    private int width;
+    private String sp, pc, resultReg;
+    private JsonArray reports = new JsonArray();
+    private JsonArray calls = new JsonArray();
+
+    private long num(JsonElement e) {
+        String s = e.getAsString();
+        return s.startsWith("0x") ? Long.parseUnsignedLong(s.substring(2), 16) : Long.parseLong(s);
+    }
+
+    private String hex(long value) { return "0x" + Long.toHexString(value); }
+    private Address addr(long value) { return currentProgram.getAddressFactory().getDefaultAddressSpace().getAddress(value); }
+
+    private byte[] bytes(String value) {
+        byte[] out = new byte[value.length() / 2];
+        for (int i = 0; i < out.length; ++i) out[i] = (byte)Integer.parseInt(value.substring(i * 2, i * 2 + 2), 16);
+        return out;
+    }
+
+    private String hexBytes(byte[] value) {
+        StringBuilder s = new StringBuilder();
+        for (byte b : value) s.append(String.format("%02x", b & 255));
+        return s.toString();
+    }
+
+    private long read(long address, int size) {
+        byte[] b = emu.readMemory(addr(address), size);
+        long v = 0;
+        for (int i = size - 1; i >= 0; --i) v = (v << 8) | (b[i] & 255L);
+        return v;
+    }
+
+    private long value(JsonObject selector) {
+        if (selector.has("value")) return num(selector.get("value"));
+        if (selector.has("reg")) return emu.readRegister(selector.get("reg").getAsString()).longValue();
+        if (selector.has("stack")) {
+            int size = selector.has("size") ? (int)num(selector.get("size")) : width;
+            return read(emu.readRegister(sp).longValue() + num(selector.get("stack")), size);
+        }
+        if (selector.has("memory")) {
+            int size = selector.has("size") ? (int)num(selector.get("size")) : width;
+            return read(num(selector.get("memory")), size);
+        }
+        throw new IllegalArgumentException("unknown value selector " + selector);
+    }
+
+    private void ret(JsonObject call, long result) {
+        long stack = emu.readRegister(sp).longValue();
+        long dest = read(stack, width);
+        long pop = call.has("stack_pop") ? num(call.get("stack_pop")) : 0;
+        emu.writeRegister(resultReg, result);
+        emu.writeRegister(sp, stack + width + pop);
+        emu.writeRegister(pc, dest);
+    }
+
+    private int length(long n) {
+        if (n <= 0 || n > 65536) throw new IllegalArgumentException("buffer length out of range: " + n);
+        return (int)n;
+    }
+
+    private void hook(JsonObject hook) {
+        long buffer = value(hook.getAsJsonObject("buffer"));
+        int len = length(value(hook.getAsJsonObject("length")));
+        JsonObject report = new JsonObject();
+        report.addProperty("kind", hook.get("kind").getAsString());
+        report.addProperty("call", hex(num(hook.get("at"))));
+        report.addProperty("buffer", hex(buffer));
+        report.addProperty("data", hexBytes(emu.readMemory(addr(buffer), len)));
+        reports.add(report);
+        ret(hook, hook.has("return") ? value(hook.getAsJsonObject("return")) : len);
+    }
+
+    private void stub(JsonObject stub) {
+        String kind = stub.get("kind").getAsString();
+        JsonObject log = new JsonObject();
+        log.addProperty("at", hex(num(stub.get("at"))));
+        log.addProperty("kind", kind);
+        long result = 0;
+        if (kind.equals("memset") || kind.equals("memcpy")) {
+            long dest = value(stub.getAsJsonObject("dest"));
+            int len = length(value(stub.getAsJsonObject("length")));
+            byte[] data;
+            if (kind.equals("memset")) {
+                data = new byte[len];
+                Arrays.fill(data, (byte)value(stub.getAsJsonObject("value")));
+            } else {
+                data = emu.readMemory(addr(value(stub.getAsJsonObject("src"))), len);
+            }
+            emu.writeMemory(addr(dest), data);
+            log.addProperty("dest", hex(dest));
+            log.addProperty("length", len);
+            result = dest;
+        } else if (kind.equals("return")) {
+            result = value(stub.getAsJsonObject("return"));
+        } else throw new IllegalArgumentException("unknown stub kind " + kind);
+        log.addProperty("return", hex(result));
+        calls.add(log);
+        ret(stub, result);
+    }
+
+    @Override
+    public void run() throws Exception {
+        String[] args = getScriptArgs();
+        if (args.length != 2) throw new IllegalArgumentException("request.json trace.json required");
+        JsonObject request = JsonParser.parseString(Files.readString(Path.of(args[0]))).getAsJsonObject();
+        JsonObject c = request.getAsJsonObject("case");
+        int bits = c.get("bits").getAsInt();
+        width = bits / 8;
+        if (currentProgram.getDefaultPointerSize() != width || currentProgram.getLanguage().isBigEndian())
+            throw new IllegalArgumentException("case ABI differs from imported binary");
+        sp = bits == 32 ? "ESP" : "RSP";
+        pc = bits == 32 ? "EIP" : "RIP";
+        resultReg = bits == 32 ? "EAX" : "RAX";
+        emu = new EmulatorHelper(currentProgram);
+        // Every input register is deterministic; uninitialized RAM is an error.
+        emu.setMemoryFaultHandler(new MemoryFaultHandler() {
+            public boolean unknownAddress(Address a, boolean write) { return false; }
+            public boolean uninitializedRead(Address a, int size, byte[] buf, int offset) {
+                if (a.getAddressSpace().isRegisterSpace() || a.getAddressSpace().isUniqueSpace()) {
+                    Arrays.fill(buf, offset, offset + size, (byte)0);
+                    return true;
+                }
+                return false;
+            }
+        });
+        try {
+            for (JsonElement item : c.getAsJsonArray("memory")) {
+                JsonObject m = item.getAsJsonObject();
+                byte[] initial = m.has("data") ? bytes(m.get("data").getAsString()) : new byte[0];
+                int size = m.has("size") ? (int)num(m.get("size")) : initial.length;
+                byte[] data = new byte[size];
+                System.arraycopy(initial, 0, data, 0, initial.length);
+                emu.writeMemory(addr(num(m.get("address"))), data);
+            }
+            for (Map.Entry<String, JsonElement> reg : c.getAsJsonObject("registers").entrySet())
+                emu.writeRegister(reg.getKey(), new BigInteger(Long.toUnsignedString(num(reg.getValue()))));
+            emu.writeRegister(pc, num(c.get("entry")));
+            Map<Long, JsonObject> hooks = new LinkedHashMap<>(), stubs = new LinkedHashMap<>();
+            if (c.has("hooks")) for (JsonElement h : c.getAsJsonArray("hooks")) {
+                JsonObject hook = h.getAsJsonObject(); hooks.put(num(hook.get("at")), hook);
+            }
+            if (c.has("stubs")) for (JsonElement s : c.getAsJsonArray("stubs")) {
+                JsonObject stub = s.getAsJsonObject(); stubs.put(num(stub.get("at")), stub);
+            }
+            long stop = num(c.get("stop"));
+            int max = c.has("max_steps") ? c.get("max_steps").getAsInt() : 100000;
+            int steps = 0, instructions = 0;
+            while (true) {
+                monitor.checkCancelled();
+                long here = emu.getExecutionAddress().getOffset();
+                if (here == stop) break;
+                if (++steps > max) throw new IllegalStateException("instruction budget exceeded");
+                if (hooks.containsKey(here)) { hook(hooks.get(here)); continue; }
+                if (stubs.containsKey(here)) { stub(stubs.get(here)); continue; }
+                boolean allowed = false;
+                for (JsonElement interval : c.getAsJsonArray("execution")) {
+                    JsonArray pair = interval.getAsJsonArray();
+                    if (num(pair.get(0)) <= here && here < num(pair.get(1))) { allowed = true; break; }
+                }
+                if (!allowed) throw new IllegalStateException("unlisted execution address " + hex(here));
+                if (!emu.step(monitor)) throw new IllegalStateException("p-code failed at " + hex(here) + ": " + emu.getLastError());
+                ++instructions;
+            }
+            JsonArray observations = new JsonArray();
+            if (c.has("observations")) for (JsonElement o : c.getAsJsonArray("observations")) {
+                JsonObject spec = o.getAsJsonObject(), observed = new JsonObject();
+                long address = value(spec.getAsJsonObject("address"));
+                observed.add("id", spec.get("id"));
+                observed.add("kind", spec.get("kind"));
+                observed.addProperty("address", hex(address));
+                observed.addProperty("data", hexBytes(emu.readMemory(addr(address), length(num(spec.get("length"))))));
+                observations.add(observed);
+            }
+            JsonObject oracle = new JsonObject();
+            oracle.addProperty("kind", "ghidra-pcode-host");
+            oracle.addProperty("ghidra_version", Application.getApplicationVersion());
+            oracle.addProperty("language", currentProgram.getLanguageID().toString());
+            oracle.add("source", request.get("source"));
+            oracle.add("case_id", c.get("id"));
+            oracle.add("case_sha256", request.get("case_sha256"));
+            oracle.add("entry", c.get("entry"));
+            oracle.add("stop", c.get("stop"));
+            oracle.add("inputs", c.get("inputs"));
+            oracle.addProperty("instructions", instructions);
+            oracle.addProperty("dispatches", steps);
+            oracle.addProperty("unspecified_registers", "zero");
+            oracle.add("stub_calls", calls);
+            JsonObject result = new JsonObject();
+            result.addProperty("version", 1);
+            result.add("oracle", oracle);
+            result.add("reports", reports);
+            result.add("observations", observations);
+            Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+            Files.writeString(Path.of(args[1]), gson.toJson(result) + "\n");
+            println("Captured " + reports.size() + " reports and " + observations.size() + " records after " + instructions + " p-code instructions");
+        } finally { emu.dispose(); }
+    }
+}

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "oracle": {
+    "kind": "ghidra-pcode-host",
+    "ghidra_version": "12.1.4",
+    "language": "x86:LE:32:default",
+    "source": {
+      "binary": "/mnt/storage/qindamouse-vendor-extra/utechsmart-venus-mmo/unpacked/app/hid.exe",
+      "sha256": "7fae6f5b6f7f18fa95444a3b531f15de4750e77b44a87c204696af50463de88d",
+      "description": "UtechSmart Venus MMO Windows host configuration application; report builder only, never its updater"
+    },
+    "case_id": "active-profile-3-commit",
+    "case_sha256": "544f3bb824d63294a42f4a5f85d9696b013a58937e21e1d06597f043c86a5a4a",
+    "entry": "0x410140",
+    "stop": "0x30000000",
+    "inputs": {
+      "active_profile": 3,
+      "commit": true
+    },
+    "instructions": 57,
+    "dispatches": 62,
+    "unspecified_registers": "zero",
+    "stub_calls": [
+      {
+        "at": "0x448be0",
+        "kind": "memset",
+        "dest": "0x20007bfc",
+        "length": 1024,
+        "return": "0x20007bfc"
+      },
+      {
+        "at": "0x448be0",
+        "kind": "memset",
+        "dest": "0x20007bfc",
+        "length": 1024,
+        "return": "0x20007bfc"
+      },
+      {
+        "at": "0x448bcc",
+        "kind": "return",
+        "return": "0x0"
+      }
+    ]
+  },
+  "reports": [
+    {
+      "kind": "feature",
+      "call": "0x414b48",
+      "buffer": "0x20007bfd",
+      "data": "02f32c00020000000300000000000000"
+    },
+    {
+      "kind": "feature",
+      "call": "0x414b48",
+      "buffer": "0x20007bfd",
+      "data": "02f10201000000000000000000000000"
+    }
+  ],
+  "observations": []
+}

@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "scope": "host-report-builder",
+  "family": "holtek",
+  "source": {
+    "binary": "/mnt/storage/qindamouse-vendor-extra/utechsmart-venus-mmo/unpacked/app/hid.exe",
+    "sha256": "7fae6f5b6f7f18fa95444a3b531f15de4750e77b44a87c204696af50463de88d",
+    "description": "UtechSmart Venus MMO Windows host configuration application; report builder only, never its updater"
+  },
+  "cases": [
+    {
+      "id": "active-profile-3",
+      "bits": 32,
+      "entry": "0x410140",
+      "stop": "0x30000000",
+      "inputs": {
+        "active_profile": 3,
+        "commit": false
+      },
+      "registers": {
+        "ESP": "0x20008000",
+        "ECX": "0x10000000"
+      },
+      "memory": [
+        {
+          "address": "0x10000000",
+          "size": "0x12000"
+        },
+        {
+          "address": "0x10000058",
+          "data": "03000000"
+        },
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x20008000",
+          "data": "0000003000000000"
+        },
+        {
+          "address": "0x4b7ab0",
+          "data": "01000000"
+        }
+      ],
+      "execution": [
+        [
+          "0x410140",
+          "0x41020e"
+        ]
+      ],
+      "hooks": [
+        {
+          "at": "0x414b48",
+          "kind": "feature",
+          "buffer": {
+            "stack": 8
+          },
+          "length": {
+            "stack": 12
+          },
+          "evidence": "hid.exe 0x414b48 hid_send_feature_report import thunk, called by 0x4101a6 and 0x4101e8"
+        }
+      ],
+      "stubs": [
+        {
+          "at": "0x448be0",
+          "kind": "memset",
+          "dest": {
+            "stack": 4
+          },
+          "value": {
+            "stack": 8
+          },
+          "length": {
+            "stack": 12
+          },
+          "evidence": "hid.exe CRT _memset; called by 0x410165 and 0x4101c2"
+        },
+        {
+          "at": "0x448bcc",
+          "kind": "return",
+          "return": {
+            "value": 0
+          },
+          "evidence": "hid.exe __security_check_cookie; process stack-canary validation has no report effects"
+        }
+      ],
+      "expected_reports": 1,
+      "evidence": [
+        "hid.exe 0x410140 active profile builder: object+0x58, feature report 02f32c0002000000pp00, 16 bytes",
+        "hid.exe 0x4101b7 optional commit builder: 02f10201 padded to 16 bytes"
+      ],
+      "max_steps": 1000
+    },
+    {
+      "id": "active-profile-3-commit",
+      "bits": 32,
+      "entry": "0x410140",
+      "stop": "0x30000000",
+      "inputs": {
+        "active_profile": 3,
+        "commit": true
+      },
+      "registers": {
+        "ESP": "0x20008000",
+        "ECX": "0x10000000"
+      },
+      "memory": [
+        {
+          "address": "0x10000000",
+          "size": "0x12000"
+        },
+        {
+          "address": "0x10000058",
+          "data": "03000000"
+        },
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x20008000",
+          "data": "0000003001000000"
+        },
+        {
+          "address": "0x4b7ab0",
+          "data": "01000000"
+        }
+      ],
+      "execution": [
+        [
+          "0x410140",
+          "0x41020e"
+        ]
+      ],
+      "hooks": [
+        {
+          "at": "0x414b48",
+          "kind": "feature",
+          "buffer": {
+            "stack": 8
+          },
+          "length": {
+            "stack": 12
+          },
+          "evidence": "hid.exe 0x414b48 hid_send_feature_report import thunk, called by 0x4101a6 and 0x4101e8"
+        }
+      ],
+      "stubs": [
+        {
+          "at": "0x448be0",
+          "kind": "memset",
+          "dest": {
+            "stack": 4
+          },
+          "value": {
+            "stack": 8
+          },
+          "length": {
+            "stack": 12
+          },
+          "evidence": "hid.exe CRT _memset; called by 0x410165 and 0x4101c2"
+        },
+        {
+          "at": "0x448bcc",
+          "kind": "return",
+          "return": {
+            "value": 0
+          },
+          "evidence": "hid.exe __security_check_cookie; process stack-canary validation has no report effects"
+        }
+      ],
+      "expected_reports": 2,
+      "evidence": [
+        "hid.exe 0x410140 active profile builder: object+0x58, feature report 02f32c0002000000pp00, 16 bytes",
+        "hid.exe 0x4101b7 optional commit builder: 02f10201 padded to 16 bytes"
+      ],
+      "max_steps": 1000
+    }
+  ]
+}
