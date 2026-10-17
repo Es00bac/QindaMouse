@@ -13,6 +13,7 @@ DPI_OPS = ("up", "down", "cycle", "shift", "stage")
 PROFILE_OPS = ("up", "down", "cycle", "select")
 SCROLL_DIRS = ("up", "down", "left", "right")
 MACRO_MODES = ("once", "count", "hold", "toggle")
+FIRE_BUTTONS = ("left", "right", "middle", "key")   # what a rapid-fire press repeats
 
 MOD_CTRL, MOD_SHIFT, MOD_ALT, MOD_GUI = 0x01, 0x02, 0x04, 0x08
 MOD_RCTRL, MOD_RSHIFT, MOD_RALT, MOD_RGUI = 0x10, 0x20, 0x40, 0x80
@@ -26,6 +27,10 @@ class Param:
     minimum: int = 0
     maximum: int = 0xFFFF
     default: object = None
+    # Only specs that list the parameter in ``params`` may use a value other
+    # than the default (model.check_action), so drivers that predate it never
+    # receive one they would ignore.
+    opt_in: bool = False
 
 
 @dataclass(frozen=True)
@@ -46,7 +51,9 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
         Param("dir", "choice", SCROLL_DIRS, default="up"),)),
     ActionKind("fire", "Rapid fire", "Mouse", (
         Param("interval_ms", "int", minimum=1, maximum=255, default=40),
-        Param("count", "int", minimum=0, maximum=255, default=3))),
+        Param("count", "int", minimum=0, maximum=255, default=3),
+        Param("button", "choice", FIRE_BUTTONS, default="left", opt_in=True),
+        Param("usage", "usage", maximum=0xFF, default=0x04, opt_in=True))),   # button "key"
     ActionKind("key", "Keyboard key", "Keyboard", (
         Param("usage", "usage", maximum=0xFF, default=0x04),
         Param("mods", "mods", maximum=0xFF, default=0))),
@@ -67,6 +74,12 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
     ActionKind("lighting-toggle", "Toggle lighting", "Lighting"),
     ActionKind("lighting-cycle", "Cycle lighting effect", "Lighting"),
     ActionKind("layer-shift", "Shift layer", "Performance"),   # hold: the spec's layer
+    ActionKind("polling-up", "Polling rate up", "Performance"),
+    ActionKind("polling-down", "Polling rate down", "Performance"),
+    ActionKind("recoil", "Recoil macro", "Macro", (      # a macro slot played as a gun file
+        Param("slot", "int", maximum=255, default=0),
+        Param("mode", "choice", MACRO_MODES, default="once"),
+        Param("count", "int", minimum=1, maximum=255, default=1))),
 )}
 
 CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")
@@ -142,11 +155,12 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
     if kind == "consumer":
         usage = action.get("usage", 0)
         return consumer_name(usage) if consumer_name else f"Media 0x{usage:03X}"
-    if kind == "macro":
+    if kind in ("macro", "recoil"):
         mode = action.get("mode", "once")
         suffix = f" x{action.get('count', 1)}" if mode == "count" else \
             ("" if mode == "once" else f" ({mode})")
-        return f"Macro {action.get('slot', 0) + 1}{suffix}"
+        name = "Macro" if kind == "macro" else "Recoil macro"
+        return f"{name} {action.get('slot', 0) + 1}{suffix}"
     if kind == "dpi":
         op = action.get("op", "cycle")
         if op == "stage":
@@ -160,5 +174,9 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
     if kind == "scroll":
         return f"Scroll {action.get('dir', 'up')}"
     if kind == "fire":
-        return f"Rapid fire {action.get('interval_ms', 40)} ms"
+        button = action.get("button", "left")
+        target = "" if button == "left" else \
+            f" {key_name(action.get('usage', 4)) if key_name else 'key'}" if button == "key" \
+            else f" {button}"
+        return f"Rapid fire{target} {action.get('interval_ms', 40)} ms"
     return spec.label

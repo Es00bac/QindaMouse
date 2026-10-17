@@ -30,6 +30,7 @@ KIND_ICONS = {
     "key": "keyboard", "consumer": "music", "macro": "list-ordered", "dpi": "gauge",
     "profile": "layers", "polling-cycle": "activity", "lighting-toggle": "sun",
     "lighting-cycle": "palette", "layer-shift": "arrow-big-up",
+    "polling-up": "chevrons-up", "polling-down": "chevrons-down", "recoil": "target",
 }
 KIND_HINTS = {
     "default": "Whatever the firmware does with this button out of the box.",
@@ -39,24 +40,28 @@ KIND_HINTS = {
     "lighting-toggle": "Each press turns the lighting on or off.",
     "lighting-cycle": "Each press steps to the next lighting effect.",
     "layer-shift": "While held, the other buttons use their shift-layer bindings.",
+    "polling-up": "Each press steps to the next higher polling rate.",
+    "polling-down": "Each press steps to the next lower polling rate.",
+    "recoil": "Plays a macro slot through the firmware's gun-file (recoil control) function.",
 }
 CHOICE_LABELS = {
     "left": "Left", "right": "Right", "middle": "Middle", "back": "Back",
     "forward": "Forward", "up": "Up", "down": "Down", "cycle": "Cycle",
     "shift": "Sniper", "stage": "Stage", "select": "Select", "once": "Once",
-    "count": "Repeat", "hold": "While held", "toggle": "Toggle",
+    "count": "Repeat", "hold": "While held", "toggle": "Toggle", "key": "Key",
 }
 MODE_LABELS = {
     "off": "Off", "steady": "Steady", "breathing": "Breathing", "cycle": "Spectrum",
     "wave": "Wave", "reactive": "Reactive", "neon": "Neon", "flash": "Flash",
-    "custom": "Custom",
+    "custom": "Custom", "trail": "Trail", "spectrum-breathing": "Spectrum breathing",
 }
 MODE_ICONS = {
     "off": "circle-off", "steady": "sun", "breathing": "wind", "cycle": "palette",
     "wave": "waypoints", "reactive": "zap", "neon": "sparkles", "flash": "zap",
-    "custom": "paintbrush",
+    "custom": "paintbrush", "trail": "orbit", "spectrum-breathing": "blend",
 }
-ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash")
+ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash", "trail",
+                  "spectrum-breathing")
 VIEW_ORDER = ("top", "left", "right", "front", "bottom")
 VIEW_LABELS = {"top": "Top", "left": "Left side", "right": "Right side",
                "front": "Front", "bottom": "Bottom"}
@@ -300,13 +305,15 @@ def macro_event_label(kind: str, code: int) -> str:
         return keys.consumer_name(code)
     if kind == "mouse":
         return dict(MOUSE_CODES).get(code, f"Mouse 0x{code:02X}")
+    if kind == "move":
+        return "Move"
     return "Delay"
 
 
 def macro_event_icon(kind: str, code: int) -> str:
     if kind == "key":
         return "command" if code in keys.MODIFIER_USAGES else "keyboard"
-    return {"mouse": "mouse-pointer", "consumer": "music"}.get(kind, "timer")
+    return {"mouse": "mouse-pointer", "consumer": "music", "move": "move"}.get(kind, "timer")
 
 
 def key_choices() -> list[dict]:
@@ -354,6 +361,7 @@ def options(spec: DeviceSpec | None = None) -> dict:
         "dpiOps": choices("op", _allowed(spec, "dpi", "op", act.DPI_OPS)),
         "profileOps": choices("op", _allowed(spec, "profile", "op", act.PROFILE_OPS)),
         "macroModes": choices("mode", _allowed(spec, "macro", "mode", act.MACRO_MODES)),
+        "fireButtons": choices("button", _allowed(spec, "fire", "button", act.FIRE_BUTTONS)),
         "modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
                       if bit in allowed_bits],
         "keys": [k for k in key_choices() if k["usage"] in keys_allowed],

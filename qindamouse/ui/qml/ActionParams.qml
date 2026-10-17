@@ -15,6 +15,7 @@ Tk.Flex {
     readonly property string kind: action.kind || ""
     readonly property var info: options.kinds[kind] || ({ "hint": "", "label": "" })
     readonly property var macroSlots: backend.macroEditor.state.slots || []
+    readonly property var sniperChoices: (options.limits["dpi.dpi"] || {}).choices || []
 
     function valueIndex(list, value) {
         for (let i = 0; i < list.length; ++i) if (list[i].value === value) return i
@@ -69,6 +70,27 @@ Tk.Flex {
             value: params.action.count || 0; from: 0; to: 255
             tooltip: "Clicks per press"
             onValueModified: function(v) { params.editor.setParam("count", v) }
+        }
+    }
+    Tk.Segmented {
+        objectName: "fireButtonChoice"
+        visible: params.kind === "fire" && params.options.limits["fire.button"] !== undefined
+        stretch: true
+        tooltip: "What each press repeats"
+        model: params.options.fireButtons
+        currentIndex: params.valueIndex(params.options.fireButtons, params.action.button || "left")
+        onActivated: function(i) { params.editor.setParam("button", params.options.fireButtons[i].value) }
+    }
+    Tk.PropertyRow {
+        visible: params.kind === "fire" && params.action.button === "key"
+        label: "Key"
+        Tk.ComboBox {
+            objectName: "fireKeyChoice"
+            model: params.options.keys
+            textRole: "text"
+            currentIndex: params.keyIndex(params.action.usage)
+            tooltip: "Key the button repeats"
+            onActivated: function(i) { params.editor.setParam("usage", params.options.keys[i].usage) }
         }
     }
 
@@ -179,7 +201,7 @@ Tk.Flex {
 
     // ---- macro ----
     Tk.PropertyRow {
-        visible: params.kind === "macro"
+        visible: (params.kind === "macro" || params.kind === "recoil")
         label: "Macro"
         Tk.ComboBox {
             objectName: "macroSlotChoice"
@@ -191,7 +213,7 @@ Tk.Flex {
         }
     }
     Tk.PropertyRow {
-        visible: params.kind === "macro"
+        visible: (params.kind === "macro" || params.kind === "recoil")
         label: "Play"
         Tk.Segmented {
             stretch: true
@@ -202,7 +224,7 @@ Tk.Flex {
         }
     }
     Tk.PropertyRow {
-        visible: params.kind === "macro" && params.action.mode === "count"
+        visible: (params.kind === "macro" || params.kind === "recoil") && params.action.mode === "count"
         label: "Times"
         Tk.NumberField {
             value: params.action.count || 1; from: 1; to: 255
@@ -210,7 +232,7 @@ Tk.Flex {
         }
     }
     Tk.Flex {
-        visible: params.kind === "macro"
+        visible: (params.kind === "macro" || params.kind === "recoil")
         direction: Tk.Flex.Row
         Tk.Button {
             text: "Edit macro " + ((params.action.slot || 0) + 1)
@@ -240,7 +262,20 @@ Tk.Flex {
         }
     }
     Tk.PropertyRow {
-        visible: params.kind === "dpi" && params.action.op === "shift"
+        visible: params.kind === "dpi" && params.action.op === "shift" && params.sniperChoices.length > 0
+        label: "Sniper DPI"
+        hint: "Held, the button switches to this DPI; released, it goes back."
+        Tk.ComboBox {
+            objectName: "sniperDpiChoice"
+            model: params.sniperChoices.map(function(v) { return { "text": v + " DPI", "value": v } })
+            textRole: "text"
+            currentIndex: params.sniperChoices.indexOf(params.action.dpi)
+            tooltip: "DPI while the button is held"
+            onActivated: function(i) { params.editor.setParam("dpi", params.sniperChoices[i]) }
+        }
+    }
+    Tk.PropertyRow {
+        visible: params.kind === "dpi" && params.action.op === "shift" && params.sniperChoices.length === 0
         label: "Sniper DPI"
         hint: "Held, the button switches to this DPI; released, it goes back."
         Tk.NumberField {
