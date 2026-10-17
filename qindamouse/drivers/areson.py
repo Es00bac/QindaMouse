@@ -1,40 +1,9 @@
-"""Areson (Compx) driver: UtechSmart Venus Pro, 25a7:fa07 receiver and 25a7:fa08 cable.
+"""Areson host readers and candidate codecs for Venus Pro, M913 and XD7.
 
-The protocol is the Areson part of PROTOCOL.md. Every packet is built by the
-hardware-proven ``venus_protocol`` builders and sequenced the way
-``venus_session`` sends it: each write group starts with READY (03), every
-request waits for its 09 acknowledgement, and the firmware gets 50 ms to
-settle after each one. ``plan`` therefore emits every report followed by a
-50 ms delay, and ``execute`` checks each acknowledgement before going on.
-EEPROM writes persist as soon as they are acknowledged; there is no commit.
-
-Unknown firmware records. A button record (with its event definition, for
-type 05) that the builders would not reproduce byte for byte reads as
-``{"kind": "default"}``; its raw bytes are kept in ``self.unknown[button_id]``
-as ``(record, definition_block)``. ``plan`` writes only buttons whose action
-changed, so an untouched unknown record is never rewritten. When a
-``default`` action must be written for such a button, the stashed bytes are
-written back rather than the factory default, and a successful ``write``
-drops the stash of every button it rebound.
-
-Variants (docs/protocols/areson-oem.md). Specs without spec-level ``driver``
-data get exactly the Venus Pro behaviour (the Redragon M913 runs the same
-tool and firmware). The vendor's later "high-end" OemDrv build (Fantech Aria
-XD7) keeps the framing, records and macros but changes a few things, each
-switched on by spec ``driver`` data:
-
-- ``identify: {cid, mid}``: the startup challenge has length 8 and the
-  answer carries the model's CID/MID (data bytes 4-5) instead of a checked
-  transform; a mouse reporting other ids is refused.
-- ``config_end``: how much of the settings block the vendor reads (the
-  high-end map adds LOD, debounce and sleep records up to 0xb7; they are
-  read and never written).
-- ``dpi_step``: DPI records hold ``dpi / step - 1`` as 10-bit X and Y values,
-  high bits in the record's flag byte (X bits 2-3, Y bits 6-7), instead of a
-  per-sensor table; stage colours at 0x2c are read and written.
-- ``active_stage``: the current-stage record at 0x0004 is written when the
-  active stage changes.
-- ``battery: percent``: status command 04 answers percent and a charging flag.
+Sources and the scope of each offline check are in docs/protocols/areson-oem.md.
+Vendor-derived writes do not require physical-device testing or native traces
+of every path. Unknown encodings remain refused. XD7 profile traversal restores
+the original selection; an explicit protocol block limits reads to that profile.
 """
 from __future__ import annotations
 
@@ -57,6 +26,12 @@ CONFIG_END = 0x00A0        # page 0 block read by the vendor app and venus_sessi
 DEFINITIONS = 0x0100       # 16 event-definition blocks of 0x20 bytes, to 0x02ff
 IMAGE_END = 0x1B00         # everything the vendor application uses (backups)
 STAGE_SLOTS = 5            # DPI records the vendor UI exposes (Cfg.ini DM=5)
+MACRO_SLOTS = 16           # macro slots of one profile (0x0300 + 0x180 * slot)
+CMD_GET_PROFILE = 0x0E     # high-end build 0x451330: answer data[0] = active profile
+CMD_SET_PROFILE = 0x10     # high-end build 0x4514d0: [00 00 00 01 n]
+DPI_LED = 0x004C           # high-end apply 0x411640, LED flag 4: six bytes
+TYPE_PROFILE_SWITCH = 0x09
+TYPE_DPI_LOCK = 0x0A
 
 MOUSE_MASKS = {"left": 0x01, "right": 0x02, "middle": 0x04, "back": 0x08, "forward": 0x10}
 DPI_FUNCTIONS = {"cycle": 1, "up": 2, "down": 3}
@@ -64,12 +39,18 @@ REPEATS = {"once": vp.MACRO_REPEAT_ONCE, "hold": vp.MACRO_REPEAT_HOLD,
            "toggle": vp.MACRO_REPEAT_TOGGLE}
 LIGHT_MODES = {"off": vp.RGB_MODE_OFF, "steady": vp.RGB_MODE_STEADY,
                "breathing": vp.RGB_MODE_BREATHING, "neon": vp.RGB_MODE_NEON}
+# The DPI indicator's effect codes (high-end build: combo items 0x4384c3..0x438595,
+# OFF / Steady / Breathing = tc_led_mode7 / 1 / 2).
+DPI_LED_MODES = {"off": 0, "steady": 1, "breathing": 2}
 # Stored macros use the vendor's modifier codes; QindaMouse macro events carry
 # HID usages, so a modifier is its E0..E7 usage. Right GUI collapses to 08,
 # as in the vendor converter (StMacro_To_HdMacro).
 MACRO_MODIFIERS = {0x01: 0xE0, 0x02: 0xE1, 0x04: 0xE2, 0x08: 0xE3, 0x10: 0xE4,
                    0x20: 0xE5, 0x40: 0xE6}
 MODIFIER_CODES = {usage: code for code, usage in MACRO_MODIFIERS.items()} | {0xE7: 0x08}
+# Key-combination modifiers, one event each in this order (key-data converter:
+# Venus Pro 0x40a970, high-end 0x410de0); right-hand modifiers have no event.
+COMBO_MODIFIERS = (0x01, 0x02, 0x04, 0x08)
 
 
 def _group(reports: list[tuple[bytes, str]]) -> list[WriteStep]:
@@ -96,14 +77,20 @@ def _record(*values: int) -> bytes:
     return bytes(values) + bytes((vp.calc_checksum(values),))
 
 
+def _pair_value(record: bytes) -> int | None:
+    """The value of a two-byte ``[value, 0x55 - value]`` record, None if it does not check."""
+    return record[0] if len(record) == 2 and (record[0] + record[1]) & 0xFF == 0x55 else None
+
+
 def _hex(value, default: int) -> int:
     if value is None:
         return default
     return int(value, 16) if isinstance(value, str) else int(value)
 
 
-def _brightness(raw: int) -> int:          # as venus_session.parse_areson_config
-    return 100 if raw == 0xFF else 0 if raw <= 1 else min(100, round(raw / 3))
+def _brightness(raw: int) -> int | None:
+    levels = vp.RGB_BRIGHTNESS_LEVELS
+    return (levels.index(raw) + 1) * 10 if raw in levels else None
 
 
 def _speed_percent(raw: int) -> int:       # 1 fastest .. 5 slowest -> 100..0 %
@@ -130,10 +117,41 @@ def identify_request(challenge: bytes) -> bytes:
     return vp.build_report(vp.CMD_CHALLENGE, bytes((0, 0, 0, 8)) + challenge + bytes(6))
 
 
+def get_profile_request() -> bytes:
+    """High-end build GetCurProfile (0x451330 -> 0x4513a0): command 0e, no data."""
+    return vp.build_simple(CMD_GET_PROFILE)
+
+
+def set_profile_request(profile: int) -> bytes:
+    """High-end build SetCurProfile (0x4514d0): ``08 10 00 00 00 01 n``."""
+    if not 0 <= profile <= 0xFF:
+        raise DriverError("profile index out of range")
+    return vp.build_report(CMD_SET_PROFILE, bytes((0, 0, 0, 1, profile)) + bytes(9))
+
+
+def combo_block(mods: int, usages) -> bytes:
+    """A key-combination definition block, as the vendor's key-data converter
+    builds it (Venus Pro 0x40a970, high-end 0x410de0): modifier downs (Ctrl,
+    Shift, Alt, Win), the key downs in order, modifier ups in the same order,
+    the key ups in reverse order; ``[count, events..., checksum]``."""
+    if mods & ~0x0F:
+        raise DriverError("key combinations take left Ctrl, Shift, Alt and Win only")
+    bits = [bit for bit in COMBO_MODIFIERS if mods & bit]
+    keys = [u for u in usages if u]
+    if not keys or any(not 0 < u <= 0xFF for u in keys):
+        raise DriverError("a key combination needs one to three key usages")
+    events = ([(0x80, b, 0) for b in bits] + [(0x81, k, 0) for k in keys]
+              + [(0x40, b, 0) for b in bits] + [(0x41, k, 0) for k in reversed(keys)])
+    body = bytes((len(events),)) + bytes(v for event in events for v in event)
+    return body + bytes((vp.calc_checksum(body),))
+
+
 def decode_macro(raw: bytes) -> Macro | None:
     """A slot image (header, events, terminator) as a Macro; None if empty."""
+    if len(raw) < 0x20:
+        return None
     count = raw[0x1F]
-    if not 1 <= count <= vp.MACRO_MAX_EVENTS:
+    if not 1 <= count <= vp.MACRO_MAX_EVENTS or len(raw) < 0x20 + 5 * count:
         return None
     name, length = "", raw[0]
     if 0 < length <= 30 and length % 2 == 0:
@@ -146,7 +164,7 @@ def decode_macro(raw: bytes) -> Macro | None:
         status, code, _, high, low = raw[0x20 + 5 * index:0x25 + 5 * index]
         down, kind, delay = bool(status & 0x80), status & 0x3F, high << 8 | low
         if status & 0xC0 not in (0x80, 0x40):
-            break
+            return None
         if kind == 0x01:
             events.append(MacroEvent("key", code, down, delay))
         elif kind == 0x00 and code in MACRO_MODIFIERS:
@@ -154,7 +172,7 @@ def decode_macro(raw: bytes) -> Macro | None:
         elif kind == 0x04:
             events.append(MacroEvent("mouse", code, down, delay))
         else:
-            break
+            return None       # includes XD7 type05; never return a successful prefix
     return Macro(name, events)
 
 
@@ -162,23 +180,41 @@ def decode_macro(raw: bytes) -> Macro | None:
 class AresonDriver(Driver):
     family = "areson"
     features = frozenset({"battery"})
-    # Every captured Venus Pro uses the PMW3335 table, the vendor's fallback.
-    # PMW3325/3330 builds are told apart by bcdDevice, which HidNode lacks.
-    sensor = vp.SENSOR_3335
-    timeout_ms = 500
+    sensor = vp.SENSOR_3335  # only the node-free offline/demo default
+    timeout_ms = 2200        # policy: vendor's longest ~2s wait plus scheduling slack
 
     def __init__(self, spec, transport, gate=None, node=None):
         super().__init__(spec, transport, gate, node)
-        self.unknown: dict[str, tuple[bytes, bytes]] = {}
+        self.stash: dict[int, dict[str, tuple[bytes, bytes]]] = {0: {}}
         self._index = {b.id: int(b.driver["index"]) for b in spec.buttons}
         self._stage_record = b""
+        self._stage_records: dict[int, bytes] = {}
+        self._led_records: dict[int, bytes] = {}      # DPI indicator records as read
         data = spec.driver                       # variants, see the module docstring
         self._identify = data.get("identify")
         self._config_end = _hex(data.get("config_end"), CONFIG_END)
         self._dpi_step = int(data.get("dpi_step", 0))
+        if not self._dpi_step and node is not None:
+            sensors = {0: vp.SENSOR_3325, 1: vp.SENSOR_3335, 2: vp.SENSOR_3330}
+            if node.release is None or node.release >> 12 not in sensors:
+                raise NotSupported("the USB revision does not identify a supported DPI sensor")
+            self.sensor = sensors[node.release >> 12]
+        self.timeout_ms = 2200 if spec.id == "utechsmart-venus-pro" else 1200
         self._active_stage = bool(data.get("active_stage"))
         self._battery_percent = data.get("battery") == "percent"
         self._slots = spec.dpi.stages if spec.dpi else STAGE_SLOTS
+        led = data.get("dpi_led") or {}
+        self._led_zone = led.get("zone")
+        self._led_levels = tuple(int(v) for v in led.get("brightness", ()))
+        self._settings = [(s, _hex(s.driver["address"], 0)) for s in spec.settings
+                          if "address" in s.driver]
+        self._profiles = max(1, spec.profiles)
+        self.opaque_macros: dict[int, bytes] = {}
+
+    @property
+    def unknown(self) -> dict[str, tuple[bytes, bytes]]:
+        """Profile 1's unknown records (the only profile of a one-profile model)."""
+        return self.stash.setdefault(0, {})
 
     # Transport ---------------------------------------------------------------
     def _exchange(self, report: bytes) -> bytes:
@@ -199,6 +235,9 @@ class AresonDriver(Driver):
             if not vp.report_checksum_valid(response):
                 note = " (a response had a bad checksum)"
                 continue
+            if response[2] != 0:
+                raise DriverError(f"{self.spec.name}: command 0x{command:02x} rejected "
+                                  f"with status 0x{response[2]:02x}")
             return response
         raise DriverError(f"{self.spec.name}: command 0x{command:02x} timed out{note}")
 
@@ -222,6 +261,8 @@ class AresonDriver(Driver):
             try:
                 ids = self._handshake()
                 break
+            except NotSupported:
+                raise
             except (DriverError, TransportError):
                 if attempt == 2:
                     raise
@@ -241,6 +282,8 @@ class AresonDriver(Driver):
         if self._identify:                 # high-end build: length 8, CID/MID in the answer
             response = self._exchange(identify_request(challenge))
             ids = (response[10], response[11])
+            if ids != (int(self._identify["cid"]), int(self._identify["mid"])):
+                raise NotSupported(f"unsupported CID {ids[0]:02x}, MID {ids[1]:02x}")
         else:
             response = self._exchange(vp.build_challenge(challenge))
             if response[5] != 4 or response[6:10] != vp.challenge_response(challenge):
@@ -261,38 +304,114 @@ class AresonDriver(Driver):
             raise DriverError(f"{self.spec.name}: invalid status response")
         return {"battery": response[6] * 10, "cable": bool(response[7])}
 
+    def _current_profile(self) -> int:
+        """Command 0e: the profile the mouse is using (0-based)."""
+        profile = self._exchange(get_profile_request())[6]
+        if profile >= self._profiles:
+            raise DriverError(f"{self.spec.name} reports profile {profile + 1} of "
+                              f"{self._profiles}")
+        return profile
+
+    def _switch(self, profile: int) -> None:
+        self.gate.check(self.spec)
+        self._exchange(set_profile_request(profile))
+        self.transport.sleep(SETTLE_MS)
+
     # Reading -------------------------------------------------------------------
     def read(self) -> MouseConfig:
         self._start_session()
-        image = bytearray(b"\xff" * 0x300)
-        image[0:self._config_end] = self._read(0, self._config_end)
-        image[DEFINITIONS:0x300] = self._read(DEFINITIONS, 0x200)
-        image = bytes(image)
-        if self._identify:
-            self._stage_record = image[0x04:0x06]
-        self.unknown.clear()
-        buttons = {}
-        for b in self.spec.buttons:
-            index = self._index[b.id]
-            action = self._decode_button(image, index)
-            if action is None:
-                self.unknown[b.id] = (image[0x60 + 4 * index:0x64 + 4 * index],
-                                      image[DEFINITIONS + 0x20 * index:
-                                            DEFINITIONS + 0x20 * (index + 1)])
-                action = {"kind": "default"}
-            buttons[b.id] = action
-        macros = self._read_macros()
+        self.stash = {0: {}}
+        self.opaque_macros.clear()
+        if self._profiles == 1:
+            image = self._read_settings_image()
+            profile, macros = self._decode_profile(0, image), self._read_macros(0)
+            info = {}
+            try:
+                info.update(self._battery())
+            except DriverError:
+                pass
+            return MouseConfig([profile], 0, macros, info)
+        if not self.gate.allowed(self.spec):
+            current = self._current_profile()
+            image = self._read_settings_image()
+            profiles = [ProfileConfig({}, None, None, {}) for _ in range(self._profiles)]
+            profiles[current] = self._decode_profile(current, image)
+            info = {"unread_profiles": [p for p in range(self._profiles) if p != current],
+                    "read_note": "only the active profile was read; profile traversal is a gated write"}
+            try:
+                info.update(self._battery())
+            except DriverError:
+                pass
+            return MouseConfig(profiles, current, self._read_macros(current), info)
+        current = self._current_profile()
+        images, macros = {}, {}
+        switched = False
+        try:
+            for p in [current] + [q for q in range(self._profiles) if q != current]:
+                if p != current:
+                    switched = True
+                    self._switch(p)
+                images[p] = self._read_settings_image()
+                macros.update(self._read_macros(p))
+        finally:
+            if switched:
+                self._switch(current)
         info = {}
         try:
             info.update(self._battery())
         except DriverError:
             pass
-        lighting = {self.spec.zones[0].id: self._decode_light(image)} if self.spec.zones else {}
-        profile = ProfileConfig(buttons, self._decode_dpi(image),
-                                vp.POLLING_CODE_TO_RATE.get(image[0]), lighting)
-        return MouseConfig([profile], 0, macros, info)
+        profiles = [self._decode_profile(p, images[p]) for p in range(self._profiles)]
+        return MouseConfig(profiles, current, macros, info)
 
-    def _decode_button(self, image: bytes, index: int) -> dict | None:
+    def _read_settings_image(self) -> bytes:
+        image = bytearray(b"\xff" * 0x300)
+        image[0:self._config_end] = self._read(0, self._config_end)
+        image[DEFINITIONS:0x300] = self._read(DEFINITIONS, 0x200)
+        return bytes(image)
+
+    def _decode_profile(self, profile: int, image: bytes) -> ProfileConfig:
+        stage_record = image[0x04:0x06] if self._identify else self._stage_record
+        self._stage_records[profile] = stage_record
+        stash = self.stash.setdefault(profile, {})
+        stash.clear()
+        buttons = {}
+        for b in self.spec.buttons:
+            index = self._index[b.id]
+            action = self._decode_button(image, index, profile)
+            if action is None:
+                stash[b.id] = (image[0x60 + 4 * index:0x64 + 4 * index],
+                               image[DEFINITIONS + 0x20 * index:
+                                     DEFINITIONS + 0x20 * (index + 1)])
+                action = {"kind": "default"}
+            buttons[b.id] = action
+        lighting = {}
+        for zone in self.spec.zones:
+            if zone.id == self._led_zone:
+                self._led_records[profile] = image[DPI_LED:DPI_LED + 6]
+                lighting[zone.id] = self._decode_dpi_led(image[DPI_LED:DPI_LED + 6])
+            else:
+                lighting[zone.id] = self._decode_light(image)
+        settings = {}
+        for setting, address in self._settings:
+            value = self._decode_setting(setting, image[address:address + 2])
+            if value is not None:
+                settings[setting.id] = value
+        return ProfileConfig(buttons, self._decode_dpi(image, stage_record),
+                             vp.POLLING_CODE_TO_RATE.get(image[0]), lighting, settings)
+
+    @staticmethod
+    def _decode_setting(setting, record: bytes):
+        """A ``[value, 0x55 - value]`` setting record; None when it does not check or
+        holds a value the setting cannot take (the record is then left alone)."""
+        value = _pair_value(record)
+        if value is None:
+            return None
+        if setting.type == "bool":
+            return bool(value) if value in (0, 1) else None
+        return value if setting.problem(value) is None else None
+
+    def _decode_button(self, image: bytes, index: int, profile: int = 0) -> dict | None:
         kind, d1, d2 = image[0x60 + 4 * index:0x63 + 4 * index]
         candidate = None
         if kind == vp.BUTTON_TYPE_DISABLED:
@@ -312,16 +431,21 @@ class AresonDriver(Driver):
         elif kind == vp.BUTTON_TYPE_MACRO and d1 <= 0x0F and d2:
             mode = {vp.MACRO_REPEAT_HOLD: "hold", vp.MACRO_REPEAT_TOGGLE: "toggle",
                     vp.MACRO_REPEAT_ONCE: "once"}.get(d2, "count")
-            candidate = act.make("macro", slot=d1, mode=mode, count=1 if mode != "count" else d2)
+            candidate = act.make("macro", slot=MACRO_SLOTS * profile + d1, mode=mode,
+                                 count=1 if mode != "count" else d2)
         elif kind == vp.BUTTON_TYPE_POLL_RATE:
             candidate = act.make("polling-cycle")
         elif kind == vp.BUTTON_TYPE_RGB_TOGGLE:
             candidate = act.make("lighting-toggle")
+        elif kind == TYPE_PROFILE_SWITCH and "profile" in self.spec.actions:
+            candidate = act.make("profile", op="cycle")
+        elif kind == TYPE_DPI_LOCK and self._dpi_step and self._offers_dpi_lock():
+            candidate = act.make("dpi", op="lock", dpi=(d1 + 1) * self._dpi_step)
         if not candidate:
             return None
         # Accept a decode only if writing it back reproduces the EEPROM exactly.
         try:
-            reports = self._binding_reports(index, candidate)
+            reports = self._binding_reports(index, candidate, profile, allocation=False)
         except DriverError:
             return None
         trial = bytearray(image)
@@ -329,8 +453,11 @@ class AresonDriver(Driver):
             _apply(trial, report)
         return candidate if trial == image else None
 
-    @staticmethod
-    def _decode_definition(block: bytes) -> dict | None:
+    def _offers_dpi_lock(self) -> bool:
+        return "dpi" in self.spec.actions and "lock" in self.spec.limit("dpi", "op").get(
+            "choices", ())
+
+    def _decode_definition(self, block: bytes) -> dict | None:
         count = block[0]
         if not 1 <= count <= 10:
             return None
@@ -345,33 +472,48 @@ class AresonDriver(Driver):
         for e in events:
             if e[0] == 0x80:
                 mods |= e[1]
+        if len(keys) > 1 and "chord" in self.spec.actions and len(keys) <= 3:
+            keys += [0] * (3 - len(keys))
+            return act.make("chord", usage=keys[0], usage2=keys[1], usage3=keys[2], mods=mods)
         return act.make("key", usage=keys[0], mods=mods)
 
-    def _decode_dpi(self, image: bytes) -> DpiConfig:
+    def _decode_dpi(self, image: bytes, stage_record: bytes = b"") -> DpiConfig:
         slots = self._slots
-        count = image[0x02] if 1 <= image[0x02] <= slots else slots
+        count = image[0x02]
+        if not 1 <= count <= slots:
+            raise DriverError("the mouse reports an invalid DPI stage count")
         if self._dpi_step:
             stages = [self._decode_stage(image, slot, slot < count) for slot in range(slots)]
         else:
-            stages = [DpiStage(vp.value_to_dpi(image[0x0C + 4 * slot],
-                                               image[0x0E + 4 * slot] & 1, self.sensor),
-                               enabled=slot < count)
-                      for slot in range(slots)]
+            table = {(raw, flag): dpi for dpi, (raw, flag) in vp.DPI_TABLES[self.sensor].items()}
+            stages = []
+            for slot in range(slots):
+                raw, flags = image[0x0C + 4 * slot], image[0x0E + 4 * slot]
+                dpi = table.get((raw, flags))
+                if dpi is None or image[0x0D + 4 * slot] != raw:
+                    raise DriverError(f"unsupported DPI record {raw:02x}/{flags:02x}")
+                stages.append(DpiStage(dpi, enabled=slot < count))
         # 0x0004 [stage, 0x55 - stage]: read by the vendor at startup and seen to
         # follow the DPI button; the Venus Pro tool never writes it, the
         # high-end one does (``active_stage``).
-        value, check = (self._stage_record + b"\0\0")[:2]
-        active = value if (value + check) & 0xFF == 0x55 and value < count else 0
-        return DpiConfig(stages, active)
+        value, check = (stage_record + b"\0\0")[:2]
+        if (value + check) & 0xFF != 0x55 or value >= count:
+            raise DriverError("the mouse reports an invalid active DPI stage")
+        return DpiConfig(stages, value)
 
     def _decode_stage(self, image: bytes, slot: int, enabled: bool) -> DpiStage:
         """A ``dpi_step`` record [x, y, flags, chk]: 10-bit X/Y, flag bit 4 doubles."""
-        x, y, flags = image[0x0C + 4 * slot:0x0F + 4 * slot]
+        record = image[0x0C + 4 * slot:0x10 + 4 * slot]
+        x, y, flags = record[:3]
+        if _record(x, y, flags) != record or flags & ~0xDC:
+            raise DriverError("the mouse reports an unsupported DPI record")
         unit = self._dpi_step * (2 if flags & 0x10 else 1)
         dpi_x = (x | (flags & 0x0C) << 6) + 1
         dpi_y = (y | (flags & 0xC0) << 2) + 1
         lo, hi = self.spec.dpi.min, self.spec.dpi.max
-        dpi_x, dpi_y = (min(max(v * unit, lo), hi) for v in (dpi_x, dpi_y))
+        dpi_x, dpi_y = dpi_x * unit, dpi_y * unit
+        if not all(lo <= v <= hi for v in (dpi_x, dpi_y)):
+            raise DriverError("the mouse reports an unsupported DPI value")
         color = image[0x2C + 4 * slot:0x2F + 4 * slot]
         valid = _record(*color) == image[0x2C + 4 * slot:0x30 + 4 * slot]
         return DpiStage(dpi_x, None if dpi_y == dpi_x else dpi_y,
@@ -394,12 +536,25 @@ class AresonDriver(Driver):
     def _decode_light(image: bytes) -> ZoneState:
         app = vp.rgb_mode_from_hardware(image[0x58])
         mode = next(name for name, value in LIGHT_MODES.items() if value == app)
-        return ZoneState(mode, (image[0x54], image[0x55], image[0x56]),
-                         _brightness(image[0x5A]), _speed_percent(image[0x5C]))
+        brightness = _brightness(image[0x5A])
+        return ZoneState(mode if brightness is not None else "custom",
+                         (image[0x54], image[0x55], image[0x56]),
+                         brightness if brightness is not None else 50,
+                         _speed_percent(image[0x5C]))
 
-    def _read_macros(self) -> dict[int, Macro]:
+    def _decode_dpi_led(self, record: bytes) -> ZoneState:
+        """The DPI indicator record [mode, ~, brightness, ~, speed, ~] (high-end read
+        0x40fdc0: mode 0x4c, brightness table index of 0x4e, speed 0x50)."""
+        mode = _pair_value(record[0:2])
+        name = next((n for n, code in DPI_LED_MODES.items() if code == mode), "custom")
+        bright, speed = _pair_value(record[2:4]), _pair_value(record[4:6])
+        level = self._led_levels.index(bright) + 1 if bright in self._led_levels else None
+        return ZoneState(name, brightness=50 if level is None else level * 10,
+                         speed=50 if speed is None or not 1 <= speed <= 5 else _speed_percent(speed))
+
+    def _read_macros(self, profile: int = 0) -> dict[int, Macro]:
         macros = {}
-        for slot in range(16):
+        for slot in range(MACRO_SLOTS):
             page, offset = vp.get_macro_slot_info(slot)
             address, raw, need = page << 8 | offset, bytearray(), vp.MACRO_HEADER_SIZE
             while len(raw) < need:         # the header first, then only the used part
@@ -411,11 +566,13 @@ class AresonDriver(Driver):
                     need = vp.MACRO_HEADER_SIZE + 5 * raw[0x1F] + vp.MACRO_TERMINATOR_SIZE
             macro = decode_macro(bytes(raw))
             if macro is not None:
-                macros[slot] = macro
+                macros[MACRO_SLOTS * profile + slot] = macro
+            elif 1 <= raw[0x1F] <= vp.MACRO_MAX_EVENTS:
+                self.opaque_macros[MACRO_SLOTS * profile + slot] = bytes(raw)
         return macros
 
     # Planning --------------------------------------------------------------------
-    def _binding_reports(self, index: int, action: dict) -> list[bytes]:
+    def _binding_reports(self, index: int, action: dict, profile: int = 0, *, allocation=True) -> list[bytes]:
         """The writes venus_session.build_packets_for_key sends for one binding."""
         record, definition = 0x60 + 4 * index, DEFINITIONS + 0x20 * index
         action = act.normalize(action)
@@ -433,14 +590,35 @@ class AresonDriver(Driver):
                 return [*vp.build_key_binding(definition >> 8, definition & 0xFF,
                                               action["usage"], action["mods"]),
                         vp.build_keyboard_bind(record)]
+            if kind == "chord" and "chord" in self.spec.actions:
+                return [*self._chord_writes(definition, action), vp.build_keyboard_bind(record)]
             if kind == "consumer":
+                if action["usage"] not in (0x183,0xCD,0xB7,0xB6,0xB5,0xE9,0xEA,0xE2,0x18A,
+                                            0x192,0x194,0x221,0x223,0x224,0x225,0x226,0x227,0x22A):
+                    raise NotSupported("this consumer usage is absent from the vendor table")
                 return [*vp.build_consumer_binding(definition >> 8, definition & 0xFF,
                                                    action["usage"]),
                         vp.build_keyboard_bind(record)]
             if kind == "macro":
-                return [vp.build_macro_bind(record, action["slot"], self._repeat(action))]
+                slot = action["slot"] - MACRO_SLOTS * profile
+                if allocation and slot != index:
+                    raise NotSupported("the vendor stores a macro in its physical button's slot")
+                if not 0 <= slot < MACRO_SLOTS:
+                    raise NotSupported(f"profile {profile + 1} buttons play macros "
+                                       f"{MACRO_SLOTS * profile + 1}-"
+                                       f"{MACRO_SLOTS * (profile + 1)}")
+                return [vp.build_macro_bind(record, slot, self._repeat(action))]
             if kind == "dpi" and action["op"] in DPI_FUNCTIONS:
                 return [vp.build_dpi_control(record, DPI_FUNCTIONS[action["op"]])]
+            if kind == "dpi" and action["op"] == "lock" and self._dpi_step \
+                    and self._offers_dpi_lock():
+                raw, rest = divmod(action["dpi"], self._dpi_step)
+                if rest or not 1 <= raw <= 0x100:
+                    raise DriverError(f"{self.spec.name} locks DPI in steps of "
+                                      f"{self._dpi_step} up to {0x100 * self._dpi_step}")
+                return [vp.build_memory_write(record, _record(TYPE_DPI_LOCK, raw - 1, 0))]
+            if kind == "profile" and action["op"] == "cycle" and "profile" in self.spec.actions:
+                return [vp.build_memory_write(record, _record(TYPE_PROFILE_SWITCH, 0, 0))]
             if kind == "polling-cycle":
                 return [vp.build_poll_rate_toggle(record)]
             if kind == "lighting-toggle":
@@ -450,6 +628,16 @@ class AresonDriver(Driver):
         raise NotSupported(f"{self.spec.name} buttons cannot do {act.describe(action)}")
 
     @staticmethod
+    def _chord_writes(definition: int, action: dict) -> list[bytes]:
+        """A key combination of up to three items (keys and modifiers), the most
+        the vendor's combo capture (0x42c020 in the high-end build) accepts."""
+        usages = [action["usage"], action["usage2"], action["usage3"]]
+        items = sum(1 for u in usages if u) + bin(action["mods"] & 0x0F).count("1")
+        if items > 3:
+            raise DriverError("the vendor stores at most three keys and modifiers together")
+        return _writes(definition, combo_block(action["mods"], usages))
+
+    @staticmethod
     def _repeat(action: dict) -> int:
         if action["mode"] in REPEATS:
             return REPEATS[action["mode"]]
@@ -457,16 +645,17 @@ class AresonDriver(Driver):
             raise DriverError("a macro repeat count must be 1-253")
         return action["count"]
 
-    def _button_reports(self, button_id: str, action: dict) -> list[bytes]:
+    def _button_reports(self, button_id: str, action: dict, profile: int = 0) -> list[bytes]:
         index = self._index[button_id]
         if action["kind"] != "default":
-            return self._binding_reports(index, action)
-        if button_id in self.unknown:             # restore exactly what was read
-            record, block = self.unknown[button_id]
+            return self._binding_reports(index, action, profile)
+        stash = self.stash.get(profile, {})
+        if button_id in stash:                    # restore exactly what was read
+            record, block = stash[button_id]
             definition = (_writes(DEFINITIONS + 0x20 * index, block)
                           if record[0] == vp.BUTTON_TYPE_KEYBOARD else [])
             return [*definition, vp.build_memory_write(0x60 + 4 * index, record)]
-        return self._binding_reports(index, self.spec.button(button_id).default)
+        return self._binding_reports(index, self.spec.button(button_id).default, profile)
 
     def _dpi_steps(self, old: DpiConfig | None, new: DpiConfig) -> list[WriteStep]:
         enabled = [s for s in new.stages if s.enabled]
@@ -479,27 +668,35 @@ class AresonDriver(Driver):
         if old is not None and records == [vp.dpi_record(s.x, self.sensor)
                                            for s in old.stages if s.enabled]:
             return []          # only the current stage changed; nothing writes it
-        reports = [(vp.build_dpi_stage_count(len(records)), f"DPI: {len(records)} stages")]
-        reports += [(vp.build_dpi(slot, raw, flag=flag), f"DPI stage {slot + 1}: {dpi}")
-                    for slot, (dpi, raw, flag) in enumerate(records)]
+        if any(stage.x not in vp.DPI_TABLES[self.sensor] for stage in enabled):
+            raise NotSupported("a DPI stage is outside this USB revision's sensor table")
+        reports = [(vp.build_dpi(slot, raw, flag=flag), f"DPI stage {slot + 1}: {dpi}")
+                   for slot, (dpi, raw, flag) in enumerate(records)]
+        reports.append((vp.build_dpi_stage_count(len(records)), f"DPI: {len(records)} stages"))
         return _group(reports)
 
     def _step_dpi_steps(self, old: DpiConfig | None, new: DpiConfig,
                         enabled: list[DpiStage]) -> list[WriteStep]:
         """``dpi_step`` variant, in the high-end tool's order: stage records (8-byte
         writes, two records each), stage colours, the stage count, the current stage."""
-        before = [s for s in old.stages if s.enabled] if old is not None else []
-        records = b"".join(self._stage_bytes(s) for s in enabled)
+        if len(new.stages) != self._slots:
+            raise NotSupported(f"all {self._slots} physical DPI slots must be retained")
+        if [stage.enabled for stage in new.stages] != [i < len(enabled) for i in range(self._slots)]:
+            raise NotSupported("this model stores an enabled prefix, not sparse DPI slots")
+        before = old.stages if old is not None else []
+        before_enabled = sum(stage.enabled for stage in before)
         reports = []
-        if len(before) != len(enabled) or \
-                records != b"".join(self._stage_bytes(s) for s in before):
-            reports += [(r, "DPI stages") for r in _writes(0x0C, records, size=8)]
-        for slot, stage in enumerate(enabled):
+        for slot, stage in enumerate(new.stages):
+            raw = self._stage_bytes(stage)
+            if slot >= len(before) or raw != self._stage_bytes(before[slot]):
+                # Individual-stage path0x451db7. Bulk0x451c6f has a different
+                # high-bit encoding and is deliberately not used.
+                reports.append((vp.build_memory_write(0x0C + 4 * slot, raw), "DPI stage"))
             was = before[slot].color if slot < len(before) else None
             if self.spec.dpi.stage_colors and stage.color is not None and stage.color != was:
                 reports.append((vp.build_memory_write(0x2C + 4 * slot, _record(*stage.color)),
                                 f"DPI stage {slot + 1} colour"))
-        if len(before) != len(enabled):
+        if before_enabled != len(enabled):
             reports.append((vp.build_dpi_stage_count(len(enabled)),
                             f"DPI: {len(enabled)} stages"))
         if self._active_stage and (old is None or old.active != new.active):
@@ -516,9 +713,32 @@ class AresonDriver(Driver):
                                        _speed_raw(state.speed))
         return _group([(p, f"lighting: {state.mode}") for p in packets])
 
-    def _macro_steps(self, slot: int, macro: Macro | None) -> list[WriteStep]:
-        if not 0 <= slot <= 15:
-            raise DriverError("macro slots are 0-15")
+    def _dpi_led_record(self, profile: int, state: ZoneState) -> bytes:
+        """What the high-end apply (0x411640, LED flag 4) writes at 0x4c: off is
+        ``00 55``; an effect is [mode, ~, brightness, ~, speed, ~]
+        with brightness from the level table and speed 1-5."""
+        if state.mode == "custom":
+            read = self._led_records.get(profile)
+            if read is None:
+                raise NotSupported(f"{self.spec.name}: pick a DPI indicator effect")
+            return bytes(read)
+        if state.mode not in DPI_LED_MODES:
+            raise NotSupported(f"{self.spec.name}'s DPI indicator has no {state.mode!r} effect")
+        mode = DPI_LED_MODES[state.mode]
+        if mode == 0:
+            return bytes((0, 0x55))
+        level = max(1, min(len(self._led_levels), round(state.brightness / 10)))
+        bright = self._led_levels[level - 1]
+        speed = _speed_raw(state.speed)
+        return bytes((mode, (0x55 - mode) & 0xFF, bright, (0x55 - bright) & 0xFF,
+                      speed, (0x55 - speed) & 0xFF))
+
+    def _macro_steps(self, slot: int, macro: Macro | None, profile: int = 0) -> list[WriteStep]:
+        if slot in self.opaque_macros:
+            raise NotSupported("this macro contains an undecoded event and remains opaque")
+        local = slot - MACRO_SLOTS * profile
+        if not 0 <= local < MACRO_SLOTS:
+            raise DriverError(f"macro slots are 1-{MACRO_SLOTS * self._profiles}")
         if macro is None or not macro.events:
             raise NotSupported("the vendor software never erases a macro slot; overwrite it "
                                "or unbind its buttons instead")
@@ -538,11 +758,13 @@ class AresonDriver(Driver):
                 events.append(vp.MacroEvent.mouse(e.code, e.down, e.delay_ms))
             else:
                 raise NotSupported(f"{self.spec.name} macros cannot hold {e.kind} events")
+        if not self._dpi_step:
+            events = [dataclasses.replace(event, delay_ms=max(3, event.delay_ms)) for event in events]
         try:
             image = vp.build_macro_image(macro.name or "Macro", events)
         except ValueError as exc:
             raise DriverError(f"macro {slot + 1}: {exc}") from None
-        page, offset = vp.get_macro_slot_info(slot)
+        page, offset = vp.get_macro_slot_info(local)
         address = page << 8 | offset
         return _group([(vp.build_macro_chunk((address + start) & 0xFF,
                                              image[start:start + vp.MAX_DATA_LEN],
@@ -550,20 +772,22 @@ class AresonDriver(Driver):
                         f"macro {slot + 1}: bytes {start}-{min(start + 10, len(image)) - 1}")
                        for start in range(0, len(image), vp.MAX_DATA_LEN)])
 
-    def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
-        changes = diff(old, new)
+    def _profile_steps(self, profile: int, changes) -> list[WriteStep]:
+        """The writes of one profile's changes, as the one-profile driver orders them:
+        macros, buttons, then DPI, polling, lighting and settings in diff order."""
         steps: list[WriteStep] = []
         for c in changes:              # macros before the buttons that may play them
             if c.kind == "macro":
-                steps += self._macro_steps(int(c.key), c.new)
+                steps += self._macro_steps(int(c.key), c.new, profile)
         buttons = []
         for c in changes:
             if c.kind == "button":
                 action = act.normalize(c.new)
                 buttons += [(r, f"{c.key}: {act.describe(action)}")
-                            for r in self._button_reports(c.key, action)]
+                            for r in self._button_reports(c.key, action, profile)]
         if buttons:
             steps += _group(buttons)
+        settings = []
         for c in changes:
             if c.kind == "dpi":
                 steps += self._dpi_steps(c.old, c.new)
@@ -573,15 +797,119 @@ class AresonDriver(Driver):
                 steps += _group([(vp.build_report(vp.CMD_WRITE, vp.POLLING_RATE_PAYLOADS[c.new]),
                                   f"polling {c.new} Hz")])
             elif c.kind == "zone":
-                steps += self._light_steps(c.new)
-            elif c.kind == "active-profile":
-                raise NotSupported(f"the {self.spec.name} has one profile")
+                if c.key == self._led_zone:
+                    steps += _group([(vp.build_memory_write(
+                        DPI_LED, self._dpi_led_record(profile, c.new)),
+                        f"DPI indicator: {c.new.mode}")])
+                else:
+                    steps += self._light_steps(c.new)
+            elif c.kind == "setting":
+                settings.append(c)
+        if settings:
+            steps += _group(self._setting_reports(settings))
         return steps
+
+    def _setting_reports(self, changes) -> list[tuple[bytes, str]]:
+        """``[value, 0x55 - value]`` at each setting's address, in the spec's order
+        (the order of the high-end apply 0x411640's flags)."""
+        wanted = {c.key: c.new for c in changes}
+        reports = []
+        for setting, address in self._settings:
+            if setting.id not in wanted:
+                continue
+            value = wanted.pop(setting.id)
+            problem = setting.problem(value)
+            if problem:
+                raise DriverError(problem)
+            raw = int(value)
+            reports.append((vp.build_memory_write(address, _record(raw)),
+                            f"{setting.label}: {setting.text(value)}"))
+        if wanted:
+            raise NotSupported(f"{self.spec.name} has no setting {sorted(wanted)[0]!r}")
+        return reports
+
+    def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
+        changes = diff(old, new)
+        for change in changes:
+            if change.kind == "macro":
+                slot = int(change.key)
+                profile = slot // MACRO_SLOTS
+                local = slot % MACRO_SLOTS
+                bound = any(self._index.get(button) == local and action.get("kind") == "macro"
+                            and action.get("slot") == slot
+                            for button, action in new.profiles[profile].buttons.items())
+                if not bound:
+                    raise NotSupported("the vendor uploads macros only for their assigned physical buttons")
+        if self._profiles == 1:
+            for c in changes:
+                if c.kind == "active-profile":
+                    raise NotSupported(f"the {self.spec.name} has one profile")
+                if c.kind == "setting" and c.profile < 0:
+                    raise NotSupported(f"{self.spec.name} has no setting {c.key!r}")
+            return self._profile_steps(0, changes)
+        by_profile: dict[int, list] = {}
+        for c in changes:
+            if c.kind == "active-profile":
+                continue
+            if c.kind == "macro":
+                profile = int(c.key) // MACRO_SLOTS
+            elif c.profile < 0:
+                raise NotSupported(f"{self.spec.name} keeps its settings per profile")
+            else:
+                profile = c.profile
+            if not 0 <= profile < self._profiles:
+                raise DriverError(f"{self.spec.name} has profiles 1-{self._profiles}")
+            by_profile.setdefault(profile, []).append(c)
+        if not 0 <= new.active_profile < self._profiles:
+            raise DriverError(f"{self.spec.name} has profiles 1-{self._profiles}")
+        steps: list[WriteStep] = []
+        at = old.active_profile
+        for profile in sorted(by_profile, key=lambda p: (p != at, p)):
+            if profile != at:
+                steps += self._switch_steps(profile)
+                at = profile
+            steps += self._profile_steps(profile, by_profile[profile])
+        if at != new.active_profile:
+            steps += self._switch_steps(new.active_profile)
+        return steps
+
+    @staticmethod
+    def _switch_steps(profile: int) -> list[WriteStep]:
+        return [WriteStep("feature", set_profile_request(profile), f"profile {profile + 1}"),
+                WriteStep("delay", ms=SETTLE_MS)]
+
+    def warnings(self, old: MouseConfig, new: MouseConfig) -> list[str]:
+        if self._profiles == 1:
+            return []
+        touched = {c.profile for c in diff(old, new) if c.profile >= 0}
+        touched |= {int(c.key) // MACRO_SLOTS for c in diff(old, new) if c.kind == "macro"}
+        others = sorted(p for p in touched if p != new.active_profile)
+        if not others:
+            return []
+        names = ", ".join(str(p + 1) for p in others)
+        return [f"The mouse stores a profile only while it is active, so writing profile "
+                f"{names} makes it active for a moment; profile {new.active_profile + 1} is "
+                "active again when the write is done."]
 
     # Writing -----------------------------------------------------------------------
     def execute(self, steps, progress=None) -> None:
         self.gate.check(self.spec)
         steps = list(steps)
+        original = self._current_profile() if self._profiles > 1 and any(
+            s.op == "feature" and len(s.data) > 1 and s.data[1] == CMD_SET_PROFILE
+            for s in steps) else None
+        try:
+            self._execute_steps(steps, progress)
+        except Exception as exc:
+            if original is not None:
+                try:
+                    self._switch(original)
+                except Exception as restore_error:
+                    raise DriverError(f"{exc}. Restoring active profile {original + 1} also "
+                                      f"failed: {restore_error}") from exc
+            raise
+
+    def _execute_steps(self, steps, progress=None) -> None:
         for index, step in enumerate(steps):
             if progress:
                 progress(index, len(steps), step.label)
@@ -599,31 +927,45 @@ class AresonDriver(Driver):
                 raise
 
     def write(self, old, new, progress=None):
+        self.gate.check(self.spec)
         steps = super().write(old, new, progress)
         for c in diff(old, new):
             if c.kind == "button" and c.new.get("kind") != "default":
-                self.unknown.pop(c.key, None)
+                self.stash.get(max(c.profile, 0), {}).pop(c.key, None)
+            elif c.kind == "zone" and c.key == self._led_zone:
+                self._led_records[c.profile] = self._dpi_led_record(c.profile, c.new)
         return steps
 
     # Backups and live status ---------------------------------------------------------
     def backup(self) -> dict:
         self._start_session()
-        return {"family": self.family, "start": 0, "data": self._read(0, IMAGE_END).hex()}
+        if self._profiles == 1:
+            return {"family": self.family, "start": 0, "data": self._read(0, IMAGE_END).hex()}
+        if not self.gate.allowed(self.spec):
+            current = self._current_profile()
+            data = self._read(0, IMAGE_END).hex()
+            return {"family": self.family, "start": 0, "data": data, "active": current,
+                    "partial": True, "profiles": {str(current): data}}
+        current = self._current_profile()
+        images = {}
+        switched = False
+        try:
+            for p in [current] + [q for q in range(self._profiles) if q != current]:
+                if p != current:
+                    switched = True
+                    self._switch(p)
+                images[p] = self._read(0, IMAGE_END).hex()
+        finally:
+            if switched:
+                self._switch(current)
+        return {"family": self.family, "start": 0, "data": images[current], "active": current,
+                "profiles": {str(p): data for p, data in sorted(images.items())}}
 
     def restore(self, image: dict) -> None:
-        """Write back every page-aligned 10-byte chunk that differs from the image."""
         self.gate.check(self.spec)
-        data = _image_data(image, self.family, IMAGE_END)
-        current = bytes.fromhex(self.backup()["data"])
-        reports = []
-        for page in range(IMAGE_END >> 8):
-            for offset in range(0, 0x100, vp.MAX_DATA_LEN):
-                at, count = page << 8 | offset, min(vp.MAX_DATA_LEN, 0x100 - offset)
-                if data[at:at + count] != current[at:at + count]:
-                    reports.append((vp.build_flash_write(page, offset, data[at:at + count]),
-                                    f"restore 0x{at:04x}"))
-        if reports:
-            self.execute(_group(reports))
+        raise NotSupported("raw Areson restore is unavailable until writable record ranges "
+                           "and their complete vendor transactions are independently proved")
 
     def status(self) -> dict:
-        return {"active_profile": 0, **self._battery()}
+        active = self._current_profile() if self._profiles > 1 else 0
+        return {"active_profile": active, **self._battery()}

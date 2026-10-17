@@ -14,7 +14,8 @@ from .verification import metadata_error
 
 SUPPORT_LEVELS = ("verified", "read-verified", "decoded")
 LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
-                  "neon", "flash", "custom")
+                  "neon", "flash", "tail", "rave", "flicker", "random",
+                  "reaction", "custom")
 LIGHTING_DIRECTIONS = ("left", "right", "up", "down", "in", "out", "clockwise",
                        "counterclockwise")
 SETTING_TYPES = ("bool", "choice", "range")
@@ -40,6 +41,8 @@ WINDOWS_FEATURES = {
     "firmware-update": "Firmware update",
     "software-macros": "Macros run by the software",
     "app-profiles": "Per-application profiles",
+    "host-mail": "Open mail from the vendor host software",
+    "microphone-mute": "Microphone mute from the vendor host software",
     "layers": "Second button layer (shift)",
 }
 WINDOWS_PREFIXES = ("action", "setting", "lighting", "zone")
@@ -268,7 +271,9 @@ class DeviceSpec:
 
     @property
     def writes_need_opt_in(self) -> bool:
-        return self.support in ("read-verified", "decoded")
+        # Support labels describe evidence, not permission to configure a mouse.
+        # Vendor-derived protocols do not require physical-device confirmation.
+        return False
 
 
 def spec_from_dict(data: dict) -> DeviceSpec:

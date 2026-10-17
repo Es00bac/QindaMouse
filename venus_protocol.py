@@ -710,6 +710,9 @@ def rgb_mode_from_hardware(mode: int) -> int:
     return mapping.get(mode, RGB_MODE_OFF)
 
 
+RGB_BRIGHTNESS_LEVELS = (0x01, 0x1E, 0x3C, 0x5A, 0x80, 0x96, 0xB4, 0xD2, 0xE6, 0xFF)
+
+
 def build_rgb(r: int, g: int, b: int, mode: int = RGB_MODE_STEADY,
               brightness: int = 100) -> bytes:
     """Build the primary RGB LED EEPROM record.
@@ -726,7 +729,7 @@ def build_rgb(r: int, g: int, b: int, mode: int = RGB_MODE_STEADY,
     - Hardware mode: 0x01=Steady, 0x02=Respiration, 0x03=Neon
     - ModeChk = (0x55 - Mode) & 0xFF
     - ColorChk = (0x55 - (R + G + B)) & 0xFF
-    - B1 = brightness * 3, B2 = (0x55 - B1) & 0xFF
+    - B1 is the vendor ten-level brightness table, B2 = (0x55 - B1) & 0xFF
     
     Off (offset 0x58):
     [00, 00, 58, 02, 00, 55, 00, 00, 00, 00, 00, 00, 00, 00]
@@ -751,7 +754,8 @@ def build_rgb(r: int, g: int, b: int, mode: int = RGB_MODE_STEADY,
         color_chk = (0x55 - color_sum) & 0xFF
         
         # Brightness encoding
-        b1 = max(1, min(255, int(brightness * 3)))
+        level = min(range(10), key=lambda i: abs((i + 1) * 10 - brightness))
+        b1 = RGB_BRIGHTNESS_LEVELS[level]
         b2 = (0x55 - b1) & 0xFF
         
         hw_mode = rgb_mode_to_hardware(mode)

@@ -34,6 +34,8 @@ KIND_ICONS = {
     "lighting-cycle": "palette", "layer-shift": "arrow-big-up",
     "host-macro": "wand-sparkles", "text": "type",
     "command": "terminal",
+    "chord": "keyboard",
+    "repeat": "repeat", "polling-step": "arrow-up-down",
 }
 KIND_HINTS = {
     "default": "Whatever the firmware does with this button out of the box.",
@@ -46,6 +48,9 @@ KIND_HINTS = {
     "text": "Types the text (US keyboard layout).",
     "command": "Starts a program with its arguments, without a shell.",
     "layer-shift": "While held, the other buttons use their shift-layer bindings.",
+    "chord": "Several keys pressed together, with modifiers.",
+    "repeat": "One press repeats a mouse button or a key several times.",
+    "polling-step": "Each press raises or lowers the polling rate one step.",
 }
 HOST_NOTE = ("Run by QindaMouse: these work while the QindaMouse input service runs "
              "(Device page).")
@@ -54,18 +59,23 @@ CHOICE_LABELS = {
     "forward": "Forward", "up": "Up", "down": "Down", "cycle": "Cycle",
     "shift": "Sniper", "stage": "Stage", "select": "Select", "once": "Once",
     "count": "Repeat", "hold": "While held", "toggle": "Toggle",
+    "lock": "Lock",
+    "key": "Key",
 }
 MODE_LABELS = {
     "off": "Off", "steady": "Steady", "breathing": "Breathing", "cycle": "Spectrum",
     "wave": "Wave", "reactive": "Reactive", "neon": "Neon", "flash": "Flash",
-    "custom": "Custom",
+    "tail": "Tail", "rave": "Rave", "flicker": "Flicker", "random": "Random",
+    "reaction": "Reaction", "custom": "Custom",
 }
 MODE_ICONS = {
     "off": "circle-off", "steady": "sun", "breathing": "wind", "cycle": "palette",
     "wave": "waypoints", "reactive": "zap", "neon": "sparkles", "flash": "zap",
-    "custom": "paintbrush",
+    "tail": "wind", "rave": "palette", "flicker": "zap", "random": "sparkles",
+    "reaction": "zap", "custom": "paintbrush",
 }
-ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash")
+ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash",
+                  "tail", "rave", "flicker", "random", "reaction")
 VIEW_ORDER = ("top", "left", "right", "front", "bottom")
 VIEW_LABELS = {"top": "Top", "left": "Left side", "right": "Right side",
                "front": "Front", "bottom": "Bottom"}
@@ -79,36 +89,33 @@ DIRECTION_LABELS = {"left": "Left", "right": "Right", "up": "Up", "down": "Down"
 MOUSE_CODES = ((0x01, "Left button"), (0x02, "Right button"), (0x04, "Middle button"),
                (0x08, "Back button"), (0x10, "Forward button"))
 
-# AGENT-NOTE: the wording is deliberately calm. Most specs are `decoded`
-# (protocols read out of vendor software), so the opt-in is the normal path
-# for a new mouse, not an emergency; the backup makes it reversible.
+# Support labels describe the evidence behind the implementation. Hardware
+# ownership/testing is not a condition for using vendor-derived configuration.
 SUPPORT = {
     "verified": {
         "label": "Verified", "variant": "success", "icon": "circle-check",
-        "summary": "Tested on this mouse",
-        "detail": "An owner has confirmed reading and writing these settings on real "
-                  "hardware. Changes apply directly.",
+        "summary": "Configuration protocol verified",
+        "detail": "Configuration behavior is verified against vendor software, "
+                  "reference traffic or device checks. Changes apply directly.",
     },
     "read-verified": {
         "label": "Read-verified", "variant": "info", "icon": "eye",
-        "summary": "Reading confirmed, writing experimental",
-        "detail": "Reading settings is confirmed on real hardware. Writing uses the "
-                  "decoded protocol, which nobody has confirmed on this mouse yet, so "
-                  "you switch it on yourself.",
+        "summary": "Read path verified; vendor-derived writes",
+        "detail": "The read path is verified. Configuration writes use the vendor-derived "
+                  "protocol; physical-device testing is optional.",
     },
     "decoded": {
         "label": "Decoded", "variant": "info", "icon": "search",
         "summary": "Decoded from the vendor's software",
-        "detail": "The protocol was worked out from the vendor's own software and has "
-                  "not been confirmed on real hardware yet. Reading only asks the mouse "
-                  "for its settings; writing is something you switch on yourself.",
+        "detail": "Configuration behavior is decoded from the vendor's utilities and "
+                  "drivers. Available operations use those protocol definitions; "
+                  "physical-device testing is optional.",
     },
 }
 EXPERIMENTAL_TEXT = (
-    "Experimental writes send the decoded protocol to the mouse. Before the first "
-    "write, QindaMouse saves a backup of the mouse's current settings, and Restore "
-    "on the Device page puts them back if a button or setting does not come out as "
-    "expected.")
+    "Configuration uses the vendor-derived protocol. QindaMouse saves a backup "
+    "before the first write to a non-verified device. Restore availability depends "
+    "on the operations its driver implements.")
 
 
 def action_text(action: dict | None) -> str:
@@ -119,9 +126,12 @@ def action_text(action: dict | None) -> str:
 
 def action_keys(action: dict | None) -> list[str]:
     """The keys of a keyboard binding, one entry per key cap."""
-    if not action or action.get("kind") != "key":
+    if not action or action.get("kind") not in ("key", "chord"):
         return []
     mods = [name for bit, name in act.MOD_NAMES if action.get("mods", 0) & bit]
+    if action["kind"] == "chord":
+        return mods + [keys.key_name(action.get(p, 0)) for p in ("usage", "usage2", "usage3")
+                       if action.get(p, 0)]
     return mods + [keys.key_name(action.get("usage", 0))]
 
 
@@ -176,7 +186,7 @@ def pages(spec: DeviceSpec | None) -> list[dict]:
 def support_info(level: str) -> dict:
     info = dict(SUPPORT.get(level, SUPPORT["decoded"]))
     info["level"] = level
-    info["needsOptIn"] = level in ("read-verified", "decoded")
+    info["needsOptIn"] = False
     return info
 
 
@@ -398,6 +408,16 @@ def _allowed(spec: DeviceSpec | None, kind: str, param: str, values) -> list:
     return out
 
 
+def _dpi_lock_values(spec: DeviceSpec | None) -> list[int]:
+    """The DPI values a "dpi" lock binding may hold: the spec's choices, else its range."""
+    if spec is None or spec.dpi is None:
+        return []
+    limit = spec.limit("dpi", "dpi")
+    if "choices" in limit:
+        return list(limit["choices"])
+    return list(range(spec.dpi.min, spec.dpi.max + 1, spec.dpi.step))
+
+
 def options(spec: DeviceSpec | None = None) -> dict:
     """The tables the scene needs, limited to what ``spec``'s firmware can store."""
     mod_bits = [bit for bit, _ in act.MOD_NAMES]
@@ -411,6 +431,12 @@ def options(spec: DeviceSpec | None = None) -> dict:
         "dpiOps": choices("op", _allowed(spec, "dpi", "op", act.DPI_OPS)),
         "profileOps": choices("op", _allowed(spec, "profile", "op", act.PROFILE_OPS)),
         "macroModes": choices("mode", _allowed(spec, "macro", "mode", act.MACRO_MODES)),
+        "repeatButtons": choices("button", _allowed(spec, "repeat", "button",
+                                                     act.MOUSE_BUTTONS + ("key",))),
+        "pollingOps": choices("op", _allowed(spec, "polling-step", "op", ("up", "down"))),
+        "chordModifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
+                           if bit in set(_allowed(spec, "chord", "mods", mod_bits))],
+        "dpiLockValues": [{"value": v, "text": f"{v} DPI"} for v in _dpi_lock_values(spec)],
         "modifiers": [{"bit": bit, "text": name} for bit, name in act.MOD_NAMES
                       if bit in allowed_bits],
         "keys": [k for k in key_choices() if k["usage"] in keys_allowed],

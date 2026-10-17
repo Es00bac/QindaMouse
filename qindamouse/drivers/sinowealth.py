@@ -4,20 +4,18 @@ The protocol is docs/protocols/sinowealth.md, decoded from the vendors' own
 OemDrv builds (class CDrv8948). Two feature reports on the 0xff00:0x0001
 collection: report 05 (6 bytes) carries short commands and their answers,
 report 04 (520 bytes) carries data blocks. Reading state is what the vendor
-tool reads: the product signature (when the spec names one) and profile 1's
-settings block (command 11, then get-feature 04). The button table and the
-macro buffers are write-only: the vendor tool never reads them back and
+tool reads: the product signature (comparison is conditional) and profile 1's
+settings block (command 11, then get-feature 04). No button or macro readback is established through this decoded vendor path; it
 keeps its own copy, so they read as ``{"kind": "default"}`` / no macros.
 
-Settings block (``self.config``, 0x8c bytes as read; the firmware keeps the
-first 0x7b). ``plan`` changes only the bytes of what changed (polling, DPI
+Settings block (``self.config``, 0x8c bytes as read; the declared write length is
+0x7b). ``plan`` changes only the bytes of what changed (polling, DPI
 stages and colours, the lighting effect and its colour) in a copy of what was
 read; every other byte, including effects and settings the driver does not
 model, is written back as read. An effect the spec does not map reads as
 ``custom`` and is kept unless the user picks another one.
 
-Buttons: one 20-record table per write. Because the firmware's table cannot be
-read, a write sets every spec button: buttons left at ``default`` get their
+Buttons: one 20-record table per write. Because this decoded vendor path does not read the table, a write sets every spec button: buttons left at ``default`` get their
 factory action and unused slots the vendor's "no function" record, exactly the
 table the vendor tool would write with those settings.
 """
@@ -26,14 +24,15 @@ from __future__ import annotations
 from .. import actions as act
 from ..diff import diff
 from ..driver import Driver, DriverError, NotSupported, WriteStep, register
-from ..model import DpiConfig, DpiStage, MouseConfig, ProfileConfig, ZoneState
+from ..model import DpiConfig, DpiStage, MouseConfig, ProfileConfig, ZoneState, check_action
 from .areson import _image_data
 
 CMD_ID, DATA_ID = 0x05, 0x04
 CMD_LEN, DATA_LEN = 6, 0x208
 CMD_PSD, CMD_READ_CONFIG = 0x01, 0x11            # profile 1 (0x21, 0x31: profiles 2, 3)
+CMD_DEBOUNCE = 0x1A            # MO FindDev 0x413050 reads it; Apply 0x417730 writes it
 WRITE_CONFIG, WRITE_BUTTONS, WRITE_MACRO = 0x11, 0x12, 0x30
-CONFIG_STORED = 0x7b       # length field of the settings write: bytes the firmware keeps
+CONFIG_STORED = 0x7b       # declared length field; device persistence is not established
 CONFIG_SENT = 0x8c         # bytes the vendor copies into that write
 MARKER = 0x64              # settings byte 0; the vendor refuses a block without it
 SLOTS = 8                  # DPI stage records
@@ -59,6 +58,17 @@ MACRO_MODES = {"once": 1, "count": 1, "toggle": 2, "hold": 4}
 # Macro event classes (high nibble of the event's first byte).
 EV_MOUSE, EV_KEY, EV_MODIFIER = 0x1, 0x5, 0x6
 MODIFIER_BITS = {0xE0: 1, 0xE1: 2, 0xE2: 4, 0xE3: 8, 0xE4: 1, 0xE5: 2, 0xE6: 4, 0xE7: 8}
+
+# Static 108-entry HID/VK table, identical in MO0x5df160 and GXT0x5e73c0.
+# Only the first byte of each pair is an accepted HID keyboard usage.
+KEY_USAGES = frozenset(bytes.fromhex(
+    "64e2291b3a703b713c723d733e743f754076417742784379447a457b04410542"
+    "06430744084509460a470b480c490d4a0e4b0f4c104d114e124f135014511552"
+    "16531754185519561a571b581c591d5a1e311f32203321342235233624372538"
+    "263927302b093914280d2a082c202fdb30dd31dc33ba34de36bc37be38bf35c0"
+    "2ebb2dbd462c47914813492d4a244b214c2e4d234e225226512850254f275961"
+    "5a625b635c645d655e665f67606861696260576b566d556a546f539058fd636e"
+    "e0a2e1a0e2a4e35be4a3e5a1e6a5e75c655d85c287c189c3")[::2])
 
 EFFECT = 0x2D              # selected effect code
 LED_OFF = 0x7A             # written with the effect: 0, or the tool's LedOffVal for "off"
@@ -90,7 +100,7 @@ def macro_report(buffer_id: int, data: bytes) -> bytes:
     return _data_report(WRITE_MACRO, 0x200, bytes((buffer_id,)) + bytes(data))
 
 
-def encode_action(action: dict) -> bytes:
+def encode_action(action: dict, dpi_table: dict | None = None) -> bytes:
     """The four-byte button record the vendor converter (CDrv8948) builds."""
     action = act.normalize(action)
     kind = action["kind"]
@@ -101,10 +111,38 @@ def encode_action(action: dict) -> bytes:
     if kind == "double-click":                 # the vendor's Double Click: 50 ms, twice
         return bytes((0x31, 0x01, 50, 2))
     if kind == "fire":                         # left-click fire: interval, loop count
+        if action["button"] != "left" or not 1 <= action["interval_ms"] <= 255 or not 1 <= action["count"] <= 255:
+            raise NotSupported("Sinowealth fire supports left click with one-byte interval/count")
         return bytes((0x31, 0x01, action["interval_ms"], action["count"]))
+    if kind == "repeat":
+        # The 0xa4 special (MO 0x4147c0 / GXT 0x414180) bursts any mouse button
+        # or a key: [31, mask, interval, count] / [32, usage, interval, count].
+        # Its domains are the Fire key's (text.xml: Loop 1-255, Intervals 5-255).
+        if not 5 <= action["interval_ms"] <= 255 or not 1 <= action["count"] <= 255:
+            raise NotSupported("Sinowealth repeat takes a 5-255 ms interval and a 1-255 count")
+        if action["button"] == "key":
+            if action["usage"] not in KEY_USAGES:
+                raise NotSupported(f"key usage 0x{action['usage']:02x} is outside the "
+                                   "vendor conversion table")
+            return bytes((0x32, action["usage"], action["interval_ms"], action["count"]))
+        if action["button"] not in MOUSE_MASKS:
+            raise NotSupported(f"Sinowealth repeats a mouse button or a key, not "
+                               f"{action['button']!r}")
+        return bytes((0x31, MOUSE_MASKS[action["button"]], action["interval_ms"], action["count"]))
     if kind == "scroll":
         return bytes((*SCROLL[action["dir"]], 0, 0))
     if kind == "key":
+        if action["usage"] not in KEY_USAGES:
+            raise NotSupported(f"key usage 0x{action['usage']:02x} is outside the vendor conversion table")
+        return bytes((0x21, action["mods"], action["usage"], 0))
+    if kind == "chord":
+        # The vendor's "Key Combination" (tc_combokey) is one key plus
+        # modifiers in the same record type 0x21; its converter holds no
+        # second plain key.
+        if action["usage2"] or action["usage3"]:
+            raise NotSupported("Sinowealth key combinations hold one key plus modifiers")
+        if action["usage"] not in KEY_USAGES:
+            raise NotSupported(f"key usage 0x{action['usage']:02x} is outside the vendor conversion table")
         return bytes((0x21, action["mods"], action["usage"], 0))
     if kind == "consumer":
         if action["usage"] not in CONSUMER_BITS:
@@ -115,6 +153,14 @@ def encode_action(action: dict) -> bytes:
         return bytes(record)
     if kind == "dpi" and action["op"] in DPI_OPS:
         return bytes((0x41, DPI_OPS[action["op"]], 0, 0))
+    if kind == "dpi" and action["op"] == "lock":
+        # The 0xa6 special ("DPI Lock", tc_snipe): [42, raw register of the
+        # chosen DPI] from the sensor's DPIHW table (MO 0x4147c0 / GXT 0x414180).
+        if dpi_table is None:
+            raise NotSupported("DPI lock needs the mouse's sensor table; read it first")
+        if action["dpi"] not in dpi_table:
+            raise NotSupported(f"DPI {action['dpi']} is not a register of this sensor's ladder")
+        return bytes((0x42, dpi_table[action["dpi"]], 0, 0))
     if kind == "polling-cycle":
         return bytes((0x50, 0x04, 0, 0))
     if kind == "lighting-toggle":
@@ -122,7 +168,11 @@ def encode_action(action: dict) -> bytes:
     if kind == "macro":
         if not 0 <= action["slot"] < MACRO_SLOTS:
             raise NotSupported(f"macro slots are 1-{MACRO_SLOTS}")
+        if action["mode"] not in MACRO_MODES:
+            raise NotSupported("this macro playback mode has no vendor record")
         count = action["count"] if action["mode"] == "count" else 1
+        if not 1 <= count <= 255:
+            raise NotSupported("macro repeat count must fit one byte")
         return bytes((0x70, action["slot"] + 1, MACRO_MODES[action["mode"]], count))
     raise NotSupported(f"buttons cannot do {act.describe(action)}")
 
@@ -138,7 +188,7 @@ def encode_macro(macro) -> bytes:
             continue
         if e.kind == "key" and e.code in MODIFIER_BITS:
             events.append([EV_MODIFIER, e.delay_ms, MODIFIER_BITS[e.code], e.down])
-        elif e.kind == "key" and 0 < e.code <= 0xFF:
+        elif e.kind == "key" and e.code in KEY_USAGES:
             events.append([EV_KEY, e.delay_ms, e.code, e.down])
         elif e.kind == "mouse" and e.code in MOUSE_MASKS.values():
             events.append([EV_MOUSE, e.delay_ms, e.code, e.down])
@@ -166,6 +216,8 @@ class SinowealthDriver(Driver):
         self._slot = {b.id: int(b.driver["slot"]) for b in spec.buttons}
         self._wait = int(data.get("read_wait_ms", 40))
         self._gap = int(data.get("write_gap_ms", 40))
+        self._gxt = data.get("transaction") == "gxt"
+        self._settings_gap = int(data.get("settings_gap_ms", 20))
         self._rgb = tuple(data.get("rgb_order", (0, 1, 2)))
         self._off_value = int(data.get("led_off_value", 0))
         self._effects = {name: int(code) for name, code in data.get("effects", {}).items()}
@@ -178,6 +230,8 @@ class SinowealthDriver(Driver):
                     table[dpi] = raw
                     raw += 1
             self._tables[int(code)] = table
+        self._debounce_cmd = bool(data.get("debounce_command"))
+        self.debounce = None            # ms, as the 0x1a command reports (MO)
 
     # Transport ---------------------------------------------------------------
     def _ask(self, code: int) -> bytes:
@@ -210,8 +264,8 @@ class SinowealthDriver(Driver):
     def read(self) -> MouseConfig:
         self._check_node()
         psd = self.spec.driver.get("psd")
+        answer = self._ask(CMD_PSD)  # both vendors query; PSD config controls comparison
         if psd:
-            answer = self._ask(CMD_PSD)
             if answer[2:6] != bytes.fromhex(psd):
                 raise DriverError(f"{self.spec.name}: product signature {answer[2:6].hex()} "
                                   f"is not {psd}; the vendor tool refuses this firmware too")
@@ -219,27 +273,43 @@ class SinowealthDriver(Driver):
         sensor = self.config[1] & 0x3F
         if sensor not in self._tables:
             raise DriverError(f"{self.spec.name}: sensor code 0x{sensor:02x} is not decoded")
+        device = {"sensor": f"0x{sensor:02x}"}
+        if self._debounce_cmd:
+            # MO FindDev 0x413050: ask command 0x1a, take byte 1; outside 2-8
+            # the tool itself falls back to 5.
+            value = self._ask(CMD_DEBOUNCE)[1]
+            self.debounce = value if 2 <= value <= 8 else 5
+            device["debounce"] = self.debounce
         buttons = {b.id: {"kind": "default"} for b in self.spec.buttons}
         lighting = {}
         if self.spec.zones:
             lighting[self.spec.zones[0].id] = self._decode_light(self.config)
         profile = ProfileConfig(buttons, self._decode_dpi(self.config),
                                 POLLING.get(self.config[2] & 0x0F), lighting)
-        return MouseConfig([profile], 0, {}, {"sensor": f"0x{sensor:02x}"})
+        return MouseConfig([profile], 0, {}, device)
 
-    def _dpi_value(self, raw: int, sensor: int) -> int:
-        """The table DPI of a raw record byte (the nearest entry for an unused slot)."""
-        return min(self._tables[sensor].items(), key=lambda item: (abs(item[1] - raw), item[0]))[0]
+    def _dpi_value(self, raw: int, sensor: int, enabled: bool = True) -> int:
+        values = [dpi for dpi, value in self._tables[sensor].items() if value == raw]
+        if values:
+            return values[0]
+        if enabled:
+            raise DriverError(f"{self.spec.name}: enabled DPI register 0x{raw:02x} is not decoded")
+        # Disabled unknown slots are displayed with a placeholder. Their raw
+        # values remain untouched while disabled, including colour-only edits.
+        return min(self._tables[sensor])
 
     def _decode_dpi(self, config: bytes) -> DpiConfig:
         sensor, xy, disabled = config[1] & 0x3F, bool(config[2] & 0x80), config[4]
         stages = []
+        if (~disabled & 0xff) >> self._stage_slots():
+            raise DriverError("enabled DPI records exceed the represented stage count")
         for slot in range(self._stage_slots()):
+            enabled = not bool(disabled >> slot & 1)
             if xy:
-                x = self._dpi_value(config[5 + 2 * slot], sensor)
-                y = self._dpi_value(config[6 + 2 * slot], sensor)
+                x = self._dpi_value(config[5 + 2 * slot], sensor, enabled)
+                y = self._dpi_value(config[6 + 2 * slot], sensor, enabled)
             else:
-                x = y = self._dpi_value(config[5 + slot], sensor)
+                x = y = self._dpi_value(config[5 + slot], sensor, enabled)
             color = self._dpi_color(config, slot) if self._stage_colors() else None
             stages.append(DpiStage(x, None if y == x else y, color, not disabled >> slot & 1))
         position, active, seen = config[3] >> 4, 0, 0
@@ -292,8 +362,11 @@ class SinowealthDriver(Driver):
         sensor = config[1] & 0x3F
         old_xy = bool(config[2] & 0x80)
         raws = []                        # (x, y) per slot; slots past the shown ones as read
+        known_raw = set(self._tables[sensor].values())
         for slot in range(SLOTS):
-            if slot < len(stages):
+            old_x = config[5 + 2 * slot] if old_xy else config[5 + slot]
+            old_y = config[6 + 2 * slot] if old_xy else old_x
+            if slot < len(stages) and (stages[slot].enabled or {old_x, old_y} <= known_raw):
                 stage = stages[slot]
                 y = stage.x if stage.y is None else stage.y
                 raws.append((self._dpi_raw(stage.x, sensor), self._dpi_raw(y, sensor)))
@@ -302,9 +375,10 @@ class SinowealthDriver(Driver):
             else:
                 raws.append((config[5 + slot], config[5 + slot]))
         disabled = config[4]
-        for slot, stage in enumerate(stages):
-            disabled = disabled & ~(1 << slot) | (0 if stage.enabled else 1 << slot)
-        xy = any(x != y for x, y in raws)
+        for slot in range(self._stage_slots()):
+            enabled = slot < len(stages) and stages[slot].enabled
+            disabled = disabled & ~(1 << slot) | (0 if enabled else 1 << slot)
+        xy = old_xy or any(x != y for x, y in raws)
         config[5:0x15] = bytes(16)
         for slot, (x, y) in enumerate(raws):
             if xy:
@@ -322,7 +396,10 @@ class SinowealthDriver(Driver):
         if self._stage_colors():
             for slot, stage in enumerate(stages):
                 if stage.color is not None:
-                    config[0x15 + 3 * slot:0x18 + 3 * slot] = bytes(stage.color)
+                    color = stage.color
+                    if self._gxt and tuple(color) == (1, 1, 1):
+                        color = (0, 0, 0)  # GXT0x415410's special colour sentinel
+                    config[0x15 + 3 * slot:0x18 + 3 * slot] = bytes(color)
 
     def _store_color(self, config: bytearray, at: int, color) -> None:
         for channel, index in enumerate(self._rgb):
@@ -339,24 +416,32 @@ class SinowealthDriver(Driver):
         config[LED_OFF] = self._off_value if code == 0 else 0
         if code == 3:                               # one-colour breathing: colour list of 1
             config[0x35] = 1
+            config[0x36:0x4b] = bytes(21)  # GXT fills the complete seven-colour palette
         if code in EFFECT_COLOR:
             self._store_color(config, EFFECT_COLOR[code], state.color)
 
     def _button_table(self, buttons: dict) -> bytes:
         table = [NO_FUNCTION] * BUTTON_SLOTS
+        dpi_table = self._tables.get(self.config[1] & 0x3F) if self.config else None
         for b in self.spec.buttons:
             action = buttons.get(b.id, {"kind": "default"})
             if action.get("kind") == "default":
                 action = b.default
-            table[self._slot[b.id] - 1] = encode_action(action)
+            problem = check_action(self.spec, action)
+            if problem:
+                raise NotSupported(problem)
+            if action.get("kind") == "macro":
+                raise NotSupported("macro binding allocation is unavailable pending vendor sequence proof")
+            table[self._slot[b.id] - 1] = encode_action(action, dpi_table)
         return b"".join(table)
 
     def _images(self, old: MouseConfig, new: MouseConfig):
-        """(settings block or None, button table or None, {buffer id: macro bytes})."""
+        """(settings block or None, button table or None, {buffer id: macro bytes},
+        extra command steps such as the debounce write)."""
         if not self.config:
             raise DriverError(f"read the {self.spec.name} before planning a write")
         config = bytearray(self.config)
-        table, macros = None, {}
+        table, macros, extra = None, {}, []
         for c in diff(old, new):
             if c.kind == "button":
                 table = self._button_table(new.profile().buttons)
@@ -368,54 +453,102 @@ class SinowealthDriver(Driver):
                 config[2] = config[2] & 0xF0 | POLLING_CODES[c.new]
             elif c.kind == "zone":
                 self._apply_light(config, c.new)
+            elif c.kind == "setting":
+                if c.key != "debounce" or not self._debounce_cmd:
+                    raise NotSupported(f"{self.spec.name}: setting {c.key} has no vendor write here")
+                if not 2 <= c.new <= 8:
+                    raise NotSupported("the vendor debounce command takes 2-8 ms")
+                # MO Apply 0x417730: command 0x1a with the value, then Sleep(20).
+                extra = [WriteStep("feature", _command(CMD_DEBOUNCE, c.new), "debounce"),
+                         WriteStep("delay", ms=20)]
             elif c.kind == "macro":
-                slot = int(c.key)
-                if not 0 <= slot < MACRO_SLOTS:
-                    raise NotSupported(f"macro slots are 1-{MACRO_SLOTS}")
-                if c.new is None or not c.new.events:
-                    raise NotSupported("the vendor tool never erases a macro buffer; overwrite "
-                                       "it or unbind its buttons instead")
-                macros[slot + 1] = encode_macro(c.new)
+                raise NotSupported("macro uploads are unavailable pending the vendor's binding-driven "
+                                   "sequential allocation and complete transaction trace")
             elif c.kind == "active-profile":
                 raise NotSupported(f"the {self.spec.name} has one profile")
         config[0] = MARKER
-        return (bytes(config) if bytes(config) != self.config else None), table, macros
+        return (bytes(config) if bytes(config) != self.config else None), table, macros, extra
 
     def warnings(self, old: MouseConfig, new: MouseConfig) -> list[str]:
         kinds = {c.kind for c in diff(old, new)}
         out = []
         if "button" in kinds:
-            out.append("The mouse cannot report its button settings, so every button is "
+            out.append("The decoded vendor reader does not report button settings, so every button is "
                        "written as shown here. Bindings made in the vendor software, or "
                        "before QindaMouse was last opened, are replaced by these.")
         if "macro" in kinds:
-            out.append("Macro memory cannot be read back: the macros shown here replace "
+            out.append("Macro readback is not established through the decoded vendor path: the macros shown here replace "
                        "whatever is stored in the mouse.")
         return out
 
+    def _settings_steps(self, config: bytes) -> list[WriteStep]:
+        report = WriteStep("feature", config_report(config), "settings")
+        # MO0x417730 waits20ms after settings, unlike its22ms button delay.
+        # GXT0x417710 waits before settings calls; no matching post-write sleep.
+        return ([WriteStep("delay", ms=self._gap), report] if self._gxt else
+                [report, WriteStep("delay", ms=self._settings_gap)])
+
     def plan(self, old: MouseConfig, new: MouseConfig) -> list[WriteStep]:
-        config, table, macros = self._images(old, new)
-        reports = [(macro_report(buffer, data), f"macro {buffer}")
-                   for buffer, data in sorted(macros.items())]
+        """Cached byte preview only; write() rereads before building settings."""
+        config, table, _, extra = self._images(old, new)
+        steps = list(extra)
         if table is not None:
-            reports.append((buttons_report(table), "buttons"))
+            steps += [WriteStep("feature", buttons_report(table), "buttons"),
+                      WriteStep("delay", ms=self._gap)]
         if config is not None:
-            reports.append((config_report(config), "settings"))
-        steps = []
-        for report, label in reports:
-            steps += [WriteStep("feature", report, label), WriteStep("delay", ms=self._gap)]
+            steps += self._settings_steps(config)
         return steps
 
+    def execute(self, steps, progress=None) -> None:
+        # An immutable preview cannot merge an intervening settings reply.
+        # Reject before any report, even if a table would precede settings.
+        self.gate.check(self.spec)
+        raise NotSupported("Sinowealth plans are byte previews; use write() for fresh read-modify-write")
+
     def write(self, old, new, progress=None):
-        config, _, _ = self._images(old, new)
-        steps = super().write(old, new, progress)
+        self.gate.check(self.spec)  # proof/opt-in check precedes even read commands
+        config, table, _, extra = self._images(old, new)  # reject unsupported inputs before I/O
+        if config is None and table is None and not extra:
+            return []
+        steps = list(extra)
+        if extra:
+            super().execute(extra, progress)
+            self.debounce = new.settings.get("debounce", self.debounce)
+        if config is None and table is None:
+            return steps
+
+        def refresh():
+            fresh = self._read_config()
+            if fresh[1] & 0x3f != self.config[1] & 0x3f:
+                raise DriverError("sensor changed during settings refresh; read again")
+            self.config = fresh
+            steps.extend([WriteStep("feature", _command(CMD_READ_CONFIG), "refresh settings"),
+                          WriteStep("delay", ms=self._wait),
+                          WriteStep("get-feature", bytes((DATA_ID,)), length=DATA_LEN)])
+
+        if not self._gxt:
+            refresh()  # MO0x417730 reads general data before table/settings updates
+        if table is not None:
+            part = [WriteStep("feature", buttons_report(table), "buttons"),
+                    WriteStep("delay", ms=self._gap)]
+            super().execute(part, progress)
+            steps += part
         if config is not None:
-            self.config = config
+            if self._gxt:
+                self.transport.sleep(self._gap)
+                steps.append(WriteStep("delay", ms=self._gap))
+                refresh()  # GXT0x417710 reads after button writes
+            config, _, _, _ = self._images(old, new)
+            if config is not None:
+                part = self._settings_steps(config)
+                super().execute(part, progress)
+                steps += part
+                self.config = config
         return steps
 
     # Backups ---------------------------------------------------------------------
     def backup(self) -> dict:
-        """The settings block; the button table and macros cannot be read back."""
+        """The settings block only; no button/macro readback is established here."""
         return {"family": self.family, "start": 0, "data": self._read_config().hex()}
 
     def restore(self, image: dict) -> None:
@@ -424,6 +557,5 @@ class SinowealthDriver(Driver):
         if data[0] != MARKER:
             raise DriverError("not a settings block")
         if self._read_config() != data:
-            self.execute([WriteStep("feature", config_report(data), "restore settings"),
-                          WriteStep("delay", ms=self._gap)])
+            super().execute(self._settings_steps(data))
         self.config = data

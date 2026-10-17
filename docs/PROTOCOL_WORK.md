@@ -27,10 +27,15 @@ implementations; copy their shape.
   ckb-next, Solaar, rivalcfg, OpenRGB, the Linux kernel, ...). Record where
   every fact comes from: spec `sources`, and `binary <file> 0xADDR` /
   `config <file>` / `vendor doc <name>` notes in the protocol document.
-- **No hardware is attached.** Never open a real hidraw node. Never run vendor
-  binaries (not under Wine either). Everything is verified offline.
-- **Write safety.** New specs are `"support": "decoded"`, so writes need the
-  user's per-device opt-in. Reads only send the requests needed to read state
+- **Hardware is optional.** Owning or testing a physical mouse is never a
+  prerequisite for verifying or enabling its protocol. The vendor's utilities
+  and drivers are the reference; use Ghidra/disassembly, tables, captures and
+  offline emulation to establish exact behavior. Open real devices only for
+  user-requested application use or testing. Never run vendor binaries (not
+  under Wine either); isolated builder emulation is not running the utility.
+- **Write correctness.** New specs are `"support": "decoded"`; that label records
+  evidence provenance and does not impose hardware confirmation or opt-in.
+  Reads only send the requests needed to read state
   (plus any non-destructive session start the vendor tool itself performs).
   Firmware records the driver cannot decode read as `{"kind": "default"}`, keep
   their raw bytes in the driver, and are written back unchanged; `plan` only
@@ -107,6 +112,12 @@ Work in your own worktree from `origin/main`:
    tests.test_ui tests.test_driver_<family>`; everything must pass.
 7. Commit with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` as
    the last line, `git push origin proto-<family>`. Do not merge into main.
+
+Do this work in the user's selected model. No subagents, model switching or
+external model reviews without a fresh, direct user request. Neither a native
+trace of every function nor a second-model review is a universal prerequisite.
+Block a specific unsupported or incorrect operation until its protocol is
+established; do not disable a whole mouse because hardware is unavailable.
 
 ## Report
 

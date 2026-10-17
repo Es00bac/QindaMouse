@@ -3,7 +3,7 @@
   "name": "Venus MMO (wired)",
   "vendor": "UtechSmart",
   "family": "holtek",
-  "support": "read-verified",
+  "support": "decoded",
   "usb": [
     {
       "vid": "04d9",
@@ -54,9 +54,7 @@
       "label": "Fire key",
       "view": "top",
       "default": {
-        "kind": "fire",
-        "interval_ms": 40,
-        "count": 3
+        "kind": "default"
       },
       "driver": {
         "index": 3
@@ -100,7 +98,32 @@
         "profile": 0
       },
       "driver": {
-        "index": 19
+        "index": 19,
+        "write_pending": "no corresponding vendor configuration writer for hardware record19"
+      }
+    },
+    {
+      "id": "wheel-up",
+      "label": "Wheel up",
+      "view": "top",
+      "default": {
+        "kind": "scroll",
+        "dir": "up"
+      },
+      "driver": {
+        "index": 22
+      }
+    },
+    {
+      "id": "wheel-down",
+      "label": "Wheel down",
+      "view": "top",
+      "default": {
+        "kind": "scroll",
+        "dir": "down"
+      },
+      "driver": {
+        "index": 23
       }
     },
     {
@@ -110,7 +133,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 89,
+        "usage": 30,
         "mods": 0
       },
       "driver": {
@@ -124,7 +147,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 90,
+        "usage": 31,
         "mods": 0
       },
       "driver": {
@@ -138,7 +161,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 91,
+        "usage": 32,
         "mods": 0
       },
       "driver": {
@@ -152,7 +175,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 92,
+        "usage": 33,
         "mods": 0
       },
       "driver": {
@@ -166,7 +189,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 93,
+        "usage": 34,
         "mods": 0
       },
       "driver": {
@@ -180,7 +203,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 94,
+        "usage": 35,
         "mods": 0
       },
       "driver": {
@@ -194,7 +217,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 95,
+        "usage": 36,
         "mods": 0
       },
       "driver": {
@@ -208,7 +231,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 96,
+        "usage": 37,
         "mods": 0
       },
       "driver": {
@@ -222,7 +245,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 97,
+        "usage": 38,
         "mods": 0
       },
       "driver": {
@@ -236,7 +259,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 98,
+        "usage": 39,
         "mods": 0
       },
       "driver": {
@@ -250,7 +273,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 86,
+        "usage": 87,
         "mods": 0
       },
       "driver": {
@@ -264,7 +287,7 @@
       "group": "side-panel",
       "default": {
         "kind": "key",
-        "usage": 87,
+        "usage": 86,
         "mods": 0
       },
       "driver": {
@@ -275,16 +298,23 @@
   "actions": [
     "disabled",
     "mouse",
-    "fire",
     "key",
+    "consumer",
+    "browser",
+    "macro",
+    "fire",
+    "repeat",
     "dpi",
-    "profile"
+    "profile",
+    "scroll",
+    "polling-step",
+    "lighting-cycle"
   ],
   "dpi": {
     "min": 200,
     "max": 16400,
-    "step": 200,
-    "stages": 10,
+    "step": 100,
+    "stages": 5,
     "per_axis": false,
     "stage_colors": false
   },
@@ -303,33 +333,138 @@
         "modes": [
           "off",
           "steady",
-          "breathing",
-          "neon"
+          "breathing"
         ],
         "color": true,
-        "brightness": false,
-        "speed": false
+        "brightness": true,
+        "speed": true
       }
     ]
   },
   "sources": [
-    "PROTOCOL.md Holtek part; holtek_protocol.py (binary hid.exe v1.3.4)",
-    "binary hid.exe 0x47e4c8: DPI = raw x 200; the mouse is sold as 16400 DPI",
-    "binary hid.exe 0x47d470 and 0x40efb0: Profile Up 94, Profile Down 95, key+modifier 8f records (PR #28, issue #27)",
-    "hardware: holtek_protocol.DEFAULT_BUTTON_MAP, read from profiles 1-4 of a Venus MMO",
-    "hardware: reads confirmed in issues #25/#26",
-    "binary hid.exe 0x410230 and 0x40f990: polling code per profile at 0x32 + 2p (F3 0x32 profiles 1-3, F3 0x38 profiles 4-5, then F1 02 08); ldcfg.exe 0x40eac5: 125/250/500/1000 Hz = 08/04/02/01",
-    "binary hid.exe 0x410420: F5 is a session bracket, only F5 00 and F5 01 (read-all 0x413830, write-all 0x413430)"
+    "binary hid.exe 1.3.4 (UtechSmart Setup_UtechSmart_16400DPI_VENUS_Gaming_Mouse_1.3.4.exe, sha256 8b353759...; hid.exe 7fae6f5b...): device table 0x406bf0 (04d9:fc55, usage pages 0x000c and 0xffa0), feature reports 2/3/4 of 16/64/1024 bytes",
+    "binary hid.exe 0x47d470: function table (UI function, record); 0x40efb0 record reader and 0x412f10 record writer (UI buttons 19/20 are records 22/23)",
+    "binary hid.exe 0x412f10: fire record 99 target times delay/10 (targets 81/82/84), macro record 91 slot|80 (hold)|40 (toggle, count ffff) count",
+    "binary hid.exe 0x412b50/0x4142b0 and 0x411f00: macro slots at 0x478 + 200 n, uploaded as one 1024-byte report 4 between F5 00 and F5 01, read as 4 x 50 bytes",
+    "binary ldcfg.exe 0x424a30, 0x428790: macro events [84|04 usage 00], [81|01 mask 00], [06 lo hi] (10 ms units); 63 events; LoopType options (0x420fd0)",
+    "binary hid.exe 0x40fb00, 0x40fc60, 0x40f800 and table 0x47e4c8; ldcfg.exe 0x4176ae: DPI entries [enabled raw range 0 0], range 0/1/4, labels 200-16400; current stage at base+2",
+    "binary hid.exe 0x40fe30, 0x40f5c0; ldcfg.exe 0x40e030, 0x40f2e0: lighting [R G B m1 level m2] at 0x449+8p, brightness at 0x44f+8p, effects breathing/full/rainbow/wave/flash/off",
+    "binary hid.exe 0x40eef0, 0x410140: active profile at 0x2c, written with F1 02 01",
+    "binary hid.exe 0x410230 and 0x40f990: polling code per profile at 0x32 + 2p (F3 0x32 profiles 1-3, F3 0x38 profiles 4-5, then F1 02 08); ldcfg.exe 0x40e030: 125/250/500/1000 Hz = 08/04/02/01",
+    "binary hid.exe 0x410420: F5 is a session bracket, only F5 00 and F5 01 (read-all 0x413830, write-all 0x413430, macro upload 0x4142b0)",
+    "binary hid.exe 0x411310: input reports [08 02 n] profile, [08 01 n] DPI stage, [08 09 ..] lighting effect; [.. ff nn] host functions run by hid.exe (browser, mail, microphone mute)",
+    "config userdocs/RSProfile1-5.pfd: the vendor's default profiles (500 Hz, DPI 1000/2000/4000/8200/16400 with stage 2 current, breathing at medium speed and brightness, red/blue/green/magenta/yellow)",
+    "hardware: holtek_protocol.DEFAULT_BUTTON_MAP, read from profiles 1-4 of a Venus MMO (button defaults)",
+    "hardware: reads confirmed in issues #25/#26; issue #27's mouse holds the vendor's 94/95 and 8f records",
+    "trace lab/cases/holtek.json: SHA-bound Ghidra execution of hid.exe 0x410140, profile 3 with and without its commit; full transaction remains pending",
+    "binary hid.exe 0x47d470 function table (51 rows): ui 0x1f-0x25 are the browser records [8e 01 ff 1f..25], in the ADVANCED menu order home/back/forward/stop/refresh/search/favorites (images/*/strings/general.ini 7-13, French/German/Spanish/Italian agree); ui 0x26 is mail and stays opaque",
+    "binary hid.exe 0x410070: Apply writes the five [wheel lines,0] pairs at 0x20 (report 3, count 10); 0x4109d0 applies pointer speed/acceleration to Windows (SPI 0x71/4), 0x40edd0 SetDoubleClickTime(900-70*level)",
+    "config userdocs RSProfile1-5.pfd defaults: MouseSpeedX/Y=10, WheelScrollLines=1, DoubleClickLevel=5, Acceleration=1"
   ],
-  "notes": "Writes are not yet confirmed on hardware (PR #28). Every write session runs inside hid.exe's F5 00 / F5 01 bracket and ends with a reset; the mouse reconnects. Polling is per profile. The active profile follows the profile button; writing it is not decoded. Lighting mode bytes 0-3 carry the old app's labels; brightness and speed are kept as read (firmware-defined scale).",
+  "notes": "Historical hardware reads retain their original provenance. Host record encoders are static evidence; complete Apply, macro upload and raw restore are unavailable until independently reproduced. Windows default side keys differ from the older captured keypad bindings. The vendor default fire record99810300 has no supported zero-interval action representation. Browser bindings are decoded below; mail and microphone functions remain host-side gaps. The read-verified label applied to the historical implementation, so the revised host-reader spec is decoded. Spectrum/wave semantic assignments and the complete macro capacity remain gaps.",
   "params": {
     "key.mods": {
       "mask": 15
     },
+    "consumer.usage": {
+      "choices": [
+        "0xcd",
+        "0xb7",
+        "0xb6",
+        "0xb5",
+        "0xe9",
+        "0xea",
+        "0xe2"
+      ]
+    },
+    "browser.op": {
+      "choices": [
+        "home",
+        "back",
+        "forward",
+        "stop",
+        "refresh",
+        "search",
+        "favorites"
+      ]
+    },
+    "macro.slot": {
+      "max": 14
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 255
+    },
+    "fire.interval_ms": {
+      "choices": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200,
+        210,
+        220,
+        230,
+        240,
+        250
+      ]
+    },
+    "repeat.button": {
+      "choices": [
+        "right",
+        "middle",
+        "key"
+      ]
+    },
+    "repeat.interval_ms": {
+      "choices": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200,
+        210,
+        220,
+        230,
+        240,
+        250
+      ]
+    },
     "dpi.op": {
       "choices": [
         "up",
-        "down"
+        "down",
+        "cycle"
       ]
     },
     "profile.op": {
@@ -339,10 +474,271 @@
         "cycle"
       ]
     },
-    "fire.interval_ms": {
+    "scroll.dir": {
       "choices": [
-        40
+        "up",
+        "down"
       ]
     }
-  }
+  },
+  "macros": {
+    "slots": 15,
+    "max_events": 63,
+    "delays": true,
+    "name_length": 0
+  },
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 1000
+        },
+        {
+          "x": 2000
+        },
+        {
+          "x": 4000
+        },
+        {
+          "x": 8200
+        },
+        {
+          "x": 16400
+        }
+      ],
+      "active": 1
+    },
+    "polling": 500,
+    "active_profile": 0,
+    "profiles": [
+      {
+        "lighting": {
+          "logo": {
+            "mode": "breathing",
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "brightness": 67,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "breathing",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 67,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "breathing",
+            "color": [
+              0,
+              255,
+              0
+            ],
+            "brightness": 67,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "breathing",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 67,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "breathing",
+            "color": [
+              255,
+              255,
+              0
+            ],
+            "brightness": 67,
+            "speed": 50
+          }
+        }
+      }
+    ]
+  },
+  "windows": [
+    "buttons",
+    "action:disabled",
+    "action:mouse",
+    "action:key",
+    "action:consumer",
+    "action:macro",
+    "action:fire",
+    "action:repeat",
+    "action:dpi",
+    "action:profile",
+    "action:scroll",
+    "action:polling-step",
+    "action:lighting-cycle",
+    "macros",
+    "dpi",
+    "polling",
+    "profiles",
+    "lighting",
+    "zone:logo",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:wave",
+    "lighting:flash",
+    "reset",
+    "software-macros",
+    "action:browser",
+    "setting:pointer-speed",
+    "setting:wheel-scroll-lines",
+    "setting:double-click-speed",
+    "setting:pointer-acceleration",
+    "host-mail",
+    "microphone-mute"
+  ],
+  "driver": {
+    "verification_notes": {
+      "reference_execution_pending": [
+        "buttons",
+        "action:disabled",
+        "action:mouse",
+        "action:key",
+        "action:consumer",
+        "action:macro",
+        "action:fire",
+        "action:repeat",
+        "action:dpi",
+        "action:profile",
+        "action:scroll",
+        "action:polling-step",
+        "action:lighting-cycle",
+        "macros",
+        "dpi",
+        "polling",
+        "profiles",
+        "lighting",
+        "zone:logo",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "lighting:wave",
+        "lighting:flash",
+        "reset",
+        "action:browser",
+        "setting:pointer-speed",
+        "setting:wheel-scroll-lines",
+        "setting:double-click-speed",
+        "setting:pointer-acceleration"
+      ],
+      "note": "Native trace coverage is incomplete; vendor-derived implementation and offline checks are valid verification. This is evidence provenance, not a hardware-write prerequisite."
+    }
+  },
+  "settings": [
+    {
+      "id": "pointer-speed",
+      "label": "Pointer speed",
+      "type": "range",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 10,
+      "unit": "",
+      "scope": "profile",
+      "group": "Pointer",
+      "hint": "Windows pointer speed (SPI_SETMOUSESPEED); applied by the host layer",
+      "driver": {
+        "host": "windows-spi",
+        "source": "hid.exe 0x4109d0; RSProfile MouseSpeedX=10"
+      }
+    },
+    {
+      "id": "wheel-scroll-lines",
+      "label": "Wheel scroll lines",
+      "type": "range",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 1,
+      "scope": "profile",
+      "group": "Wheel",
+      "hint": "Lines per wheel notch stored on the mouse (byte at 0x20+2p)",
+      "driver": {
+        "address": "0x20+2*profile",
+        "source": "hid.exe 0x410070; RSProfile WheelScrollLines=1"
+      }
+    },
+    {
+      "id": "double-click-speed",
+      "label": "Double-click speed",
+      "type": "range",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 5,
+      "unit": "level",
+      "scope": "profile",
+      "group": "Buttons",
+      "hint": "Double-click time 900-70xlevel ms (550 ms at 5); applied by the host layer",
+      "driver": {
+        "host": "windows-spi",
+        "transform_ms": "900-70*level",
+        "source": "hid.exe 0x40edd0; RSProfile DoubleClickLevel=5"
+      }
+    },
+    {
+      "id": "pointer-acceleration",
+      "label": "Pointer acceleration",
+      "type": "choice",
+      "choices": [
+        [
+          1,
+          "Off"
+        ],
+        [
+          2,
+          "Low"
+        ],
+        [
+          3,
+          "Medium"
+        ],
+        [
+          4,
+          "High"
+        ]
+      ],
+      "default": 1,
+      "scope": "profile",
+      "group": "Pointer",
+      "hint": "Windows enhanced pointer precision; applied by the host layer",
+      "driver": {
+        "host": "windows-spi",
+        "source": "hid.exe 0x4109d0 switch on level 1-4; RSProfile Acceleration=1"
+      }
+    }
+  ]
 }

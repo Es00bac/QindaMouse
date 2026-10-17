@@ -125,8 +125,8 @@ class ParamLimitTests(unittest.TestCase):
         mmo = registry.spec("utechsmart-venus-mmo")
         self.assertIsNone(check_action(mmo, act.make("key", usage=4, mods=act.MOD_CTRL)))
         self.assertIn("bits 0x20", check_action(mmo, act.make("key", usage=4, mods=act.MOD_RSHIFT)))
-        self.assertIsNotNone(check_action(mmo, act.make("dpi", op="cycle")))
-        self.assertIsNotNone(check_action(mmo, act.make("macro", slot=0)))
+        self.assertIsNotNone(check_action(mmo, act.make("dpi", op="shift")))
+        self.assertIsNotNone(check_action(mmo, act.make("macro", slot=15)))
         with tempfile.TemporaryDirectory() as tmp:
             session = MouseSession(Path(tmp) / "c", Path(tmp) / "d")
             session.connect(DeviceEntry(mmo, None))
@@ -203,7 +203,7 @@ class SessionTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
         self.session = MouseSession(root / "config", root / "data")
-        self.spec = registry.spec("utechsmart-venus-mmo")
+        self.spec = _mmo_with()       # synthetic policy fixture; real proof gate is tested separately
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -227,20 +227,20 @@ class SessionTests(unittest.TestCase):
         s = self.session
         s.connect(DeviceEntry(self.spec, None))
         with self.assertRaises(SessionError):
-            s.set_binding("side-1", act.make("macro", slot=0))
+            s.set_binding("side-1", act.make("macro", slot=15))
         with self.assertRaises(SessionError):
             s.set_dpi(DpiConfig([DpiStage(250)], 0))
         with self.assertRaises(SessionError):
             s.set_polling(333)
 
-    def test_gate_blocks_decoded_until_opted_in(self):
+    def test_support_labels_do_not_require_hardware_confirmation_or_opt_in(self):
         gate = WriteGate()
-        self.assertFalse(gate.allowed(self.spec))
-        with self.assertRaises(WriteBlocked):
-            gate.check(self.spec)
-        self.session.set_experimental(self.spec.id, True)
+        for level in ("decoded", "read-verified", "verified"):
+            spec = _mmo_with(support=level)
+            self.assertTrue(gate.allowed(spec))
+            self.assertFalse(spec.writes_need_opt_in)
+            gate.check(spec)
         self.assertTrue(MouseSession(self.session.config_dir).gate.allowed(self.spec))
-        self.assertTrue(gate.allowed(registry.spec("utechsmart-venus-pro")))
 
     def test_export_import_round_trip(self):
         s = self.session
@@ -252,6 +252,11 @@ class SessionTests(unittest.TestCase):
         s.import_config(path)
         self.assertEqual(s.staged.profile().buttons["side-2"]["button"], "back")
 
+    def test_no_registered_model_requires_physical_confirmation_opt_in(self):
+        for spec in registry.load_specs().values():
+            with self.subTest(model=spec.id):
+                self.assertFalse(spec.writes_need_opt_in)
+
 
 
 def _mmo_with(**extra):
@@ -259,6 +264,8 @@ def _mmo_with(**extra):
     import json
     from qindamouse.model import spec_from_dict
     data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-mmo.json").read_text())
+    data.get("driver", {}).pop("write_verification", None)
+    data["windows"] = []              # synthetic contract, independent of the current model audit
     data.update(extra)
     return spec_from_dict(data)
 
@@ -331,14 +338,14 @@ class ParityContractTests(unittest.TestCase):
     def test_windows_gaps_name_what_is_still_missing(self):
         from qindamouse import parity
         from qindamouse.model import SpecError
-        plain = registry.spec("utechsmart-venus-mmo")
+        plain = _mmo_with()
         self.assertIsNone(parity.gaps(plain))           # not audited
         spec = _mmo_with(settings=SETTINGS, windows=[
-            "buttons", "action:key", "action:macro", "setting:lod", "setting:motion-sync",
+            "buttons", "action:key", "action:layer-shift", "setting:lod", "setting:motion-sync",
             "pairing", "polling", "zone:logo"])
-        self.assertEqual(parity.gaps(spec), ["action:macro", "setting:motion-sync", "pairing"])
+        self.assertEqual(parity.gaps(spec), ["action:layer-shift", "setting:motion-sync", "pairing"])
         self.assertEqual([parity.label(spec, f) for f in parity.gaps(spec)],
-                         ["Macro bindings", "Motion sync", "Receiver pairing"])
+                         ["Shift layer bindings", "Motion sync", "Receiver pairing"])
         for bad in (["telepathy"], ["setting:"], ["sound:loud"]):
             with self.assertRaises(SpecError):
                 _mmo_with(windows=bad)
@@ -386,7 +393,7 @@ class ParityContractTests(unittest.TestCase):
         from qindamouse.model import SpecError
         factory = {"dpi": {"stages": [{"x": 800}, {"x": 1600}], "active": 1}, "polling": 500,
                    "lighting": {"logo": {"mode": "steady", "color": [255, 0, 0]}}}
-        spec = _mmo_with(factory=factory, settings=SETTINGS)
+        spec = _mmo_with(factory=factory, settings=SETTINGS, family="test-factory-contract")
         s = self.session
         s.connect(DeviceEntry(spec, None))
         self.assertEqual([st.x for st in s.staged.profile().dpi.stages], [800, 1600])
@@ -425,7 +432,7 @@ class ParityContractTests(unittest.TestCase):
                 return [WriteStep("feature", b"\x08\x0a", "start pairing")]
 
         self.addCleanup(_DRIVERS.pop, "test-pairing")
-        spec = dataclasses.replace(registry.spec("utechsmart-venus-mmo"), id="test-pairing-mmo",
+        spec = dataclasses.replace(_mmo_with(), id="test-pairing-mmo",
                                    family="test-pairing", support="decoded",
                                    windows=("pairing",))
         from qindamouse import parity
@@ -436,10 +443,7 @@ class ParityContractTests(unittest.TestCase):
         s.driver = PairingDriver(spec, transport, s.gate)
         s._set_device_config(s.driver.read())
         self.assertEqual([op.id for op in s.operations()], ["pair"])
-        with self.assertRaises(WriteBlocked):
-            s.run_operation("pair")
         self.assertEqual(transport.sent, [])
-        s.set_experimental(spec.id, True)
         s.set_polling(spec.polling[0])
         with self.assertRaises(SessionError):          # staged edits come first
             s.run_operation("pair")
@@ -453,7 +457,7 @@ class ProtocolVerificationTests(unittest.TestCase):
     def pending_spec(self):
         return _mmo_with(windows=["buttons", "dpi"], driver={
             "write_verification": {"pending": ["buttons"],
-                                   "reason": "Button reports lack a host reference trace."}})
+                                   "reason": "The button-report checksum is incorrect for this revision."}})
 
     def test_experimental_opt_in_cannot_bypass_missing_protocol_proof(self):
         from dataclasses import replace
@@ -481,7 +485,7 @@ class ProtocolVerificationTests(unittest.TestCase):
         node = HidNode(b"/synthetic/hidraw", 0x04D9, 0xFC55)
         hardware = present.device_map(DeviceEntry(spec, node), None, True, False)
         self.assertTrue(hardware["verificationPending"])
-        self.assertIn("reference trace", hardware["verificationReason"])
+        self.assertIn("checksum", hardware["verificationReason"])
         self.assertIn("unavailable", hardware["supportInfo"]["detail"])
         demo = present.device_map(DeviceEntry(spec, None), None, True, True)
         self.assertFalse(demo["verificationPending"])

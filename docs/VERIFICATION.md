@@ -1,10 +1,14 @@
 # Verifying protocols without the mice
 
-No mouse is on the desk while a protocol is decoded, so every protocol fact
-is checked against sources that are independent of QindaMouse's own code
-before the app offers to write it. A fact the driver relies on needs at
-least two of the oracles below to agree, and every byte QindaMouse sends
-must be reproduced by an oracle that is not the driver.
+The vendor's configuration utilities and drivers are the reference for the
+computer/device transaction. Physical-device tests and owning the hardware
+are never prerequisites for verifying, enabling or integrating a protocol.
+Use their model tables, disassembly/decompilation, captured output and offline
+emulation to establish exact behavior independently of QindaMouse's own code.
+Check report IDs, lengths, checksums, field domains, ordering, timing, replies,
+model variants and preservation of unchanged bytes. A native execution trace
+of every path is not mandatory when source analysis and focused offline
+comparisons establish that behavior.
 
 ## Oracles
 
@@ -21,13 +25,12 @@ must be reproduced by an oracle that is not the driver.
      inputs (say, DPI 800 for stage 2), and the buffer it hands to the HID
      write call is captured. The result is a *reference trace*: inputs, and
      the exact reports the vendor software sends for them.
-2. **A second model's review.** GPT 6 Astra (through the Codex CLI,
-   read-only) independently checks each family's protocol document, driver
-   and tests against the exported evidence and the vendor files
-   (`lab/astra_review.py`). Every critical or major finding is fixed, or
-   answered with evidence in the protocol document, and the review is run
-   again until none remain. The final review is kept in
-   `docs/verification/<family>-astra.md`.
+2. **Source and fixture review.** Check the driver, protocol document and tests
+   against the exact exported vendor functions and tables, including model
+   branches and error paths. Fix concrete defects or answer them with cited
+   evidence. Use the user's selected model: no subagents, external reviewers
+   or model switching without a fresh, direct request. Existing archived
+   reviews remain useful evidence, not a mandatory model-worker workflow.
 3. **The Linux path.** Enumeration, report-descriptor matching, hidraw
    ioctls and the udev rule are tested against the report descriptors taken
    from existing captures or the vendor's host device files (`tests/test_hidraw.py`,
@@ -62,11 +65,24 @@ must be reproduced by an oracle that is not the driver.
 
 ## Support levels
 
-A spec stays `decoded` until an owner confirms it on hardware, whatever the
-lab says. The lab decides what the app may offer at all: a feature whose
-writes are not reproduced by a host reference trace is listed as a gap,
-not offered. Static evidence and a passing self-consistency test alone do
-not establish trace coverage.
+Support labels describe provenance; they do not control write permission.
+`decoded` and `read-verified` devices may use their implemented vendor-derived
+configuration paths without a hardware opt-in. A `verified` designation can
+be supported by exact vendor behavior and offline comparisons; a physical
+test is optional corroboration. Do not relabel a static comparison as a
+native trace or a self-consistency test as independent evidence.
+
+An audited spec may record a concrete unresolved protocol defect in its data:
+`"write_verification": {"pending": ["buttons", "dpi"], "reason": "..."}`.
+The pending items must appear in the spec's `windows` list and the reason
+must name the actual protocol problem. Prefer refusing only the affected
+operation or encoding; a model-wide block is appropriate only for a defect
+in the shared transaction path. Missing hardware tests, native trace coverage
+or an additional model review are not defects and must not create this gate.
+Record incomplete native coverage as `driver.verification_notes` or in the
+fact table. Static source analysis can establish framing, ordering and save
+behavior that record-only traces do not cover. Keep exact limits and reject
+unknown encodings rather than guessing them.
 
 An audited spec records missing host proof in its driver data:
 `"write_verification": {"pending": ["buttons", "dpi"], "reason": "..."}`.

@@ -52,10 +52,12 @@ class WindowTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
         mmo = registry.spec("utechsmart-venus-mmo")
         cls.decoded = dataclasses.replace(mmo, id="test-decoded-mmo", name="Decoded MMO",
-                                          support="decoded")
+                                          support="decoded", driver={k: v for k, v in mmo.driver.items()
+                                                                     if k != "write_verification"})
         import json
         from qindamouse.model import spec_from_dict
         data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-pro.json").read_text())
+        data.get("driver", {}).pop("write_verification", None)  # synthetic UI contract fixture
         data.update(id="test-parity-pro", name="Parity Pro", windows=[
             "buttons", "setting:lod", "pairing", "battery"], layers=[
             {"id": "shift", "label": "Shift"}], settings=[
@@ -65,13 +67,15 @@ class WindowTests(unittest.TestCase):
              "unit": "min", "default": 10, "group": "Power"}],
             factory={"polling": data["polling"][-1]})
         cls.parity = spec_from_dict(data)
+        cls.no_macros = dataclasses.replace(registry.spec("utechsmart-venus-mmo"),
+                                            id="test-no-onboard-macros", macros=None)
 
     def setUp(self):
         from qindamouse.ui import app as ui_app
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
         session = MouseSession(root / "config", root / "data")
-        specs = list(registry.load_specs().values()) + [self.decoded, self.parity]
+        specs = list(registry.load_specs().values()) + [self.decoded, self.parity, self.no_macros]
         args = ui_app.parse_args(["--demo"])
         _, self.engine, self.window, self.backend = ui_app.build(
             args, session=session, demo_specs=specs, global_menu=False)
@@ -141,7 +145,7 @@ class WindowTests(unittest.TestCase):
         session = self.backend.session
         pending = dataclasses.replace(self.decoded, windows=("buttons",), driver={
             **self.decoded.driver, "write_verification": {
-                "pending": ["buttons"], "reason": "Host reference traces are missing."}})
+                "pending": ["buttons"], "reason": "The vendor report checksum is incorrect."}})
         # Keep the in-memory demo driver; only the entry is synthetic hardware.
         # Any attempted driver write would therefore still be device-free.
         session.entry = DeviceEntry(pending, HidNode(b"/synthetic/hidraw", 0x04D9, 0xFC55))
@@ -158,7 +162,7 @@ class WindowTests(unittest.TestCase):
         self.window.setProperty("currentPage", "device")
         self.backend.deviceChanged.emit()
         self.spin()
-        self.assertIn("reference traces", self.item("protocolVerificationNotice").property("text"))
+        self.assertIn("checksum", self.item("protocolVerificationNotice").property("text"))
         self.assertFalse(any(i.objectName() == "experimentalSwitch" and i.isVisible()
                              for i in self.items()))
 
@@ -269,30 +273,23 @@ class WindowTests(unittest.TestCase):
         pages = [p["id"] for p in self.backend.deviceSpec["pages"]]
         self.assertEqual(pages, ["buttons", "performance", "lighting", "macros", "device"])
         self.item("page_macros")
-        self.connect("utechsmart-venus-mmo")       # no onboard macros
+        self.connect("test-no-onboard-macros")
         self.assertIn("macros", [p["id"] for p in self.backend.deviceSpec["pages"]])
         self.click(self.item("page_macros"))
         self.item("hostLibrarySelection")
         self.item("profileSwitcher")               # five profiles
 
-    def test_decoded_spec_explains_the_gate_before_writing(self):
+    def test_decoded_spec_applies_without_hardware_opt_in(self):
         self.connect(self.decoded.id)
-        self.assertFalse(self.backend.device["writable"])
+        self.assertTrue(self.backend.device["writable"])
         self.backend.buttons.select("side-3")
         self.backend.buttons.setKind("disabled")
         self.spin()
         self.click(self.item("applyButton"))
         dialog = self.window.findChild(QtCore.QObject, "gateDialog")
-        self.assertTrue(dialog.property("visible"))
-        text = next(i for i in self.items(dialog.property("contentItem"))
-                    if i.objectName() == "gateText").property("text")
-        self.assertIn("not been confirmed on real hardware", text)
-        self.assertEqual(self.backend.staging["count"], 1)      # nothing written
+        self.assertFalse(dialog.property("visible"))
         self.assertFalse(self.backend.device["experimental"])
 
-        self.backend.enableExperimentalAndApply()
-        self.spin()
-        self.assertTrue(self.backend.device["experimental"])
         self.assertEqual(self.backend.staging["count"], 0)
         self.assertEqual(self.backend.session.driver.read().profile().buttons["side-3"]["kind"],
                          "disabled")

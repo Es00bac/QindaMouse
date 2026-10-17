@@ -1,209 +1,174 @@
-# Sinowealth OEM protocol ("Combo-8948" tools)
+# Sinowealth OEM host configuration protocol
 
-Family id `sinowealth`, driver `qindamouse/drivers/sinowealth.py`. Decoded from
-two builds of Beiying's OemDrv tool, whose device class is `CDrv8948`:
+`qindamouse/drivers/sinowealth.py` represents the wired Glorious Model O/O-
+(first generation, 258a:0036) and Trust GXT 970 Morfix (145f:02b9). Both stay
+`decoded`. Implemented vendor-derived settings writes are available without
+hardware confirmation or opt-in. Missing native traces are provenance notes,
+not write restrictions. No device or native vendor executable was used in
+the offline verification. Firmware/update paths remain excluded.
 
-| Model | USB id | Tool | Sensor (settings byte 1) |
-|---|---|---|---|
-| Glorious Model O / O- (wired, v1) | `258a:0036` | `OemDrv.exe` 1.0.0.6 (software 1.0.9, PDB `...\Combo-8948\川东\ModelO\...`) | `06` PMW3360 |
-| Trust GXT 970 Morfix | `145f:02b9` | `Trust GXT 970.exe` 1.0.0.7 (PDB `...\Combo-8948\v105\...`) | `0b` PMW3325 or `0e` PMW3327 |
+The candidate can read the settings block and show static byte previews.
+`write()` performs a fresh settings read and applies only requested changes;
+immutable previews cannot supply that reply, so direct `execute(plan)` is
+refused before any report. Macro upload/bindings are unavailable until the
+vendor's binding-driven sequential allocation is reproduced. Existing button
+and macro contents are not established by the decoded reader; settings
+backups are incomplete and cannot promise a rollback of those tables.
 
-Both tools load `Lowerdev.dll` (identical builds) and run the same `CDrv8948`
-code paths (`Cfg.ini [OPT] MsFw=0x002`). The Glorious firmware updater names
-the MCU (Sinowealth `SH68F073`, tool `SH25F273_MP_TOOL`). The OemDrv tool
-shell is the one the Areson tools use, but the protocol shares nothing with
-the Areson EEPROM protocol (`docs/protocols/areson-oem.md`).
+## Sources and observed scope
 
-Evidence is cited as `binary <build> 0xADDR` (MO = Model O `OemDrv.exe`,
-GXT = `Trust GXT 970.exe`) and `config <file>`.
+Host evidence lives on qinda in
+`/mnt/storage/qindamouse-re/evidence/sinowealth/{mo,gxt}/`. MO means
+`glorious-model-o-v1/unpacked/software.d/app/OemDrv.exe` (1.0.0.6), SHA256
+`74d822f9cfd0b229b6612cd46cc8aeb26574311d27b05cc294cd39d66d5380c9`.
+GXT means `trust-gxt970/unpacked/inno/app/Trust GXT 970.exe` (1.0.0.7), SHA256
+`cb03ad030f514429b5a4107135a07877e247f3c499b4ebabfb41629d05d78769`.
+Both configuration builds use CDrv8948 (`Cfg.ini` MsFw=0x002). Their host
+transport Lowerdev.dll has SHA256
+`f565b735a294bcf647efbb82566b8d3257c0539177495406cb2150a7295fe13f`.
 
-## Transport
+The configuration Cfg.ini files establish USB IDs, sensor/DPI tables and
+logical factory button slots. Existing physical side-plate placement and
+Trust text labels are not independently confirmed by this review's allowed
+sources. Additional Trust effect 10 therefore uses a neutral gap identifier.
 
-The configuration collection is usage page `0xff00`, usage `0x0001`. The tool
-opens two handles on it and tells them apart by feature report length
-(`Lowerdev.dll OpenHidDevice` compares `HIDP_CAPS.UsagePage/Usage`; the
-callbacks check the length): binary MO 0x412f60, 0x412f80.
+## Reports and reads
 
-| Report | Length (with id) | Use |
-|---|---|---|
-| `05` | 6 | short commands (set feature) and their answers (get feature) |
-| `04` | 520 (`0x208`) | data blocks (set feature to write, get feature to read) |
+The host opens configuration handles for usage page ff00, usage 0001,
+distinguished by feature lengths (MO 0x412f60/0x412f80; Lowerdev 0x10001489).
+Report ID 05 is six bytes; report ID 04 is 520 bytes. Linux access to both
+reports on the selected node still needs descriptor evidence. The driver
+rejects known nonempty report-ID metadata missing 04 or 05; empty metadata
+does not establish descriptor compatibility.
 
-On Linux both reports must be reachable on the matched hidraw node; the
-driver refuses a node whose report descriptor lacks either id. No report in
-this protocol carries a checksum. Set-feature success is the only
-acknowledgement. Retries in the tool: three attempts, 200 ms apart.
-
-### Short commands (report 05)
-
-`[05, cmd, a, b, c, d]`; an answer is read with get-feature 05 after a pause
-(MO: 40 ms, `CDrv8948` field 0x40 = 0x28; GXT: 20 ms, field 0x4c = 0x14 or
-`[MS] WaitTm`). The answer is `[05, cmd, v0, v1, v2, v3]`.
-
-| Command | Bytes | Answer / effect | Evidence |
-|---|---|---|---|
-| Product signature | `05 01 00 00 00 00` | `v0..v3`; MO compares them with `[MS] PSD=0x56,0x31,0x30,0x33` ("V103") and refuses a mismatch | binary MO 0x413050, GXT 0x413690 |
-| Get mode | `05 02 00 00 00 00` | `v0` = key mode 1-3 | binary MO 0x413d90 |
-| Set mode | `05 02 nn 00 00 00` | `nn` = mode + 1 | binary MO 0x413e00 |
-| Read settings | `05 11 00 00 00 00` | then get-feature 04 (`21`/`31` for modes 2/3) | binary MO 0x413e50, GXT 0x4137d0 |
-| Debounce | `05 1a nn 00 00 00` | set; MO also reads it back with `05 1a 00..` | binary MO 0x417730, GXT 0x417b5e |
-| Lift-off distance | `05 1b nn 00 00 00` | set (`[MS] LODType=1` builds only) | binary GXT 0x417d78 |
-
-### Data blocks (report 04)
-
-`[04, cmd, len_hi, len_lo, 00, 00, 00, 00, payload...]`, zero padded to 520
-bytes. Reads return the same layout; the tool copies the bytes from offset 8.
-
-| Block | Header | Payload | Evidence |
-|---|---|---|---|
-| Settings, mode 1 | `04 11 00 7b 00 00 00 00` | `0x8c` bytes of the settings block (the length field says the firmware keeps `0x7b`) | binary MO 0x413f10, GXT 0x413890 |
-| Button table, mode 1 | `04 12 00 50 00 00 00 00` | 20 records of 4 bytes | binary MO 0x413fc0, GXT 0x413940 |
-| Macro buffer | `04 30 02 00 00 00 00 00` | buffer id (1-10; "bullet" macros 11+), then `0x1fe` bytes | binary MO 0x414060, GXT 0x4139f0 |
-| Recoil ("gun") data | `04 32 00 25 00 00 00 00` | PUBG feature of the tool; not used | binary GXT 0x417710 |
-
-Modes 2 and 3 use `21/22` and `31/32`. `[SENSOR_n] MDNUM=3` means one key
-mode (`MDNUM` 3/6/9 = 1/2/3 modes: sensor-section parser binary MO 0x473f60,
-GXT 0x474330), so both mice have a single profile and only `11`/`12` are
-used.
-
-## Reading state
-
-The vendor tool reads only the product signature (when `PSD` is configured),
-the key mode, the debounce value (MO) and the settings block (binary MO
-0x413050). It never reads the button table or the macro buffers back: it
-keeps its own copy in `pro.dct`. QindaMouse therefore reads the settings block
-and reports every button as Factory default and no macros.
-
-## Settings block
-
-Offsets into the payload (report byte 8 onward):
-
-| Offset | Meaning | Evidence |
-|---|---|---|
-| `00` | `0x64`; the tool refuses a block without it ("Get general data 0x64!=General_Data[0]") | binary MO 0x413050, 0x4158f0 |
-| `01` | sensor code, low 6 bits (`06` PMW3360, `0b` PMW3325, `0e` PMW3327, ...) | binary GXT 0x470290, MO 0x4700a0 |
-| `02` | low nibble polling: `1` 125, `2` 250, `3` 500, `4` 1000 Hz; bit 7 per-axis DPI records | binary MO 0x4158f0 |
-| `03` | low nibble enabled stage count; high nibble current stage, counted among enabled stages from 1 | binary MO 0x4158f0, 0x413050 |
-| `04` | disabled-stage mask, bit n = slot n | binary MO 0x4158f0 |
-| `05-14` | eight DPI records: one raw byte per slot (`05-0c`, the rest zero) or X,Y pairs when bit 7 of `02` is set | binary MO 0x4158f0 |
-| `15-2c` | eight stage colours, R,G,B | binary MO 0x4158f0, GXT 0x415410 (`DPIRGBIndex`, default 0,1,2) |
-| `2d` | selected lighting effect code | binary MO 0x415e70, GXT 0x415b50 |
-| `2e`, `2f` | effect 1: `brightness<<4 \| speed`; direction flag | same |
-| `30-33` | effect 2: brightness in the high nibble (low nibble kept); one colour | same |
-| `34-4a` | effect 3: `brightness<<4 \| speed`, colour count, up to seven colours | same |
-| `4b`, `4c` | effects 4 and 5: `brightness<<4 \| speed` | same |
-| `4d-65` | effect 6: brightness nibble, eight colours (`ColorfulSteadyIndex` order) | same |
-| `6c-72` | effect 7: `brightness<<4 \| speed`, two colours | same |
-| `73`, `74` | effects 8 and 9: `brightness<<4 \| speed` | same |
-| `75-78` | effect 10: speed in the low nibble; one colour (MO build) | binary MO 0x415e70 |
-| `79` | lift-off distance level (written from the tool's LOD control) | binary MO 0x417730 |
-| `7a` | `0`, or the tool's `LedOffVal` when the selected effect is `0` (MO default 3, GXT `Cfg.ini` 0) | binary MO 0x415e70, GXT 0x415b50 |
-
-Effect colours are stored in `[MS] RGBIndex` order: MO `RGBIndex=0,2,1`
-stores R,B,G; GXT has none (R,G,B). The nibble roles come from the tool's
-effect options (`LedOpt` fields 2/3 = speed/brightness shown, and the fill
-writing only the high nibble for the one-colour static effect and only the
-low nibble for effect 10); their scales are not decoded, so QindaMouse keeps
-both nibbles as read.
-
-Effect codes and the tools' names (`LedOpt1-9` in MO's `Cfg.ini` and
-`[MS]` loader binary MO 0x474a90; the `tc_ms_led` texts; the GXT build's
-built-in effect list for `MsFw` 2, codes 1-9 then 10 and 0, in its `[MS]`
-loader binary GXT 0x4751e0):
-
-| Code | Glorious name | Trust name | QindaMouse |
-|---|---|---|---|
-| `0` | LED OFF | LED OFF | off |
-| `1` | Glorious Mode | Rainbow wave | cycle |
-| `2` | Single Color | Static | steady (colour at `31`) |
-| `3` | Breathing (7 colours) | Breathing | GXT breathing: colour list of one at `35-38` |
-| `4` | Tail | Tail | custom |
-| `5` | Seamless Breathing (RGB) | Neon | neon |
-| `6` | not offered | Rainbow (eight colours; `Cfg.ini LedOpt6` replaces this entry) | custom |
-| `7` | Rave (2 colours) | Flicker | custom |
-| `8` | not offered | Random | custom |
-| `9` | Wave | Wave | wave |
-| `10` | Breathing (Single Color) | listed with `ShowReaction=1`, name not resolved | MO breathing (colour at `76`) |
-
-An effect without a QindaMouse mode reads as `custom` and stays as read.
-
-### DPI tables
-
-DPI values are table indexes, not formulas:
-
-* MO: `[SENSOR_1] DPISET` 400-12000 in 100s = `DPIHW` 3-119 (config `Cfg.ini`).
-* GXT PMW3325: `DPISET` 200-5000 in 100s and 5500-10000 in 500s = `DPIHW` 1-59
-  (config `Cfg.ini`; the same as the tool's built-in list).
-* GXT PMW3327: built-in list 200-6200 in 100s, 6500-12000 in 500s, 12400 =
-  raw 1-74 (binary GXT 0x46dc50; a list without `DPIHW` gets raw = index + 1).
-
-The driver snaps a requested value to the nearest table entry.
-
-## Button table
-
-20 records, slot n at bytes `4(n-1)..4(n-1)+3`; unused slots hold `50 01 00 00`
-(binary MO 0x415650). Records from the tools' converter (binary MO 0x4147c0,
-GXT 0x414180):
-
-| Record | Meaning |
+| Outgoing request | Host use |
 |---|---|
-| `11 mm 00 00` | mouse button, mask `01` left, `02` right, `04` middle, `08` back, `10` forward |
-| `31 01 32 02`, `31 01 32 03` | double / triple click (left, 50 ms) |
-| `31 mm ii cc` | fire: mouse mask, interval, loop count (`32 kk ii cc` key, `33 mm ii cc` modifier) |
-| `12 01 00 00`, `12 ff 00 00` | wheel up / down |
-| `13 ff 00 00`, `13 01 00 00` | scroll left / right (GXT build only) |
-| `21 mm kk k2` | keyboard: modifier byte (HID bits), usage, second usage |
-| `22 b1 b2 b3` | media bitmap (binary MO 0x4145e0): b1 `01` B5, `02` B6, `04` B7, `08` CD, `10` E2, `40` E9, `80` EA; b2 `01` 183, `02` 194, `10` 18A, `20` 192; b3 `01` 221, `02` 223, `04` 224, `08` 225, `10` 226, `20` 227, `40` 22A |
-| `41 00`, `41 01`, `41 02` | DPI cycle, up, down |
-| `42 rr` | DPI lock at raw value `rr` (`DPILK` table) |
-| `50 01` | no function; `50 02` lighting on/off; `50 04` polling rate switch; `50 06/07/08/09` other tool functions |
-| `70 id mm cc` | macro buffer `id`; mode `01` repeat `cc` times, `02` toggle, `04` while held |
-| `60 id+80 mm cc` | "bullet" macro |
+| `05 01 00 00 00 00` | product-signature query, sent by both vendors |
+| `05 11 00 00 00 00` | profile-1 settings request, then get-feature 04 |
+| `04 11 00 7b 00 00 00 00 <0x8c bytes>` | settings write, declared length 0x7b |
+| `04 12 00 50 00 00 00 00 <80 bytes>` | twenty button records |
+| `04 30 02 00 00 00 00 00 <id> <0x1fe bytes>` | macro builder, allocation/upload unavailable |
 
-Factory tables from `Cfg.ini` (`Kn_1 = type, code, param, slot`, `KM/2` keys):
+Outgoing data reports are zero padded to 520 bytes and add no checksum
+(MO 0x413f10/0x413fc0/0x414060). This does not prove every returned byte's
+meaning or a universal response checksum rule. The host readers copy settings
+from offset 8 and do not validate the echoed command/length/reserved fields
+claimed by older notes. Synthetic replies in the tests are not evidence of
+those fields. Declared length 0x7b versus copied 0x8c does not establish what
+the device persists.
 
-* MO: slots 1-6 = left, right, middle, back (`0x15`), forward (`0x14`), DPI cycle.
-* GXT: slots 1-5 = left, right, middle, DPI+, DPI-; side keys S1-S9 = keys
-  1-9 in slots 14, 7, 8, 6, 13, 12, 9, 10, 11.
+MO waits 40 ms between a read command and get-feature; GXT waits 20 ms
+(constructors 0x412e07/0x4127c7). Both query the signature; configured PSD
+controls comparison, not whether the query is sent. MO compares V103. The
+driver expects settings marker 0x64 and rejects a mismatch. MO's historical
+retry loop has a defective marker-rejection branch, so this driver check is
+stronger than that particular vendor path rather than a vendor guarantee.
 
-## Macro buffers
+## Settings layout and preservation
 
-`0x1fe` bytes: event count (big-endian 16-bit), then three bytes per event
-(binary MO 0x414e80):
+MO 0x4158f0 and GXT 0x415410 fill the following fields:
 
-```text
-[class << 4 | delay >> 8 & 0x0f | 0x80 if pressed, delay & 0xff (0 -> 1), code]
-class 1 mouse (mask), 5 key (HID usage), 6 modifier (1 Ctrl, 2 Shift, 4 Alt, 8 GUI;
-right-hand keys collapse to these), 2/3/4 pointer and wheel movement
-```
+| Offset | Meaning |
+|---|---|
+| 00 | expected marker 64 |
+| 01 | sensor code masked with 3f: 06 PMW3360; 0b PMW3325; 0e PMW3327 |
+| 02 | low-nibble polling 1/2/3/4 =125/250/500/1000; bit 0x80 explicit XY mode |
+| 03 | enabled count in low nibble; current enabled ordinal in high nibble |
+| 04 | disabled-stage bit mask |
+| 05–14 | up to eight scalar DPI registers, or eight X/Y pairs |
+| 15–2c | eight stage RGB triples |
+| 2d | selected lighting effect |
+| 7a | lighting-off value (MO3, GXT0) |
 
-At most 168 events (the encoder stops at offset `0x1fa`); a delay is the
-pause after its event, up to 4095 ms. Example, Ctrl+A with a 300 ms hold:
-`00 04  e0 14 01  d0 1e 04  51 2c 04  60 03 01`.
+MO's exact table is 400–12000 by 100, raw 3–119. GXT PMW3325 maps 200–5000
+by 100 then 5500–10000 by 500 to raw 1–59. PMW3327 maps 200–6200 by 100,
+6500–12000 by 500, then 12400, to raw 1–74 (0x46dc50). GXT factory lists are
+800/1600/2400/3200/4000/5000 for sensor1 and
+800/1600/2400/3200/4000/6200 for sensor2. The UI conservatively offers the
+PMW3325 range; broader capabilities remain gaps.
 
-## Write order and timing
+Unknown enabled DPI registers cause an error rather than nearest-entry
+"decoding". Unknown disabled slots use a display placeholder and retain their
+raw values while disabled. Omitted configurable stages are explicitly
+disabled. Colour-only changes preserve the explicit XY bit even when axes
+are equal; the current model cannot separately switch an existing XY mode
+off. Requested numeric values still snap to the candidate's sensor table.
+GXT stage colour (1,1,1) is a sentinel and writes (0,0,0).
 
-The tool writes macro buffers, the button table, then reads the settings
-block, edits it and writes it back (binary GXT 0x417710; MO 0x417730 reads
-first). Pauses after each write: MO 22 ms (20 after settings), GXT 38 ms
-(`WaitTm`, default `0x26`). The driver uses the same order and gaps and
-changes only the settings bytes of what was edited.
+Effect 2 uses its first colour at 31–33; effect 3 has a count at 35 and all 21
+palette bytes at 36–4a. Selecting one-colour GXT breathing sets count 1 and
+clears the other 18 palette bytes before copying the chosen RGB. MO effect 10
+uses 76–78. MO effect colours are R,B,G; GXT is R,G,B. Brightness and speed
+nibbles and inactive effect fields stay as freshly read unless represented
+by an explicit supported edit. Most lighting controls remain gaps.
 
-## Do not send
+## Buttons, domains and macros
 
-* `05 45 45 45 45 ee` (report 05 filled with `0x45`, byte 5 `0xee`): the
-  Glorious updater's switch to its update mode (binary `Glorious Model O and
-  O minus FM 1-0-9 UPDATE.exe` 0x492eb3, sent at 0x492eca).
-* Anything to `0603:1021`: the updater's target in update mode, usage page
-  `0xff00` with `0x802`-byte feature reports (same binary 0x48cb36).
-* The recoil ("gun") block `04 32 ...` and the tool's reset path, which
-  rewrites every mode with defaults.
+Button records are four bytes. MO 0x4147c0/0x4145e0 and GXT
+0x414180/0x413f80 establish mouse masks, scroll records, key/media records,
+DPI operations and special functions. The unused record is `50 01 00 00`.
+The host builds the complete twenty-record table from its own configuration;
+QindaMouse's candidate does likewise and warns that bindings absent from its
+local state will be replaced. This is no claim that device readback is
+impossible; only that it is not established through this decoded path.
 
-## Unknowns
+The identical 108-entry HID/VK tables at MO 0x5df160 and GXT 0x5e73c0 bound
+accepted keyboard usages. Usage 0x68, for example, is absent and refused for
+keys and macros. Model parameter restrictions are checked at the driver
+boundary; horizontal scroll is accepted only for GXT. Macro modes/counts and
+fire values must fit the established one-byte domains.
 
-* The scales of the brightness and speed nibbles.
-* Settings bytes `66-6b`, `7b-8b` (sent, beyond the stored length).
-* Whether a Linux node exposes both reports: the vendor sees two collections
-  with the same usage; the report descriptor is not in the vendor files.
-* The Model O's pre-1.0.9 PID (the README says it changed; the tool also
-  accepts `258a:1007` and `258a:0028`, compiled in, binary MO 0x413050).
+MO 0x414e80 and GXT 0x414950 establish isolated macro event encoding: a
+big-endian count, three bytes per event, high-nibble type (mouse 1/key 5/
+modifier 6), pressed bit 0x80, 12-bit delay after each event, and low-byte-zero
+substitution. The candidate caps at 168 events. Literal examples are static
+transcriptions, never emulated vendor traces. In the Ctrl+A example with
+A-down delay 30 and A-up delay 300, the hold is 30 ms followed by a 300 ms pause.
+
+The vendor apply path discovers macros through bindings and assigns buffers
+sequentially starting at 1 (MO 0x415b40). An unbound or sparse slot+1 upload
+is not an established equivalent and is now refused, including bindings that
+would require that allocation. Bullet/recoil records are also unimplemented:
+the provisional 60 record becomes 61,62,etc after sequential record-index
+post-processing, and its buffer ID is separately ORed with 0x80 into byte 1.
+
+## Transactions and timing
+
+MO 0x417730 reads settings before applying table/settings changes. Its button
+and macro writes wait 22 ms afterward; settings wait 20 ms afterward. GXT
+0x417710 handles macro/table writes before its settings read/modify/write.
+Normal macro writes have 20 ms before and 38 ms after; macro upload remains
+unavailable. Buttons wait 38 ms afterward. Settings read and write calls have
+38 ms before them, in addition to the low-level 20 ms read wait; no equivalent
+post-settings sleep is claimed.
+
+`write()` validates the candidate before I/O, rereads at the relevant point,
+checks the sensor is unchanged, then merges only the requested settings into
+the fresh block. A change made externally after the first read is preserved.
+All these sequences are source-backed candidates only. Full reference
+execution, descriptor proof, allocation and complete rollback remain pending.
+
+## Verification and remaining gaps
+
+Neither hardware tests nor complete native execution are prerequisites.
+Trust additionally names `lighting:effect-10` explicitly
+because ShowReaction=1 exposes that control even though its exact label is
+not established. Macro allocation, full button/macro backup, missing lighting
+controls, debounce, LOD, reset and other Windows gaps remain visible.
+
+| Fact/path | Independent evidence | Current status |
+|---|---|---|
+| report IDs/sizes/outgoing headers | host wrappers and Lowerdev | static |
+| settings/DPI tables/colour sentinel | both fills and Cfg.ini | static; edge regressions |
+| finite keyboard domains/model restrictions | both converters and 108-entry table | static; boundary regressions |
+| one-colour breathing palette | GXT 0x415b50 | static; full 21-byte vector |
+| explicit XY/enable masks/unknown DPI | both fills | static; preservation regressions |
+| fresh settings RMW and distinct delays | MO 0x417730/GXT 0x417710 | static; behavioral transaction checks |
+| macro allocation/upload | MO 0x415b40 and Apply | unavailable pending reference execution |
+| Linux descriptor and complete sequences | no supplied capture | gap |
+
+The first Astra findings are preserved in
+`docs/verification/sinowealth-astra-first.json`. Tests use a deliberately
+synthetic settings block with non-default effects, LOD and tail bytes, not a
+factory oracle. No independent vendor-function execution fixture exists for
+this family yet, and no hardware confirmation or full parity is claimed.

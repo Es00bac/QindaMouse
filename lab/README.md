@@ -87,6 +87,8 @@ Each case contains:
   validation or return a known deterministic acknowledgement. Every call
   and returned value is recorded in the fixture;
 - optional `observations`: `{id, kind: "record", address, length}` captures
+  where `address` is a selector object, such as `{"value": "0x10001003"}`
+  or `{"reg": "RAX"}`, rather than a scalar address;
   a final encoder buffer at `stop`, useful for a pure record encoder before
   caller-managed transport. `address` is a selector object, such as
   `{"value": "0x10001003"}` or `{"reg": "RAX"}`, rather than a scalar.

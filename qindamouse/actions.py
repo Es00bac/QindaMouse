@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 MOUSE_BUTTONS = ("left", "right", "middle", "back", "forward")
-DPI_OPS = ("up", "down", "cycle", "shift", "stage")
+DPI_OPS = ("up", "down", "cycle", "shift", "stage", "lock")   # lock: stay at `dpi` until pressed again
 PROFILE_OPS = ("up", "down", "cycle", "select")
 SCROLL_DIRS = ("up", "down", "left", "right")
 MACRO_MODES = ("once", "count", "hold", "toggle")
@@ -53,6 +53,9 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
         Param("mods", "mods", maximum=0xFF, default=0))),
     ActionKind("consumer", "Media key", "Keyboard", (
         Param("usage", "usage", maximum=0xFFFF, default=0xCD),)),
+    ActionKind("browser", "Browser key", "Keyboard", (   # the vendor's browser functions
+        Param("op", "choice", ("home", "back", "forward", "stop", "refresh",
+                               "search", "favorites"), default="home"),)),
     ActionKind("macro", "Macro", "Macro", (
         Param("slot", "int", maximum=255, default=0),
         Param("mode", "choice", MACRO_MODES, default="once"),
@@ -68,6 +71,18 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
     ActionKind("lighting-toggle", "Toggle lighting", "Lighting"),
     ActionKind("lighting-cycle", "Cycle lighting effect", "Lighting"),
     ActionKind("layer-shift", "Shift layer", "Performance"),   # hold: the spec's layer
+    ActionKind("chord", "Key chord", "Keyboard", (       # keys pressed together; usage2/3 0 = none
+        Param("usage", "usage", maximum=0xFF, default=0x04),
+        Param("usage2", "usage", maximum=0xFF, default=0),
+        Param("usage3", "usage", maximum=0xFF, default=0),
+        Param("mods", "mods", maximum=0xFF, default=0))),
+    ActionKind("repeat", "Repeated press", "Mouse", (     # fire on any button or a key
+        Param("button", "choice", MOUSE_BUTTONS + ("key",), default="right"),
+        Param("usage", "usage", maximum=0xFF, default=0x04),
+        Param("interval_ms", "int", minimum=1, maximum=255, default=40),
+        Param("count", "int", minimum=0, maximum=255, default=3))),
+    ActionKind("polling-step", "Step polling rate", "Performance", (
+        Param("op", "choice", ("up", "down"), default="up"),)),
 )}
 
 CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")
@@ -180,6 +195,8 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
     if kind == "consumer":
         usage = action.get("usage", 0)
         return consumer_name(usage) if consumer_name else f"Media 0x{usage:03X}"
+    if kind == "browser":
+        return f"Browser {action.get('op', 'home')}"
     if kind == "macro":
         mode = action.get("mode", "once")
         suffix = f" x{action.get('count', 1)}" if mode == "count" else \
@@ -191,6 +208,8 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
             return f"DPI stage {action.get('stage', 0) + 1}"
         if op == "shift":
             return f"DPI shift {action.get('dpi', 400)}"
+        if op == "lock":
+            return f"DPI lock {action.get('dpi', 400)}"
         return f"DPI {op}"
     if kind == "profile":
         op = action.get("op", "cycle")
@@ -210,4 +229,16 @@ def describe(action: dict, key_name=None, consumer_name=None) -> str:
     if kind == "command":
         argv = action.get("argv") or []
         return f"Run {argv[0].rsplit('/', 1)[-1]}" if argv else "Run a program"
+    if kind == "chord":
+        mods = [n for bit, n in MOD_NAMES if action.get("mods", 0) & bit]
+        usages = [u for u in (action.get(p, 0) for p in ("usage", "usage2", "usage3")) if u]
+        return "+".join(mods + [key_name(u) if key_name else f"0x{u:02X}" for u in usages])
+    if kind == "repeat":
+        button = action.get("button", "right")
+        usage = action.get("usage", 0)
+        what = (key_name(usage) if key_name else f"0x{usage:02X}") if button == "key" \
+            else f"{button.capitalize()} click"
+        return f"{what} x{action.get('count', 3)}"
+    if kind == "polling-step":
+        return f"Polling rate {action.get('op', 'up')}"
     return spec.label

@@ -19,9 +19,14 @@ added from their vendors' Windows software. Every mouse has a support level:
 
 | Level | Meaning |
 |---|---|
-| Verified | Reads and writes confirmed on hardware. |
-| Read verified | Reading confirmed; writing needs the per-mouse experimental switch. |
-| Decoded | Decoded from the vendor's software, not yet confirmed on hardware. Writing needs the experimental switch, and a backup of the mouse's settings is saved first. |
+| Verified | Configuration behavior verified against vendor software, reference traffic or device checks. |
+| Read verified | Read path verified; implemented vendor-derived writes are available. |
+| Decoded | Protocol derived from vendor utilities and drivers; implemented writes are available, with a backup saved before the first write. |
+
+Hardware tests are optional for every model. They are never a prerequisite
+for configuration or protocol verification. Exact vendor behavior, source
+analysis and offline comparisons are the reference; unsupported or incorrect
+protocol operations are refused individually.
 
 A mouse counts as fully supported only when everything its vendor's Windows
 software does with it works here too: buttons, macros, DPI, polling,

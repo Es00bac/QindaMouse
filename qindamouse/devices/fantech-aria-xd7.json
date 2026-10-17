@@ -109,10 +109,12 @@
     "double-click",
     "fire",
     "key",
+    "chord",
     "consumer",
     "macro",
     "dpi",
-    "polling-cycle"
+    "polling-cycle",
+    "profile"
   ],
   "dpi": {
     "min": 50,
@@ -128,13 +130,166 @@
     500,
     1000
   ],
-  "profiles": 1,
+  "profiles": 4,
+  "lighting": {
+    "zones": [
+      {
+        "id": "dpi",
+        "label": "DPI indicator",
+        "modes": [
+          "off",
+          "steady",
+          "breathing"
+        ],
+        "color": false,
+        "brightness": true,
+        "speed": true
+      }
+    ]
+  },
   "macros": {
-    "slots": 16,
+    "slots": 64,
     "max_events": 69,
     "delays": true,
     "name_length": 15
   },
+  "settings": [
+    {
+      "id": "lod",
+      "label": "Lift-off distance",
+      "type": "choice",
+      "default": 1,
+      "scope": "profile",
+      "group": "Sensor",
+      "choices": [
+        [
+          1,
+          "1 mm"
+        ],
+        [
+          2,
+          "2 mm"
+        ]
+      ],
+      "driver": {
+        "address": "0x0a"
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "address": "0xaf"
+      }
+    },
+    {
+      "id": "ripple-control",
+      "label": "Ripple control",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "address": "0xb1"
+      }
+    },
+    {
+      "id": "debounce",
+      "label": "Debounce",
+      "type": "range",
+      "default": 12,
+      "scope": "profile",
+      "group": "Buttons",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "ms",
+      "driver": {
+        "address": "0xa9"
+      }
+    },
+    {
+      "id": "motion-sync",
+      "label": "Motion sync",
+      "type": "bool",
+      "default": true,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "address": "0xab"
+      }
+    },
+    {
+      "id": "sleep",
+      "label": "Sleep after",
+      "type": "choice",
+      "default": 6,
+      "scope": "profile",
+      "group": "Power",
+      "choices": [
+        [
+          1,
+          "10 s"
+        ],
+        [
+          2,
+          "20 s"
+        ],
+        [
+          3,
+          "30 s"
+        ],
+        [
+          6,
+          "1 min"
+        ],
+        [
+          12,
+          "2 min"
+        ],
+        [
+          18,
+          "3 min"
+        ],
+        [
+          24,
+          "4 min"
+        ],
+        [
+          30,
+          "5 min"
+        ],
+        [
+          36,
+          "6 min"
+        ],
+        [
+          42,
+          "7 min"
+        ],
+        [
+          48,
+          "8 min"
+        ],
+        [
+          54,
+          "9 min"
+        ],
+        [
+          60,
+          "10 min"
+        ]
+      ],
+      "hint": "Idle time before the mouse sleeps",
+      "driver": {
+        "address": "0xb5"
+      }
+    }
+  ],
   "driver": {
     "identify": {
       "cid": 4,
@@ -143,7 +298,55 @@
     "config_end": "0x00be",
     "dpi_step": 50,
     "active_stage": true,
-    "battery": "percent"
+    "battery": "percent",
+    "dpi_led": {
+      "zone": "dpi",
+      "brightness": [
+        16,
+        30,
+        60,
+        90,
+        128,
+        150,
+        180,
+        210,
+        230,
+        255
+      ]
+    },
+    "verification_notes": {
+      "reference_execution_pending": [
+        "buttons",
+        "action:mouse",
+        "action:polling-cycle",
+        "action:profile",
+        "action:fire",
+        "action:key",
+        "action:chord",
+        "action:disabled",
+        "action:macro",
+        "action:dpi",
+        "action:consumer",
+        "macros",
+        "dpi",
+        "dpi-colors",
+        "polling",
+        "lighting",
+        "zone:dpi",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "profiles",
+        "reset",
+        "setting:lod",
+        "setting:angle-snapping",
+        "setting:ripple-control",
+        "setting:debounce",
+        "setting:motion-sync",
+        "setting:sleep"
+      ],
+      "note": "Native trace coverage is incomplete; vendor-derived implementation and offline checks are valid verification. This is evidence provenance, not a hardware-write prerequisite."
+    }
   },
   "params": {
     "key.mods": {
@@ -153,7 +356,8 @@
       "choices": [
         "up",
         "down",
-        "cycle"
+        "cycle",
+        "lock"
       ]
     },
     "macro.count": {
@@ -167,6 +371,153 @@
     "fire.count": {
       "min": 0,
       "max": 3
+    },
+    "chord.mods": {
+      "mask": 15
+    },
+    "dpi.dpi": {
+      "choices": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1100
+      ]
+    },
+    "profile.op": {
+      "choices": [
+        "cycle"
+      ]
+    },
+    "consumer.usage": {
+      "choices": [
+        387,
+        205,
+        183,
+        182,
+        181,
+        233,
+        234,
+        226,
+        394,
+        402,
+        404,
+        545,
+        547,
+        548,
+        549,
+        550,
+        551,
+        554
+      ]
+    }
+  },
+  "windows": [
+    "buttons",
+    "action:mouse",
+    "action:polling-cycle",
+    "action:profile",
+    "action:fire",
+    "action:key",
+    "action:chord",
+    "action:disabled",
+    "action:macro",
+    "action:dpi",
+    "action:consumer",
+    "macros",
+    "dpi",
+    "dpi-colors",
+    "polling",
+    "lighting",
+    "zone:dpi",
+    "lighting:off",
+    "lighting:steady",
+    "lighting:breathing",
+    "profiles",
+    "battery",
+    "reset",
+    "setting:lod",
+    "setting:angle-snapping",
+    "setting:ripple-control",
+    "setting:debounce",
+    "setting:motion-sync",
+    "setting:sleep"
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 800,
+          "color": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "x": 1600,
+          "color": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "x": 2000,
+          "color": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "x": 2400,
+          "color": [
+            255,
+            0,
+            255
+          ]
+        },
+        {
+          "x": 3200,
+          "color": [
+            0,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 5000,
+          "color": [
+            255,
+            128,
+            0
+          ]
+        },
+        {
+          "x": 26000,
+          "color": [
+            255,
+            255,
+            255
+          ]
+        }
+      ],
+      "active": 1
+    },
+    "polling": 1000,
+    "lighting": {
+      "dpi": {
+        "mode": "breathing",
+        "brightness": 50,
+        "speed": 50
+      }
     }
   },
   "sources": [
@@ -175,7 +526,17 @@
     "binary fantech-aria-xd7/unpacked/app/OemDrv.exe: apply 0x411640 and read 0x40fdc0 (same 07/08 EEPROM framing and record map as the Venus Pro tool, settings read 0x00-0xbd); DPI writer 0x451ba0, encoder 0x40d1c0 and decoder 0x40d590 (3395: dpi/50 - 1, 10 bits, high bits X 2-3 / Y 6-7); status 0x4520d0 (percent, charging)",
     "binary fantech-aria-xd7/unpacked/app/OemDrv.exe: keyinfo converter 0x410b40 (Venus Pro codes plus 0xa6 DPI lock, type 0a, not offered), key data 0x410de0 and macro converter 0x411310 (Venus Pro formats)",
     "config fantech-aria-xd7/unpacked/app/en/text.xml: Times (0-3) and Speed (3-255) for the fire key",
-    "config fantech-aria-xd7/unpacked/app/skins/0403/mouse_nr.png: callouts 1 left, 2 right, 3 wheel, 4 front and 5 rear thumb button, 6 the DPI key"
+    "config fantech-aria-xd7/unpacked/app/skins/0403/mouse_nr.png: callouts 1 left, 2 right, 3 wheel, 4 front and 5 rear thumb button, 6 the DPI key",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe 0x4154c0: the key menu: left, right, middle, forward, back, Polling rate switch (ShowUsbRate), Profile Switch (ShowProSw, default 1), Fire key (ShowFireKey), Key combination, Disable, Macro, DPI +/-/loop (DpiMenuMask 7), DPI Lock at 100-1100 DPI (code (index << 8) | a6), Multimedia 0x21-0x28 and 0x30-0x39; RGB ON/OFF only with a lighting page",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe 0x410b40, 0x410de0, 0x410cf0: records (09 profile switch, 0a DPI lock [0a, dpi/50-1, 00], 05 combinations of up to three keys), consumer usages",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe 0x42c020: the combination capture keeps at most three keys and modifiers",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe 0x44aed0, 0x44bdc0: [DEV_n]/[OPT] keys and defaults (ShowLOD, ShowRipple 1, ShowFixLine 1, ShowDebounce 1, Debounce 12, DebounceRange 0x1e00, ShowAutoSleep, ShowMotionSync, ShowDpiLED 1, DpiLEDMode 0x30502, ShowProfile 1, ShowProSw 1, ShowFWUpdate 0)",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe 0x437120, 0x438d90, 0x43a530, 0x4358c0: the DPI page: LOD radios (1 mm / 2 mm, 0x764 = 2 - first), ripple 0x768, angle snapping 0x76c (tc_adv_str13), motion sync 0x77c (tc_adv_str17), DPI indicator effect (Steady/Breathing/OFF, brightness slider 1-10, speed slider 1-5); sensor-mode radios only with ptSensorMode",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe 0x40c420, 0x40a9a0, 0x40a5b0: debounce spinner 0-30 ms (flag 0x1000), sleep choices 1,2,3,6,...,60 x 10 s shown as s/min (flag 0x40000, record 0xb5)",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe 0x411640: apply writes [v, 0x55-v] at 0x0a/0xaf/0xb1/0xa9/0xab/0xb5, the DPI indicator 0x4c [mode, ~, table[level], ~, speed, ~] (table 0x5de578), off 00 55",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe 0x40fdc0: read of 0x00-0xbd (LOD 0x0a, FixLine 0xaf, ripple 0xb1, debounce 0xa9, motion sync 0xab, sleep 0xb5), the DPI indicator record",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe 0x413120, 0x4148b0, 0x43bce0, 0x451330, 0x4514d0: four onboard profiles, Profile 1-4 combo -> SetCurProfile 10 [00 00 00 01 n], GetCurProfile 0e, the configuration read again for the new profile",
+    "binary fantech-aria-xd7/unpacked/app/OemDrv.exe 0x44e400: the default profile (debounce 12, LED sleep SleepTime, ripple 0, angle snapping 0, motion sync 1, sensor mode 1, sleep 6, DPI indicator from DpiLEDMode)"
   ],
-  "notes": "Decoded from Fantech's OemDrv build for the Aria XD7 (Kailh-switch version). The configuration collection is matched by usage page 0xff02 because the interface number is not in the vendor files. DPI records above 12800 put the high bits where the vendor's reader and single-stage writer expect them (flag bits 2-3/6-7); the vendor's all-stages writer differs there. LOD, debounce, motion sync and sleep records are read but never written. The tool hides lighting for this model."
+  "notes": "Decoded from Fantech's OemDrv build for the Aria XD7 (Kailh-switch version). The configuration collection is matched by usage page 0xff02 because the interface number is not in the vendor files. DPI records above 12800 put the high bits where the vendor's reader and single-stage writer expect them (flag bits 2-3/6-7); the vendor's all-stages writer differs there. The mouse keeps four profiles but shows only the active one: reading or writing another profile switches to it and back (command 10), as the vendor's profile list does. Each profile has its own 16 macro slots: slots 1-16 belong to profile 1, 17-32 to profile 2, and so on. The DPI indicator takes the stage colours. The tool hides the logo and main lighting pages for this model."
 }

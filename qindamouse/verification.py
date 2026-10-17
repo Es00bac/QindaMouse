@@ -1,9 +1,9 @@
-"""Protocol proof required before an audited family can write hardware.
+"""Documented unresolved protocol problems, independent of hardware ownership.
 
-``spec.driver.write_verification`` records Windows feature IDs whose write
-paths still lack independent reference execution. Experimental opt-in concerns
-hardware confirmation and cannot waive this prerequisite. Missing metadata
-preserves the behavior of specs not yet audited under this workflow.
+``spec.driver.write_verification`` may block an actual unresolved protocol
+problem. Missing hardware tests, an extra model review, or a native trace are
+not problems by themselves: source analysis and offline checks are valid
+verification. Trace-coverage notes belong in protocol documentation, not gates.
 """
 from __future__ import annotations
 

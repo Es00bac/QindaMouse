@@ -1,5 +1,22 @@
 # Repository Guidelines
 
+## Protocol verification policy — user clarification, 2026-10-17
+
+- This applies to every mouse, not only Venus Pro. Physical-device tests and
+  owning a mouse are never prerequisites for implementation, verification,
+  enabling configuration writes, or integration.
+- The original vendor configuration utilities and drivers are the reference.
+  Use Ghidra/disassembly, model/configuration tables, captured traffic and
+  offline emulation to establish exact bytes, lengths, checksums, sequencing,
+  read/modify/write preservation, model differences and operation timing.
+- A native execution trace of every path is not mandatory when vendor source
+  analysis and focused offline comparisons establish its behavior. Preserve
+  the original Venus Pro project's established behavior and evidence.
+- Refuse specific unsupported encodings or documented incorrect protocol
+  operations until corrected. Missing hardware, native trace coverage or an
+  extra model review alone must never disable a model or impose opt-in.
+- No subagents or external model workers. Use the model selected by the user.
+
 ## Project Structure & Module Organization
 This repository is mostly flat. Core entry points live in the root:
 - `venus_gui.py`: PyQt6 GUI for configuring the mouse.

@@ -326,9 +326,13 @@
     "binary UtechSmart/Venus wireless/Cfg.ini [SENSOR_2]: DM=5 stages, DPI 1000..16000, K1_1..K16_1 factory keys",
     "capture usbcap/delete all existing macros from mouse memory.pcapng: the vendor rewrites the factory records",
     "hardware: artifacts/bin/default_after_reset.bin, the EEPROM after command 09",
-    "hardware: maintainer's Venus Pro"
+    "hardware: maintainer's Venus Pro",
+    "binary UtechSmart/Venus wireless/OemDrv.exe 0x40ea20: the key menu: left, right, middle, forward, back, Three click (04 32 03), RGB ON/OFF, Polling rate switch, Profile switch only when ShowProSw, Fire key, Key combination, Disable, Macro, DPI +/-/loop, Multimedia (Cfg.ini ShowProSw=0)",
+    "binary UtechSmart/Venus wireless/OemDrv.exe 0x40a970: key combinations of up to three keys plus Ctrl/Shift/Alt/Win (no capture covers a multi-key write: a gap)",
+    "binary UtechSmart/Venus wireless/OemDrv.exe 0x43aaa0: [OPT] defaults; Cfg.ini ShowDpiColor=0, ShowDpiEffect=0, ShowMainEffect=0, ShowFWUpdate=0 hide DPI colours, the DPI and main LED effects and the update link",
+    "capture usbcap/reset to default wireless.pcapng: the vendor's Reset sends only 09; factory values come from artifacts/bin/default_after_reset.bin"
   ],
-  "notes": "Write in wired mode for reliable flash writes. DPI uses the PMW3335 table (every captured unit); PMW3325/PMW3330 builds have other ranges.",
+  "notes": "Write in wired mode for reliable flash writes. DPI uses the PMW3335 table (every captured unit); PMW3325/PMW3330 builds have other ranges. Writes now remain blocked on these shared USB identities until model discrimination and complete host proof are established. Factory staging only reapplies supported settings; it is not the vendor command09 reset.",
   "params": {
     "key.mods": {
       "mask": 15
@@ -343,6 +347,115 @@
     "macro.count": {
       "min": 1,
       "max": 253
+    },
+    "consumer.usage": {
+      "choices": [
+        387,
+        205,
+        183,
+        182,
+        181,
+        233,
+        234,
+        226,
+        394,
+        402,
+        404,
+        545,
+        547,
+        548,
+        549,
+        550,
+        551,
+        554
+      ]
+    }
+  },
+  "windows": [
+    "buttons",
+    "action:mouse",
+    "action:fire",
+    "action:lighting-toggle",
+    "action:polling-cycle",
+    "action:key",
+    "action:chord",
+    "action:disabled",
+    "action:macro",
+    "action:dpi",
+    "action:consumer",
+    "macros",
+    "dpi",
+    "polling",
+    "lighting",
+    "zone:logo",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:neon",
+    "lighting:off",
+    "battery",
+    "reset"
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 1000
+        },
+        {
+          "x": 2000
+        },
+        {
+          "x": 4000
+        },
+        {
+          "x": 8000
+        },
+        {
+          "x": 16000
+        }
+      ],
+      "active": 0
+    },
+    "polling": 125,
+    "lighting": {
+      "logo": {
+        "mode": "neon",
+        "color": [
+          255,
+          0,
+          255
+        ],
+        "brightness": 50,
+        "speed": 50
+      }
+    }
+  },
+  "driver": {
+    "verification_notes": {
+      "reference_execution_pending": [
+        "buttons",
+        "action:mouse",
+        "action:fire",
+        "action:lighting-toggle",
+        "action:polling-cycle",
+        "action:key",
+        "action:chord",
+        "action:disabled",
+        "action:macro",
+        "action:dpi",
+        "action:consumer",
+        "macros",
+        "dpi",
+        "polling",
+        "lighting",
+        "zone:logo",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:neon",
+        "lighting:off",
+        "reset"
+      ],
+      "note": "Native trace coverage is incomplete; vendor-derived implementation and offline checks are valid verification. This is evidence provenance, not a hardware-write prerequisite."
     }
   }
 }
