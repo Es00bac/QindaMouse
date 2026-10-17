@@ -1,0 +1,92 @@
+{
+ "summary": "Found one critical defect in generated plans, two major gaps, and several documentation/provenance issues. All 35 registered models still block hardware writes. Review used static inspection, existing trace artifacts, and isolated pure-code checks. No files were changed; no vendor code, device APIs, hardware, or network were accessed.",
+ "confirmed": [
+  "The permitted RDCfg.exe has SHA256 9e8c21b190a7a7e36016aabb5fa80126d13a085fb601cbb1441509cf78e11257 and PE timestamp 2022-07-27. Its strings support version 1.0.58 and MinGW; its imports include Qt5Widgets.",
+  "All 54 exported model identities agree with userappdata/REDRAGON Gaming Mouse/Config.ini. All 35 specs\u2019 VID/PID/release ranges, sensor assignments and lighting types agree with that file, models.json, and RDCfg 0x431fd0/0x432550.",
+  "The represented models\u2019 403 exported factory button records and 175 factory DPI records agree with the checked tables and DefaultProfile.prof files. Bound spec defaults, factory polling, active profiles, lighting colors/brightness/speed and lift defaults also agree.",
+  "Static transport evidence supports interface 2, consumer/configuration collections, configuration-handle routing and consumer input dispatch: Config.ini, RDCfg 0x4b20b0, 0x4577e0 and 0x485ae0.",
+  "Small writes use report 02, length 16, little-endian addresses, count at byte 4 and data at byte 8. Scroll writes use report 03/64 bytes; macro uploads use report 04/1024 bytes. Checked builders contain no checksum calculation. Sources: 0x458350, 0x458580, 0x4587c0, 0x45d280 and 0x45a9f0; macro padding has the exception reported below.",
+  "F5 begin/end values 00/01 and F1 02 category order 04/01/02/08/10 agree with 0x4578d0, 0x459c90 and the static Apply caller 0x45f260. Existing controls fixtures reproduce the individual builders.",
+  "The profile bases 0040/0100/01b0/0260/0310 match binary table 0x4bb830. Scroll, lift, active-profile, polling, current-stage, DPI, button, lighting and macro addresses match their cited builders. The driver leaves 003c/003e out of its plans and preserves ordinary lighting headers and unwritable button holes.",
+  "Button opcodes, media/browser records, macro/recoil mode bits, the 16-bit count field, fire targets and sniper encodings agree with table 0x4bb320 and builders 0x45d280, 0x4664a0 and 0x4860b0. Unknown button records are accepted as decoded actions only after exact re-encoding.",
+  "The six implemented DPI conversions, ranges and register tables agree with 0x437960, 0x432cb0, 0x4587c0, 0x4bb2df and 0x4bb1dc. The driver correctly reproduces the one-index-later Y transition for 3399/3395 and preserves unedited DPI stages.",
+  "Polling codes 08/04/02/01 mean 125/250/500/1000 Hz. Grouped writes contain six bytes at 0032 and four at 0038 with zero companions. Sources: 0x458350, 0x461420 and labels at 0x4bb9e0\u20130x4bb9f5.",
+  "Ordinary lighting mode/flag tables, RGB fields, brightness 1\u20133 and inverted speed encoding agree with 0x457a20/0x43be80. Type-4 masks, effect records and the fixed off record agree with existing 2928 captures; initializing inactive records remains defective as reported below.",
+  "Macro slot addressing, 200-byte payloads, event triples, delay units and pause insertion agree with 0x45a9f0 and the macro-editor listings. The existing native clear fixture proves the zeroed slot payload for slot 2, subject to the final report-byte limitation below.",
+  "Existing native fixtures contain matching binary and case hashes, entry addresses, inputs, instruction counts and captured buffers. The runner steps p-code and captures emulated memory. The x86 generator interprets instructions and captures HID buffers without importing the driver; its committed vector data matches vectors-reviewed.json. These runs were not regenerated during this review.",
+  "The tests distinguish synthetic universal-memory behavior from vendor evidence and load independent fixtures for selected builders. Registered specs mark reads and writes pending, reset is refused, and experimental opt-in cannot bypass the write gate.",
+  "The Windows audits retain software macros, pointer speed, browser dispatch, macro capacity and missing Legend controls as gaps. Browser code 24 correctly maps to Ctrl+F. No firmware-update gap was treated as a defect."
+ ],
+ "findings": [
+  {
+   "severity": "critical",
+   "location": "[holtek_redragon.py:621](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:621)",
+   "statement": "Fresh type-4 lighting plans write invalid zero-filled inactive effect records.",
+   "evidence_shows": "The constructor initializes type4_raw to 42 zero bytes. Planning a cycle edit then writes zero records at 0448, 0458, 0460 and 0468. In particular, the generated off report is 02f36804080000000000000000000000; RDCfg 0x457a20 and the independent 2928 capture require 02f36804080000008000000000000000. I reproduced this using only isolated driver helpers. The registered write gate currently prevents transmission.",
+   "suggested_fix": "Require a verified complete effect snapshot before producing this plan, or supply independently verified complete factory effect records. Do not treat an uninitialized cache as preserved device state."
+  },
+  {
+   "severity": "major",
+   "location": "[holtek_redragon.py:197](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:197); docs/protocols/holtek-redragon.md:214",
+   "statement": "The claim that all macro-report padding is vendor-defined zero is unsupported.",
+   "evidence_shows": "At 0x45aa01/0x45aa15, RDCfg clears 0x400 bytes beginning at ESP+0x1b0. At 0x45aab8/0x45aabf it sends 0x400 bytes beginning at ESP+0x1b1. Thus report byte 0x3ff lies outside the cleared region. The clear path does not initialize it. Both interpreters start the relevant stack memory at zero, so their captured final zero does not establish that the vendor builder writes that zero.",
+   "suggested_fix": "Track output initialization and add a future nonzero-stack reference case. Document the final padding byte as unspecified unless an allowed host-side source establishes its value or treatment; retain the verification gap."
+  },
+  {
+   "severity": "major",
+   "location": "[holtek_redragon.py:221](~/work_SPaC3/QindaMouse-parity-holtek-redragon/qindamouse/drivers/holtek_redragon.py:221); all 35 specs\u2019 key parameters",
+   "statement": "Single-key encoding accepts usages that RDCfg\u2019s single-key builder cannot produce.",
+   "evidence_shows": "encode_button accepts every byte-valued usage and, for example, emits 9000ff00. RDCfg\u2019s function-6 branch at 0x45d280 obtains its usage through 0x430a70 and the finite conversion table at 0x4b36c0\u20130x4b39ff; FF is absent. None of the specs constrains key.usage to that table. Encoder/decoder agreement therefore admits records without vendor support.",
+   "suggested_fix": "Restrict newly configured single-key usages to independently verified converter outputs. Preserve unsupported existing records as raw/default records instead of treating round-trip agreement as vendor proof."
+  },
+  {
+   "severity": "minor",
+   "location": "[holtek-redragon.md:65](~/work_SPaC3/QindaMouse-parity-holtek-redragon/docs/protocols/holtek-redragon.md:65)",
+   "statement": "The DPI read request length is documented as 32 bytes, but the vendor sends 16 bytes.",
+   "evidence_shows": "RDCfg 0x45b3d9 sets the HID send length to 0x10. Instruction 0x45b3fa sets the request\u2019s count field to 0x20. The receive length is separately set to 0x40 at 0x45b448. read-builders.asm agrees with the binary.",
+   "suggested_fix": "Describe a 16-byte report-03 request asking for 32 data bytes, followed by a 64-byte report-03 receive. Qualify the report-size table accordingly."
+  },
+  {
+   "severity": "minor",
+   "location": "[holtek-redragon.md:271](~/work_SPaC3/QindaMouse-parity-holtek-redragon/docs/protocols/holtek-redragon.md:271)",
+   "statement": "Several fact-table rows label broader claims as traced than the captures establish.",
+   "evidence_shows": "VID/PID/release values are parsed statically from Config.ini. Every polling write in models.json contains code 02; codes 08/04/01 are supported statically, not by those captures. The strict lift cases cover 2903 3399, 2903 3395 and a negative IMPACT case, not every allowed model. Literal test constants do not extend execution coverage.",
+   "suggested_fix": "Separate static facts from traced samples and name the captured models/values explicitly. Keep uncaptured values and complete transactions as gaps."
+  },
+  {
+   "severity": "minor",
+   "location": "[holtek-redragon.md:116](~/work_SPaC3/QindaMouse-parity-holtek-redragon/docs/protocols/holtek-redragon.md:116); line 231",
+   "statement": "The memory-map and macro sections still describe read/backup behavior as available device functionality.",
+   "evidence_shows": "These passages say QindaMouse reads and backs up the configuration area and referenced macro slots. The availability section and _require_read_reference correctly state that registered specs reject these operations. The universal F2 reader is explicitly synthetic and lacks a vendor equivalent.",
+   "suggested_fix": "Label those descriptions as behavior of the offline model, or replace them with the current unavailable/pending status."
+  },
+  {
+   "severity": "minor",
+   "location": "[holtek-redragon.md:352](~/work_SPaC3/QindaMouse-parity-holtek-redragon/docs/protocols/holtek-redragon.md:352); line 357",
+   "statement": "Two unregistered model rows inherit incorrect wheel record indices.",
+   "evidence_shows": "\u201c2722 3327: as M715 plus Profile8\u201d inherits M715\u2019s wheel 10/11, but models.json and 0x45e2f0\u2019s 0x45e47b branch use 22/23. \u201c2761-F: as RANGER\u201d inherits 22/23, but its branch goes to 0x45e3a8 and uses 10/11. The registered specs are unaffected.",
+   "suggested_fix": "State the wheel exceptions explicitly in those two rows."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/holtek-redragon.md:143,228; all specs\u2019 macro.count/recoil.count limits",
+   "statement": "The 16-bit wire count should be distinguished from the Windows dialog\u2019s supported input range.",
+   "evidence_shows": "RDCfg 0x45d280 serializes two count bytes, and the count-300 fixture genuinely exercises that builder with a seeded value. However, the macro selection dialog at 0x4820b0 uses a three-character field, validator 1\u2013255 and the label \u201cLOOPS TIME(1-255)\u201d. The fixture does not establish a normal Windows setting path for counts through 65535.",
+   "suggested_fix": "Document the dialog limit separately. Treat larger counts as an extension requiring host-path evidence, rather than inferring their user-facing support solely from field width."
+  },
+  {
+   "severity": "note",
+   "location": "docs/protocols/holtek-redragon.md:18,282; tests/test_driver_holtek_redragon.py",
+   "statement": "Complete transaction and timing coverage remains a real gap despite matching individual records.",
+   "evidence_shows": "Existing cases cover individual builders, not complete model-specific Apply/read/restore/reset passes. Many tests compare selected reports or literal transcriptions. The native scroll case explicitly stops before Sleep, and the x86 interpreter stubs Sleep. The pending metadata correctly prevents these results from becoming hardware-write authorization.",
+   "suggested_fix": "Keep the pending gates until independent cases cover complete sequences, required state, timing and all emitted bytes; connect those fixtures to complete driver-plan assertions."
+  },
+  {
+   "severity": "note",
+   "location": "[holtek-redragon.md:26](~/work_SPaC3/QindaMouse-parity-holtek-redragon/docs/protocols/holtek-redragon.md:26)",
+   "statement": "The exact Qt 5.11.2 identification was not established by the permitted host materials checked.",
+   "evidence_shows": "The executable supports Qt 5 Widgets, MinGW, version 1.0.58 and the stated binary identity. I found no supporting Qt 5.11.2 version marker in that executable or the cited protocol evidence; external Qt DLLs were outside the permitted file list.",
+   "suggested_fix": "Qualify the exact Qt patch version or cite an in-scope source for it."
+  }
+ ]
+}

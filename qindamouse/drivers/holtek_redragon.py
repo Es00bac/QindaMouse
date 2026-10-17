@@ -33,7 +33,7 @@ from .. import actions as act
 from ..diff import diff
 from ..driver import Driver, DriverError, NotSupported, WriteStep, register
 from ..model import (DpiConfig, DpiStage, Macro, MacroEvent, MouseConfig, ProfileConfig,
-                     ZoneState)
+                     ZoneState, check_action)
 from .areson import _image_data
 
 RID = 0x02
@@ -80,6 +80,11 @@ CONSUMER_USAGES = (0xCD, 0xB7, 0xB6, 0xB5, 0xE9, 0xEA, 0xE2, 0x183, 0x18A)
 BROWSER = {0x223: 0x1F, 0x224: 0x20, 0x225: 0x21, 0x226: 0x22, 0x227: 0x23, 0x221: 0x24,
            0x22A: 0x25}
 BROWSER_CODES = {code: usage for usage, code in BROWSER.items()}
+# Static outputs of RDCfg0x430a70's 104-entry scan-code/HID table0x4b36c0.
+KEY_USAGES = frozenset(bytes.fromhex(
+    "0405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728"
+    "292a2b2c2d2e2f3031333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d"
+    "4e4f505152535455565758595a5b5c5d5e5f6061626365e0e1e2e3e4e5e6e7"))
 
 POLLING_CODES = {125: 0x08, 250: 0x04, 500: 0x02, 1000: 0x01}
 POLLING_RATES = {code: hz for hz, code in POLLING_CODES.items()}
@@ -195,7 +200,8 @@ def scroll_report(values: bytes) -> bytes:
 
 
 def macro_report(slot: int, data: bytes) -> bytes:
-    """RDCfg 0x45a9f0: report 04 writing slot ``slot`` (200 bytes) at 0x478 + 200 x slot."""
+    """Candidate report04 for a200-byte slot. Final padding byte is uninitialized
+    by RDCfg; zero here is an unverified choice and registered uploads stay blocked."""
     if not 0 <= slot < 20 or len(data) > MACRO_SIZE:
         raise DriverError("a macro report needs a slot from 0-19 and at most 200 bytes")
     address = ADDR_MACROS + MACRO_SIZE * slot
@@ -220,6 +226,8 @@ def encode_button(action: dict, sniper: dict | None = None, led: int = 0x04,
         return bytes((MOUSE[action["button"]], 0, 0, 0))
     if kind == "key":
         mods, usage = action["mods"], action["usage"]
+        if usage not in KEY_USAGES:
+            raise NotSupported("key usage is outside RDCfg's conversion table")
         if not mods:
             return bytes((KEY, 0, usage, 0))
         if mods & ~0x0F:
@@ -342,7 +350,7 @@ def macro_steps(macro: Macro) -> list[bytes]:
     steps = []
     for e in macro.events:
         if e.kind == "key":
-            if not 0 <= e.code <= 0xFF:
+            if e.code not in KEY_USAGES:
                 raise NotSupported(f"key usage 0x{e.code:x} does not fit a macro step")
             steps.append(bytes((STEP_KEY_DOWN if e.down else STEP_KEY_UP, e.code, 0)))
         elif e.kind == "mouse":
@@ -432,7 +440,7 @@ class HoltekRedragonDriver(Driver):
         self.unknown: dict[tuple[int, str], bytes] = {}
         self.light_raw: dict[int, bytes] = {}      # profile -> lighting bytes 1-7 as read
         self.custom_light: set[int] = set()        # profiles whose lighting did not decode
-        self.type4_raw = bytes(2 + 8 * len(TYPE4))  # type 4: select + five records as read
+        self.type4_raw: bytes | None = None  # type 4: select + five records as read
         self.polling_raw = bytes(10)
         self.scroll_raw = bytes(10)
         self.active_raw = bytes(2)
@@ -442,10 +450,14 @@ class HoltekRedragonDriver(Driver):
 
     # Small helpers ---------------------------------------------------------------
     def _encode(self, action: dict) -> bytes:
+        problem = check_action(self.spec, action)
+        if problem:
+            raise NotSupported(problem)
         return encode_button(action, self.sniper, self.led_switch, self.slots or 20)
 
     def _decode(self, record: bytes) -> dict | None:
-        return decode_button(record, self.sniper, self.led_switch, self.slots or 20)
+        candidate = decode_button(record, self.sniper, self.led_switch, self.slots or 20)
+        return candidate if candidate is not None and not check_action(self.spec, candidate) else None
 
     @property
     def _has_lift(self) -> bool:
@@ -618,7 +630,9 @@ class HoltekRedragonDriver(Driver):
             if state.mode == "custom":
                 return []
             raise NotSupported(f"{self.spec.name} has no {state.mode!r} lighting")
-        raw = bytearray(self.type4_raw.ljust(2 + 8 * len(TYPE4), b"\0"))
+        if self.type4_raw is None or len(self.type4_raw) != 2 + 8 * len(TYPE4):
+            raise NotSupported("type-4 lighting needs a complete verified effect snapshot")
+        raw = bytearray(self.type4_raw)
         raw[2 + 8 * index:10 + 8 * index] = self._type4_record(index, state)
         steps = _write(ADDR_LED_SELECT, bytes((TYPE4[index][1], 0)), "lighting select")
         for i in range(len(TYPE4)):
@@ -797,7 +811,7 @@ class HoltekRedragonDriver(Driver):
                 self.unknown.pop((c.profile, c.key), None)
             elif c.kind == "zone" and self.led_type == 4 and c.new.mode != "custom":
                 index = next(i for i, t in enumerate(TYPE4) if t[0] == c.new.mode)
-                raw = bytearray(self.type4_raw.ljust(2 + 8 * len(TYPE4), b"\0"))
+                raw = bytearray(self.type4_raw)
                 raw[0:2] = (TYPE4[index][1], 0)
                 raw[2 + 8 * index:10 + 8 * index] = self._type4_record(index, c.new)
                 self.type4_raw = bytes(raw)

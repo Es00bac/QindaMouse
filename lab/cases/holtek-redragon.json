@@ -140,6 +140,72 @@
         "RDCfg.exe0x45a9f0 macro slot builder clear branch: slot atmacro+0xd0; device address0x478+0xc8*slot;1024-byte report",
         "Clear param atstack+8 is1; avoids all QString path-building branches"
       ]
+    },
+    {
+      "id": "macro-clear-slot-2-nonzero-stack-tail",
+      "bits": 32,
+      "entry": "0x45a9f0",
+      "stop": "0x30000000",
+      "inputs": {
+        "macro_slot": 2,
+        "clear": true,
+        "uninitialized_stack_tail": "0xa5"
+      },
+      "registers": {
+        "ESP": "0x20008000"
+      },
+      "memory": [
+        {
+          "address": "0x20000000",
+          "size": "0x10000"
+        },
+        {
+          "address": "0x20008000",
+          "data": "000000300000001001000000"
+        },
+        {
+          "address": "0x10000000",
+          "size": "0x1000"
+        },
+        {
+          "address": "0x100000d0",
+          "data": "02"
+        },
+        {
+          "address": "0x4f9b78",
+          "data": "01000000"
+        },
+        {
+          "address": "0x20007fe4",
+          "data": "a5"
+        }
+      ],
+      "execution": [
+        [
+          "0x45a9f0",
+          "0x45aaf2"
+        ]
+      ],
+      "hooks": [
+        {
+          "at": "0x497a18",
+          "kind": "feature",
+          "buffer": {
+            "stack": 8
+          },
+          "length": {
+            "stack": 12
+          },
+          "evidence": "RDCfg.exe 0x497a18 hid_send_feature_report thunk, called at0x45aad3"
+        }
+      ],
+      "expected_reports": 1,
+      "max_steps": 4000,
+      "evidence": [
+        "RDCfg.exe0x45a9f0 macro slot builder clear branch: slot atmacro+0xd0; device address0x478+0xc8*slot;1024-byte report",
+        "Clear param atstack+8 is1; avoids all QString path-building branches",
+        "The builder clears1024bytes atESP+0x1b0 but sends fromESP+0x1b1. Poison the last transmitted byte outside that initialized span; its value is not vendor-defined."
+      ]
     }
   ]
 }

@@ -261,8 +261,14 @@ class PlanTests(unittest.TestCase):
             with self.subTest(case=name):
                 new = old.copy()
                 new.profile().buttons["side-1"] = action
-                self.assertIn(bytes.fromhex(REFERENCE["buttons"][name]),
-                              features(driver.plan(old, new)))
+                if action.get("count", 1) > 255:
+                    self.assertEqual(hr.encode_button(action, driver.sniper, driver.led_switch),
+                                     bytes.fromhex(REFERENCE["buttons"][name])[8:12])
+                    with self.assertRaises(NotSupported):
+                        driver.plan(old, new)
+                else:
+                    self.assertIn(bytes.fromhex(REFERENCE["buttons"][name]),
+                                  features(driver.plan(old, new)))
         macro = Macro("", [MacroEvent("key", 4, True, 30), MacroEvent("key", 4, False, 50)])
         new = old.copy()
         new.macros[0] = macro
@@ -334,12 +340,17 @@ class PlanTests(unittest.TestCase):
         for action, rdcfg in cases:
             with self.subTest(action=action):
                 record = record_of(rdcfg)
-                self.assertEqual(driver._encode(action), record)
-                self.assertEqual(driver._decode(record), action)
+                self.assertEqual(hr.encode_button(action, driver.sniper, driver.led_switch), record)
+                self.assertEqual(hr.decode_button(record, driver.sniper, driver.led_switch), action)
                 new = old.copy()
                 new.profiles[0].buttons["side-1"] = action
-                self.assertIn(bytes.fromhex("02f39a0004000000") + record + bytes(4),
-                              features(driver.plan(old, new)))
+                if hr.check_action(driver.spec, action):
+                    with self.assertRaises(NotSupported):
+                        driver.plan(old, new)
+                    self.assertIsNone(driver._decode(record))
+                else:
+                    self.assertIn(bytes.fromhex("02f39a0004000000") + record + bytes(4),
+                                  features(driver.plan(old, new)))
         # the factory fire record (0 ms) and function 0x0d's record have no action
         for raw in ("99810300", "30000000"):
             self.assertIsNone(driver._decode(bytes.fromhex(raw)))
@@ -655,6 +666,31 @@ class GateTests(unittest.TestCase):
         with self.assertRaises(WriteBlocked):
             driver.restore({"family": driver.family, "start": 0, "data": bytes(0x478).hex()})
         self.assertEqual(transport.sent, [])
+
+    def test_fresh_type4_plan_refuses_unknown_effect_records(self):
+        spec = registry.spec("redragon-2928")
+        driver = HoltekRedragonDriver(spec, RecordingTransport(), WriteGate({spec.id}))
+        old = default_config(spec)
+        new = old.copy()
+        new.profiles[0].lighting["logo"] = ZoneState("cycle")
+        with self.assertRaisesRegex(NotSupported, "complete verified effect snapshot"):
+            driver.plan(old, new)
+
+    def test_unknown_single_key_stays_raw_and_cannot_be_configured(self):
+        driver, old, _, _ = driver_for()
+        self.assertIsNone(driver._decode(bytes.fromhex("9000ff00")))
+        new = old.copy()
+        new.profiles[0].buttons["side-1"] = act.make("key", usage=0xff)
+        with self.assertRaises(NotSupported):
+            driver.plan(old, new)
+
+    def test_native_macro_tail_is_conditioned_on_initial_stack(self):
+        directory = Path(__file__).parent / "fixtures/holtek-redragon"
+        zero = json.loads((directory / "macro-clear-slot-2.json").read_text())
+        poison = json.loads((directory / "macro-clear-slot-2-nonzero-stack-tail.json").read_text())
+        a, b = (bytes.fromhex(x["reports"][0]["data"]) for x in (zero, poison))
+        self.assertEqual(a[:-1], b[:-1])
+        self.assertEqual((a[-1], b[-1]), (0, 0xa5))
 
     def test_delay_truncates_like_vendor_integer_division(self):
         self.assertEqual(hr._delay_steps(15), [bytes.fromhex("060100")])

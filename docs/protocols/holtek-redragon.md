@@ -23,7 +23,7 @@ claimed to have full Windows parity.
 
 | File | Identity |
 |---|---|
-| `app/RDCfg.exe` (PE32, Qt 5.11.2 Widgets, MinGW, hidapi) | sha256 `9e8c21b190a7a7e36016aabb5fa80126d13a085fb601cbb1441509cf78e11257`, built 2022-07-27 |
+| `app/RDCfg.exe` (PE32, Qt5 Widgets, MinGW, hidapi) | sha256 `9e8c21b190a7a7e36016aabb5fa80126d13a085fb601cbb1441509cf78e11257`, built 2022-07-27 |
 | `userappdata/REDRAGON Gaming Mouse/Config.ini` | `[Mouse_List]`: 54 models with VID, PID, two usage pages, bcdDevice range, name |
 | `app/REDRAGON Gaming Mouse/<model>/Profile/DefaultProfile.prof` | each model's factory profile (button functions, DPI indices, polling, lighting) |
 
@@ -62,7 +62,8 @@ Reports (ID first, then the bytes below, zero padded):
 
 RDCfg's read builders use different request and response IDs and lengths.
 For example, active-profile and ordinary-light reads use report 02, but DPI
-0x45b3a0 sends report 03 with a 32-byte request and receives 64 bytes; button
+0x45b3a0 sends a 16-byte report-03 request asking for 32 data bytes,
+then receives a 64-byte report-03 reply; button
 0x45b960 sends a short report-02 request and receives report 03. The old
 generic reader does not reproduce this. Complete-area and macro-slot reads
 have no qualifying vendor equivalent. Their presence in a synthetic test
@@ -113,7 +114,7 @@ Examples (M908, from the builders):
 | 0x0448 + 8p | 8 | lighting of profile p; RDCfg writes bytes 1-7 | 0x457a20, 0x459230 |
 | 0x0478 + 200n | 200 | macro n (report 04) | 0x45a9f0 |
 
-QindaMouse reads and backs up 0x0000-0x0477 and only ever writes the
+The offline model reads and backs up 0x0000-0x0477 and only ever writes the
 records in this table that RDCfg writes for a setting it changed: lighting
 select and records, polling, current stages, DPI records, active profile,
 button records, scroll speed and model-specific lift-off. It also backs up
@@ -140,7 +141,7 @@ records, the menu slot (0x4756d0) maps QActions to ids, 0x45d280 builds them.
 | `9a 01 xx yy` | Sniper (0x37): X/Y codes of the sniper DPI | dpi shift; model-specific values |
 | `94` / `95` / `8d` | Profile + / - / switch (0x39-0x3b) | profile up/down/cycle |
 | `99 tt cc dd` | Fire key (0x0c): target (`81` left, `82` right, `84` middle, or key usage), clicks, delay/10 ms; factory `99 81 03 00` | fire, 1-255 presses, 10-250 ms in 10 ms steps |
-| `91 nn ll hh` | Macro (200): slot in low six bits; bit 7 hold / bit 6 toggle, otherwise 16-bit little-endian loop count (`ff ff` with a mode) | macro, 1-65535 repeats |
+| `91 nn ll hh` | Macro (200): slot in low six bits; bit 7 hold / bit 6 toggle, otherwise 16-bit little-endian loop count (`ff ff` with a mode) | macro; normal Windows dialog 1-255, wire 16-bit |
 | `9d ...` | Gun file (0x1fe), same slot/play-mode fields as `91` | recoil macro |
 
 A record is decoded only if encoding the decoded action gives the same four
@@ -212,7 +213,9 @@ preserved. The 2850 has its own branch and remains outside these specs.
 ## Macros
 
 Report 04 (1024 bytes including ID): `04 f3 lo hi c8 00 00 00`, followed by
-200 slot bytes at 0x0478 + 200 x slot, then zero padding (RDCfg 0x45a9f0).
+200 slot bytes at 0x0478 + 200 x slot, then padding (RDCfg 0x45a9f0). The last transmitted padding byte lies outside
+the builder's cleared stack span and is unspecified. Candidate reports use 0
+there, but this is an unverified choice; uploads remain unavailable.
 The slot has triples `[type, lo, hi]` until a zero type:
 
 | Type | Fields |
@@ -228,7 +231,7 @@ after every fourth step and at the end, including a second pause after an
 exact multiple of four. Macro names remain host metadata. Counts of 300
 and above use both count bytes (`91 05 2c 01` = slot 5, 300 repeats).
 The macro-limit table (0x47806c/0x477e55) gives 7 or 20 slots per model;
-the spec records it. Read and backup fetch only referenced slots. Unknown
+the spec records it. The offline read/backup model fetches only referenced slots. Unknown
 slots remain raw and untouched. The writer's clear argument (`0x45a9f0(macro, 1)`) writes a zeroed 200-byte
 slot; this is independently reproduced by the native Ghidra p-code fixture.
 
@@ -268,12 +271,12 @@ under an instruction interpreter with captured output, not on a device.
 |---|---|---|---|
 | report 02 / F2 address, length, reply data at 8 | RDCfg 0x45aed0, 0x45af80, 0x45b1f0 | emulated read tests; Astra review | static |
 | F5 session begin/end; F1 category order 04/01/02/08/10 | 0x4578d0, 0x459c90, 0x45f260 | `controls` source captures for both F5 values and commit builder; Apply caller listing | traced builders; static caller |
-| model VID/PID/release and button remap | Config.ini; 0x45e2f0, 0x45d280 | model export and registry tests | traced |
+| model VID/PID/release and button remap | Config.ini; 0x45e2f0, 0x45d280 | static identity parse; executed model button builders | static identity; traced remaps |
 | button classes, 16-bit repeat count, sniper and fire | 0x45d280, 0x4664a0, 0x4860b0 | strict `vectors` fixture; binding tests | traced |
 | DPI record sizes and supported sensor range samples | 0x4587c0; tables 0x4bb2df/0x4bb1dc; 0x432cb0 | `dpi boundaries` source captures for six sensors (five indices each); static formulas | traced samples |
-| poll codes 8/4/2/1 and grouped writes | 0x458350; default profiles | literal byte vectors and model export | traced |
+| poll codes 8/4/2/1 and grouped writes | 0x458350; default profiles | model captures exercise code02 only; other codes statically supported | traced 02; other codes static |
 | scroll report 03, 64 bytes, five speeds | 0x458580 | strict `vectors` fixture plus native Ghidra p-code fixture | traced |
-| lift-off allowed models and codes; commit 08 | 0x458e20 | strict `vectors` fixture | traced |
+| lift-off models/codes; commit 08 | 0x458e20 | captures 2903 3399/3395 values 0/1/2 and negative IMPACT | traced samples; others static |
 | lighting types 0/2/3/4, field maps and masks | 0x457a20, 0x459230, 0x432550 | strict `vectors` fixture and lighting tests | traced |
 | macro report 04, 1024 bytes, slot 200, padding and clear | 0x45a9f0; macro editor 0x443700/0x445e80/0x446750 | strict `vectors` fixture, native clear trace, and macro tests | traced |
 | browser functions are host actions | 0x485ae0, 0x45f940 | host_action tests; host service integration remains a gap | static |
@@ -349,12 +352,12 @@ single-key side buttons). Spec ids are under `qindamouse/devices/`.
 | SAMSARA2 | fc3f | any | 3327 | 3 | L0 R1 M2 Fire3 Vol+4 Vol-5 DPI+6 DPI-7 Alt8 Ctrl9 Shift10 Fwd11 Back12 | - (layout) |
 | INSPIRIT2 | fc3c | 0600-06ff | 3327 | 3 | L0 R1 M2 Fwd3 Back4 DPI+5 DPI-6 Fire7 | - (layout) |
 | PHOENIX | fc2f | any | 3325 | 3 | L0 R1 M2 Fwd3 Back4 Fwd5 Back6 DPI+7 DPI-8 LED9 | - (four thumb keys) |
-| 2722 3327 | fc39 | 0700-07ff | 3327 | 3 | as M715 plus Profile8 | - (layout) |
+| 2722 3327 | fc39 | 0700-07ff | 3327 | 3 | as M715 plus Profile8; wheel 22/23 | - (layout) |
 | 2913-A | fc6d | 0100-01ff | 3327 | 3 | as M716, 8 keys 8-15 | - (8-key panel) |
 | 2713 3325 | fc6f | 0100-01ff | 3325 | 2 | L0 R1 M2 Fwd3 Back4 DPI5 LED6 | - (three profiles, four stages) |
 | GRIFFIN | fc38 | any | 3212 | 3 | L0 R1 M2 Fwd3 Back4 DPI5 LED7 | - (sensor) |
-| M721-PRO | fc5c | 0001-01ff | 3335 | 3 | as RANGER | - (sensor) |
-| M721-RGB2, 2761-F | fc5c / fc49 | 0600-06ff / 0400-04ff | 3104 | 3 / 2 | as RANGER | - (sensor) |
+| M721-PRO | fc5c | 0001-01ff | 3335 | 3 | as RANGER; 2761-F wheel 10/11 | - (sensor) |
+| M721-RGB2, 2761-F | fc5c / fc49 | 0600-06ff / 0400-04ff | 3104 | 3 / 2 | as RANGER; 2761-F wheel 10/11 | - (sensor) |
 | 2850 | fc61 | any | 3104 | 0 | L0 R1 M2 Fire3 Fwd4 Back5 DPI+6 DPI-7 LED8 | - (sensor, lighting) |
 | 2825-A | fc66 | 0100-01ff | 3104 | 0 | (no DefaultProfile.prof) | - |
 
@@ -389,3 +392,13 @@ helper still has no consumer-reader integration and remains a Windows gap.
 
 The first review is preserved as `docs/verification/holtek-redragon-astra-first.json`.
 No hardware confirmation or full family parity is claimed.
+
+The second review found a fresh type-4 cache that invented inactive effect
+records; such plans now require a complete effect snapshot. Single-key
+choices and encoders use the 104 actual outputs from RDCfg 0x430a70's table,
+and unsupported existing records stay raw. The normal macro dialog permits
+1–255 repeats (0x4820b0), independently of the 16-bit builder. The count 300
+fixture is a seeded wire-format extension, not a normal Windows UI input.
+`macro-clear-slot-2-nonzero-stack-tail` poisons the uninitialized final
+transmitted byte with 0xa5 and captures that unchanged value, so the earlier
+zero-stack trace no longer implies that every padding byte is defined.
