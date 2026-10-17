@@ -175,7 +175,9 @@
         "action:macro"
       ],
       "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
-    }
+    },
+    "factory_defaults_pending": true,
+    "pairing_protocol": "LS2-pending"
   },
   "params": {
     "dpi.op": {
@@ -204,10 +206,9 @@
     "046d:c09b, wireless PID 0x40a9: binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('PRO X SUPERLIGHT 2')",
     "unconfirmed: receiver 046d:c54d (no Logitech software source here); check lsusb and report",
     "2-8 kHz report rates: Logitech HID++ document x8061 (rate indexes 4-6)",
-    "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry pro_x_2_wireless_mouse (decrypted devices_0016.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
-    "factory DPI and report rate: G HUB device depot a61bf574-f5f1-4bb6-b971-12e369cb0b92 default_configurations.json / defaults_override.json (1-based defaultIndex)"
+    "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry pro_x_2_wireless_mouse (decrypted devices_0016.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)"
   ],
-  "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are. Its receiver id is not confirmed yet; 2-8 kHz needs the newer firmware.",
+  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. Its receiver id is not confirmed yet; 2-8 kHz is offered in offline plans only when device/connection capability bitmaps permit it. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. LS2 pairing/unpairing operations are unavailable until their generation-specific sequence is independently proved.",
   "layers": [
     {
       "id": "shift",
@@ -361,29 +362,6 @@
       "hint": "On tunes the sensor for gaming surfaces; Off for compatibility with any surface."
     }
   ],
-  "factory": {
-    "dpi": {
-      "stages": [
-        {
-          "x": 400
-        },
-        {
-          "x": 800
-        },
-        {
-          "x": 1600
-        },
-        {
-          "x": 3200
-        },
-        {
-          "x": 6400
-        }
-      ],
-      "active": 3
-    },
-    "polling": 1000
-  },
   "windows": [
     "buttons",
     "layers",

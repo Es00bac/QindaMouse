@@ -212,7 +212,21 @@
         "action:wheel-up-down"
       ],
       "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
-    }
+    },
+    "factory_defaults_pending": true,
+    "unverified_buttons": [
+      "left",
+      "right",
+      "middle",
+      "back",
+      "forward",
+      "sniper",
+      "dpi-down",
+      "dpi-up",
+      "profile",
+      "tilt-right",
+      "tilt-left"
+    ]
   },
   "params": {
     "dpi.op": {
@@ -246,11 +260,10 @@
   "sources": [
     "binary logi_nethidppio.dll (in OnboardMemoryManager_2.6.1749.exe, sha256 a7f30b8c...): 0x8100 functions, profile layouts 0x1800e7810, button records 0x18006bf90/0x18006d280, CRC 0x1800e76f0",
     "Logitech HID++ 2.0 documents (cpg-docs, Logitech Google Drive): x0000, x0001, x0003, x0005, x8060, x8061, x8070",
-    "unconfirmed: USB id 046d:c099 and the G502 button order (no Logitech software source here); check lsusb and report",
     "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g502x (decrypted devices_0004.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
-    "factory DPI and report rate: G HUB device depot c2faa1f8-29e1-4807-af39-ad470c43b872 default_configurations.json / defaults_override.json (1-based defaultIndex)"
+    "G HUB devices/g502x.json DEVIO interface046d_c099 confirms wired ID; per-model button-to-record mapping remains unverified."
   ],
-  "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are. Its USB id and button order are not confirmed yet.",
+  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The wired ID is confirmed by the G HUB model table; button record order still requires per-model evidence. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage. The inherited G502 button-to-record mapping is opaque on this model until its own host assignment mapping is proved; binding edits are refused.",
   "layers": [
     {
       "id": "shift",
@@ -277,29 +290,6 @@
       "hint": "A disabled on-board profile is skipped when the profile button cycles."
     }
   ],
-  "factory": {
-    "dpi": {
-      "stages": [
-        {
-          "x": 800
-        },
-        {
-          "x": 1200
-        },
-        {
-          "x": 1600
-        },
-        {
-          "x": 2400
-        },
-        {
-          "x": 3200
-        }
-      ],
-      "active": 2
-    },
-    "polling": 1000
-  },
   "windows": [
     "buttons",
     "layers",

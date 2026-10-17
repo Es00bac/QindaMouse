@@ -154,100 +154,6 @@
     "wpid": [
       "405d"
     ],
-    "battery_mv": {
-      "c082": [
-        [
-          4190,
-          100
-        ],
-        [
-          4096,
-          90
-        ],
-        [
-          4006,
-          80
-        ],
-        [
-          3941,
-          70
-        ],
-        [
-          3872,
-          60
-        ],
-        [
-          3814,
-          50
-        ],
-        [
-          3782,
-          40
-        ],
-        [
-          3759,
-          30
-        ],
-        [
-          3731,
-          20
-        ],
-        [
-          3679,
-          10
-        ],
-        [
-          3212,
-          0
-        ]
-      ],
-      "405d": [
-        [
-          4190,
-          100
-        ],
-        [
-          4096,
-          90
-        ],
-        [
-          4006,
-          80
-        ],
-        [
-          3941,
-          70
-        ],
-        [
-          3872,
-          60
-        ],
-        [
-          3814,
-          50
-        ],
-        [
-          3782,
-          40
-        ],
-        [
-          3759,
-          30
-        ],
-        [
-          3731,
-          20
-        ],
-        [
-          3679,
-          10
-        ],
-        [
-          3212,
-          0
-        ]
-      ]
-    },
     "surface_tuning": true,
     "write_verification": {
       "pending": [
@@ -275,10 +181,14 @@
         "calibration",
         "reset",
         "macros",
-        "action:macro"
+        "action:macro",
+        "battery"
       ],
       "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
-    }
+    },
+    "factory_defaults_pending": true,
+    "unverified_battery_curve": true,
+    "pairing_protocol": "LS1"
   },
   "params": {
     "dpi.op": {
@@ -301,11 +211,10 @@
     "046d:c08f: binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name (named 'G403 Wireless' there)",
     "046d:c082 and wireless PID 0x405d: binary LCore.exe 9.04.49 model table 0x14002a800-0x14002b500 (name, PID/WPID, resource) ('G403WL')",
     "lighting: LGS 9.04.49 Resources/G403W/Manifest/Device_Manifest.xml (zone 1 is the scroll wheel, which ergo-7 does not draw)",
-    "battery percent from voltage (0x1001): discharge curve in the battery.xml of G HUB depot g403 (powermodel pid 0xC082), remaining energy sampled every 10 %",
     "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g403_wired, g403_wireless, g403_hero (devices_0002.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
-    "factory DPI and report rate: G HUB device depot g403, g403_hero default_configurations.json / defaults_override.json (1-based defaultIndex)"
+    "G HUB devices/g403_wireless.json receiverPairing.receiverType=LS1; classic pairing opener is limited to that generation."
   ],
-  "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are. The scroll-wheel light is kept as it is (the drawing has no wheel zone).",
+  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. The scroll-wheel light has its own editable zone. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage.",
   "lighting": {
     "zones": [
       {
@@ -362,26 +271,6 @@
       "hint": "Straightens nearly horizontal and vertical movement (stored in the profile)."
     }
   ],
-  "factory": {
-    "dpi": {
-      "stages": [
-        {
-          "x": 400
-        },
-        {
-          "x": 800
-        },
-        {
-          "x": 1600
-        },
-        {
-          "x": 3200
-        }
-      ],
-      "active": 1
-    },
-    "polling": 1000
-  },
   "windows": [
     "buttons",
     "layers",

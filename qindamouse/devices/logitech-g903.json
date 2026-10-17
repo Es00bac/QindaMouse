@@ -200,192 +200,6 @@
       "4067",
       "4087"
     ],
-    "battery_mv": {
-      "c086": [
-        [
-          4182,
-          100
-        ],
-        [
-          4058,
-          90
-        ],
-        [
-          3969,
-          80
-        ],
-        [
-          3894,
-          70
-        ],
-        [
-          3829,
-          60
-        ],
-        [
-          3781,
-          50
-        ],
-        [
-          3747,
-          40
-        ],
-        [
-          3723,
-          30
-        ],
-        [
-          3690,
-          20
-        ],
-        [
-          3640,
-          10
-        ],
-        [
-          2997,
-          0
-        ]
-      ],
-      "4067": [
-        [
-          4182,
-          100
-        ],
-        [
-          4058,
-          90
-        ],
-        [
-          3969,
-          80
-        ],
-        [
-          3894,
-          70
-        ],
-        [
-          3829,
-          60
-        ],
-        [
-          3781,
-          50
-        ],
-        [
-          3747,
-          40
-        ],
-        [
-          3723,
-          30
-        ],
-        [
-          3690,
-          20
-        ],
-        [
-          3640,
-          10
-        ],
-        [
-          2997,
-          0
-        ]
-      ],
-      "c091": [
-        [
-          4182,
-          100
-        ],
-        [
-          4058,
-          90
-        ],
-        [
-          3969,
-          80
-        ],
-        [
-          3894,
-          70
-        ],
-        [
-          3829,
-          60
-        ],
-        [
-          3781,
-          50
-        ],
-        [
-          3747,
-          40
-        ],
-        [
-          3723,
-          30
-        ],
-        [
-          3690,
-          20
-        ],
-        [
-          3640,
-          10
-        ],
-        [
-          2997,
-          0
-        ]
-      ],
-      "4087": [
-        [
-          4182,
-          100
-        ],
-        [
-          4058,
-          90
-        ],
-        [
-          3969,
-          80
-        ],
-        [
-          3894,
-          70
-        ],
-        [
-          3829,
-          60
-        ],
-        [
-          3781,
-          50
-        ],
-        [
-          3747,
-          40
-        ],
-        [
-          3723,
-          30
-        ],
-        [
-          3690,
-          20
-        ],
-        [
-          3640,
-          10
-        ],
-        [
-          2997,
-          0
-        ]
-      ]
-    },
     "surface_tuning": true,
     "write_verification": {
       "pending": [
@@ -417,10 +231,14 @@
         "reset",
         "macros",
         "action:macro",
-        "zone:dpi"
+        "zone:dpi",
+        "battery"
       ],
       "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
-    }
+    },
+    "factory_defaults_pending": true,
+    "unverified_battery_curve": true,
+    "pairing_protocol": "LS1"
   },
   "params": {
     "dpi.op": {
@@ -457,11 +275,10 @@
     "046d:c086, wireless PID 0x4067: binary LCore.exe 9.04.49 model table 0x14002a800-0x14002b500 (name, PID/WPID, resource) ('G903'); binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('G903 SE')",
     "HERO: 046d:c091, wireless PID 0x4087: binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('G903')",
     "side buttons in pairs: LGS 9.04.49 Resources/G900/Manifest/Device_Manifest.xml",
-    "battery percent from voltage (0x1001): discharge curve in the battery.xml of G HUB depots g903 and g903_hero (the G900 curve, pid 0x4053), remaining energy sampled every 10 %",
     "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g903, g903_hero (devices_0001/0002.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
-    "factory DPI and report rate: G HUB device depot g903, g903_hero default_configurations.json / defaults_override.json (1-based defaultIndex)"
+    "G HUB devices/g903.json receiverPairing.receiverType=LS1; classic pairing opener is limited to that generation."
   ],
-  "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are. DPI down and the wheel tilts are kept as they are (ambi-5 has one DPI key and no tilt).",
+  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. DPI down and the wheel tilts are kept as they are (ambi-5 has one DPI key and no tilt). Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage.",
   "lighting": {
     "zones": [
       {
@@ -514,26 +331,6 @@
       "hint": "Straightens nearly horizontal and vertical movement (stored in the profile)."
     }
   ],
-  "factory": {
-    "dpi": {
-      "stages": [
-        {
-          "x": 400
-        },
-        {
-          "x": 800
-        },
-        {
-          "x": 1600
-        },
-        {
-          "x": 3200
-        }
-      ],
-      "active": 1
-    },
-    "polling": 1000
-  },
   "windows": [
     "buttons",
     "layers",

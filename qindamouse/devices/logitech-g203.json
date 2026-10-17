@@ -171,7 +171,8 @@
         "lighting:decomposition"
       ],
       "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
-    }
+    },
+    "factory_defaults_pending": true
   },
   "params": {
     "dpi.op": {
@@ -194,10 +195,9 @@
     "046d:c092: binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name; usb.ids 2025.09.15 (public USB ID registry) ('G102/G203 LIGHTSYNC')",
     "046d:c09d: usb.ids 2025.09.15 (public USB ID registry) ('G102 LIGHTSYNC')",
     "button order: LGS 9.04.49 Resources/C084/Manifest/Device_Manifest.xml",
-    "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g203 (c084) and g203_lightsync (c092, c09d) (devices_0001/0002.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
-    "factory DPI and report rate: G HUB device depot g203, g102_g203 default_configurations.json / defaults_override.json (1-based defaultIndex)"
+    "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g203 (c084) and g203_lightsync (c092, c09d) (devices_0001/0002.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)"
   ],
-  "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are. Multi-zone LIGHTSYNC strips show as one zone; the others are kept.",
+  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. Multi-zone LIGHTSYNC strips show as one zone; the others are kept. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage.",
   "lighting": {
     "zones": [
       {
@@ -238,29 +238,6 @@
       "hint": "On: the mouse runs its on-board profiles. Off hands buttons, DPI and lighting to the host, as G HUB's on-board memory switch does (the input service uses it)."
     }
   ],
-  "factory": {
-    "dpi": {
-      "stages": [
-        {
-          "x": 400
-        },
-        {
-          "x": 800
-        },
-        {
-          "x": 1600
-        },
-        {
-          "x": 3200
-        },
-        {
-          "x": 6400
-        }
-      ],
-      "active": 3
-    },
-    "polling": 1000
-  },
   "windows": [
     "buttons",
     "layers",

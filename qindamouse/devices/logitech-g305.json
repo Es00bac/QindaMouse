@@ -149,7 +149,9 @@
         "action:macro"
       ],
       "reason": "Native button record traces cover four encodings only. Complete independent host report, sector-write and operation traces are still missing."
-    }
+    },
+    "factory_defaults_pending": true,
+    "pairing_protocol": "LS1"
   },
   "params": {
     "dpi.op": {
@@ -171,9 +173,9 @@
     "wireless PID 0x4074: binary LCore.exe 9.04.49 model table 0x14002a800-0x14002b500 (name, PID/WPID, resource) ('G204', resource x4074/Images/Svg/G305.svg); binary OnboardMemoryManager_2.6.1749.exe HIDMouse::GetDeviceNameOverride (IL rva 0x74fc): model id (wireless PID, USB PID) -> name ('G305')",
     "button order: LGS 9.04.49 Resources/C085/Manifest/Device_Manifest.xml (six-button layout)",
     "Windows features: G HUB core depot (2026.6.981214, buildId 876190) data/devices entry g305 (devices_0002.json) (capabilities: lighting zones and effects, layers LAYER_BASE/LAYER_G, receiverPairing, chargepadCompatible, angleSnapping, dpiVersion, hasWiredReportRate, has_bunny_hopping_support, hybridModeStatusSupported); Onboard Memory Manager 2.6.1749 (HIDActionsDefaults::get_Items, Lighting.Add8070/8071Options, HIDProfile); G HUB macros.proto (onboardable macros, Mouse/Device actions)",
-    "factory DPI and report rate: G HUB device depot g305 default_configurations.json / defaults_override.json (1-based defaultIndex)"
+    "G HUB devices/g305.json receiverPairing.receiverType=LS1; classic pairing opener is limited to that generation."
   ],
-  "notes": "Decoded from Logitech's own software; writes stay off until you enable experimental writes for this mouse. Settings live in the onboard profiles. Macros, G-shift and each profile's G-shift layer are kept as they are.",
+  "notes": "Decoded from Logitech's own software; hardware writes remain unavailable pending independent complete protocol proof, even after experimental opt-in. Settings live in the onboard profiles. Both binding layers are editable in offline plans; undecoded macro records remain raw. Historical G HUB device-depot default/voltage-curve files are unavailable for verification. Reset defaults are not synthesized; ROM restoration remains a separately proof-gated operation. Voltage-only battery status reports millivolts rather than an unproved percentage.",
   "layers": [
     {
       "id": "shift",
@@ -191,29 +193,6 @@
       "hint": "On: the mouse runs its on-board profiles. Off hands buttons, DPI and lighting to the host, as G HUB's on-board memory switch does (the input service uses it)."
     }
   ],
-  "factory": {
-    "dpi": {
-      "stages": [
-        {
-          "x": 400
-        },
-        {
-          "x": 800
-        },
-        {
-          "x": 1600
-        },
-        {
-          "x": 3200
-        },
-        {
-          "x": 6400
-        }
-      ],
-      "active": 3
-    },
-    "polling": 1000
-  },
   "windows": [
     "buttons",
     "layers",

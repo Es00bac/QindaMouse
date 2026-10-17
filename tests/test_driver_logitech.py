@@ -159,6 +159,12 @@ class HidppMouse:
             if function == 1:
                 return ok(b"\x00\x00\x64\xe0\x32\x64\x00\x00\x00")    # 100-25600 step 50
             return ok(b"\x00\x03\x20\x03\x20")
+        if fid == 0x8061:
+            if function in (0, 1):
+                return ok(bytes.fromhex("007f"))
+            if function == 2:
+                return ok(bytes([3]))
+            return ok()
         if fid == 0x8100:
             return self.onboard(function, params, ok, error)
         return error(7)
@@ -298,7 +304,7 @@ class FramingTests(unittest.TestCase):
     def test_crc_is_ccitt_false_big_endian_at_the_end(self):
         self.assertEqual(crc16(b"123456789"), 0x29B1)
         data = seal(b"\x01\x02\x03\x00\x00")
-        self.assertEqual(data[-2:], crc16(b"\x01\x02\x03").to_bytes(2, "big"))
+        self.assertEqual(data[-2:], bytes.fromhex("adad"))  # independent CCITT-FALSE vector
         self.assertTrue(reference_sealed(data))
         self.assertFalse(sealed(data[:-1] + b"\x00"))
 
@@ -329,14 +335,14 @@ class ReadTests(unittest.TestCase):
         self.assertEqual(one.buttons["sniper"]["dpi"], 400)          # the shift stage's DPI
         self.assertEqual(one.buttons["tilt-left"], act.make("scroll", dir="left"))
         self.assertEqual(one.buttons["profile"], act.make("profile", op="cycle"))
-        self.assertEqual([s.x for s in one.dpi.stages], [400, 800, 1600, 3200])
+        self.assertEqual([s.x for s in one.dpi.stages if s.enabled], [400, 800, 1600, 3200])
         self.assertEqual((one.dpi.active, one.polling), (1, 1000))
         self.assertEqual(one.lighting["logo"], ZoneState("steady", (255, 0, 0), 100, 50))
         self.assertEqual(one.lighting["strip"].mode, "breathing")
         self.assertEqual(two.buttons["back"], act.make("key", usage=0x04, mods=act.MOD_CTRL))
         self.assertEqual(two.buttons["forward"], act.make("consumer", usage=0xE9))
         self.assertEqual(two.buttons["profile"], {"kind": "default"})     # a macro, kept raw
-        self.assertEqual((two.polling, [s.x for s in two.dpi.stages]), (500, [800, 1600]))
+        self.assertEqual((two.polling, [s.x for s in two.dpi.stages if s.enabled]), (500, [800, 1600]))
 
     def test_last_chunk_reads_the_sector_tail(self):
         _, _, mouse, _ = connect()
@@ -381,6 +387,7 @@ class PlanTests(unittest.TestCase):
     def test_dpi_polling_and_lighting_edits(self):
         def edit(c):
             c.profiles[0].dpi = DpiConfig([DpiStage(1200), DpiStage(2400), DpiStage(4800)], 2)
+            c.profiles[0].buttons["sniper"] = act.make("dpi", op="shift", dpi=1200)
             c.profiles[0].polling = 250
             c.profiles[0].lighting["logo"] = ZoneState("cycle", (0, 0, 0), 80, 50)
         _, _, _, steps, _ = self.plan(edit)
@@ -394,7 +401,7 @@ class PlanTests(unittest.TestCase):
 
     def test_active_profile_and_mode(self):
         driver, _, _, steps, _ = self.plan(lambda c: setattr(c, "active_profile", 1))
-        self.assertEqual(outputs(steps), [hidpp.frame(0xFF, 6, 3, b"\x00\x02")])
+        self.assertEqual(outputs(steps), [bytes.fromhex("10ff063d000200")])
 
     def test_unknown_records_and_unsupported_edits(self):
         driver, config, _, _ = connect()
@@ -527,11 +534,11 @@ class ExtendedProfileTests(unittest.TestCase):
         raw[0x30:0x34] = bytes.fromhex("80010001")
         raw[0x70:0x74] = bytes.fromhex("80020004")
         sectors = {0: directory([1]), 1: reference_seal(bytes(raw))}
-        mouse = HidppMouse(sectors, profile_format=7)
+        mouse = HidppMouse(sectors, profile_format=7, features=FEATURES + [0x8061])
         spec = registry.spec("logitech-pro-x-superlight-2")
         driver, config, _, _ = connect(mouse, WriteGate({spec.id}), spec)
         p = config.profiles[0]
-        self.assertEqual(p.dpi.stages, [DpiStage(400, 800), DpiStage(800, 1600)])
+        self.assertEqual([s for s in p.dpi.stages if s.enabled], [DpiStage(400, 800), DpiStage(800, 1600)])
         self.assertEqual((p.polling, p.settings["polling-wired"], p.settings["lod"],
                           p.settings["lod-shift"], p.settings["bunny-hopping"]),
                          (1000, 500, 2, 1, 200))
@@ -703,6 +710,171 @@ class G600Tests(unittest.TestCase):
         new.profiles[0].lighting["side"].speed = 25
         with self.assertRaisesRegex(NotSupported, "not independently verified"):
             driver.plan(config, new)
+
+
+
+
+class ReviewRegressionTests(unittest.TestCase):
+    def test_published_adjacent_dpi_ranges_share_endpoint(self):
+        # x2202_extendedadjustabledpi_v0 example uses1000 as both range ends.
+        self.assertEqual(hidpp.dpi_values([0x0064, 0xe001, 0x03e8, 0xe064, 0x7d00, 0]),
+                         ([], [(100, 1, 1000), (1000, 100, 32000)]))
+
+    def test_direct_dpi_has_four_parameters_and_long_report(self):
+        driver, config, _, _ = connect()
+        driver.state.info = None
+        driver.state.features[0x2201] = 5
+        new = config.copy();new.profiles[0].dpi = DpiConfig([DpiStage(800)])
+        # DLL0x18012213c-17d: sensor0, DPI0320, trailing00 => long HID++ report.
+        self.assertEqual(outputs(driver.plan(config, new)),
+                         [bytes.fromhex("11ff053d00032000" + "00" * 12)])
+
+    def test_disabling_dpi_keeps_physical_lod_shift_and_default(self):
+        driver, _, _, _ = connect()
+        data = bytearray(255)
+        data[0:4] = bytes.fromhex("03020202")
+        data[4:29] = bytes.fromhex("9001900101 2003200302 4006400603 0000000001 0000000001")
+        # OMM UpdateDpiAdvancedTable uses Order, not compacted enabled order.
+        dpi = DpiConfig([DpiStage(400, enabled=False), DpiStage(800), DpiStage(1600)], 2)
+        driver._put_dpi(data, hidpp.LAYOUTS[7], dpi)
+        self.assertEqual(data[2:19], bytes.fromhex("0202 0000000001 2003200302 4006400603"))
+        decoded = driver._decode_profile(0, bytes(data), hidpp.LAYOUTS[7]).dpi
+        self.assertEqual([s.enabled for s in decoded.stages], [False, True, True, False, False])
+        self.assertEqual(decoded.active, 2)
+
+    def test_disabling_assigned_shift_stage_requires_new_target(self):
+        driver, config, _, _ = connect()
+        new = config.copy();new.profiles[0].dpi.stages[0].enabled = False
+        with self.assertRaisesRegex(NotSupported, "enabled stage"):
+            driver.plan(config, new)
+        new.profiles[0].buttons["sniper"] = act.make("dpi", op="shift", dpi=1600)
+        _, data = written_sector(driver.plan(config, new))
+        self.assertEqual(data[2], 2)
+
+    def test_wireless_rate_preserves_wired_and_intersects_capabilities(self):
+        spec = registry.spec("logitech-pro-x-superlight-2")
+        driver, _, _, _ = connect(spec=spec)
+        driver.state.info = hidpp.OnboardInfo(1, 7, 1, 5, 3, 11, 16, 255, 0)
+        driver.state.features[0x8061] = 7
+        driver.state.rate_capabilities = {0: 0x0f, 1: 0x7f}
+        driver.state.actual_rates = 0x7f
+        data = bytearray(255);data[:2] = bytes.fromhex("0302")
+        driver._put_polling(data, hidpp.LAYOUTS[7], 8000)
+        self.assertEqual(data[:2], bytes.fromhex("0602"))
+        driver.state.actual_rates = 0x0f
+        with self.assertRaisesRegex(NotSupported, "current connection"):
+            driver._put_polling(data, hidpp.LAYOUTS[7], 8000)
+        self.assertEqual(data[:2], bytes.fromhex("0602"))
+        driver.state.actual_rates = 0x7f
+        with self.assertRaises(NotSupported):
+            driver._put_setting(data, hidpp.LAYOUTS[7], "polling-wired", 8000)
+
+    def test_colour_edit_preserves_exact_period_waveform_and_passive(self):
+        driver, _, _, _ = connect()
+        data = bytearray(255)
+        data[0xd0:0xdb] = bytes.fromhex("0aff000013880264000000")
+        data[0xe6:0xf1] = bytes.fromhex("0a7f000013880232000000")
+        state = hidpp.decode_effect(data[0xd0:0xdb]);state.color = (0, 0, 255)
+        driver._put_zone(data, hidpp.LAYOUTS[5], 0, "logo", state)
+        self.assertEqual(data[0xd0:0xdb], bytes.fromhex("0a0000ff13880264000000"))
+        self.assertEqual(data[0xe6:0xf1], bytes.fromhex("0a00007f13880232000000"))
+        self.assertEqual(hidpp.idle_effect(bytes.fromhex("0aff000013880064000000")),
+                         bytes.fromhex("0aff000013880032000000"))
+        self.assertEqual(hidpp.idle_effect(bytes.fromhex("0aff000013880064000000"), color_edit=True),
+                         bytes.fromhex("0a7f000013880032000000"))
+
+    def test_x_plus_wave_writes_both_clusters_and_multi_flags(self):
+        spec = registry.spec("logitech-g502-x-plus")
+        driver, _, _, _ = connect(spec=spec)
+        data = bytearray(255)
+        driver._put_zone(data, hidpp.LAYOUTS[5], 0, "strip", ZoneState("wave", (255, 255, 255), 100, 50, (), "right"))
+        # OMM SetGenericEffectColorWave0xa440 and SetLightingFlag0xa19c.
+        expected = bytes.fromhex("0400000000000064016429")  # period10596=2964
+        self.assertEqual(data[0xd0:0xdb], expected)
+        self.assertEqual(data[0xdb:0xe6], expected)
+        self.assertEqual(data[0xfc], 3)
+        self.assertEqual(data[0xe6 + 9], 50)
+        self.assertEqual(data[0xf1 + 9], 50)
+        driver._put_zone(data, hidpp.LAYOUTS[5], 0, "strip", ZoneState("steady", (1, 2, 3)))
+        self.assertEqual(data[0xfc], 0)
+
+    def test_ls2_pairing_and_unproved_slot_edits_are_unavailable(self):
+        for model in ["logitech-g502-x-plus", "logitech-pro-x-superlight", "logitech-pro-x-superlight-2"]:
+            spec = registry.spec(model)
+            driver, _, _, transport = connect(spec=spec)
+            self.assertFalse({"pair", "unpair"} & {op.id for op in driver.operations()})
+            sent = list(transport.sent)
+            with self.assertRaises(NotSupported):
+                driver.run_operation("pair")
+            self.assertEqual(transport.sent, sent)
+        driver, config, _, _ = connect(spec=GPW)
+        for key in ["back-right", "forward-right", "dpi"]:
+            self.assertEqual(config.profiles[0].buttons[key], {"kind": "default"})
+            new = config.copy();new.profiles[0].buttons[key] = act.make("disabled")
+            with self.assertRaisesRegex(NotSupported, "no slot"):
+                driver.plan(config, new)
+
+    def test_restore_uses_directory_sectors_and_vendor_fallback(self):
+        driver, _, _, _ = connect()
+        driver.state.slots[0].sector, driver.state.slots[1].sector = 3, 1
+        driver.rom_sectors = {0x101: profile_sector(PROFILE_1, name="ROM ONE"),
+                              0x102: profile_sector(PROFILE_1, name="ROM TWO"),
+                              0x103: profile_sector(PROFILE_1, name="ROM THREE")}
+        steps = driver.operation_steps("restore-profiles")
+        groups = [];current=[]
+        for step in steps:
+            if step.op == "output" and step.data[3] >> 4 == hidpp.OP_WRITE_START:
+                if current:groups.append(current)
+                current=[]
+            current.append(step)
+        if current:groups.append(current)
+        self.assertEqual(written_sector(groups[0]), (3, driver.rom_sectors[0x103]))
+        self.assertEqual(written_sector(groups[1]), (1, driver.rom_sectors[0x101]))
+        driver.state.slots[0].sector = 4
+        self.assertEqual(written_sector(driver.operation_steps("restore-profiles"))[0], 4)
+        driver.state.slots[0].sector = 0x101
+        with self.assertRaisesRegex(NotSupported, "ROM-backed"):
+            driver.operation_steps("restore-profiles")
+
+    def test_surface_setters_do_not_retry_timeouts(self):
+        spec = replace(G502, driver={**G502.driver, "write_verification": {"pending": []}})
+        transport = RecordingTransport(lambda op, arg, length: b"")
+        driver = HidppDriver(spec, transport, WriteGate({spec.id}))
+        driver.state.features[hidpp.SURFACE_TUNING] = 3
+        with self.assertRaises(hidpp.HidppError):
+            driver.run_operation("surface-tuning")
+        self.assertEqual([data for op, data in transport.sent if op == "output"],
+                         [bytes.fromhex("10ff032d000000"), bytes.fromhex("10ff036d000000")])
+
+    def test_g600_rates_and_profile_specific_defaults(self):
+        from qindamouse.drivers.logitech_g600 import rate_hz, rate_code
+        for code, hz in enumerate([1000, 500, 333, 250, 200, 166, 142, 125]):
+            self.assertEqual(rate_hz(code), hz)
+            self.assertEqual(rate_code(hz), code)
+        driver, config, _ = G600Tests().connect()
+        # manifest_G600 Button9 profile2=NUM1, not profile1 ordinary1.
+        new = config.copy();new.profiles[1].buttons["side-1"] = {"kind": "default"}
+        data = driver._edited(config, new)[1]
+        self.assertEqual(data[54:57], bytes.fromhex("000059"))
+        new = config.copy();new.profiles[2].buttons["side-7"] = {"kind": "default"}
+        self.assertEqual(driver._edited(config, new)[2][72:75], bytes.fromhex("110000"))
+        fixture = json.loads((Path(__file__).parent / "fixtures/logitech/g600-default-records.json").read_text())
+        self.assertEqual(G600.driver["profile_defaults"], fixture["records"])
+        self.assertEqual(driver.factory_config().profiles[1].buttons["side-1"], act.make("key", usage=0x59))
+        self.assertNotIn("side-1@shift", fixture["records"][2])
+
+    def test_missing_depot_defaults_and_voltage_curves_are_not_substituted(self):
+        driver, _, _, _ = connect(spec=GPW)
+        with self.assertRaisesRegex(NotSupported, "static factory defaults are unverified"):
+            driver.factory_config()
+        self.assertTrue(GPW.driver["unverified_battery_curve"])
+        self.assertNotIn("battery_mv", GPW.driver)
+        self.assertIn("setting:onboard-mode", G600.windows)
+
+    def test_semantic_noop_default_does_not_write_sector(self):
+        driver, config, _, _ = connect()
+        new = config.copy();new.profiles[0].buttons["left"] = {"kind": "default"}
+        self.assertEqual(driver.plan(config, new), [])
 
 
 if __name__ == "__main__":

@@ -144,9 +144,10 @@ class Channel:
                 break
         raise HidppError(f"HID++: no reply to {request[:4].hex(' ')}")
 
-    def call(self, feature_index: int, function: int, params: bytes = b"") -> bytes:
+    def call(self, feature_index: int, function: int, params: bytes = b"",
+             resend_on_timeout: bool = True) -> bytes:
         return self.exchange(frame(self.device, feature_index, function, params,
-                                   self.report_ids))
+                                   self.report_ids), resend_on_timeout=resend_on_timeout)
 
     def read_register(self, address: int, params: bytes = b"") -> bytes:
         return self.exchange(register_request(self.device, 0x83, address, params))
@@ -354,7 +355,7 @@ EFFECT_OFF, EFFECT_FIXED, EFFECT_BREATHING, EFFECT_CYCLE, EFFECT_WAVE = 0, 1, 2,
 EFFECT_BREATHING_WAVE = 10
 DEFAULT_PERIOD_MS = 5000          # what Onboard Memory Manager writes
 IDLE_INTENSITY = 50               # OMM's power-save copy: intensity 0x32, colour halved
-SINGLE_CLUSTER_EFFECTS = (EFFECT_OFF, EFFECT_FIXED, EFFECT_CYCLE, EFFECT_WAVE, EFFECT_BREATHING_WAVE)
+SINGLE_CLUSTER_EFFECTS = (EFFECT_OFF, EFFECT_FIXED, EFFECT_CYCLE, EFFECT_BREATHING_WAVE)
 # Colour wave direction byte (x8070 effect 4, parameter 8) for the zone directions.
 WAVE_DIRECTIONS = {1: "right", 6: "left", 2: "down", 7: "up", 3: "out", 8: "in"}
 DIRECTION_WAVES = {name: code for code, name in WAVE_DIRECTIONS.items()}
@@ -412,16 +413,41 @@ def encode_effect(state: ZoneState) -> bytes:
     raise NotSupported(f"Logitech lighting has no {state.mode!r} effect here")
 
 
-def idle_effect(record: bytes) -> bytes:
-    """The power-save copy OMM writes next to an active effect (``set_SelectedColor``
-    0x9954, ``SetGenericEffect*``): the same effect, colour halved, intensity 50."""
+def idle_effect(record: bytes, color_edit: bool = False) -> bytes:
+    """OMM's passive record: intensity 50. Fixed RGB is halved; breathing RGB
+    is halved by set_SelectedColor 0x9954, but retained by mode selection 0xa550.
+    """
     out = bytearray(record)
     effect = out[0]
-    if effect in (EFFECT_FIXED, EFFECT_BREATHING_WAVE):
+    if effect == EFFECT_FIXED or (effect == EFFECT_BREATHING_WAVE and color_edit):
         out[1:4] = bytes(v // 2 for v in out[1:4])
     intensity = {EFFECT_BREATHING_WAVE: 7, EFFECT_CYCLE: 8, EFFECT_WAVE: 9}.get(effect)
     if intensity is not None:
         out[intensity] = IDLE_INTENSITY
+    return bytes(out)
+
+
+def patch_effect(record: bytes, state: ZoneState) -> bytes:
+    """Patch only edited fields of a known effect, preserving raw periods,
+    animation/waveform and other operands that ZoneState cannot represent.
+    """
+    before = decode_effect(record)
+    encoded = encode_effect(state)
+    if before is None or before.mode != state.mode:
+        return encoded
+    out = bytearray(record)
+    if state.color != before.color and out[0] in (EFFECT_FIXED, EFFECT_BREATHING_WAVE):
+        out[1:4] = bytes(state.color)
+    if state.speed != before.speed:
+        for at in {EFFECT_BREATHING_WAVE: (4, 5), EFFECT_CYCLE: (6, 7),
+                   EFFECT_WAVE: (7, 10)}.get(out[0], ()):
+            out[at] = encoded[at]
+    if state.brightness != before.brightness:
+        at = {EFFECT_BREATHING_WAVE: 7, EFFECT_CYCLE: 8, EFFECT_WAVE: 9}.get(out[0])
+        if at is not None:
+            out[at] = encoded[at]
+    if state.direction != before.direction and out[0] == EFFECT_WAVE:
+        out[8] = encoded[8]
     return bytes(out)
 
 
@@ -451,13 +477,20 @@ def dpi_values(words) -> tuple[list[int], list[tuple[int, int, int]]]:
     ranges: list[tuple[int, int, int]] = []
     words = list(words)
     i = 0
+    previous_end = None
     while i < len(words) and words[i]:
-        if words[i] >= 0xE000 and values and i + 1 < len(words):
-            ranges.append((values.pop(), words[i] & 0x1FFF, words[i + 1]))
+        if words[i] >= 0xE000:
+            low = values.pop() if values else previous_end
+            if low is None or i + 1 >= len(words) or not words[i + 1]:
+                break
+            previous_end = words[i + 1]
+            ranges.append((low, words[i] & 0x1FFF, previous_end))
             i += 2
             continue
         values.append(words[i])
+        previous_end = None
         i += 1
+
     return values, ranges
 
 
@@ -500,6 +533,8 @@ class DeviceState:
     slots: list[Slot] = field(default_factory=list)
     mode: int = MODE_ONBOARD
     mode_status: int = 0                          # 0x8090 status1 as read
+    rate_capabilities: dict[int, int] = field(default_factory=dict)
+    actual_rates: int | None = None
 
 
 @register
@@ -564,11 +599,12 @@ class HidppDriver(Driver):
                                "QindaMouse never sends it")
         return self.state.features.get(feature_id)
 
-    def _call(self, feature_id: int, function: int, params: bytes = b"") -> bytes:
+    def _call(self, feature_id: int, function: int, params: bytes = b"",
+              resend_on_timeout: bool = True) -> bytes:
         index = self._feature(feature_id)
         if index is None:
             raise NotSupported(f"{self.spec.name} has no HID++ feature 0x{feature_id:04x}")
-        return self.channel.call(index, function, params)
+        return self.channel.call(index, function, params, resend_on_timeout=resend_on_timeout)
 
     def _discover(self) -> None:
         version = self.channel.call(0, 1, PING)
@@ -629,6 +665,17 @@ class HidppDriver(Driver):
                     info["firmware"] = (f"{p[1:4].decode('ascii', 'replace')}{p[4]:02X}."
                                         f"{p[5]:02X} B{p[6]:02X}{p[7]:02X}")
                     break
+        self.state.rate_capabilities.clear()
+        self.state.actual_rates = None
+        if self._feature(EXTENDED_REPORT_RATE) is not None:
+            for connection in (0, 1):
+                try:
+                    reply = self._call(EXTENDED_REPORT_RATE, 0, bytes((connection,)))
+                    self.state.rate_capabilities[connection] = int.from_bytes(reply[:2], "big")
+                except HidppError:
+                    pass  # an unsupported connection stays unavailable
+            reply = self._call(EXTENDED_REPORT_RATE, 1)
+            self.state.actual_rates = int.from_bytes(reply[:2], "big")
         if self._feature(ADJUSTABLE_DPI) is not None:
             p = self._call(ADJUSTABLE_DPI, 1, b"\x00")          # sensor 0's DPI list
             values, ranges = dpi_values(p[n] << 8 | p[n + 1] for n in range(1, len(p) - 1, 2))
@@ -693,6 +740,8 @@ class HidppDriver(Driver):
         IL_0963 / OnAssignmentChanged IL_0066). None if the format has no such slot."""
         button_id, _, layer = key.partition("@")
         index = self._index[button_id]
+        if button_id in self.spec.driver.get("unverified_buttons", ()):
+            return None
         if index >= layout.button_slots:
             return None
         return (layout.g_shift if layer else layout.buttons) + 4 * index
@@ -717,18 +766,22 @@ class HidppDriver(Driver):
         for slot in range(layout.dpi_count):
             at = layout.dpi + 2 + slot * layout.dpi_entry
             x = int.from_bytes(data[at:at + 2], "little")
-            if x in (0, 0xFFFF):
-                continue
+            enabled = x not in (0, 0xFFFF)
             y = int.from_bytes(data[at + 2:at + 4], "little") if layout.dpi_entry >= 4 else x
-            stages.append(DpiStage(x, None if y in (x, 0, 0xFFFF) else y))
-            positions.append(slot)
+            # Physical positions are part of the record: default, shift and
+            # per-stage LOD all name them. Disabled slots must not compact.
+            stages.append(DpiStage(x if enabled else self.spec.dpi.min,
+                                   None if not enabled or y in (x, 0, 0xFFFF) else y,
+                                   enabled=enabled))
+            if enabled:
+                positions.append(slot)
         default, shift = data[layout.dpi], data[layout.dpi + 1]
-        active = positions.index(default) if default in positions else 0
-        dpi = DpiConfig(stages, active) if stages else None
-        if shift in positions:                 # DPI shift goes to the profile's shift stage
+        active = default if default in positions else (positions[0] if positions else 0)
+        dpi = DpiConfig(stages, active) if positions else None
+        if shift in positions:
             for action in buttons.values():
                 if action.get("kind") == "dpi" and action.get("op") == "shift":
-                    action["dpi"] = min(stages[positions.index(shift)].x, 60000)
+                    action["dpi"] = min(stages[shift].x, 60000)
         if layout.rate is not None:
             polling = RATE_PERIODS.get(data[layout.rate])
         elif self._has_setting("polling-wired"):     # wired rate is its own setting
@@ -793,6 +846,7 @@ class HidppDriver(Driver):
             index = {v: k for k, v in RATE_INDEX.items()}.get(value)
             if index is None or index > 3:        # OMM offers wired 125-1000 Hz only
                 raise NotSupported(f"the wired report rate is 125-1000 Hz, not {value} Hz")
+            self._check_rate(value, 0)
             data[layout.rate_wired] = index
         elif setting_id in ("lod", "lod-shift") and layout.dpi_entry >= 5:
             if value not in LOD_VALUES:
@@ -833,6 +887,13 @@ class HidppDriver(Driver):
         if self.state.info is None:
             return self._plan_direct(changes), None, None
         layout = LAYOUTS[self.state.info.profile_format]
+        for profile in new.profiles:
+            for action in profile.buttons.values():
+                action = act.normalize(action)
+                if action["kind"] == "dpi" and action["op"] == "shift" and \
+                        (profile.dpi is None or not any(stage.enabled and stage.x == action["dpi"]
+                                                       for stage in profile.dpi.stages)):
+                    raise NotSupported("DPI shift needs an enabled stage of its assigned DPI")
         edited: dict[int, bytearray] = {}
         slots = [replace(s) for s in self.state.slots]
         flags_changed = False
@@ -867,6 +928,9 @@ class HidppDriver(Driver):
             elif c.kind == "setting":
                 self._put_setting(data, layout, c.key, c.new)
         steps: list[WriteStep] = []
+        # A semantic Default edit can resolve to the bytes already stored.
+        edited = {n: data for n, data in edited.items()
+                  if seal(bytes(data)) != slots[n].data}
         moved = False
         for n, data in sorted(edited.items()):
             target = slots[n].sector
@@ -962,24 +1026,38 @@ class HidppDriver(Driver):
         raise NotSupported(f"DPI shift to {dpi} needs a DPI stage of {dpi} in this profile")
 
     def _put_dpi(self, data: bytearray, layout: Layout, dpi: DpiConfig) -> None:
-        stages = [s for s in dpi.stages if s.enabled]
-        if not 1 <= len(stages) <= layout.dpi_count:
-            raise NotSupported(f"between 1 and {layout.dpi_count} DPI stages are stored")
+        enabled = [n for n, stage in enumerate(dpi.stages) if stage.enabled]
+        if not enabled or len(dpi.stages) > layout.dpi_count:
+            raise NotSupported(f"between 1 and {layout.dpi_count} physical DPI slots are stored")
         start = layout.dpi + 2
-        table = bytearray()
-        for slot, s in enumerate(stages):
-            entry = s.x.to_bytes(2, "little")
+        for slot in range(layout.dpi_count):
+            at = start + slot * layout.dpi_entry
+            stage = dpi.stages[slot] if slot < len(dpi.stages) else None
+            x = stage.x if stage and stage.enabled else 0
+            entry = x.to_bytes(2, "little")
             if layout.dpi_entry >= 4:
-                entry += (s.y if s.y is not None else s.x).to_bytes(2, "little")
-            if layout.dpi_entry >= 5:                   # keep the lift-off distance byte
-                entry += bytes((data[start + slot * layout.dpi_entry + 4],))
-            table += entry
-        data[start:start + layout.dpi_count * layout.dpi_entry] = \
-            bytes(table).ljust(layout.dpi_count * layout.dpi_entry, b"\x00")
-        data[layout.dpi] = min(sum(1 for s in dpi.stages[:dpi.active] if s.enabled),
-                               len(stages) - 1)
-        if data[layout.dpi + 1] >= len(stages):
-            data[layout.dpi + 1] = 0
+                y = (stage.y if stage.y is not None else x) if x else 0
+                entry += y.to_bytes(2, "little")
+            if layout.dpi_entry >= 5:
+                entry += bytes((data[at + 4],))
+            data[at:at + layout.dpi_entry] = entry
+        data[layout.dpi] = dpi.active if dpi.active in enabled else enabled[0]
+        if data[layout.dpi + 1] not in enabled:
+            data[layout.dpi + 1] = enabled[0]
+
+    def _check_rate(self, hz: int, connection: int) -> None:
+        """Intersect model limits, the device's connection bitmap and actual
+        connection rates (x8061 functions 0/1; OMM populateFields IL_04f6-059e).
+        """
+        if hz not in self.spec.polling:
+            raise NotSupported(f"{self.spec.name} does not offer {hz} Hz")
+        if self._feature(EXTENDED_REPORT_RATE) is None:
+            raise NotSupported("extended report-rate capabilities have not been read")
+        index = {v: k for k, v in RATE_INDEX.items()}.get(hz)
+        capabilities = self.state.rate_capabilities.get(connection, 0)
+        actual = self.state.actual_rates or 0
+        if index is None or not (capabilities & actual & (1 << index)):
+            raise NotSupported(f"{hz} Hz is not supported by the device and current connection")
 
     def _put_polling(self, data: bytearray, layout: Layout, hz: int) -> None:
         if layout.rate is not None:
@@ -992,7 +1070,9 @@ class HidppDriver(Driver):
         index = {v: k for k, v in RATE_INDEX.items()}.get(hz)
         if index is None:
             raise NotSupported(f"{hz} Hz is not a HID++ report rate")
-        data[layout.rate_wireless] = data[layout.rate_wired] = index
+        connection = 1 if self._has_setting("polling-wired") else int(self.channel.device != CORDED)
+        self._check_rate(hz, connection)
+        data[layout.rate_wireless if connection else layout.rate_wired] = index
 
     def _put_zone(self, data: bytearray, layout: Layout, n: int, zone_id: str,
                   state: ZoneState) -> None:
@@ -1009,14 +1089,38 @@ class HidppDriver(Driver):
             return
         if state.mode == "wave" and not layout.rgb:
             raise NotSupported("colour wave is an 0x8071 cluster effect (profile formats 5+)")
-        record = encode_effect(state)
-        data[at:at + 11] = record
-        if slot < len(layout.leds_idle):            # power-save copy, as OMM writes it
-            idle = layout.leds_idle[slot]
-            data[idle:idle + 11] = idle_effect(record)
-        if layout.flags is not None and all(data[slot_at] in SINGLE_CLUSTER_EFFECTS
-                                            for slot_at in layout.leds):
-            data[layout.flags] = 0     # no multi-cluster effect left (OMM SetLightingFlag 0xa19c)
+        previous = bytes(data[at:at + 11])
+        before = decode_effect(previous)
+        mode_changed = before is None or before.mode != state.mode
+        record = patch_effect(previous, state)
+        targets = [slot]
+        whole_modes = self.spec.driver.get("whole_cluster_modes", ())
+        if state.mode in whole_modes:
+            targets = list(range(len(layout.leds)))
+        for target in targets:
+            where = layout.leds[target]
+            data[where:where + 11] = record
+            if target < len(layout.leds_idle):
+                idle_at = layout.leds_idle[target]
+                old_idle = bytes(data[idle_at:idle_at + 11])
+                if mode_changed or len(targets) > 1:
+                    passive = idle_effect(record)
+                else:
+                    passive = bytearray(old_idle)
+                    if before and state.color != before.color and record[0] in (EFFECT_FIXED, EFFECT_BREATHING_WAVE):
+                        passive[1:4] = bytes(v // 2 for v in state.color)
+                    if before and state.speed != before.speed:
+                        for pos in {EFFECT_BREATHING_WAVE: (4, 5), EFFECT_CYCLE: (6, 7),
+                                    EFFECT_WAVE: (7, 10)}.get(record[0], ()):
+                            passive[pos] = record[pos]
+                    if before and state.direction != before.direction and record[0] == EFFECT_WAVE:
+                        passive[8] = record[8]
+                data[idle_at:idle_at + 11] = passive
+        if layout.flags is not None:
+            if state.mode in whole_modes:
+                data[layout.flags] = 3
+            elif whole_modes or all(data[led] in SINGLE_CLUSTER_EFFECTS for led in layout.leds):
+                data[layout.flags] = 0
 
     def _plan_direct(self, changes) -> list[WriteStep]:
         steps = []
@@ -1026,12 +1130,13 @@ class HidppDriver(Driver):
                 if len(stages) != 1:
                     raise NotSupported(f"{self.spec.name} without onboard profiles holds one "
                                        "DPI value")
-                steps.append(self._step(3, b"\x00" + stages[0].x.to_bytes(2, "big"),
+                steps.append(self._step(3, b"\x00" + stages[0].x.to_bytes(2, "big") + b"\x00",
                                         f"DPI {stages[0].x}", ADJUSTABLE_DPI))
             elif c.kind == "polling" and self._feature(EXTENDED_REPORT_RATE) is not None:
                 index = {v: k for k, v in RATE_INDEX.items()}.get(c.new)
                 if index is None:
                     raise NotSupported(f"{c.new} Hz is not a HID++ report rate")
+                self._check_rate(c.new, int(self.channel.device != CORDED))
                 steps.append(self._step(3, bytes((index,)), f"report rate {c.new} Hz",
                                         EXTENDED_REPORT_RATE))
             elif c.kind == "polling":
@@ -1102,6 +1207,12 @@ class HidppDriver(Driver):
         return {b.id: bool(status >> self._index[b.id] & 1) for b in self.spec.buttons
                 if self._index[b.id] < 16}
 
+    def factory_config(self) -> MouseConfig:
+        if self.spec.driver.get("factory_defaults_pending"):
+            raise NotSupported("the model's static factory defaults are unverified; "
+                               "the separate Restore factory profiles operation uses ROM bytes")
+        return super().factory_config()
+
     # Operations -----------------------------------------------------------------------
     def _on_receiver(self) -> bool:
         pid = getattr(self.node, "pid", None)
@@ -1110,7 +1221,7 @@ class HidppDriver(Driver):
 
     def operations(self) -> list[Operation]:
         ops = []
-        if self._on_receiver():
+        if self._on_receiver() and self.spec.driver.get("pairing_protocol") == "LS1":
             ops += [Operation("pair", "Pair a mouse with this receiver",
                               "Opens the receiver for 25 seconds. Switch the mouse off and "
                               "on again (G HUB's pairing action for this model) to pair it.",
@@ -1162,9 +1273,8 @@ class HidppDriver(Driver):
         return f"Factory profiles restored ({written} profiles and the directory)"
 
     def operation_steps(self, op_id: str) -> list[WriteStep]:
-        """Restore: ROM profile 0x0100 + n (n = the profile's sector when it is a ROM
-        number, otherwise 1) is copied into user sector n + 1 and the directory is
-        rewritten with every profile enabled (OMM HIDProfile.LoadOOBProfile,
+        """Restore user sector s from ROM0x0100+s, or ROM0x0101 when s exceeds
+        the OOB count; retain target s and enable every profile in the directory (OMM HIDProfile.LoadOOBProfile,
         <LoadOOBProfile>d__174 0x1c9b4; ProfileDirectory.Write 0x1f538)."""
         if op_id != "restore-profiles":
             raise NotSupported(f"{self.family}: operation {op_id!r} waits for the mouse")
@@ -1174,13 +1284,17 @@ class HidppDriver(Driver):
         steps: list[WriteStep] = []
         slots = []
         for n, slot in enumerate(self.state.slots):
-            rom = self.rom_sectors.get(ROM_SECTOR + (n + 1 if n + 1 <= info.profile_count_oob
-                                                     else 1))
+            target = slot.sector
+            if not 1 <= target < min(ROM_SECTOR, info.sector_count):
+                raise NotSupported("factory restoration of a ROM-backed directory entry "
+                                   "has no verified target mapping")
+            source = ROM_SECTOR + (target if target <= info.profile_count_oob else 1)
+            rom = self.rom_sectors.get(source)
             if rom is None:
-                raise NotSupported(f"profile {n + 1} has no factory copy")
+                raise NotSupported(f"profile {n + 1} has no factory copy at 0x{source:04x}")
             data = seal(rom)
-            steps += self._write_sector(n + 1, data, f"factory profile {n + 1}")
-            slots.append(replace(slot, sector=n + 1, enabled=True, data=data))
+            steps += self._write_sector(target, data, f"factory profile {n + 1}")
+            slots.append(replace(slot, enabled=True, data=data))
         steps += self._write_sector(DIRECTORY, build_directory(slots, info.sector_size),
                                     "profile directory")
         return steps
@@ -1194,23 +1308,24 @@ class HidppDriver(Driver):
         index = self._feature(SURFACE_TUNING)
         if index is None:
             raise NotSupported(f"{self.spec.name} has no HID++ feature 0x2240")
-        self._call(SURFACE_TUNING, ST_ENTER)
         results = []
         try:
+            self._call(SURFACE_TUNING, ST_ENTER, resend_on_timeout=False)
             for step, (function, event, label) in enumerate(
                     ((ST_SHUTTER, 0, "shutter"), (ST_SQUAL, 1, "surface quality"))):
-                self._call(SURFACE_TUNING, function)
+                self._call(SURFACE_TUNING, function, resend_on_timeout=False)
                 payload = self._wait_event(index, event, progress, step, label)
                 if payload is None:
-                    self._call(SURFACE_TUNING, ST_STOP)
+                    self._call(SURFACE_TUNING, ST_STOP, resend_on_timeout=False)
                     return f"Surface tuning timed out during the {label} calibration"
                 if payload[0] != 0:
                     return f"Surface tuning failed during the {label} calibration " \
                            f"(status {payload[0]})"
                 results += list(payload[1:2] if event == 0 else payload[1:3])
         finally:
-            self._call(SURFACE_TUNING, ST_EXIT)
-        self._call(SURFACE_TUNING, ST_SET_PARAMS, bytes(results) + b"\x01")
+            self._call(SURFACE_TUNING, ST_EXIT, resend_on_timeout=False)
+        self._call(SURFACE_TUNING, ST_SET_PARAMS, bytes(results) + b"\x01",
+                   resend_on_timeout=False)
         return "Surface tuning stored in the mouse"
 
     def _wait_event(self, index: int, event: int, progress, step: int, label: str):
@@ -1293,7 +1408,9 @@ class HidppDriver(Driver):
                 out["battery"], out["charging"] = (p[0] or None), p[2] in (1, 2, 4)
             elif self._feature(BATTERY_VOLTAGE) is not None:
                 p = self._call(BATTERY_VOLTAGE, 0)
-                out["battery"] = voltage_percent(p[0] << 8 | p[1], self._battery_table())
+                out["battery_mv"] = p[0] << 8 | p[1]
+                if not self.spec.driver.get("unverified_battery_curve"):
+                    out["battery"] = voltage_percent(out["battery_mv"], self._battery_table())
                 out["charging"] = bool(p[2] & 0x80) and (p[2] & 0x07) == 0
             if self.state.info is not None:
                 current = int.from_bytes(self._call(ONBOARD_PROFILES, OP_GET_PROFILE)[:2], "big")

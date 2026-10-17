@@ -35,8 +35,8 @@ Button function codes (map 0x140618550; meanings from LGS's factory defaults
 0x14060f8b0 and the manifest): 0 none, or a key when modifiers/usage are set;
 1-3 left/right/middle, 4 back, 5 forward, 6-16 buttons 6-16, 0x11 DPI up,
 0x12 DPI down, 0x13 DPI cycle, 0x14 mode (profile) switch, 0x15 DPI shift,
-0x16 default DPI, 0x17 G-shift. Codes without a model action, the G-shift
-layer and the bytes not listed above are kept as read.
+0x16 default DPI, 0x17 G-shift. Both binding layers can be edited. Codes without a model action and bytes
+not listed above are kept as read; defaults are profile/layer-specific.
 """
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ CODE_FUNCTION = {pair: code for code, pair in FUNCTION_CODES.items()}
 
 
 def rate_hz(code: int) -> int:
-    return round(1000 / (code + 1)) if code < 8 else 1000
+    return (1000, 500, 333, 250, 200, 166, 142, 125)[code] if 0 <= code < 8 else 1000
 
 
 def rate_code(hz: int) -> int:
@@ -220,9 +220,11 @@ class G600Driver(Driver):
         if action.get("kind") == "default":
             record = self.unknown.get((n, button_id))
             if record is None:
-                default = self.spec.binding_default(button_id)
-                record = bytes(data[at:at + 3]) if default["kind"] == "default" \
-                    else encode_button(default)
+                defaults = self.spec.driver.get("profile_defaults", [])
+                default = defaults[n].get(button_id) if n < len(defaults) else None
+                if default is None:
+                    raise NotSupported(f"G600 profile {n + 1} has no verified default for {button_id}")
+                record = bytes.fromhex(default)
         else:
             record = encode_button(action)
             action = act.normalize(action)
@@ -277,6 +279,15 @@ class G600Driver(Driver):
             if c.kind == "button" and c.new.get("kind") != "default":
                 self.unknown.pop((c.profile, c.key), None)
         return steps
+
+    def factory_config(self) -> MouseConfig:
+        config = super().factory_config()
+        defaults = self.spec.driver.get("profile_defaults", [])
+        for n, profile in enumerate(config.profiles):
+            for key in self._binding_keys():
+                raw = defaults[n].get(key) if n < len(defaults) else None
+                profile.buttons[key] = (decode_button(bytes.fromhex(raw), 400) if raw else None) or {"kind": "default"}
+        return config
 
     # Backups and status ---------------------------------------------------------
     def backup(self) -> dict:
