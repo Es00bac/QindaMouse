@@ -57,6 +57,7 @@ Each case contains:
   then its optional hexadecimal `data` is copied at the start. Later
   entries can patch earlier object/stack allocations. Total allocation is
   limited to 16 MiB. Program image bytes come from Ghidra's PE loader;
+  initialization or execution that changes executable image bytes fails;
 - `execution`: half-open `[start, end)` instruction intervals. Reaching any
   other instruction address fails, except explicit hooks, stubs and stop.
   `max_steps` bounds instruction/helper dispatches (default 100,000);

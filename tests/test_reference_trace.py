@@ -85,6 +85,7 @@ class ReferenceTraceTests(unittest.TestCase):
             lambda m: m["cases"][1].update(max_steps=2000001),
             lambda m: m["cases"][1].update(execution=[["0x410200", "0x41020e"]]),
             lambda m: m["cases"][1]["stubs"][0].update(kind="load-library"),
+            lambda m: m["cases"][1]["memory"].append({"address": "0x410140", "data": "c3"}),
         ]
         for mutate in mutations:
             with self.subTest(mutation=mutate):
