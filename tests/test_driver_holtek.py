@@ -9,6 +9,7 @@ records and polling only. No real HID node is opened.
 from __future__ import annotations
 
 import json
+import dataclasses
 import subprocess
 import sys
 import tempfile
@@ -28,7 +29,11 @@ from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState
 from qindamouse.transport import RecordingTransport
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = registry.spec("utechsmart-venus-mmo")
+DEVICE_SPEC = registry.spec("utechsmart-venus-mmo")
+# Exercise candidate encoders only on an explicit synthetic offline spec.
+# The real device's pending proof is tested separately and cannot be opted out.
+SPEC = dataclasses.replace(DEVICE_SPEC, driver={k: v for k, v in DEVICE_SPEC.driver.items()
+                                               if k != "write_verification"})
 OPTED_IN = WriteGate({SPEC.id})
 COLOURS = [(0xFF, 0, 0), (0, 0, 0xFF), (0, 0xFF, 0), (0xFF, 0, 0xFF), (0xFF, 0xFF, 0)]
 POLLING = (0x02, 0x01, 0x08, 0x04, 0x03)    # 500, 1000, 125, 250 Hz; 03 is no code
@@ -444,6 +449,18 @@ class MacroTests(unittest.TestCase):
 
 
 class GateTests(unittest.TestCase):
+    def test_real_spec_waits_for_full_transaction_proof_even_after_opt_in(self):
+        transport = RecordingTransport(HoltekMouse(image()))
+        driver = HoltekDriver(DEVICE_SPEC, transport, WriteGate({DEVICE_SPEC.id}))
+        driver.open()
+        config = driver.read()
+        new = config.copy()
+        new.active_profile = 3
+        transport.sent.clear()
+        with self.assertRaisesRegex(WriteBlocked, "protocol verification"):
+            driver.write(config, new)
+        self.assertEqual(transport.sent, [])
+
     def test_writes_wait_for_the_experimental_opt_in(self):
         driver, config, mouse, transport = driver_for(gate=WriteGate())
         before = bytes(mouse.mem)

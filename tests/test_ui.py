@@ -52,10 +52,12 @@ class WindowTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
         mmo = registry.spec("utechsmart-venus-mmo")
         cls.decoded = dataclasses.replace(mmo, id="test-decoded-mmo", name="Decoded MMO",
-                                          support="decoded")
+                                          support="decoded", driver={k: v for k, v in mmo.driver.items()
+                                                                     if k != "write_verification"})
         import json
         from qindamouse.model import spec_from_dict
         data = json.loads((registry.DEVICES_DIR / "utechsmart-venus-pro.json").read_text())
+        data.get("driver", {}).pop("write_verification", None)  # synthetic UI contract fixture
         data.update(id="test-parity-pro", name="Parity Pro", windows=[
             "buttons", "setting:lod", "pairing", "battery"], layers=[
             {"id": "shift", "label": "Shift"}], settings=[
