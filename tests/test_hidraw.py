@@ -59,6 +59,7 @@ class SysfsTests(unittest.TestCase):
         self.assertEqual((n.product, n.manufacturer), ("Venus Pro", "UtechSmart"))
         self.assertEqual(n.usages, ((0xFF00, 0x01), (0x01, 0x02)))
         self.assertEqual(n.release, 0x0101)
+        self.assertEqual(n.report_descriptor, DESCRIPTOR)
 
     def test_usage_page_match_considers_every_collection(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -72,6 +73,27 @@ class SysfsTests(unittest.TestCase):
     def test_live_enumeration_does_not_fail(self):
         for node in registry.enumerate_nodes():   # whatever this machine has
             self.assertTrue(node.path.startswith(b"/dev/hidraw"))
+
+
+
+
+class ReportSizeTests(unittest.TestCase):
+    def test_typed_ids_body_sizes_padding_and_global_stack(self):
+        from qindamouse.hidraw import report_sizes
+        # Output ID 3 has 63 data bytes plus 8 constant padding bits.
+        # Feature ID 9 has 90 body bytes, then Pop restores output globals.
+        descriptor = bytes.fromhex(
+            "85037508953f910295019101a48509955ab102b48102")
+        self.assertEqual(report_sizes(descriptor),
+                         {"output": {3: 64}, "input": {3: 1}, "feature": {9: 90}})
+        self.assertEqual(report_sizes(bytes.fromhex("7508955ab102"))["feature"], {0: 90})
+
+    def test_rejects_malformed_reports(self):
+        from qindamouse.hidraw import report_sizes
+        for descriptor in ("85", "8500", "b4", "a4", "fe02aa00", "75089500b102",
+                           "75009540b102", "77ffffffff9540b102"):
+            with self.subTest(descriptor=descriptor), self.assertRaises(ValueError):
+                report_sizes(bytes.fromhex(descriptor))
 
 
 if __name__ == "__main__":

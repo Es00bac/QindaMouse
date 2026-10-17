@@ -44,6 +44,7 @@ class HidNode:
     usages: tuple = ()            # (page, usage) of every top-level collection
     report_ids: tuple = ()
     release: int | None = None    # USB bcdDevice (firmware/hardware revision)
+    report_descriptor: bytes = b""  # sysfs HID capabilities, for descriptor-selected protocols
 
 
 @dataclass(frozen=True)
