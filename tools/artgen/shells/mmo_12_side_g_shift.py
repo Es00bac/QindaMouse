@@ -45,6 +45,7 @@ def build():
     pill(top, "btn-tilt-left", cx - 19.5, 113, 9, 44, 4.5)
     pill(top, "btn-tilt-right", cx + 19.5, 113, 9, 44, 4.5)
     pill(top, "btn-dpi", cx, 172, 22, 18, 6)
+    pill(top, "btn-profile", cx, 195, 18, 12, 6)
     top.note("lighting")
     top.rounded("zone-logo", [(poly_n(152, 352, 24, 4), 4), (poly_n(152, 352, 14, 4), 2.5)], "dark")
 

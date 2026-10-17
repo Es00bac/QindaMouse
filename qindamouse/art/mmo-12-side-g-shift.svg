@@ -19,6 +19,7 @@
     <rect id="btn-tilt-left" x="116" y="91" width="9" height="44" rx="4.5"/>
     <rect id="btn-tilt-right" x="155" y="91" width="9" height="44" rx="4.5"/>
     <rect id="btn-dpi" x="129" y="163" width="22" height="18" rx="6"/>
+    <rect id="btn-profile" x="131" y="189" width="18" height="12" rx="6"/>
     <!-- lighting -->
     <path id="zone-logo" data-tone="dark" d="M 154.8 330.8 L 173.2 349.2 A 4 4 0 0 1 173.2 354.8 L 154.8 373.2 A 4 4 0 0 1 149.2 373.2 L 130.8 354.8 A 4 4 0 0 1 130.8 349.2 L 149.2 330.8 A 4 4 0 0 1 154.8 330.8 Z M 139.8 353.8 L 150.2 364.2 A 2.5 2.5 0 0 0 153.8 364.2 L 164.2 353.8 A 2.5 2.5 0 0 0 164.2 350.2 L 153.8 339.8 A 2.5 2.5 0 0 0 150.2 339.8 L 139.8 350.2 A 2.5 2.5 0 0 0 139.8 353.8 Z"/>
   </g>

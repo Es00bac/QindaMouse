@@ -1,9 +1,9 @@
-"""ergo-7: classic right-handed ergonomic gaming mouse."""
+"""ergo-7: classic right-handed ergonomic gaming mouse with a tilting wheel."""
 import numpy as np
 
-from geom import R, above, band, below, curve
+from geom import R, above, band, below, curve, rounded
 from parts import (GAP, LEFT, TOP, box, channel, face_inset, follow, glint, pill, poly_n, ramp,
-                   side_base, wheel, ycurve)
+                   rect_pts, side_base, wheel, ycurve)
 from svgw import Doc
 
 
@@ -19,7 +19,8 @@ def build():
     face = R(TF)
     cx = 148
     split = curve([(0, 236), (70, 230), (cx, 222), (220, 230), (300, 240)], closed=False)
-    chan = channel(cx, 222, wide=15, y_open=44)
+    pod = R(rounded(rect_pts(cx, 112, 60, 86), 26))           # room for the tilt wedges
+    chan = (channel(cx, 222, wide=15, y_open=44) | pod).closed(6)
     bed = face & above(split)
     cut = below(split - np.array([0, 2.5]))
     left = (bed & box(0, 0, cx, 460)) - chan - cut
@@ -38,8 +39,11 @@ def build():
     top.path("btn-left", left.grow(-GAP / 2).opened(4))
     top.path("btn-right", right.grow(-GAP / 2).opened(4))
     wheel(top, cx, 78, 68)
+    top.rounded("btn-tilt-left", [([(cx - 15, 94), (cx - 15, 130), (cx - 26, 112)], 2.5)])
+    top.rounded("btn-tilt-right", [([(cx + 15, 94), (cx + 15, 130), (cx + 26, 112)], 2.5)])
     pill(top, "btn-dpi-up", cx, 165, 18, 14, 5)
     pill(top, "btn-dpi-down", cx, 184, 18, 14, 5)
+    top.circle("btn-profile", cx, 204, 6.5)
     top.note("lighting")
     top.rounded("zone-logo", [(poly_n(158, 344, 27, 3), 5), (poly_n(158, 349, 12, 3), 2.5)], "dark")
 

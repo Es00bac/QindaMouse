@@ -128,8 +128,8 @@ DPI up/down behind the wheel and a profile button on the palm.
 ### `mmo-12-side-g-shift`
 
 Wide right-handed MMO (long, flat body) with a 3 x 4 grid of leaning keys, a
-ring-finger G-shift button right of the right button, a tilting wheel and a
-DPI switch below the wheel.
+ring-finger G-shift button right of the right button, a tilting wheel, and a
+DPI switch and a mode-switch key below the wheel.
 
 | View | Element | What it is |
 |---|---|---|
@@ -140,6 +140,7 @@ DPI switch below the wheel.
 | top | `btn-tilt-left` | wheel tilt left, the slim key left of the wheel |
 | top | `btn-tilt-right` | wheel tilt right, the slim key right of the wheel |
 | top | `btn-dpi` | DPI switch below the wheel |
+| top | `btn-profile` | mode switch (profile), the small key below the DPI switch |
 | top | `zone-logo` | diamond badge on the palm |
 | left | `zone-side` | backlight ring around the side grid |
 | left | `btn-side-1` | grid row 1, front |
@@ -198,17 +199,21 @@ front column is one key taller.
 
 ### `ergo-7`
 
-Classic right-handed ergonomic gaming mouse: two thumb buttons under the
-left button's edge, a sniper button ahead of them by the thumb tip, DPI
-up/down behind the wheel, a palm badge and a light strip along the thumb side.
+Classic right-handed ergonomic gaming mouse: a tilting wheel with a wedge at
+each side, DPI up/down and a profile key behind it, two thumb buttons under
+the left button's edge, a sniper button ahead of them by the thumb tip, a
+palm badge and a light strip along the thumb side.
 
 | View | Element | What it is |
 |---|---|---|
 | top | `btn-left` | left button |
 | top | `btn-right` | right button |
 | top | `btn-middle` | wheel click |
+| top | `btn-tilt-left` | wheel tilt left, the wedge left of the wheel |
+| top | `btn-tilt-right` | wheel tilt right, the wedge right of the wheel |
 | top | `btn-dpi-up` | DPI up, first key behind the wheel |
 | top | `btn-dpi-down` | DPI down, second key behind the wheel |
+| top | `btn-profile` | profile (mode) key, the small round key behind the DPI keys |
 | top | `zone-logo` | triangle badge on the palm |
 | left | `btn-forward` | forward, the front thumb button |
 | left | `btn-back` | back, the rear thumb button |
