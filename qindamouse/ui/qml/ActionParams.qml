@@ -227,7 +227,8 @@ Tk.Flex {
         visible: (params.kind === "macro" || params.kind === "recoil") && params.action.mode === "count"
         label: "Times"
         Tk.NumberField {
-            value: params.action.count || 1; from: 1; to: 255
+            value: params.action.count || 1; from: 1
+            to: (params.options.limits[params.kind + ".count"] || {}).max || 255
             onValueModified: function(v) { params.editor.setParam("count", v) }
         }
     }

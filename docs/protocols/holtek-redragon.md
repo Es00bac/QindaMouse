@@ -76,8 +76,9 @@ Reports (ID first, then the bytes below, zero padded):
 | 04 | 1024 | macro upload (0x45a9f0) |
 
 The shipped HIDApi.dll passes buffers to `HidD_SetFeature` unpadded (0x10001bc0),
-and RDCfg sends some report-03 requests with 16-byte buffers; QindaMouse uses
-only report 02 for requests and replies, at most 8 data bytes each.
+and RDCfg sends some report-03 requests with 16-byte buffers; QindaMouse uses report 02 for configuration reads and short writes, report
+03 for scroll speed, and report 04 for macro slots. Short reads carry at most
+8 data bytes. Report lengths include the report ID.
 
 ## Commands
 
@@ -127,7 +128,9 @@ Examples (M908, from the builders):
 QindaMouse reads and backs up 0x0000-0x0477 and only ever writes the
 records in this table that RDCfg writes for a setting it changed: lighting
 select and records, polling, current stages, DPI records, active profile,
-button records. Scroll speed, lift-off, 0x3c, 0x3e and macros are left alone.
+button records, scroll speed and model-specific lift-off. It also backs up
+macro slots referenced by button records and writes edited slots in report 04.
+Addresses 0x3c and 0x3e are left alone.
 
 ## Button records
 
@@ -141,20 +144,20 @@ records, the menu slot (0x4756d0) maps QActions to ids, 0x45d280 builds them.
 | `90 00 uu 00` | Single key (6); uu = HID usage (0x430a70 converts) | key |
 | `8f mm uu 00` | Combo key (7) and the Windows shortcuts (0x11-0x1e, e.g. `8f 01 1b` Cut); mm = Ctrl 1, Shift 2, Alt 4, Win 8 | key with mods |
 | `8e 01 lo hi` | media and mail (0x26-0x2e): `cd`, `b7`, `b6`, `b5`, `e9`, `ea`, `e2`, `0183`, `018a` | consumer (those usages) |
-| `8e 01 ff 1f`..`25` | browser home/back/forward/stop/refresh/search/favourites (0x1f-0x25) | kept as read |
+| `8e 01 ff 1f`..`25` | browser home/back/forward/stop/refresh/search/favourites (0x1f-0x25) | consumer action; requires host dispatch (see gaps) |
 | `88` / `8a` / `89` | DPI switch / DPI + / DPI - (0x2f-0x31) | dpi cycle/up/down |
-| `97` / `98` | Rate + / Rate - (0x32, 0x33) | kept as read |
+| `97` / `98` | Rate + / Rate - (0x32, 0x33) | polling-up / polling-down |
 | `8b` / `8c` | Scroll up / down (0x34, 0x35) | scroll up/down |
-| `9b 04 00 00` | LED switch (0x36; `9b 08` on 2850 and lighting type 4) | kept as read |
-| `9a 01 xx yy` | Sniper (0x37): X/Y codes of the sniper DPI | kept as read |
+| `9b 04 00 00` | LED switch (0x36; `9b 08` on 2850 and lighting type 4) | lighting-cycle |
+| `9a 01 xx yy` | Sniper (0x37): X/Y codes of the sniper DPI | dpi shift; model-specific values |
 | `94` / `95` / `8d` | Profile + / - / switch (0x39-0x3b) | profile up/down/cycle |
-| `99 tt cc dd` | Fire key (0x0c): target (`81` left), clicks, delay/10 ms; factory `99 81 03 00` | fire (left, 10-250 ms) |
-| `91 nn ll hh` | Macro (200): slot, bit 7 / bit 6 modes, loop count (`ff ff` with a mode) | kept as read |
-| `9d ...` | Gun file (0x1fe) | kept as read |
+| `99 tt cc dd` | Fire key (0x0c): target (`81` left, `82` right, `84` middle, or key usage), clicks, delay/10 ms; factory `99 81 03 00` | fire, 1-255 presses, 10-250 ms in 10 ms steps |
+| `91 nn ll hh` | Macro (200): slot in low six bits; bit 7 hold / bit 6 toggle, otherwise 16-bit little-endian loop count (`ff ff` with a mode) | macro, 1-65535 repeats |
+| `9d ...` | Gun file (0x1fe), same slot/play-mode fields as `91` | recoil macro |
 
 A record is decoded only if encoding the decoded action gives the same four
 bytes; anything else reads as factory default and is written back unchanged.
-A spec button whose factory record has no exact action (fire key, LED key)
+A spec button whose factory record has no exact action (for example the 0 ms fire key)
 carries it as `driver.factory`.
 
 The per-model writer 0x45e2f0 sends profile slot s (0-41 in the .prof) to a
@@ -206,37 +209,104 @@ for full lighted and off. The mode bytes depend on the model's lighting type
 | Rainbow (1) | 3, 1 | 1, 8 | cycle |
 | Full lighted (2) | 1, 1 | 1, 2 | steady |
 | Wave (3) | 5, 1 (type 2 menu) | 2, 0 | wave |
-| Go without trace (4) | - | 6, 0 | custom (kept) |
+| Go without trace (4) | - | 6, 0 | trail |
 | Reactive (5) | - | 7, 0 | reactive |
 | Flash (6) | 4, 1 | 1, 0x10 | flash |
 | Off (7) | 0, 0 | 0, 0 | off |
-| 7-colour breathing (8) | 2, 3 (type 0 menu) | - | custom (kept) |
+| 7-colour breathing (8) | 2, 3 (type 0 menu) | - | spectrum-breathing |
 
 Lighting type 4 (2928, 2931-A V1) keeps one record per effect at 0x448..0x46f
-and selects it with a bit mask at 0x0446, and the 2850 has its own branch;
-neither is decoded, so those specs offer no lighting.
+and selects it with a bit mask at 0x0446. The driver supports breathing,
+cycle, steady, flash and off there. One lighting state is shared across all
+five profiles; conflicting edits are refused. Inactive effect records are
+preserved. The 2850 has its own branch and remains outside these specs.
 
-## Macros (not decoded)
+## Macros
 
-Report 04 (1024 bytes): `04 f3 lo hi c8 ...` writes 200 bytes at 0x0478 +
-200 x slot (0x45a9f0, called per macro from 0x45c270 after the commits of a
-full write). RDCfg caps assigned macros at 7 or 20 depending on the model
-(0x47806c, 0x477e55). Button record `91`. Not implemented; macro records read
-as factory default.
+Report 04 (1024 bytes including ID): `04 f3 lo hi c8 00 00 00`, followed by
+200 slot bytes at 0x0478 + 200 x slot, then zero padding (RDCfg 0x45a9f0).
+The slot has triples `[type, lo, hi]` until a zero type:
+
+| Type | Fields |
+|---|---|
+| 84 / 04 | key down / up, HID usage in lo, hi = 0 |
+| 81 / 01 | mouse button down / up, mask 1/2/4/8/16 in lo |
+| 02 | signed movement X/Y, one signed byte each |
+| 06 | delay in 10 ms units, little-endian 16-bit |
+
+The macro editor (0x443700, 0x445e80, 0x446750) permits 62 steps with
+pauses or 40 without. When none is a pause, the writer inserts `06 01 00`
+after every fourth step and at the end, including a second pause after an
+exact multiple of four. Macro names remain host metadata. Counts of 300
+and above use both count bytes (`91 05 2c 01` = slot 5, 300 repeats).
+The macro-limit table (0x47806c/0x477e55) gives 7 or 20 slots per model;
+the spec records it. Read and backup fetch only referenced slots. Unknown
+slots remain raw and untouched. The writer's clear argument (`0x45a9f0(macro, 1)`) writes a zeroed 200-byte
+slot; this is independently reproduced by the native Ghidra p-code fixture.
+
+## Settings and remaining parity gaps
+
+Scroll speed is a profile setting, range 1-20 (factory 1), written for all
+five profiles in one 64-byte report 03 at 0x20 (0x458580). Lift-off is a
+device setting on 2903 3399/3395, 2935 3395 and 2915: 0 = 3 mm, 1 = 2 mm,
+2 = 1 mm (0x458e20), followed by commit 08. Other models expose no lift-off.
+Reset reloads each model's vendor DefaultProfile.prof through ordinary
+configuration writes. Every spec remains `decoded` pending hardware checks.
+
+All 35 represented models retain `software-macros` and
+`setting:pointer-speed` and `action:browser` in `windows` as gaps. RDCfg's host-side macro mode
+and Windows pointer-speed adjustment have no completed Linux implementation
+in this family branch. Browser records produce consumer-collection reports
+`[id, ff, 1f..25]`; `host_action` decodes them, but a consumer report reader
+and host dispatch are required to make those bindings work. Browser usages
+are omitted from the offered consumer choices until that integration is ready.
+Encoding the
+record alone does not establish end-to-end browser parity. No family is
+claimed fully supported on that basis.
+
+## Verification facts
+
+The vendor evidence is exported under
+`/mnt/storage/qindamouse-re/evidence/holtek-redragon/` on qinda. Firmware,
+update images and updater validation are outside this audit. `static` means
+a host listing or config was inspected; `traced` means a host builder ran
+under an instruction interpreter with captured output, not on a device.
+
+| Fact | Vendor evidence | Independent check | Status |
+|---|---|---|---|
+| report 02 / F2 address, length, reply data at 8 | RDCfg 0x45aed0, 0x45af80, 0x45b1f0 | emulated read tests; Astra review | static |
+| F5 session begin/end; F1 category order 04/01/02/08/10 | 0x4578d0, 0x459c90, 0x45f260 | literal session/commit tests, exported listings | static |
+| model VID/PID/release and button remap | Config.ini; 0x45e2f0, 0x45d280 | model export and registry tests | traced |
+| button classes, 16-bit repeat count, sniper and fire | 0x45d280, 0x4664a0, 0x4860b0 | strict `vectors` fixture; binding tests | traced |
+| DPI record sizes, registers and X/Y range boundaries | 0x4587c0; tables 0x4bb2df/0x4bb1dc; 0x432cb0 | sensor table tests; model source export | traced |
+| poll codes 8/4/2/1 and grouped writes | 0x458350; default profiles | literal byte vectors and model export | traced |
+| scroll report 03, 64 bytes, five speeds | 0x458580 | strict `vectors` fixture plus native Ghidra p-code fixture | traced |
+| lift-off allowed models and codes; commit 08 | 0x458e20 | strict `vectors` fixture | traced |
+| lighting types 0/2/3/4, field maps and masks | 0x457a20, 0x459230, 0x432550 | strict `vectors` fixture and lighting tests | traced |
+| macro report 04, 1024 bytes, slot 200, padding and clear | 0x45a9f0; macro editor 0x443700/0x445e80/0x446750 | strict `vectors` fixture, native clear trace, and macro tests | traced |
+| browser functions are host actions | 0x485b00, 0x45f940 | host_action tests; host service integration remains a gap | static |
+| factory values / reset | each model DefaultProfile.prof | model exports, factory and backup tests | static |
+
+## Lab cases
+
+`tests/fixtures/holtek-redragon/rdcfg-vectors.json` contains the strict
+instruction-interpreter captures and vendor binary SHA256. It is generated
+without importing the driver. `tools/rdcfg_trace.py` pins the binary digest
+and fails on unknown instructions or dependencies. Explicit stubs cover
+model lookup, Qt comparisons/colour access, memcpy, strlen, macro lookup,
+HID capture and host-only logging/path/lifetime calls. The latter do not
+supply HID bytes; native Ghidra p-code cases provide another implementation
+of the interpreter for selected builders. Input setups are in
+`lab/cases/holtek-redragon-x86.json` and native p-code cases in
+`lab/cases/holtek-redragon.json`. None opens a device or executes native
+vendor code. Byte fixtures remain protocol data; vendor code stays out of git.
 
 ## Do not send
 
-- RDCfg has no firmware update, bootloader or factory-reset command; its
-  "Reset" reloads DefaultProfile.prof and writes it like Apply. The Venus
-  driver's `f1 00 00` reset is never sent by RDCfg and not used here.
-- Holtek USB ISP bootloader: **04d9:8022** (`registry.BOOTLOADERS`). Holtek's
-  `ISPDLL.dll` `ConnectToBootloader` opens it (Sharkoon SGM1 package, export
-  RVA 0xa310: `push 0x8022; push 0x4d9` at 0x1000a32b); Havit's `update.exe`
-  registers it next to its mouse (04d9:a09f) at 0x4046e6. Sharkoon's
-  `FwUpdate.exe` switches its mouse (04d9:a0f3) to ISP mode with feature
-  reports `0a aa 55 cc 33 bb 99` (0x402b30) and `8a` (0x402b90); Havit's
-  `update.exe` has its own "Enter the bootloader mode" command. Never send
-  any of them.
+RDCfg has no firmware update or factory-reset protocol operation. Its
+"Reset" reloads DefaultProfile.prof and writes it like Apply. The Venus
+reset `f1 00 00` is not used here. Known Holtek ISP USB id 04d9:8022 stays
+excluded by `registry.BOOTLOADERS`; no bootloader or update path is examined.
 
 ## Other tools checked
 

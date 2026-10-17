@@ -62,7 +62,7 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
     ActionKind("macro", "Macro", "Macro", (
         Param("slot", "int", maximum=255, default=0),
         Param("mode", "choice", MACRO_MODES, default="once"),
-        Param("count", "int", minimum=1, maximum=255, default=1))),
+        Param("count", "int", minimum=1, maximum=65535, default=1))),
     ActionKind("dpi", "DPI", "Performance", (
         Param("op", "choice", DPI_OPS, default="cycle"),
         Param("stage", "int", maximum=15, default=0),
@@ -79,7 +79,7 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
     ActionKind("recoil", "Recoil macro", "Macro", (      # a macro slot played as a gun file
         Param("slot", "int", maximum=255, default=0),
         Param("mode", "choice", MACRO_MODES, default="once"),
-        Param("count", "int", minimum=1, maximum=255, default=1))),
+        Param("count", "int", minimum=1, maximum=65535, default=1))),
 )}
 
 CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")

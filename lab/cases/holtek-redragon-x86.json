@@ -1,0 +1,18 @@
+{
+ "family": "holtek-redragon",
+ "oracle": "x86-text-interpreter",
+ "binary": "/mnt/storage/qindamouse-vendor/redragon-m908/unpacked/app/RDCfg.exe",
+ "binary_sha256": "9e8c21b190a7a7e36016aabb5fa80126d13a085fb601cbb1441509cf78e11257",
+ "runner": "tools/rdcfg_trace.py",
+ "mode": "vectors",
+ "fixture": "tests/fixtures/holtek-redragon/rdcfg-vectors.json",
+ "setups": "vectors() defines explicit model, function-id, macro triples, slider, lighting and profile inputs; no driver dependency",
+ "host_only": true,
+ "entries": {
+  "button": "0x45d280",
+  "lighting": "0x457a20",
+  "macro": "0x45a9f0",
+  "scroll": "0x458580",
+  "lift": "0x458e20"
+ }
+}

@@ -27,6 +27,7 @@ lift-off (0x458e20).
 from __future__ import annotations
 
 import json
+import hashlib
 import re
 import struct
 import subprocess
@@ -82,6 +83,9 @@ class Emu:
     def _load(exe: str):
         """Sections, objdump's instructions and fake import slots (parsed once per exe)."""
         data = Path(exe).read_bytes()
+        if hashlib.sha256(data).hexdigest() != \
+                "9e8c21b190a7a7e36016aabb5fa80126d13a085fb601cbb1441509cf78e11257":
+            raise Stop("expected the reviewed RDCfg.exe 1.0.58 host configuration binary")
         pe = struct.unpack_from("<I", data, 0x3C)[0]
         count, optional = struct.unpack_from("<H", data, pe + 6)[0], \
             struct.unpack_from("<H", data, pe + 20)[0]
@@ -219,7 +223,9 @@ class Emu:
         """Run an import or stubbed function; stdcall callees pop what MinGW re-reserves."""
         self.push(ret)
         fn = self.stubs.get(target) or self.stubs.get(self.fake.get(target))
-        self.r["eax"] = (fn(self) if fn else 0) or 0
+        if fn is None:
+            raise Stop(f"unhandled dependency {self.fake.get(target, hex(target))}")
+        self.r["eax"] = fn(self) or 0
         self.pop()
         at = ret
         for _ in range(4):
@@ -393,6 +399,14 @@ class RDCfg:
             return em.arg(2)
 
         e.stubs[GET_MODEL] = lambda em: em.w32(em.arg(0), name) or em.arg(0)
+        # These calls only log labels, release Qt objects, wait, or build an
+        # unused host-side macro pathname. They never supply HID buffer data.
+        noop_imports = {"Sleep", "_ZN10QArrayData10deallocateEPS_jj",
+                        "_ZNK14QMessageLogger5debugEPKcz", "_ZN7QString15fromUtf8_helperEPKci",
+                        "_ZN7QString6appendERKS_",
+                        "_ZN14QStandardPaths16writableLocationENS_16StandardLocationE",
+                        "_ZN4QDirC1ERK7QString", "_ZN4QDir4cdUpEv", "_ZNK4QDir4pathEv",
+                        "_ZN4QDirD1Ev"}
         for target, imported in e.fake.items():
             if "compare_helper" in imported and "QString" in imported:
                 e.stubs[target] = compare
@@ -402,6 +416,15 @@ class RDCfg:
                 e.stubs[target] = colour(COLOURS[imported])
             elif imported == "memcpy":
                 e.stubs[target] = memcpy
+            elif imported == "strlen":
+                def strlen(em):
+                    length = 0
+                    while em.read(em.arg(0) + length, 1) != b"\0":
+                        length += 1
+                    return length
+                e.stubs[target] = strlen
+            elif imported in noop_imports:
+                e.stubs[target] = lambda em: 0
         e.w32(0x4F9B78, 1)                         # config-collection handle: opened
 
     def reports(self, entry, *args):

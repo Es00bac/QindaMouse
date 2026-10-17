@@ -230,14 +230,7 @@
         "00ea",
         "00e2",
         "0183",
-        "018a",
-        "0223",
-        "0224",
-        "0225",
-        "0226",
-        "0227",
-        "0221",
-        "022a"
+        "018a"
       ]
     },
     "dpi.op": {
@@ -334,6 +327,14 @@
     },
     "recoil.slot": {
       "max": 19
+    },
+    "macro.count": {
+      "min": 1,
+      "max": 65535
+    },
+    "recoil.count": {
+      "min": 1,
+      "max": 65535
     }
   },
   "factory": {
@@ -410,7 +411,8 @@
     "lighting:reactive",
     "lighting:flash",
     "setting:scroll-speed",
-    "setting:pointer-speed"
+    "setting:pointer-speed",
+    "action:browser"
   ],
   "driver": {
     "rdcfg": "M998-RGB",

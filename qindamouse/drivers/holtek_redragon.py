@@ -264,7 +264,7 @@ def encode_button(action: dict, sniper: dict | None = None, led: int = 0x04,
         if mode == "toggle":
             return bytes((MACRO_TYPES[kind], slot | MACRO_TOGGLE, 0xFF, 0xFF))
         count = 1 if mode == "once" else action["count"]
-        return bytes((MACRO_TYPES[kind], slot, count, 0))
+        return bytes((MACRO_TYPES[kind], slot, count & 0xFF, count >> 8))
     raise NotSupported(f"Redragon buttons cannot do {act.describe(action)}")
 
 
@@ -312,8 +312,8 @@ def decode_button(record: bytes, sniper: dict | None = None, led: int = 0x04,
             candidate = act.make(name, slot=slot, mode="toggle")
         elif b2 == 1 and not b3:
             candidate = act.make(name, slot=slot, mode="once")
-        elif 2 <= b2 and not b3:
-            candidate = act.make(name, slot=slot, mode="count", count=b2)
+        elif (b2 | b3 << 8) >= 2:
+            candidate = act.make(name, slot=slot, mode="count", count=b2 | b3 << 8)
     if candidate is None:
         return None
     try:
@@ -767,10 +767,11 @@ class HoltekRedragonDriver(Driver):
         if not 0 <= slot < self.slots:
             raise DriverError(f"{self.spec.name} has macro slots 1-{self.slots}")
         if macro is None or not macro.events:
-            raise NotSupported("RDCfg never erases a macro slot; overwrite it instead")
-        data = encode_macro(macro)
+            data, label = bytes(MACRO_SIZE), "clear"
+        else:
+            data, label = encode_macro(macro), f"{len(macro.events)} events"
         return [WriteStep("feature", macro_report(slot, data),
-                          f"macro {slot + 1}: {len(macro.events)} events"),
+                          f"macro {slot + 1}: {label}"),
                 WriteStep("delay", ms=100)]
 
     # Writing ---------------------------------------------------------------------
@@ -792,8 +793,10 @@ class HoltekRedragonDriver(Driver):
                 self.active_raw = bytes((c.new, self.active_raw[1]))
             elif c.kind == "setting" and c.key == "lod":
                 self.lift_raw = bytes((c.new, self.lift_raw[1]))
-            elif c.kind == "macro" and c.new is not None:
+            elif c.kind == "macro" and c.new is not None and c.new.events:
                 self.macro_raw[int(c.key)] = encode_macro(c.new)
+            elif c.kind == "macro":
+                self.macro_raw.pop(int(c.key), None)
         raw = bytearray(self.polling_raw)
         for p, profile in enumerate(new.profiles[:PROFILES]):
             if profile.polling in POLLING_CODES:
