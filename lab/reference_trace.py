@@ -82,6 +82,9 @@ def load_case(path: Path, case_id: str) -> tuple[dict, dict]:
         data = _hex(mem.get("data", ""))
         if size <= 0 or len(data) > size:
             raise ValueError("memory size must contain its data")
+        address = number(mem["address"])
+        if any(address < hi and lo < address + size for lo, hi in ranges):
+            raise ValueError("initial memory must not overwrite vendor instructions")
         total += size
     if total > 16 * 1024 * 1024:
         raise ValueError("emulated initial memory exceeds 16 MiB")
