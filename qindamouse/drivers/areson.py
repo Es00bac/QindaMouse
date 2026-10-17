@@ -367,8 +367,8 @@ class AresonDriver(Driver):
         try:
             for p in [current] + [q for q in range(self._profiles) if q != current]:
                 if p != current:
-                    self._switch(p)
                     switched = True
+                    self._switch(p)
                 images[p] = self._read_settings_image()
                 macros.update(self._read_macros(p))
         finally:
@@ -869,6 +869,21 @@ class AresonDriver(Driver):
     def execute(self, steps, progress=None) -> None:
         self.gate.check(self.spec)
         steps = list(steps)
+        original = self._current_profile() if self._profiles > 1 and any(
+            s.op == "feature" and len(s.data) > 1 and s.data[1] == CMD_SET_PROFILE
+            for s in steps) else None
+        try:
+            self._execute_steps(steps, progress)
+        except Exception as exc:
+            if original is not None:
+                try:
+                    self._switch(original)
+                except Exception as restore_error:
+                    raise DriverError(f"{exc}. Restoring active profile {original + 1} also "
+                                      f"failed: {restore_error}") from exc
+            raise
+
+    def _execute_steps(self, steps, progress=None) -> None:
         for index, step in enumerate(steps):
             if progress:
                 progress(index, len(steps), step.label)
@@ -901,13 +916,15 @@ class AresonDriver(Driver):
             return {"family": self.family, "start": 0, "data": self._read(0, IMAGE_END).hex()}
         current = self._current_profile()
         images = {}
+        switched = False
         try:
             for p in [current] + [q for q in range(self._profiles) if q != current]:
                 if p != current:
+                    switched = True
                     self._switch(p)
                 images[p] = self._read(0, IMAGE_END).hex()
         finally:
-            if len(images) > 1:
+            if switched:
                 self._switch(current)
         return {"family": self.family, "start": 0, "data": images[current], "active": current,
                 "profiles": {str(p): data for p, data in sorted(images.items())}}
@@ -923,11 +940,15 @@ class AresonDriver(Driver):
             if reports:
                 self.execute(_group(reports))
             return
-        saved = image.get("profiles") or {}
-        wanted = {int(p): _image_data({**image, "data": data}, self.family, IMAGE_END)
-                  for p, data in saved.items()}
-        if set(wanted) != set(range(self._profiles)):
+        saved = image.get("profiles")
+        if not isinstance(saved, dict) or set(saved) != {str(p) for p in range(self._profiles)}:
             raise DriverError(f"this backup does not hold all {self._profiles} profiles")
+        wanted = {p: _image_data({**image, "data": saved[str(p)]}, self.family, IMAGE_END)
+                  for p in range(self._profiles)}
+        target = image.get("active")
+        if "active" in image and (isinstance(target, bool) or not isinstance(target, int)
+                                  or not 0 <= target < self._profiles):
+            raise DriverError(f"this backup's active profile must be 0-{self._profiles - 1}")
         now = self.backup()
         current = int(now["active"])
         have = {int(p): bytes.fromhex(data) for p, data in now["profiles"].items()}
@@ -940,7 +961,7 @@ class AresonDriver(Driver):
                 steps += self._switch_steps(p)
                 at = p
             steps += _group(reports)
-        target = int(image.get("active", current))
+        target = current if target is None else target
         if at != target:
             steps += self._switch_steps(target)
         if steps:

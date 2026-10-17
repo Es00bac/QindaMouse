@@ -404,5 +404,33 @@
         "speed": 50
       }
     }
+  },
+  "driver": {
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "action:mouse",
+        "action:fire",
+        "action:lighting-toggle",
+        "action:polling-cycle",
+        "action:key",
+        "action:chord",
+        "action:disabled",
+        "action:macro",
+        "action:dpi",
+        "action:consumer",
+        "macros",
+        "dpi",
+        "polling",
+        "lighting",
+        "zone:logo",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:neon",
+        "lighting:off",
+        "reset"
+      ],
+      "reason": "The candidate settings and profile paths still need independent vendor execution traces; static decoding and offline emulation alone do not clear this requirement."
+    }
   }
 }

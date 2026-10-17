@@ -313,6 +313,39 @@
         230,
         255
       ]
+    },
+    "write_verification": {
+      "pending": [
+        "buttons",
+        "action:mouse",
+        "action:polling-cycle",
+        "action:profile",
+        "action:fire",
+        "action:key",
+        "action:chord",
+        "action:disabled",
+        "action:macro",
+        "action:dpi",
+        "action:consumer",
+        "macros",
+        "dpi",
+        "dpi-colors",
+        "polling",
+        "lighting",
+        "zone:dpi",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "profiles",
+        "reset",
+        "setting:lod",
+        "setting:angle-snapping",
+        "setting:ripple-control",
+        "setting:debounce",
+        "setting:motion-sync",
+        "setting:sleep"
+      ],
+      "reason": "The candidate settings and profile paths still need independent vendor execution traces; static decoding and offline emulation alone do not clear this requirement."
     }
   },
   "params": {

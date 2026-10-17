@@ -12,21 +12,29 @@ is venus_protocol's (hardware-proven on the Venus Pro).
 from __future__ import annotations
 
 import json
+import dataclasses
 import unittest
 
 import venus_protocol as vp
 
 from qindamouse import actions as act
 from qindamouse import parity, registry
-from qindamouse.driver import HidNode, NotSupported, WriteBlocked, WriteGate
+from qindamouse.driver import DriverError, HidNode, NotSupported, WriteBlocked, WriteGate
 from qindamouse.drivers.areson import AresonDriver
 from qindamouse.model import DpiConfig, DpiStage, Macro, MacroEvent, ZoneState, default_config
 from qindamouse.transport import RecordingTransport
 from tests.test_driver_areson import EDITS, FACTORY, GOOD, AresonMouse
 
-VENUS = registry.spec("utechsmart-venus-pro")
-M913 = registry.spec("redragon-m913")
-XD7 = registry.spec("fantech-aria-xd7")
+def offline_spec(name):
+    """Explicit synthetic encoder fixture; real registry proof cannot be opted out."""
+    spec = registry.spec(name)
+    return dataclasses.replace(spec, driver={k: v for k, v in spec.driver.items()
+                                              if k != "write_verification"})
+
+
+VENUS = offline_spec("utechsmart-venus-pro")
+M913 = offline_spec("redragon-m913")
+XD7 = offline_spec("fantech-aria-xd7")
 XD7_GATE = WriteGate({XD7.id})
 
 # Cfg.ini [DEV_1] of the XD7: DPI, DC colours, DEFLEVEL=1, DR=0x1000.
@@ -115,7 +123,7 @@ def sends(spec, mouse, edit, gate=None) -> list:
 
 
 def features(sent) -> list[bytes]:
-    return [data for op, data in sent if op == "feature" and data[1] != vp.CMD_READY]
+    return [data for op, data in sent if op == "feature" and data[1] not in (vp.CMD_READY, 0x0E)]
 
 
 def feature_writes(sent) -> list[bytes]:
@@ -423,12 +431,92 @@ class Xd7PlanTests(unittest.TestCase):
                          [bytes(xd7_image()[:0x1B00])] * 4)
         self.assertEqual(mouse.active, 1)
 
+    def test_read_and_backup_restore_selection_when_another_profile_read_fails(self):
+        class FailingMouse(Xd7Mouse):
+            def __call__(self, op, arg, length):
+                if op == "feature" and arg[1] == vp.CMD_READ and self.active != 0:
+                    raise DriverError("injected profile read failure")
+                return super().__call__(op, arg, length)
+
+        for operation in ("read", "backup"):
+            with self.subTest(operation=operation):
+                mouse = FailingMouse(xd7_image())
+                driver = AresonDriver(XD7, RecordingTransport(mouse), XD7_GATE)
+                with self.assertRaisesRegex(DriverError, "injected profile read failure"):
+                    getattr(driver, operation)()
+                self.assertEqual(mouse.active, 0)
+                self.assertEqual(mouse.switches[-1], 0)
+
+    def test_read_restores_selection_when_switch_acknowledgement_is_lost(self):
+        class LostAckMouse(Xd7Mouse):
+            def __call__(self, op, arg, length):
+                result = super().__call__(op, arg, length)
+                if op == "feature" and arg[1] == 0x10 and arg[6] != 0:
+                    raise DriverError("lost switch acknowledgement")
+                return result
+
+        mouse = LostAckMouse(xd7_image())
+        driver = AresonDriver(XD7, RecordingTransport(mouse), XD7_GATE)
+        with self.assertRaisesRegex(DriverError, "lost switch acknowledgement"):
+            driver.read()
+        self.assertEqual(mouse.active, 0)
+
+    def test_failed_profile_write_restores_original_selection(self):
+        class FailingWriteMouse(Xd7Mouse):
+            def __call__(self, op, arg, length):
+                if op == "feature" and arg[1] == vp.CMD_WRITE:
+                    raise DriverError("injected write failure")
+                return super().__call__(op, arg, length)
+
+        mouse = FailingWriteMouse(xd7_image())
+        transport = RecordingTransport(mouse)
+        driver = AresonDriver(XD7, transport, XD7_GATE)
+        old = driver.read()
+        new = old.copy()
+        new.profiles[2].polling = 250
+        transport.sent.clear()
+        with self.assertRaisesRegex(DriverError, "injected write failure"):
+            driver.write(old, new)
+        self.assertEqual(mouse.active, old.active_profile)
+        self.assertEqual(transport.sent[0][1][1], 0x0E)  # refresh selector before a partial write
+
+    def test_restore_rejects_malformed_selectors_before_io(self):
+        mouse = Xd7Mouse(xd7_image())
+        transport = RecordingTransport(mouse)
+        driver = AresonDriver(XD7, transport, XD7_GATE)
+        image = driver.backup()
+        for active in (-1, 4, True, "0"):
+            with self.subTest(active=active):
+                transport.sent.clear()
+                with self.assertRaisesRegex(DriverError, "active profile"):
+                    driver.restore({**image, "active": active})
+                self.assertEqual(transport.sent, [])
+        transport.sent.clear()
+        with self.assertRaisesRegex(DriverError, "all 4 profiles"):
+            driver.restore({**image, "profiles": {**image["profiles"], "-1": image["data"]}})
+        self.assertEqual(transport.sent, [])
+
 
 class AuditTests(unittest.TestCase):
-    def test_windows_parity(self):
+    def test_static_capability_coverage(self):
         self.assertEqual(parity.gaps(XD7), [])
         self.assertEqual(parity.gaps(M913), [])
         self.assertEqual(parity.gaps(VENUS), ["action:chord"])   # needs a hardware capture
+
+    def test_real_candidates_refuse_writes_until_reference_execution_is_complete(self):
+        for name in ("redragon-m913", "fantech-aria-xd7"):
+            with self.subTest(name=name):
+                spec = registry.spec(name)
+                transport = RecordingTransport()
+                driver = AresonDriver(spec, transport, WriteGate({name}))
+                old = default_config(spec)
+                new = old.copy()
+                new.profile().polling = next(r for r in spec.polling if r != old.profile().polling)
+                with self.assertRaisesRegex(WriteBlocked, "protocol verification"):
+                    driver.write(old, new)
+                self.assertEqual(transport.sent, [])
+                self.assertTrue(set(spec.driver["write_verification"]["pending"])
+                                <= set(parity.gaps(spec)))
 
 
 if __name__ == "__main__":

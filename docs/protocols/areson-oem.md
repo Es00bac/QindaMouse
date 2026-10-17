@@ -126,11 +126,21 @@ the macro names. Two-byte records are `[value, 0x55 - value]`:
 | 0xb3 | light off while moving | 0x10000 |
 | 0xb5, 0xb7 | two more option records | 0x40000, 0x20000 |
 
-The driver writes only polling, keys/definitions/macros, DPI records, stage
-colours, the stage count and the current stage; it never writes the other
-records. The tool hides the lighting page when both
-ShowMainEffect and ShowLogoEffect are 0 (`0x43cdb0`), as for the Aria XD7,
-so its spec has no lighting zone.
+The candidate also models the per-profile LOD, angle snapping, ripple
+control, debounce, motion sync and sleep settings. Each stores a checked
+two-byte record at its spec's `setting.driver.address`, in the apply
+function's flag order (`0x411640`). Undecoded option records are not offered.
+The tool hides its main/logo lighting page when both ShowMainEffect and
+ShowLogoEffect are 0 (`0x43cdb0`), as on the Aria XD7; its separate DPI
+indicator remains configurable.
+
+The DPI indicator at `0x4c` stores `[mode, check, brightness, check, speed,
+check]`. The high-end apply's LED flag 4 writes it; modes off/steady/breathing
+come from combo items at `0x4384c3..0x438595`. Brightness is selected from
+the ten-value table at `0x5de578` (10%, 20%, ... 100% in the QindaMouse UI,
+not measured light output); speed uses the vendor's raw levels 1..5.
+An unknown record remains unchanged. All these new write paths remain
+unavailable pending independent reference execution.
 
 ### DPI records (`dpi_step`)
 
@@ -168,8 +178,8 @@ use the Venus Pro formats (key-data converter `0x410de0`); the matrix index
 is `Cfg.ini K` field 4 minus 1. Aria XD7: left 0, right 1, wheel 2, back 3,
 forward 4, DPI 5 (`K1_1..K6_1`; K7-K10 are unused slots written disabled).
 The converter `0x410b40` adds UI code 0xa6 "DPI Lock" → record type 0x0a with
-the stage's raw DPI byte in d1 (truncated to 8 bits); the driver does not
-offer it and keeps such records as read. Macros use the Venus Pro slot
+the stage's raw DPI byte in d1 (truncated to 8 bits); the candidate limits
+this action to 50..12800 DPI to avoid wrapping that byte. Macros use the Venus Pro slot
 layout; the converter `0x411310` also has an extra event kind (status byte 05)
 and no 3 ms minimum delay; the driver writes Venus Pro macros, which
 the build reads the same way.
@@ -179,8 +189,47 @@ the build reads the same way.
 - `04` status: data[0] battery percent (0-100), data[1] charging
   (`0x4520d0`, "GetPower: nPower, bCharging").
 - `0e` get current profile, `10 … 01 n` set current profile (`0x451330`,
-  `0x4514d0`), `0f` link state (`0x451fd0`): not used by the driver, which
-  configures whatever profile is active.
+  `0x4514d0`): the candidate reads the four profiles selected by the model's
+  configuration data. EEPROM addresses expose only the active profile;
+  reading another profile temporarily selects it. The original selection
+  is restored in `finally`, including a failed first read or a lost selector
+  acknowledgement. A partial failed write also attempts to restore it.
+- `0f` link state (`0x451fd0`) is not used.
+
+Each profile has 16 macro slots. The library's global slot `16p + s` names
+profile `p`'s local slot `s`; a button may play only its own profile's slots.
+The backup contains every profile's full `0x0000..0x1aff` image, and its
+active selector. Restore validates every profile key and the active index
+before sending a request. Invalid, negative, aliased and out-of-range
+selectors are refused. The read/backup/write restoration tests inject
+failures after profile selection; these are software robustness checks,
+not a claim about physical mouse behavior.
+
+## Candidate verification and parity
+
+`parity-small-families` carries the candidate additions. The original
+Venus Pro's established captured writes remain available; its unconfirmed
+key-combination action remains a Windows gap. M913 and XD7 writes are
+unavailable through `driver.write_verification`, including after experimental
+opt-in, until their report-builder and complete transport paths have
+independent execution evidence. Read-only use, demo inspection and pure
+plans remain available. No hardware support level has been promoted.
+
+| Protocol fact/path | Host evidence | Offline check | Status |
+|---|---|---|---|
+| Framing/checksum/read-write chunks | Venus `0x440120`, `0x4403d0`; XD7 `0x4515b0`, `0x451910` | `test_driver_areson`, literal OEM vectors and historical Venus captures | captured baseline; candidate paths static |
+| XD7 challenge/CID/MID | `0x450cd0`, `Cfg.ini [DEV_1]` | OEM startup and wrong-ID refusal tests | static |
+| Key/chord/DPI-lock records | XD7 `0x410b40`, `0x410de0`; Venus/M913 addresses above | OEM literal record/definition tests, unknown-record preservation | static |
+| DPI and per-axis flag positions | XD7 `0x40d1c0`, `0x40d590`, single-stage writer `0x451db7` | OEM high-DPI vectors | static; all-stage writer discrepancy recorded above |
+| Settings/DPI-indicator records | XD7 `0x411640`, `0x5de578`, `0x4384c3` | OEM apply-order and lighting tests | static |
+| Profile selectors | XD7 `0x451330`, `0x4514d0` | Selector vectors, read/backup/write failure recovery | static |
+| Profile-local macro slots | XD7 converter `0x411310`, Venus slot layout | Cross-profile slot refusal and multi-image backup tests | static |
+| Factory defaults | Model `Cfg.ini`, XD7 default initialization `0x44e400` | Factory and read fixtures | static |
+
+Listings for the cited host functions are exported on qinda under
+`/mnt/storage/qindamouse-re/evidence/areson/`. Literal fixtures described
+as static above are not Ghidra execution traces. Complete Windows parity
+is not claimed while proof or alternate paths remain pending.
 
 ## Sources
 
