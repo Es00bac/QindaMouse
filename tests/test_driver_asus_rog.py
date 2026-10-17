@@ -167,9 +167,9 @@ class Rog64PlanTests(unittest.TestCase):
         driver, config, mouse = rog_driver()
         new = config.copy()
         new.profiles[0].buttons["back"] = act.make("key", usage=0x04)
-        new.profiles[0].buttons["sniper"] = act.make("disabled")
+        new.profiles[0].buttons["dpi-target"] = act.make("disabled")
         new.profiles[0].buttons["forward"] = act.make("consumer", usage=0xCD)
-        new.profiles[2].buttons["dpi-up"] = act.make("scroll", dir="down")
+        new.profiles[2].buttons["dpi"] = act.make("scroll", dir="down")
         self.assertEqual(packets(driver.plan(config, new)), [
             "51 21 00 00 e4 01 04 00 00 00 00",     # ChangeKey(0x1e4, 'A')
             "51 21 00 00 e5 01 f0 00 00 00 00",     # MULTIMEDIA_KEY_CODE play/pause
@@ -440,9 +440,9 @@ class SpathaTests(unittest.TestCase):
     def test_button_records(self):
         driver, config, mouse, _ = spatha_driver()
         new = config.copy()
-        new.profiles[0].buttons["side-4"] = act.make("key", usage=0x04, mods=act.MOD_CTRL)
+        new.profiles[0].buttons["side-3"] = act.make("key", usage=0x04, mods=act.MOD_CTRL)
         new.profiles[0].buttons["side-1"] = act.make("consumer", usage=0xCD)
-        new.profiles[1].buttons["dpi-up"] = act.make("double-click")
+        new.profiles[1].buttons["dpi"] = act.make("double-click")
         steps = driver.plan(config, new)
         rec6, rec4 = 0x100 + 0x83 + 5 * 6, 0x100 + 0x83 + 5 * 4
         rec5 = 0x200 + 0x83 + 5 * 5
@@ -481,16 +481,16 @@ class SpathaTests(unittest.TestCase):
         rec7 = 0x100 + 0x83 + 5 * 7
         mouse.mem[rec7:rec7 + 5] = bytes((0x06, 0, 0, 0, 0x05))     # a macro record
         driver, config, _, _ = spatha_driver(mouse=mouse)
-        self.assertEqual(config.profiles[0].buttons["side-5"], {"kind": "default"})
+        self.assertEqual(config.profiles[0].buttons["side-4"], {"kind": "default"})
         new = config.copy()
-        new.profiles[0].buttons["side-4"] = act.make("disabled")
+        new.profiles[0].buttons["side-3"] = act.make("disabled")
         driver.write(config, new)
         self.assertEqual(bytes(mouse.mem[rec7:rec7 + 5]), bytes((0x06, 0, 0, 0, 0x05)))
         claimed = new.copy()                    # the mouse still holds the read record,
-        claimed.profiles[0].buttons["side-5"] = act.make("disabled")   # so nothing to write
+        claimed.profiles[0].buttons["side-4"] = act.make("disabled")   # so nothing to write
         self.assertEqual(writes(driver.plan(claimed, new)), [])
         rebound = new.copy()
-        rebound.profiles[0].buttons["side-5"] = act.make("disabled")
+        rebound.profiles[0].buttons["side-4"] = act.make("disabled")
         driver.write(new, rebound)
         self.assertEqual(bytes(mouse.mem[rec7:rec7 + 5]), bytes((0xFF, 0, 0, 0, 0)))
         self.assertEqual(writes(driver.plan(rebound, new)),       # factory record (key =)
@@ -509,7 +509,7 @@ class SpathaTests(unittest.TestCase):
         original = bytes(mouse.mem[0x100:0x700])
         backup = json.loads(json.dumps(driver.backup()))
         new = config.copy()
-        new.profiles[5].buttons["side-11"] = act.make("mouse", button="left")
+        new.profiles[5].buttons["side-8"] = act.make("mouse", button="left")
         with self.assertRaises(WriteBlocked):
             driver.write(config, new)
         self.assertEqual(mouse.writes, 0)

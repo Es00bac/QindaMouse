@@ -270,7 +270,7 @@
       "label": "ATK Wireless Charging-S dongle (receiver)"
     }
   ],
-  "art": "ultralight-honeycomb",
+  "art": "ergo-6",
   "buttons": [
     {
       "id": "left",
@@ -436,7 +436,7 @@
       0
     ],
     "profile_cycle": 255,
-    "dpi_led": "logo"
+    "dpi_led": "dpi"
   },
   "sources": [
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: CompX filters (ATK X1 EXTREME, ATK X1 Ultra), CID/MID, sensor, flags; CompxDongleFilters (receivers)",
@@ -449,7 +449,7 @@
   "lighting": {
     "zones": [
       {
-        "id": "logo",
+        "id": "dpi",
         "label": "DPI indicator",
         "modes": [
           "off",

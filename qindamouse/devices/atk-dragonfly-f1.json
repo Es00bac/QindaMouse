@@ -279,7 +279,7 @@
       "label": "ATK Wireless Charging-S dongle (receiver)"
     }
   ],
-  "art": "ultralight-honeycomb",
+  "art": "sym-6",
   "buttons": [
     {
       "id": "left",
@@ -493,7 +493,7 @@
       0
     ],
     "profile_cycle": 255,
-    "dpi_led": "logo"
+    "dpi_led": "dpi"
   },
   "sources": [
     "config atk-hub-3.2.28 resources/main/app.asar static/filter-B6RHekbD.js: CompX filters (ATK Dragonfly Dragonfly F1S, ATK Dragonfly F1 MOBA, ATK Dragonfly F1 PRO, ATK Dragonfly F1 PRO MAX, ATK Dragonfly F1 PRO MAX Elden, ATK Dragonfly F1 PRO MAX JOJO, ATK Dragonfly F1S), CID/MID, sensor, flags; CompxDongleFilters (receivers)",
@@ -506,7 +506,7 @@
   "lighting": {
     "zones": [
       {
-        "id": "logo",
+        "id": "dpi",
         "label": "DPI indicator",
         "modes": [
           "off",

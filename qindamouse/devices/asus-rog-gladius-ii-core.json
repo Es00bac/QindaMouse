@@ -12,7 +12,7 @@
       "usage": "0001"
     }
   ],
-  "art": "ergo-7",
+  "art": "ergo-6",
   "buttons": [
     {
       "id": "left",
@@ -54,7 +54,33 @@
       }
     },
     {
-      "id": "dpi-up",
+      "id": "wheel-up",
+      "label": "Wheel up",
+      "view": "top",
+      "default": {
+        "kind": "scroll",
+        "dir": "up"
+      },
+      "driver": {
+        "code": "0x1e8",
+        "slot": 6
+      }
+    },
+    {
+      "id": "wheel-down",
+      "label": "Wheel down",
+      "view": "top",
+      "default": {
+        "kind": "scroll",
+        "dir": "down"
+      },
+      "driver": {
+        "code": "0x1e9",
+        "slot": 7
+      }
+    },
+    {
+      "id": "dpi",
       "label": "DPI switch",
       "view": "top",
       "default": {

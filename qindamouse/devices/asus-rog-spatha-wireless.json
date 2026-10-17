@@ -14,7 +14,7 @@
       "label": "wireless receiver"
     }
   ],
-  "art": "mmo-12-side",
+  "art": "mmo-8-side",
   "buttons": [
     {
       "id": "left",
@@ -53,7 +53,7 @@
       }
     },
     {
-      "id": "dpi-up",
+      "id": "dpi",
       "label": "DPI switch",
       "view": "top",
       "default": {
@@ -93,7 +93,7 @@
       "group": "side-panel"
     },
     {
-      "id": "side-4",
+      "id": "side-3",
       "label": "Side 9",
       "view": "left",
       "default": {
@@ -107,7 +107,7 @@
       "group": "side-panel"
     },
     {
-      "id": "side-5",
+      "id": "side-4",
       "label": "Side =",
       "view": "left",
       "default": {
@@ -121,7 +121,7 @@
       "group": "side-panel"
     },
     {
-      "id": "side-7",
+      "id": "side-5",
       "label": "Side 8",
       "view": "left",
       "default": {
@@ -135,7 +135,7 @@
       "group": "side-panel"
     },
     {
-      "id": "side-8",
+      "id": "side-6",
       "label": "Side -",
       "view": "left",
       "default": {
@@ -149,7 +149,7 @@
       "group": "side-panel"
     },
     {
-      "id": "side-10",
+      "id": "side-7",
       "label": "Side 7",
       "view": "left",
       "default": {
@@ -163,7 +163,7 @@
       "group": "side-panel"
     },
     {
-      "id": "side-11",
+      "id": "side-8",
       "label": "Side 0",
       "view": "left",
       "default": {

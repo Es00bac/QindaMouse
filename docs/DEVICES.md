@@ -9,20 +9,20 @@ experimental switch, and a backup is saved first.
 
 | Vendor | Mouse | USB ids | Buttons | DPI | Lighting | Macros | Support |
 |---|---|---|---|---|---|---|---|
-| ASUS | ROG Gladius II | 0b05:1845 | 7 | 100–12000 | Logo | – | Decoded |
-| ASUS | ROG Gladius II Core | 0b05:18dd | 6 | 200–6200 | Logo | – | Decoded |
-| ASUS | ROG Gladius II Origin | 0b05:1877 | 6 | 100–12000 | Logo | – | Decoded |
-| ASUS | ROG Gladius II Origin COD | 0b05:18b1 | 6 | 100–12000 | Logo | – | Decoded |
-| ASUS | ROG Gladius II Origin PNK LTD | 0b05:18cd | 6 | 100–12000 | Logo | – | Decoded |
-| ASUS | ROG Gladius II Wireless | 0b05:189e, 0b05:18a0 | 6 | 100–16000 | Logo | – | Decoded |
-| ASUS | ROG Pugio | 0b05:1846 | 8 | 50–7200 | Logo | – | Decoded |
-| ASUS | ROG Pugio II | 0b05:1906, 0b05:1908 | 7 | 100–16000 | Logo | – | Decoded |
+| ASUS | ROG Gladius II | 0b05:1845 | 9 | 100–12000 | Logo | – | Decoded |
+| ASUS | ROG Gladius II Core | 0b05:18dd | 8 | 200–6200 | Logo | – | Decoded |
+| ASUS | ROG Gladius II Origin | 0b05:1877 | 8 | 100–12000 | Logo | – | Decoded |
+| ASUS | ROG Gladius II Origin COD | 0b05:18b1 | 8 | 100–12000 | Logo | – | Decoded |
+| ASUS | ROG Gladius II Origin PNK LTD | 0b05:18cd | 8 | 100–12000 | Logo | – | Decoded |
+| ASUS | ROG Gladius II Wireless | 0b05:189e, 0b05:18a0 | 8 | 100–16000 | Logo | – | Decoded |
+| ASUS | ROG Pugio | 0b05:1846 | 10 | 50–7200 | Logo | – | Decoded |
+| ASUS | ROG Pugio II | 0b05:1906, 0b05:1908 | 9 | 100–16000 | Logo | – | Decoded |
 | ASUS | ROG Spatha (wired) | 0b05:181c | 12 | 50–8200 | Logo | – | Decoded |
 | ASUS | ROG Spatha (wireless) | 0b05:1824 | 12 | 50–8200 | Logo | – | Decoded |
-| ASUS | ROG Strix Carry | 0b05:18b4 | 6 | 50–7200 | – | – | Decoded |
-| ASUS | ROG Strix Impact II | 0b05:18e1 | 5 | 100–6200 | Logo | – | Decoded |
-| ASUS | TUF Gaming M3 | 0b05:1910 | 7 | 200–7000 | Logo | – | Decoded |
-| ASUS | TUF Gaming M5 | 0b05:1898 | 6 | 100–6200 | Logo | – | Decoded |
+| ASUS | ROG Strix Carry | 0b05:18b4 | 8 | 50–7200 | – | – | Decoded |
+| ASUS | ROG Strix Impact II | 0b05:18e1 | 7 | 100–6200 | Logo | – | Decoded |
+| ASUS | TUF Gaming M3 | 0b05:1910 | 9 | 200–7000 | Logo | – | Decoded |
+| ASUS | TUF Gaming M5 | 0b05:1898 | 8 | 100–6200 | Logo | – | Decoded |
 | ATK | A9 | 373b:1157, 36 shared receivers | 6 | 200–18000 | – | 12 | Decoded |
 | ATK | A9 Pro Max | 373b:1117, 36 shared receivers | 6 | 100–30000 | – | 12 | Decoded |
 | ATK | A9 Ultra / A9 Ultimate | 373b:1119, 373b:11b6, 36 shared receivers | 6 | 50–42000 | – | 12 | Decoded |

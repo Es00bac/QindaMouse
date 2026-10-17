@@ -140,7 +140,7 @@ class ReadTests(unittest.TestCase):
                          [(400, True), (800, True), (1600, True), (3200, True), (6400, False)])
         self.assertEqual((profile.dpi.active, profile.polling), (1, 1000))
         self.assertEqual(profile.dpi.stages[0].color, (0, 0, 255))
-        self.assertEqual(profile.lighting["logo"], ZoneState("steady", (255, 255, 255), 50, 50))
+        self.assertEqual(profile.lighting["dpi"], ZoneState("steady", (255, 255, 255), 50, 50))
         self.assertEqual(config.macros, {})
         self.assertEqual(config.info, {"model": "R1", "cid_mid": "2,11", "link": "1K receiver",
                                        "firmware": "1.14", "onboard_profile": 1,
@@ -245,7 +245,7 @@ class PlanTests(unittest.TestCase):
                            (ZoneState("off", (255, 255, 255), 50, 50), "light_off")):
             with self.subTest(mode=state.mode):
                 frames = planned(self.driver, self.config,
-                                 lambda c: c.profile().lighting.update(logo=state))
+                                 lambda c: c.profile().lighting.update(dpi=state))
                 self.assertEqual(frames, FRAMES[key])
 
     def test_macro_and_clearing_a_slot(self):

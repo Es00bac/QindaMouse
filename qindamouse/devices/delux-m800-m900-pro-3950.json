@@ -34,7 +34,7 @@
       "label": "4K/8K receiver (identified by CID/MID)"
     }
   ],
-  "art": "ultralight-honeycomb",
+  "art": "sym-6",
   "buttons": [
     {
       "id": "left",
@@ -198,7 +198,7 @@
     ],
     "profile_cycle": 0,
     "double_above": 26000,
-    "dpi_led": "logo"
+    "dpi_led": "dpi"
   },
   "sources": [
     "config delux-gaming-driver 1.0.1.2 setup.d/app/Sys64 usersetting/Config.ini: VID, USB_PID, Wireless*_PID, InterfaceId, CID, [DriveN] MID/Sensor/KeyNumber/DPIRange/DPIMaxGrade",
@@ -211,7 +211,7 @@
   "lighting": {
     "zones": [
       {
-        "id": "logo",
+        "id": "dpi",
         "label": "DPI indicator",
         "modes": [
           "off",
