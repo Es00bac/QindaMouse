@@ -164,13 +164,16 @@ Item {
                     required property var modelData
                     objectName: "backupRow"
                     text: modelData.date
-                    secondaryText: modelData.name
+                    secondaryText: modelData.name + (modelData.partial ? " · Partial fields" : "")
                     iconName: "archive-restore"
                     tooltip: modelData.path
                     trailing: Tk.Button {
+                        objectName: "restoreBackupButton"
                         small: true
                         text: "Restore"
                         iconName: "history"
+                        enabled: modelData.restoreSupported !== false
+                        tooltip: modelData.restoreReason || "Restore the saved settings"
                         onClicked: page.host.confirmRestore(modelData.path, modelData.name)
                     }
                 }

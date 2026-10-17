@@ -443,7 +443,8 @@ def _allowed(spec: DeviceSpec | None, kind: str, param: str, values) -> list:
 
 def _dpi_lock_values(spec: DeviceSpec | None) -> list[int]:
     """The DPI values a "dpi" lock binding may hold: the spec's choices, else its range."""
-    if spec is None or spec.dpi is None:
+    if spec is None or spec.dpi is None or \
+            "lock" not in spec.limit("dpi", "op").get("choices", ()):
         return []
     limit = spec.limit("dpi", "dpi")
     if "choices" in limit:

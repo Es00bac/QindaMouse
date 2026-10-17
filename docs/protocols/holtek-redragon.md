@@ -21,6 +21,10 @@ are separately refused because a complete field-specific restore transaction
 is not implemented. Unknown buttons/effects and unread macros survive unrelated
 edits. Source-backed button, DPI, ordinary lighting and profile changes remain
 usable; grouped polling and scroll writes require five explicitly known values.
+Type-4 lighting edits remain specifically unavailable without the missing
+selector/header snapshot. Browser dispatch and OS pointer speed remain host
+integration gaps; their wire facts are documented below without offering
+actions that the current service cannot perform.
 
 ## Sources
 
@@ -279,11 +283,10 @@ lighting models additionally need a read-back effect snapshot first).
 `mousespeed` field of DefaultProfile.prof (factory 10 in all 54 profiles),
 and Apply sends nothing to the mouse with it: 0x45f260 calls 0x45bd70, which
 applies the byte through `SystemParametersInfoW(SPI_SETMOUSESPEED)` — a
-Windows system setting in the 1-20 domain. QindaMouse keeps it as the
-`pointer-speed` device setting (1-20, default 10): the driver reads back the
-factory default (the mouse stores nothing) and plans no bytes for a change;
-the input service applies the speed while the profile is active, which is
-the same host-side integration the vendor tool performs.
+Windows system setting in the1-20 domain. QindaMouse's input service does
+not yet apply that host setting, so `setting:pointer-speed` remains a parity
+gap. The slider is not offered and injected edits are refused. A vendor
+factory value is not reported as the user's current OS pointer speed.
 
 All 35 represented models offer the vendor's full **macro capacity**: the
 specs advertise the editor's 62-entry list capacity, and the codec validates
@@ -294,13 +297,14 @@ so 62 encoded steps is QindaMouse's conservative codec limit, and a macro
 that exceeds either limit is refused with the vendor's numbers). **Browser
 bindings** are the `browser` action kind writing `8e 01 ff 1f..25` (see the
 button table): the mouse reports `[id, ff, code]` on the consumer collection
-and the host performs the function — `host_action` decodes the report for
-the input service, whose consumer-report reader makes the binding work on
-Linux. The **Legend/Legend2 side keys 13-16** are bound through records
+and the host performs the function. `host_action` decodes those reports for
+offline analysis, but the input service does not yet connect that consumer
+reader to action execution. New browser bindings are therefore not offered;
+existing records remain opaque and unchanged. The **Legend/Legend2 side keys 13-16** are bound through records
 20-23 and drawn on the `mmo-16-side` shell (a 4x4 round-key grid; the vendor
 panel image shows the same layout).
 
-The input-service branch supplies software macros and host functions.
+The input service supplies software macros through unique onboard triggers.
 Readback limitations and the type-4 complete-snapshot requirement above remain
 specific protocol implementation gaps; a populated UI spec is not a claim of
 complete device readback or rollback. RDCfg offers no firmware update, so no `firmware-update` gap

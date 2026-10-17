@@ -376,13 +376,15 @@ class MadCatzSettingTests(unittest.TestCase):
 
 
 class MadCatzWriteTests(unittest.TestCase):
-    def test_writes_need_the_opt_in(self):
+    def test_source_derived_writes_do_not_need_hardware_opt_in(self):
         driver, _, transport = mmo(gate=WriteGate())
         old = driver.read()
         new = old.copy()
         new.profiles[0].polling = 125
-        with self.assertRaises(WriteBlocked):
-            driver.write(old, new)
+        transport.sent.clear()
+        driver.write(old, new)
+        self.assertTrue(sent_features(transport))
+        self.assertEqual(driver.read().profiles[0].polling, 125)
 
     def test_a_rejected_record_is_sent_again(self):
         driver, mouse, transport = mmo(nak={bk.SENSOR})

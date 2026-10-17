@@ -586,9 +586,12 @@ class MouseSession:
         data = json.loads(path.read_text(encoding="utf-8"))
         if data.get("device") != self.spec.id:
             raise SessionError(f"{path.name} is a backup of another mouse")
+        image = data["image"]
+        if image.get("restore_supported") is False:
+            raise SessionError("This readable-field snapshot cannot be restored; "
+                               "unread fields and restore transactions are not available.")
         if not self.entry.demo:
             self.gate.check(self.spec)
-        image = data["image"]
         if set(image) == {"family", "config"}:
             self.staged = config_from_dict(image["config"])
             self.commit()

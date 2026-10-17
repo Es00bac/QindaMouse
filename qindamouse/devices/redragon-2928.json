@@ -122,7 +122,6 @@
     "mouse",
     "key",
     "consumer",
-    "browser",
     "dpi",
     "profile",
     "fire",
@@ -186,20 +185,6 @@
       "hint": "RDCfg's SCROLL SPEED, 1-20, stored per profile",
       "driver": {
         "address": "0x0020"
-      }
-    },
-    {
-      "id": "pointer-speed",
-      "label": "Pointer speed",
-      "type": "range",
-      "default": 10,
-      "scope": "device",
-      "group": "Pointer",
-      "min": 1,
-      "max": 20,
-      "hint": "RDCfg's POINTER SPEED (DefaultProfile.prof mousespeed): the host-side speed applied with Apply; the input service applies it on Linux",
-      "driver": {
-        "host": true
       }
     }
   ],
@@ -525,17 +510,6 @@
         "0xe6",
         "0xe7"
       ]
-    },
-    "browser.op": {
-      "choices": [
-        "home",
-        "back",
-        "forward",
-        "stop",
-        "refresh",
-        "search",
-        "favorites"
-      ]
     }
   },
   "factory": {
@@ -623,7 +597,16 @@
     "led": 4,
     "records": 12,
     "write_verification": {
-      "pending": []
+      "pending": [
+        "lighting",
+        "zone:logo",
+        "lighting:off",
+        "lighting:steady",
+        "lighting:breathing",
+        "lighting:cycle",
+        "lighting:flash"
+      ],
+      "reason": "The field reader cannot retrieve the type-4 lighting selector and record headers; a complete preserved effect snapshot is unavailable, so a partial lighting edit cannot safely retain the other effects."
     },
     "writable_records": [
       0,

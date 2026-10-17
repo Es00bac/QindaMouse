@@ -554,8 +554,6 @@ class HoltekRedragonDriver(Driver):
         finally:
             self._session(True)
         settings = {}
-        if "pointer-speed" in self._settings:
-            settings["pointer-speed"] = self._settings["pointer-speed"].default
         unread = ["macro slots", "scroll-speed", "polling profiles4-5"]
         if self._has_lift:
             unread.append("lift-off distance")
@@ -745,11 +743,6 @@ class HoltekRedragonDriver(Driver):
             elif c.kind == "setting" and c.key == "lod" and c.profile < 0 and self._has_lift:
                 self._check_setting(c.key, c.new)
                 lift = True
-            elif c.kind == "setting" and c.key == "pointer-speed" and c.profile < 0 \
-                    and "pointer-speed" in self._settings:
-                # Host-side, like RDCfg (0x45bd70): no bytes for the mouse; the
-                # input service applies the speed while the profile is active.
-                self._check_setting(c.key, c.new)
             elif c.kind == "setting":
                 raise NotSupported(f"{self.spec.name} has no setting {c.key!r}")
             elif c.kind == "macro":

@@ -599,14 +599,14 @@ class PlanTests(unittest.TestCase):
         memory = bytearray(MEMORY)
         memory[0x2A] = 2                                   # Config.ini LiftHigh=2: 1 mm
         driver, old, mouse, _ = driver_for(spec, memory)
-        self.assertEqual(old.settings, {"pointer-speed": 10})  # no established LOD read
+        self.assertEqual(old.settings, {})  # no established LOD or host-pointer read
         new = old.copy()
         new.settings["lod"] = 1
         sent = features(driver.plan(old, new))
         self.assertEqual(sent[1:3], b(["02f32a00020000000100000000000000",
                                        "02f10208000000000000000000000000"]))
         self.assertEqual([s.id for s in registry.spec("redragon-2903-3395").settings],
-                         ["scroll-speed", "pointer-speed", "lod"])
+                         ["scroll-speed", "lod"])
         self.assertNotIn("lod", [s.id for s in SPEC.settings])
 
     def test_lighting(self):
@@ -953,24 +953,26 @@ class R3ReviewFixes(unittest.TestCase):
 class ParityFeatureTests(unittest.TestCase):
     """The Windows-parity items closed for this family (protocol document)."""
 
-    def test_browser_bindings_round_trip_through_a_plan(self):
-        driver, old, _, _ = driver_for()
+    def test_browser_records_remain_opaque_until_host_dispatch_exists(self):
+        driver, old, _, transport = driver_for()
         action = act.make("browser", op="back")              # browser back: 8e 01 ff 20
         new = old.copy()
         new.profiles[0].buttons["side-1"] = action
-        self.assertIn(bytes.fromhex("02f39a0004000000") + bytes.fromhex("8e01ff20") + bytes(4),
-                      features(driver.plan(old, new)))
-        self.assertEqual(driver._decode(bytes.fromhex("8e01ff20")), action)
+        transport.sent.clear()
+        with self.assertRaises(NotSupported):
+            driver.plan(old, new)
+        self.assertIsNone(driver._decode(bytes.fromhex("8e01ff20")))
         self.assertIsNone(driver._decode(bytes.fromhex("8e01ff26")))   # mail: host code, not a binding
+        self.assertEqual(transport.sent, [])
 
-    def test_pointer_speed_is_a_host_side_setting_without_device_bytes(self):
+    def test_pointer_speed_is_refused_until_the_host_actually_applies_it(self):
         driver, old, mouse, transport = driver_for()
-        self.assertEqual(old.settings["pointer-speed"], 10)   # DefaultProfile.prof mousespeed
+        self.assertNotIn("pointer-speed", old.settings)
         new = old.copy()
         new.settings["pointer-speed"] = 14
         transport.sent.clear()
-        self.assertEqual(driver.plan(old, new), [])           # nothing goes to the mouse
-        driver.write(old, new)
+        with self.assertRaisesRegex(NotSupported, "pointer-speed"):
+            driver.plan(old, new)
         self.assertEqual(transport.sent, [])
         new.settings["pointer-speed"] = 21
         with self.assertRaises(DriverError):

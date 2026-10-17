@@ -294,6 +294,30 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(self.backend.session.driver.read().profile().buttons["side-3"]["kind"],
                          "disabled")
 
+    def test_partial_field_snapshot_disables_restore_and_never_calls_the_driver(self):
+        import json
+        from unittest.mock import patch
+        from qindamouse.driver import HidNode
+        from qindamouse.session import DeviceEntry, SessionError
+        self.connect("redragon-m908-impact")
+        session = self.backend.session
+        session.entry = DeviceEntry(session.spec, HidNode(b"/synthetic/hidraw", 0x04D9, 0xFC55))
+        session.backups_dir().mkdir(parents=True, exist_ok=True)
+        path = session.backups_dir() / f"{session.spec.id}-partial.json"
+        path.write_text(json.dumps({"device": session.spec.id,
+            "image": {"family": "holtek-redragon", "partial": True,
+                      "restore_supported": False, "fields": {}}}))
+        self.backend._rebuild_backups()
+        self.window.setProperty("currentPage", "device")
+        self.backend.deviceChanged.emit()
+        self.spin()
+        self.assertFalse(self.backend.backups[0]["restoreSupported"])
+        self.assertFalse(self.item("restoreBackupButton").property("enabled"))
+        with patch.object(session.driver, "restore") as restore:
+            with self.assertRaisesRegex(SessionError, "snapshot cannot be restored"):
+                session.restore_backup(path)
+            restore.assert_not_called()
+
     def test_layer_switch_edits_the_shift_bindings(self):
         self.connect(self.parity.id)
         button = self.parity.buttons[3].id

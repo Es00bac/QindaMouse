@@ -13,6 +13,7 @@ without an opt-in prompt; hardware-confirmation opt-in never bypasses it.
 """
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 
@@ -498,9 +499,18 @@ class MouseBackend(QtCore.QObject):
                 try:
                     stamp = time.strftime("%Y-%m-%d %H:%M",
                                           time.localtime(path.stat().st_mtime))
+                    image = json.loads(path.read_text(encoding="utf-8"))["image"]
+                    restorable = image.get("restore_supported") is not False
+                    partial = bool(image.get("partial"))
+                    reason = "" if restorable else "Readable fields only; restoration is unavailable."
                 except OSError:
                     continue
-                rows.append({"path": str(path), "name": path.name, "date": stamp})
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    restorable, partial = False, False
+                    reason = "The backup file cannot be read."
+                rows.append({"path": str(path), "name": path.name, "date": stamp,
+                             "restoreSupported": restorable, "partial": partial,
+                             "restoreReason": reason})
         self._backups = rows
         self.backupsChanged.emit()
 

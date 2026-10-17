@@ -98,8 +98,10 @@ therefore retained as explicit gaps, without assuming storage support.
 The other macro menus establish host macros.
 
 Missing hardware features remain in `parity.gaps()` via absent codecs or
-`driver.write_verification.pending`. The input service supplies host macros,
-application profiles and text actions. Firmware-update stays a gap by design.
+`driver.write_verification.pending`. The input service has a host macro
+library, but these opaque Razer button maps cannot yet supply its required
+unique triggers or application-linked profile switches; those integrations
+remain gaps too. Firmware-update stays a gap by design.
 Accessory/high-speed polling, pairing, calibration, lighting, macros and
 profile serialization have no guessed wire implementation.
 

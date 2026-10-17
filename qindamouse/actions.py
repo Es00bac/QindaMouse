@@ -96,7 +96,7 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
     ActionKind("polling-down", "Polling rate down", "Performance"),
     ActionKind("recoil", "Recoil macro", "Macro", (      # a macro slot played as a gun file
         Param("slot", "int", maximum=255, default=0),
-        Param("mode", "choice", MACRO_MODES, default="once"),
+        Param("mode", "choice", MACRO_MODES, default="once", opt_in=("any-key",)),
         Param("count", "int", minimum=1, maximum=65535, default=1))),
     ActionKind("battery-check", "Show battery level", "Performance"),
 )}
