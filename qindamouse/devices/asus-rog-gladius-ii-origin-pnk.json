@@ -9,8 +9,7 @@
       "vid": "0b05",
       "pid": "18cd",
       "usage_page": "ff01",
-      "usage": "0001",
-      "interface": 2
+      "usage": "0001"
     }
   ],
   "art": "ergo-6",
@@ -284,22 +283,398 @@
   "lighting": {
     "zones": [
       {
-        "id": "logo",
-        "label": "Logo",
+        "id": "wheel",
+        "label": "Scroll wheel",
         "modes": [
           "off",
           "steady",
           "breathing",
           "cycle",
+          "reactive",
           "wave",
-          "reactive"
+          "comet",
+          "comet-random",
+          "custom"
         ],
         "color": true,
         "brightness": true,
-        "speed": true
+        "speed": true,
+        "directions": [
+          "clockwise",
+          "counterclockwise"
+        ],
+        "mode_colors": {
+          "breathing": 2,
+          "comet-random": 0
+        }
+      },
+      {
+        "id": "underglow",
+        "label": "Base",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "reactive",
+          "wave",
+          "comet",
+          "comet-random",
+          "custom"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": true,
+        "directions": [
+          "clockwise",
+          "counterclockwise"
+        ],
+        "mode_colors": {
+          "breathing": 2,
+          "comet-random": 0
+        }
       }
     ]
   },
+  "settings": [
+    {
+      "id": "debounce",
+      "label": "Button response",
+      "type": "range",
+      "min": 12,
+      "max": 32,
+      "step": 4,
+      "unit": "ms",
+      "default": 12,
+      "scope": "profile",
+      "group": "Buttons",
+      "hint": "How long a click must last before it counts",
+      "driver": {
+        "item": 3,
+        "scale": 4,
+        "offset": 4
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 4
+      }
+    },
+    {
+      "id": "acceleration",
+      "label": "Acceleration",
+      "type": "range",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 5
+      }
+    },
+    {
+      "id": "deceleration",
+      "label": "Deceleration",
+      "type": "range",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 6
+      }
+    },
+    {
+      "id": "surface",
+      "label": "Surface calibration",
+      "type": "choice",
+      "choices": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "balteus-qi",
+          "ROG Balteus Qi"
+        ],
+        [
+          "balteus",
+          "ROG Balteus"
+        ],
+        [
+          "scabbard",
+          "ROG Scabbard"
+        ],
+        [
+          "strix-edge",
+          "ROG Strix Edge"
+        ],
+        [
+          "whetstone",
+          "ROG Whetstone"
+        ],
+        [
+          "sheath",
+          "ROG Sheath"
+        ],
+        [
+          "cloth",
+          "Cloth mousepad"
+        ],
+        [
+          "plastic",
+          "Plastic mousepad"
+        ],
+        [
+          "glass",
+          "Glass mousepad"
+        ],
+        [
+          "metal",
+          "Metal mousepad"
+        ],
+        [
+          "manual",
+          "Manual calibration"
+        ]
+      ],
+      "default": "off",
+      "scope": "profile",
+      "group": "Sensor",
+      "hint": "Tunes the sensor to the surface; Manual calibration is run from the Device page",
+      "driver": {
+        "calibration": "surface",
+        "raw": [
+          [
+            "balteus-qi",
+            9
+          ],
+          [
+            "balteus",
+            10
+          ],
+          [
+            "scabbard",
+            7
+          ],
+          [
+            "strix-edge",
+            8
+          ],
+          [
+            "whetstone",
+            0
+          ],
+          [
+            "sheath",
+            1
+          ],
+          [
+            "cloth",
+            2
+          ],
+          [
+            "plastic",
+            3
+          ],
+          [
+            "glass",
+            4
+          ],
+          [
+            "metal",
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "lod",
+      "label": "Lift-off distance",
+      "type": "choice",
+      "choices": [
+        [
+          "low",
+          "Low"
+        ],
+        [
+          "middle",
+          "Middle"
+        ],
+        [
+          "high",
+          "High"
+        ]
+      ],
+      "default": "middle",
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "calibration": "distance",
+        "raw": [
+          [
+            "low",
+            0
+          ],
+          [
+            "middle",
+            1
+          ],
+          [
+            "high",
+            2
+          ]
+        ]
+      }
+    }
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 1600
+        },
+        {
+          "x": 400
+        }
+      ],
+      "active": 0
+    },
+    "polling": 500,
+    "profiles": [
+      {
+        "lighting": {
+          "wheel": {
+            "mode": "breathing",
+            "color": [
+              210,
+              72,
+              45
+            ],
+            "brightness": 100,
+            "speed": 50,
+            "colors": [
+              [
+                120,
+                130,
+                135
+              ]
+            ]
+          },
+          "underglow": {
+            "mode": "breathing",
+            "color": [
+              210,
+              72,
+              45
+            ],
+            "brightness": 100,
+            "speed": 50,
+            "colors": [
+              [
+                120,
+                130,
+                135
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "lighting": {
+          "wheel": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "underglow": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "wheel": {
+            "mode": "comet",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50,
+            "direction": "counterclockwise"
+          },
+          "underglow": {
+            "mode": "comet",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50,
+            "direction": "counterclockwise"
+          }
+        }
+      }
+    ]
+  },
+  "windows": [
+    "buttons",
+    "action:mouse",
+    "action:double-click",
+    "action:scroll",
+    "action:key",
+    "action:consumer",
+    "action:dpi",
+    "action:disabled",
+    "software-macros",
+    "dpi",
+    "polling",
+    "lighting",
+    "zone:wheel",
+    "zone:underglow",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:reactive",
+    "lighting:wave",
+    "lighting:comet",
+    "lighting:comet-random",
+    "profiles",
+    "setting:debounce",
+    "setting:angle-snapping",
+    "setting:acceleration",
+    "setting:deceleration",
+    "setting:surface",
+    "setting:lod",
+    "calibration",
+    "reset",
+    "firmware-update",
+    "app-profiles",
+    "setting:profile-name"
+  ],
   "driver": {
     "protocol": "rog64",
     "codes": {
@@ -335,7 +710,8 @@
     },
     "lighting": {
       "zones": {
-        "logo": 0
+        "wheel": 1,
+        "underglow": 2
       },
       "all_area": 3,
       "effects": {
@@ -343,26 +719,97 @@
         "breathing": 1,
         "cycle": 2,
         "wave": 3,
-        "reactive": 4
+        "reactive": 4,
+        "comet": 5,
+        "comet-random": 5
       },
       "group": [
-        "0x03",
-        "0x05"
+        "wave",
+        "comet",
+        "comet-random"
       ],
-      "tail": true,
-      "wave_speeds": [
-        "0x8c",
-        "0x64",
-        "0x3f"
-      ]
+      "speeds": [
+        140,
+        100,
+        63
+      ],
+      "fixed_colors": {
+        "cycle": [
+          [
+            255,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            255
+          ]
+        ],
+        "wave": [
+          [
+            255,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            255
+          ]
+        ]
+      },
+      "format": "pnk",
+      "factory_packets": [
+        "51280300010401d2482d788287000000",
+        "51280300020400ff00ff000000000000",
+        "512803000504000000ff000000010000"
+      ],
+      "factory_method": "ui-save"
+    },
+    "keystate": {
+      "left": 4,
+      "right": 5,
+      "middle": 6,
+      "back": 7,
+      "forward": 8,
+      "dpi": 9,
+      "wheel": 11
+    },
+    "calibration": {
+      "form": "surface",
+      "off_distance": 1,
+      "manual": true
+    },
+    "write_verification": {
+      "pending": [],
+      "reason": "Configuration encodings are verified from vendor CIL/native source and offline byte-reference tests; unavailable host features remain Windows parity gaps."
     }
   },
   "sources": [
     "binary Gladius II Origin PNK LTD.dll (ROG Armoury II 3.00.44, Mouse/ROG Gladius II Origin PNK LTD): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
-    "binary Upgrade_GladiusII_Origin_PNK/App/P504_PINK_APP_V0105_0.hex 0x1937a: interface 2 is the 0xFF01/1 collection; device descriptor 0b05:18cd; bootloader 0b05:18ce",
     "binary Protocol.GetKeyInfo_CBFunc: reply slot 6 (0x10) is not read; wheel up and down at slots 7 and 8",
-    "binary performance.baml: DPI sliders 0-119, DPI = value x 100 + 100"
+    "binary performance.baml: DPI sliders 0-119, DPI = value x 100 + 100",
+    "binary Gladius II Origin PNK LTD.dll Performance.SaveChanged/LoadDefault/LoadDefaultUI: 51 31 items 3 (button response, UI 0-5 stored +2), 4 (angle snapping 0 curve / 1 straight), 5-6 (acceleration, deceleration 0-9); performance.baml slider ranges; Resource_GladiusII/Slider/slider_bg_4_32.png labels 12-32 ms",
+    "binary Gladius II Origin PNK LTD.dll Protocol.SetCalibration (rva 0x1e360: 51 35 type 00 surface distance, 20 s wait), GetCalibrationInfo_CBFunc (rva 0x1da10: 12 06 bytes 4-7), Calibration.SaveChanged/LoadSettings/.cctor (surface codes, distances, off = ff ff 01), SetCalibrationThreadProc (manual calibration 51 35 01 00 ff dd + save)",
+    "binary Gladius II Origin PNK LTD.dll Lighting.SetEffect (rva 0x17ed8), LoadDefault/LoadDefaultUI, CreateAreaEffect, Sync_Checked (wave and comet only with every area), Define (areas, effects, speeds); lighting.baml (zones, comet random/colour, wave and comet direction)",
+    "binary Gladius II Origin PNK LTD.dll Protocol.InterruptTransfer_Read_CBFunc (rva 0x1cdf8: 12 01 key-state layout), TriggerButton (rva 0x1d35c: key combinations, macros and Windows shortcuts played by the software), LoadMacroSetting (51 36 00 00 01 00), Buttons.SaveChanged (rva 0xe054)",
+    "binary Gladius II Origin PNK LTD.dll MainPage, LinkProgram (program linked to a profile)",
+    "binary Gladius II Origin PNK LTD.dll Protocol.SetEffct (13 parameters: 51 28 aa 00 effect brightness double r g b r2 g2 b2 direction random speed), GetEffectInfo_CBFunc (9-byte areas at 4 + 9n, direction 0x20, random 0x21, speed 0x22), Lighting.BreathingColorLevel_Checked (single or double breathing colour); lighting.baml: the logo area check box is hidden",
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
+    "Exposed lighting UI callchain, Gladius_II_Origin_PNK_LTD.Lighting: Button_Click RVA0x14004, LoadDefaultUI RVA0x173a8, SetEffect RVA0x17ed8. Defaults follow this handler, not an unused similarly named helper.",
+    "Collection framing: InterruptTransfer.GetHidHandle 0x10001260 selects VID/PID plus usage/page and reads the output report ID from HidP output caps; input/output IDs and lengths are selected from the runtime HID descriptor."
   ],
-  "notes": "Two DPI presets switched by the DPI key; DPI shift (hold for DPI 2) can be bound to any button. Wheel up and down are bindable too but not drawn. Only the logo zone is offered; wheel and base are kept as read, except that wave lights every zone and leaving wave or comet darkens the other zones first. Comet reads as custom."
+  "notes": "Two DPI presets switched by the DPI key. Two lighting areas offered (scroll wheel and base; the logo area is hidden in the vendor tool) in the PNK LTD layout, whose breathing takes one or two colours. Wave and comet light every area together. Surface calibration and lift-off distance per profile. Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host. Reset-only lighting operands that ordinary presets cannot represent are shown as preserved custom states; selecting an ordinary effect uses its normal setting path."
 }

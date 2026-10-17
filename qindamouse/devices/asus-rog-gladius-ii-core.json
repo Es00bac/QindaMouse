@@ -294,9 +294,203 @@
         "color": true,
         "brightness": true,
         "speed": false
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel",
+        "modes": [
+          "off",
+          "steady",
+          "breathing",
+          "cycle",
+          "reactive"
+        ],
+        "color": true,
+        "brightness": true,
+        "speed": false
       }
     ]
   },
+  "settings": [
+    {
+      "id": "debounce",
+      "label": "Button response",
+      "type": "range",
+      "min": 12,
+      "max": 32,
+      "step": 4,
+      "unit": "ms",
+      "default": 12,
+      "scope": "profile",
+      "group": "Buttons",
+      "hint": "How long a click must last before it counts",
+      "driver": {
+        "item": 5,
+        "scale": 4,
+        "offset": 4
+      }
+    },
+    {
+      "id": "angle-snapping",
+      "label": "Angle snapping",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 6
+      }
+    },
+    {
+      "id": "acceleration",
+      "label": "Acceleration",
+      "type": "range",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 7
+      }
+    },
+    {
+      "id": "deceleration",
+      "label": "Deceleration",
+      "type": "range",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "scope": "profile",
+      "group": "Sensor",
+      "driver": {
+        "item": 8
+      }
+    }
+  ],
+  "factory": {
+    "dpi": {
+      "stages": [
+        {
+          "x": 400
+        },
+        {
+          "x": 800
+        },
+        {
+          "x": 1600
+        },
+        {
+          "x": 3200
+        }
+      ],
+      "active": 0
+    },
+    "polling": 500,
+    "profiles": [
+      {
+        "lighting": {
+          "logo": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "wheel": {
+            "mode": "cycle",
+            "color": [
+              255,
+              0,
+              0
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "breathing",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "wheel": {
+            "mode": "breathing",
+            "color": [
+              255,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      },
+      {
+        "lighting": {
+          "logo": {
+            "mode": "reactive",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          },
+          "wheel": {
+            "mode": "reactive",
+            "color": [
+              0,
+              0,
+              255
+            ],
+            "brightness": 100,
+            "speed": 50
+          }
+        }
+      }
+    ]
+  },
+  "windows": [
+    "buttons",
+    "action:mouse",
+    "action:double-click",
+    "action:scroll",
+    "action:key",
+    "action:consumer",
+    "action:dpi",
+    "action:disabled",
+    "software-macros",
+    "dpi",
+    "polling",
+    "lighting",
+    "zone:logo",
+    "zone:wheel",
+    "lighting:steady",
+    "lighting:breathing",
+    "lighting:cycle",
+    "lighting:reactive",
+    "profiles",
+    "setting:debounce",
+    "setting:angle-snapping",
+    "setting:acceleration",
+    "setting:deceleration",
+    "reset",
+    "firmware-update",
+    "app-profiles",
+    "setting:profile-name"
+  ],
   "driver": {
     "protocol": "rog64",
     "codes": {
@@ -333,7 +527,8 @@
     },
     "lighting": {
       "zones": {
-        "logo": 0
+        "logo": 0,
+        "wheel": 1
       },
       "all_area": 3,
       "effects": {
@@ -343,15 +538,49 @@
         "reactive": 3
       },
       "group": [],
-      "tail": false
+      "fixed_colors": {
+        "cycle": [
+          [
+            255,
+            0,
+            0
+          ],
+          [
+            255,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            255
+          ]
+        ]
+      }
+    },
+    "keystate": {
+      "left": 4,
+      "right": 5,
+      "middle": 6,
+      "back": 7,
+      "forward": 8,
+      "dpi": 9,
+      "wheel": 10
+    },
+    "write_verification": {
+      "pending": [],
+      "reason": "Configuration encodings are verified from vendor CIL/native source and offline byte-reference tests; unavailable host features remain Windows parity gaps."
     }
   },
   "sources": [
     "binary ROG GLADIUS II CORE.dll (ROG Armoury II 3.00.44, Mouse/ROG GLADIUS II CORE): Protocol class (12 xx reads, 50 02 select / 50 03 save profile, 51 21 key, 51 28 effect, 51 31 performance; replies echo the command), Define (ids, usage page), Define/KeyTable .cctor (key, mouse and media codes), Buttons.ResetKeyChange (factory code per button), Protocol.GetKeyInfo_CBFunc (reply slots), Performance.SaveChanged/LoadDefault (SetPerformance types), Lighting.SetEffect (areas, effect codes)",
     "binary Protocol/Interrupt/InterruptTransfer.dll 0x10001530 (InterruptTransfer_Write: report ID + 64 bytes) and 0x10001600 (reads 65 bytes, drops the ID)",
-    "config Mouse/ROG GLADIUS II CORE/config.ini: 0b05:18dd, bootloader 0b05:18de",
     "binary Performance.DPI_ValueChanged: DPI = value x 100 + 200, sliders 0-60; LoadDefault 2/6/14/30 = 400/800/1600/3200",
-    "binary Protocol.GetKeyInfo_CBFunc: wheel up and down at slots 6 and 7; Protocol.SetEffct sends bytes 4-8 only"
+    "binary Protocol.GetKeyInfo_CBFunc: wheel up and down at slots 6 and 7; Protocol.SetEffct sends bytes 4-8 only",
+    "binary ROG GLADIUS II CORE.dll Performance.SaveChanged/LoadDefault (51 31 items 0-3 DPI, 4 polling, 5 response, 6 snap, 7-8 acceleration), performance.baml (12-32 ms), Lighting.SetEffect/LoadDefault (logo and wheel; lighting.baml base area hidden), Protocol.InterruptTransfer_Read_CBFunc (12 01 layout), TriggerButton, LinkProgram, Update",
+    "Host profile labels: model MainPage.ProfileName_TextChanged saves Profile Name in the vendor INI (Spatha RVA0x1724c; corresponding handlers in every audited MainPage export). QindaMouse has no profile-label editor.",
+    "Exposed lighting UI callchain, ROG_GLADIUS_II_CORE.Lighting: Button_Click RVA0x1349c, LoadDefaultUI RVA0x16a2c, SetEffect RVA0x171d0. Defaults follow this handler, not an unused similarly named helper.",
+    "Collection framing: InterruptTransfer.GetHidHandle 0x10001260 selects VID/PID plus usage/page and reads the output report ID from HidP output caps; input/output IDs and lengths are selected from the runtime HID descriptor."
   ],
-  "notes": "Four DPI presets cycled by the DPI key. Wheel up and down are bindable too but not drawn. Only the logo zone is offered; wheel and base are kept as read. The configuration interface is matched by its 0xFF01 collection (no firmware image with descriptors in the vendor package)."
+  "notes": "Four DPI presets switched by the DPI key. Two lighting areas (logo, scroll wheel). Keys are single keys without modifiers; key combinations, macros and Windows shortcuts are played by the host."
 }

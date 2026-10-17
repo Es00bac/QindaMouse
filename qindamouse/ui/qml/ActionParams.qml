@@ -189,7 +189,7 @@ Tk.Flex {
     }
     Tk.Flex {
         objectName: "modifierChips"
-        visible: params.kind === "key"
+        visible: params.kind === "key" || params.kind === "chord"
         direction: Tk.Flex.Row
         wrap: Tk.Flex.Wrap
         gap: Tk.Theme.space.xs

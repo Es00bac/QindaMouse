@@ -81,6 +81,7 @@ MODE_LABELS = {
     "reaction": "Reaction", "custom": "Custom",
     "trail": "Trail", "spectrum-breathing": "Spectrum breathing",
     "rainbow": "Rainbow",
+    "comet": "Comet", "comet-random": "Comet, random colours", "battery": "Battery level",
 }
 MODE_ICONS = {
     "off": "circle-off", "steady": "sun", "breathing": "wind", "cycle": "palette",
@@ -88,9 +89,10 @@ MODE_ICONS = {
     "tail": "wind", "rave": "palette", "flicker": "zap", "random": "sparkles",
     "reaction": "zap", "custom": "paintbrush", "trail": "orbit",
     "spectrum-breathing": "blend", "rainbow": "rainbow",
+    "comet": "orbit", "comet-random": "orbit", "battery": "battery-medium",
 }
 ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash",
-                  "tail", "rave", "flicker", "random", "reaction", "trail", "spectrum-breathing")
+                  "tail", "rave", "flicker", "random", "reaction", "trail", "spectrum-breathing", "comet", "comet-random")
 VIEW_ORDER = ("top", "left", "right", "front", "bottom")
 VIEW_LABELS = {"top": "Top", "left": "Left side", "right": "Right side",
                "front": "Front", "bottom": "Bottom"}

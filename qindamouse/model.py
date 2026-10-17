@@ -15,7 +15,7 @@ from .verification import metadata_error
 SUPPORT_LEVELS = ("verified", "read-verified", "decoded")
 LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
                   "neon", "flash", "tail", "rave", "flicker", "random",
-                  "reaction", "custom", "trail", "spectrum-breathing", "rainbow")
+                  "reaction", "custom", "trail", "spectrum-breathing", "rainbow", "comet", "comet-random", "battery")
 LIGHTING_DIRECTIONS = ("left", "right", "up", "down", "in", "out", "clockwise",
                        "counterclockwise")
 SETTING_TYPES = ("bool", "choice", "range", "text")
@@ -167,6 +167,9 @@ class ZoneSpec:
     speed: bool = False
     colors: int = 1               # colours one effect can take (2: dual-colour breathing)
     directions: tuple[str, ...] = ()   # wave/flow directions the firmware stores
+    # colours per mode where they differ from ``colors`` (0: the mode takes no
+    # colour, e.g. a battery gauge; 12: a colour cycle through a custom palette)
+    mode_colors: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -366,9 +369,13 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             bad = [d for d in directions if d not in LIGHTING_DIRECTIONS]
             if bad:
                 raise SpecError(f"{where}: zone {z['id']}: unknown directions {bad}")
+            mode_colors = {str(m): int(n) for m, n in z.get("mode_colors", {}).items()}
+            bad = [m for m in mode_colors if m not in modes]
+            if bad:
+                raise SpecError(f"{where}: zone {z['id']}: mode_colors for modes it lacks {bad}")
             zones.append(ZoneSpec(z["id"], z["label"], modes, z.get("color", True),
                                   z.get("brightness", True), z.get("speed", False),
-                                  max(1, int(z.get("colors", 1))), directions))
+                                  max(1, int(z.get("colors", 1))), directions, mode_colors))
         macros = MacroSpec(**data["macros"]) if data.get("macros") else None
         params = _parse_params(where, data.get("params", {}), kinds)
         spec = DeviceSpec(
