@@ -71,7 +71,7 @@ MO 0x4158f0 and GXT 0x415410 fill the following fields:
 |---|---|
 | 00 | expected marker 64 |
 | 01 | sensor code masked with 3f: 06 PMW3360; 0b PMW3325; 0e PMW3327 |
-| 02 | low-nibble polling 1/2/3/4 =125/250/500/1000; bit80 explicit XY mode |
+| 02 | low-nibble polling 1/2/3/4 =125/250/500/1000; bit 0x80 explicit XY mode |
 | 03 | enabled count in low nibble; current enabled ordinal in high nibble |
 | 04 | disabled-stage bit mask |
 | 05–14 | up to eight scalar DPI registers, or eight X/Y pairs |
@@ -94,10 +94,10 @@ are equal; the current model cannot separately switch an existing XY mode
 off. Requested numeric values still snap to the candidate's sensor table.
 GXT stage colour (1,1,1) is a sentinel and writes (0,0,0).
 
-Effect2 uses its first colour at31–33; effect3 has a count at35 and all21
-palette bytes at36–4a. Selecting one-colour GXT breathing sets count1 and
-clears the other18palette bytes before copying the chosen RGB. MO effect10
-uses76–78. MO effect colours are R,B,G; GXT is R,G,B. Brightness and speed
+Effect 2 uses its first colour at 31–33; effect 3 has a count at 35 and all 21
+palette bytes at 36–4a. Selecting one-colour GXT breathing sets count 1 and
+clears the other 18 palette bytes before copying the chosen RGB. MO effect 10
+uses 76–78. MO effect colours are R,B,G; GXT is R,G,B. Brightness and speed
 nibbles and inactive effect fields stay as freshly read unless represented
 by an explicit supported edit. Most lighting controls remain gaps.
 
@@ -111,34 +111,34 @@ QindaMouse's candidate does likewise and warns that bindings absent from its
 local state will be replaced. This is no claim that device readback is
 impossible; only that it is not established through this decoded path.
 
-The identical 108-entry HID/VK tables at MO0x5df160 and GXT0x5e73c0 bound
-accepted keyboard usages. Usage0x68, for example, is absent and refused for
+The identical 108-entry HID/VK tables at MO 0x5df160 and GXT 0x5e73c0 bound
+accepted keyboard usages. Usage 0x68, for example, is absent and refused for
 keys and macros. Model parameter restrictions are checked at the driver
 boundary; horizontal scroll is accepted only for GXT. Macro modes/counts and
 fire values must fit the established one-byte domains.
 
-MO 0x414e80 and GXT0x414950 establish isolated macro event encoding: a
-big-endian count, three bytes per event, high-nibble type (mouse1/key5/
-modifier6), pressed bit80, 12-bit delay after each event, and low-byte-zero
-substitution. The candidate caps at168events. Literal examples are static
+MO 0x414e80 and GXT 0x414950 establish isolated macro event encoding: a
+big-endian count, three bytes per event, high-nibble type (mouse 1/key 5/
+modifier 6), pressed bit 0x80, 12-bit delay after each event, and low-byte-zero
+substitution. The candidate caps at 168 events. Literal examples are static
 transcriptions, never emulated vendor traces. In the Ctrl+A example with
-A-down delay30 and A-up delay300, the hold is30ms followed by a300ms pause.
+A-down delay 30 and A-up delay 300, the hold is 30 ms followed by a 300 ms pause.
 
 The vendor apply path discovers macros through bindings and assigns buffers
-sequentially starting at1 (MO0x415b40). An unbound or sparse slot+1 upload
+sequentially starting at 1 (MO 0x415b40). An unbound or sparse slot+1 upload
 is not an established equivalent and is now refused, including bindings that
 would require that allocation. Bullet/recoil records are also unimplemented:
-the provisional60record becomes61,62,etc after sequential record-index
-post-processing, and its buffer ID is separately ORed with80 into byte1.
+the provisional 60 record becomes 61,62,etc after sequential record-index
+post-processing, and its buffer ID is separately ORed with 0x80 into byte 1.
 
 ## Transactions and timing
 
-MO0x417730 reads settings before applying table/settings changes. Its button
-and macro writes wait22ms afterward; settings wait20ms afterward. GXT
+MO 0x417730 reads settings before applying table/settings changes. Its button
+and macro writes wait 22 ms afterward; settings wait 20 ms afterward. GXT
 0x417710 handles macro/table writes before its settings read/modify/write.
-Normal macro writes have20ms before and38ms after; macro upload remains
-unavailable. Buttons wait38ms afterward. Settings read and write calls have
-38ms before them, in addition to the low-level20ms read wait; no equivalent
+Normal macro writes have 20 ms before and 38 ms after; macro upload remains
+unavailable. Buttons wait 38 ms afterward. Settings read and write calls have
+38 ms before them, in addition to the low-level 20 ms read wait; no equivalent
 post-settings sleep is claimed.
 
 `write()` validates the candidate before I/O, rereads at the relevant point,
@@ -159,11 +159,11 @@ controls, debounce, LOD, reset and other Windows gaps remain visible.
 |---|---|---|
 | report IDs/sizes/outgoing headers | host wrappers and Lowerdev | static |
 | settings/DPI tables/colour sentinel | both fills and Cfg.ini | static; edge regressions |
-| finite keyboard domains/model restrictions | both converters and108-entry table | static; boundary regressions |
-| one-colour breathing palette | GXT0x415b50 | static; full21-byte vector |
+| finite keyboard domains/model restrictions | both converters and 108-entry table | static; boundary regressions |
+| one-colour breathing palette | GXT 0x415b50 | static; full 21-byte vector |
 | explicit XY/enable masks/unknown DPI | both fills | static; preservation regressions |
-| fresh settings RMW and distinct delays | MO0x417730/GXT0x417710 | static; behavioral transaction checks |
-| macro allocation/upload | MO0x415b40 and Apply | unavailable pending reference execution |
+| fresh settings RMW and distinct delays | MO 0x417730/GXT 0x417710 | static; behavioral transaction checks |
+| macro allocation/upload | MO 0x415b40 and Apply | unavailable pending reference execution |
 | Linux descriptor and complete sequences | no supplied capture | gap |
 
 The first Astra findings are preserved in
