@@ -20,6 +20,7 @@ import ghidra.app.script.GhidraScript;
 import ghidra.framework.Application;
 import ghidra.pcode.memstate.MemoryFaultHandler;
 import ghidra.program.model.address.Address;
+import ghidra.program.model.mem.MemoryBlock;
 
 public class VendorTrace extends GhidraScript {
     private EmulatorHelper emu;
@@ -153,6 +154,12 @@ public class VendorTrace extends GhidraScript {
                 JsonObject m = item.getAsJsonObject();
                 byte[] initial = m.has("data") ? bytes(m.get("data").getAsString()) : new byte[0];
                 int size = m.has("size") ? (int)num(m.get("size")) : initial.length;
+                long base = num(m.get("address"));
+                for (MemoryBlock block : currentProgram.getMemory().getBlocks()) {
+                    if (block.isExecute() && base <= block.getEnd().getOffset() &&
+                            block.getStart().getOffset() < base + size)
+                        throw new IllegalArgumentException("initial memory overlaps executable image block " + block.getName());
+                }
                 byte[] data = new byte[size];
                 System.arraycopy(initial, 0, data, 0, initial.length);
                 emu.writeMemory(addr(num(m.get("address"))), data);
@@ -160,6 +167,7 @@ public class VendorTrace extends GhidraScript {
             for (Map.Entry<String, JsonElement> reg : c.getAsJsonObject("registers").entrySet())
                 emu.writeRegister(reg.getKey(), new BigInteger(Long.toUnsignedString(num(reg.getValue()))));
             emu.writeRegister(pc, num(c.get("entry")));
+            emu.enableMemoryWriteTracking(true);
             Map<Long, JsonObject> hooks = new LinkedHashMap<>(), stubs = new LinkedHashMap<>();
             if (c.has("hooks")) for (JsonElement h : c.getAsJsonArray("hooks")) {
                 JsonObject hook = h.getAsJsonObject(); hooks.put(num(hook.get("at")), hook);
@@ -187,6 +195,10 @@ public class VendorTrace extends GhidraScript {
                 ++instructions;
             }
             JsonArray observations = new JsonArray();
+            for (MemoryBlock block : currentProgram.getMemory().getBlocks()) {
+                if (block.isExecute() && emu.getTrackedMemoryWriteSet().intersects(block.getStart(), block.getEnd()))
+                    throw new IllegalStateException("vendor execution modified executable image block " + block.getName());
+            }
             if (c.has("observations")) for (JsonElement o : c.getAsJsonArray("observations")) {
                 JsonObject spec = o.getAsJsonObject(), observed = new JsonObject();
                 long address = value(spec.getAsJsonObject("address"));
