@@ -12,7 +12,7 @@ MOUSE_BUTTONS = ("left", "right", "middle", "back", "forward")
 DPI_OPS = ("up", "down", "cycle", "shift", "stage")
 PROFILE_OPS = ("up", "down", "cycle", "select")
 SCROLL_DIRS = ("up", "down", "left", "right")
-MACRO_MODES = ("once", "count", "hold", "toggle")
+MACRO_MODES = ("once", "count", "hold", "toggle", "any-key")
 
 MOD_CTRL, MOD_SHIFT, MOD_ALT, MOD_GUI = 0x01, 0x02, 0x04, 0x08
 MOD_RCTRL, MOD_RSHIFT, MOD_RALT, MOD_RGUI = 0x10, 0x20, 0x40, 0x80
@@ -26,6 +26,7 @@ class Param:
     minimum: int = 0
     maximum: int = 0xFFFF
     default: object = None
+    opt_in: tuple = ()            # choices offered only to specs whose params list them
 
 
 @dataclass(frozen=True)
@@ -54,7 +55,7 @@ ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
         Param("usage", "usage", maximum=0xFFFF, default=0xCD),)),
     ActionKind("macro", "Macro", "Macro", (
         Param("slot", "int", maximum=255, default=0),
-        Param("mode", "choice", MACRO_MODES, default="once"),
+        Param("mode", "choice", MACRO_MODES, default="once", opt_in=("any-key",)),
         Param("count", "int", minimum=1, maximum=255, default=1))),
     ActionKind("dpi", "DPI", "Performance", (
         Param("op", "choice", DPI_OPS, default="cycle"),
@@ -73,6 +74,13 @@ CATEGORIES = ("Basic", "Mouse", "Keyboard", "Macro", "Performance", "Lighting")
 
 class ActionError(ValueError):
     pass
+
+
+def opt_in(kind: str, param: str) -> tuple:
+    """Choices of ``kind.param`` a spec must list in its ``params`` to offer."""
+    spec = ACTION_KINDS.get(kind)
+    p = next((q for q in spec.params if q.name == param), None) if spec else None
+    return p.opt_in if p else ()
 
 
 def make(kind: str, **params) -> dict:

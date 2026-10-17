@@ -13,7 +13,7 @@ from . import actions as act
 
 SUPPORT_LEVELS = ("verified", "read-verified", "decoded")
 LIGHTING_MODES = ("off", "steady", "breathing", "cycle", "wave", "reactive",
-                  "neon", "flash", "custom")
+                  "neon", "flash", "custom", "spectrum-breathing", "rainbow")
 LIGHTING_DIRECTIONS = ("left", "right", "up", "down", "in", "out", "clockwise",
                        "counterclockwise")
 SETTING_TYPES = ("bool", "choice", "range")
@@ -139,6 +139,7 @@ class MacroSpec:
     max_events: int
     delays: bool = True
     name_length: int = 0
+    scroll: bool = False          # macros can hold wheel steps (MacroEvent kind "scroll")
 
 
 @dataclass(frozen=True)
@@ -408,6 +409,9 @@ def check_action(spec: "DeviceSpec", action: dict) -> str | None:
         return f"{spec.name} cannot bind {act.ACTION_KINDS[kind].label.lower()}"
     for p in act.ACTION_KINDS[kind].params:
         limit = spec.limit(kind, p.name)
+        if p.name in action and action[p.name] in p.opt_in and \
+                action[p.name] not in limit.get("choices", ()):
+            return f"{spec.name} cannot store {kind} {p.name} {action[p.name]!r}"
         if not limit or p.name not in action:
             continue
         value = action[p.name]
@@ -459,7 +463,8 @@ class ProfileConfig:
 
 @dataclass
 class MacroEvent:
-    """One macro step. ``kind``: key, mouse, consumer, delay."""
+    """One macro step. ``kind``: key, mouse, consumer, delay, scroll (``code``
+    wheel steps: positive up, negative down; ``down`` unused)."""
     kind: str
     code: int = 0
     down: bool = True

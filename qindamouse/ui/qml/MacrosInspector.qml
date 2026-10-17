@@ -17,11 +17,15 @@ Item {
     property int addKind: 0                 // index into kinds
     readonly property var kinds: [
         { "text": "Key", "value": "key" }, { "text": "Mouse", "value": "mouse" },
-        { "text": "Media", "value": "consumer" }, { "text": "Pause", "value": "delay" }]
-    readonly property string kindValue: kinds[addKind].value
+        { "text": "Media", "value": "consumer" }]
+        .concat(st.scroll === true ? [{ "text": "Scroll", "value": "scroll" }] : [])
+        .concat([{ "text": "Pause", "value": "delay" }])
+    readonly property string kindValue: kinds[Math.min(addKind, kinds.length - 1)].value
+    readonly property bool steps: kindValue === "delay" || kindValue === "scroll"  // no press/release
     readonly property var targets: kindValue === "key" ? options.keys
         : kindValue === "mouse" ? options.mouseCodes.map(function(m) { return { "text": m.text, "usage": m.code } })
-        : kindValue === "consumer" ? options.media : []
+        : kindValue === "consumer" ? options.media
+        : kindValue === "scroll" ? [{ "text": "Wheel up", "usage": 1 }, { "text": "Wheel down", "usage": -1 }] : []
 
     Component.onDestruction: macros.stopRecording()
 
@@ -221,7 +225,7 @@ Item {
                     }
                     Tk.Segmented {
                         id: addAction
-                        visible: page.kindValue !== "delay"
+                        visible: !page.steps
                         stretch: true
                         tooltip: "Press and release, or one of them"
                         model: [{ "text": "Tap", "value": "tap" }, { "text": "Press", "value": "press" }, { "text": "Release", "value": "release" }]
@@ -233,7 +237,7 @@ Item {
                         gap: Tk.Theme.space.sm
                         Tk.NumberField {
                             id: hold
-                            visible: page.kindValue !== "delay" && addAction.currentIndex === 0 && page.st.delays === true
+                            visible: !page.steps && addAction.currentIndex === 0 && page.st.delays === true
                             value: 30; from: 0; to: 65535; label: "Held"; suffix: " ms"; scrub: false
                             onValueModified: function(v) { value = v }
                         }
