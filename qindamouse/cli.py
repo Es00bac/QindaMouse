@@ -107,7 +107,7 @@ def _summary(spec, config) -> list[str]:
         lines.append(f"Macro {slot + 1}: {macro.name or '(unnamed)'}, "
                      f"{len(macro.events)} events")
     for name, value in sorted(config.info.items()):      # firmware, serial, battery, ...
-        if name != "demo":
+        if name != "demo" and not str(name).startswith('_'):
             text = ("yes" if value else "no") if isinstance(value, bool) else \
                 f"{value} %" if name == "battery" else value
             lines.append(f"{str(name).replace('_', ' ').capitalize()}: {text}")

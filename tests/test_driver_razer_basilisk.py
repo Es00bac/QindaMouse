@@ -98,6 +98,8 @@ class BasiliskTests(unittest.TestCase):
         rows=device_map(DeviceEntry(SPEC,NODE),c,False,True)['info']
         self.assertFalse(any(str(row['key']).startswith('_') for row in rows))
         self.assertNotIn(c.info['_razer_dpi_table'],str(rows))
+        from qindamouse.cli import _summary
+        self.assertNotIn(c.info['_razer_dpi_table'],'\n'.join(_summary(SPEC,c)))
 
     def test_original_vendor_framer_matches_full_wire_buffers(self):
         for path in FIXTURES.glob('*.json'):
