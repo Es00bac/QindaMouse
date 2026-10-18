@@ -9,6 +9,7 @@ from __future__ import annotations
 import errno
 import time
 from collections import deque
+from contextlib import contextmanager
 
 
 class TransportError(RuntimeError):
@@ -22,13 +23,24 @@ class HidTransport:
         self.path = path if isinstance(path, bytes) else path.encode()
         self.timeout_ms = timeout_ms
         self._dev = None
+        self._channel = None
+
+    @contextmanager
+    def transaction(self):
+        from .channel import for_path
+        if self._channel is None:self._channel=for_path(self.path)
+        try:
+            with self._channel.transaction(max(1.0,self.timeout_ms/1000)):yield
+        except (TimeoutError,OSError) as exc:
+            raise TransportError(str(exc)) from exc
 
     def open(self) -> None:
+        if self._dev is not None:return
         from .hidraw import HidrawDevice, HidrawError
         try:
             self._dev = HidrawDevice(self.path)
         except HidrawError as exc:
-            hint = (" Install the QindaMouse udev rule and reconnect the mouse."
+            hint = (" Install or refresh the QindaMouse udev access rules."
                     if exc.errno in (errno.EACCES, errno.EPERM) else
                     " Close other tools using the mouse.")
             raise TransportError(f"{exc.strerror}.{hint}") from exc
@@ -51,7 +63,8 @@ class HidTransport:
             raise TransportError(exc.strerror) from exc
 
     def send_feature(self, data: bytes) -> None:
-        self._call(self._need().send_feature, bytes(data))
+        count=self._call(self._need().send_feature, bytes(data))
+        if count!=len(data):raise TransportError(f'short feature write: {count}/{len(data)} bytes; not retried')
 
     def get_feature(self, report_id: int, length: int) -> bytes:
         data = self._call(self._need().get_feature, report_id, length)
@@ -60,7 +73,8 @@ class HidTransport:
         return data
 
     def write(self, data: bytes) -> None:
-        self._call(self._need().write, bytes(data))
+        count=self._call(self._need().write, bytes(data))
+        if count!=len(data):raise TransportError(f'short output write: {count}/{len(data)} bytes; not retried')
 
     def read(self, length: int, timeout_ms: int | None = None) -> bytes:
         return self._call(self._need().read, length,

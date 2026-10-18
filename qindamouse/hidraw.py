@@ -313,8 +313,11 @@ class HidrawDevice:
         """One input report, or b"" if none arrives within the timeout."""
         poller = select.poll()
         poller.register(self.fd, select.POLLIN)
-        if not poller.poll(max(timeout_ms, 0)):
+        ready=poller.poll(max(timeout_ms, 0))
+        if not ready:
             return b""
+        if any(flags & (select.POLLERR|select.POLLHUP|select.POLLNVAL) for _,flags in ready):
+            raise HidrawError(errno.ENODEV,f"{self.path}: device disconnected")
         try:
             return os.read(self.fd, length)
         except BlockingIOError:
@@ -324,9 +327,9 @@ class HidrawDevice:
                 return b""
             raise HidrawError(exc.errno, f"{self.path}: read failed: {exc.strerror}") from None
 
-    def drain(self, length: int = 64) -> int:
-        """Discard queued input reports; returns how many were dropped."""
+    def drain(self, length: int = 64, max_reports: int = 512) -> int:
+        """Discard queued reports, bounded even when a mouse keeps streaming."""
         dropped = 0
-        while self.read(length, 0):
+        while dropped < max_reports and self.read(length, 0):
             dropped += 1
         return dropped

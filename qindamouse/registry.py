@@ -224,17 +224,16 @@ def probe(node: HidNode, family: str, candidates: list[DeviceSpec],
     if opener is None and cached and time.monotonic() - cached[0] < PROBE_TTL_S:
         return [s for s in candidates if s.id in cached[1]]
     transport = opener(node) if opener else HidTransport(node.path)
+    from contextlib import nullcontext
     try:
-        transport.open()
+        with getattr(transport,'transaction',nullcontext)():
+            try:
+                transport.open()
+                present = cls.probe(node, transport, list(candidates))
+            finally:
+                transport.close()
     except (TransportError, DriverError, OSError):
-        transport.close()
         return list(candidates)
-    try:
-        present = cls.probe(node, transport, list(candidates))
-    except (TransportError, DriverError, OSError):
-        return list(candidates)
-    finally:
-        transport.close()
     ids = tuple(s.id for s in present)
     if opener is None:
         _probe_cache[key] = (time.monotonic(), ids)

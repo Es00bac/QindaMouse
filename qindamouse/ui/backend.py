@@ -72,6 +72,8 @@ class MouseBackend(QtCore.QObject):
         self._warnings_ack: tuple = ()
         self._busy = {"active": False, "text": "", "value": 0, "total": 0}
         self._status: dict = {}
+        self._status_retry = 0.0
+        self._status_failures = 0
         self._backups: list = []
         self.edit_profile = 0
         self.log_model = DictListModel(["text", "kind"], self)
@@ -276,6 +278,8 @@ class MouseBackend(QtCore.QObject):
         self._can_set_active = present.can_switch_profile(self.session.driver,
                                                           self.session.device_config)
         self._status = {}
+        self._status_retry = 0.0
+        self._status_failures = 0
         self.buttons.reset_for_device()
         self.macros.reset_for_device()
         self.software.reset_for_device()
@@ -637,14 +641,18 @@ class MouseBackend(QtCore.QObject):
     # -- live status -----------------------------------------------------------
     def _poll_status(self) -> None:
         driver = self.session.driver
-        if driver is None or self._busy["active"]:
+        if driver is None or self._busy["active"] or time.monotonic()<self._status_retry:
             return
         try:
             raw = driver.status() or {}
-        except Exception as exc:  # a status read failed; stop polling this mouse
-            self._status_timer.stop()
-            self.log(f"Status poll stopped: {exc}", "error")
+        except Exception as exc:
+            self._status_failures+=1
+            self._status_retry=time.monotonic()+min(30,2**min(self._status_failures,5))
+            if self._status_failures==1:self.log(f"Status temporarily unavailable; retrying: {exc}","error")
             return
+        if self._status_failures:self.log("Live status connection recovered")
+        self._status_failures=0
+        self._status_retry=0.0
         status = present.live_status(raw, self.session.device_config)
         if status != self._status:
             self._status = status

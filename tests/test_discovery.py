@@ -125,6 +125,19 @@ class HotplugTests(unittest.TestCase):
         self.assertIsNone(self.session.entry)
         self.backend._connect_device.assert_called_once_with(new.key,automatic=True)
 
+    def test_transient_status_failure_recovers_without_reconnecting_or_losing_edits(self):
+        driver=Mock();driver.status.side_effect=[TransportError('device waking'),{'dpi':1600}]
+        self.session.driver=driver
+        original=object();self.session.staged=original
+        with patch('qindamouse.ui.backend.time.monotonic') as clock:
+            clock.return_value=0;self.backend._poll_status()
+            clock.return_value=1;self.backend._poll_status()
+            self.assertEqual(driver.status.call_count,1)
+            clock.return_value=3;self.backend._poll_status()
+        self.assertEqual(self.backend.status['dpi'],1600)
+        self.assertIs(self.session.staged,original)
+        self.assertEqual(self.backend._status_failures,0)
+
     def test_physical_mouse_takes_over_a_clean_demo_but_preserves_staged_edits(self):
         demo=DeviceEntry(self.entry.spec,None)
         for changes in [[],[object()]]:

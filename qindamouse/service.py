@@ -93,6 +93,7 @@ class Mouse:
     pressed: set = field(default_factory=set)        # host mode: buttons down
     saved_profile: int | None = None                 # onboard profile before an app switched it
     note: str = ""                                   # last onboard profile switching problem
+    retry_at: float = 0.0                            # transient setup/access failure only
 
 
 class Service:
@@ -260,6 +261,8 @@ class Service:
                         log.info("found %s at %s", spec.name, os.fsdecode(node.path))
                         self.load(self.mice[key])
         for mouse in self.mice.values():           # event nodes appear after hidraw nodes
+            if mouse.retry_at and self.clock()>=mouse.retry_at:
+                self.load(mouse)
             if mouse.mode == "evdev" and mouse.codes:
                 self._sync_sources(mouse)
 
@@ -299,6 +302,7 @@ class Service:
                 mouse.state, mouse.detail = "error", mouse.note
             return                      # retain this mouse's last known-good config
         self._quiesce(mouse)
+        mouse.retry_at=0.0
         mouse.config = config
         mouse.note = ""
         mouse.unneeded.clear()
@@ -323,6 +327,7 @@ class Service:
                                       f"({uinput.PATH})",
                             "missing": f"{uinput.PATH} does not exist (uinput module)"}.get(
                 self.uinput_state, self.uinput_state)
+            mouse.retry_at=self.clock()+registry.PROBE_TTL_S
             return
         if sw.host_mode(mouse.spec):
             mouse.mode = "host"
@@ -646,6 +651,7 @@ class Service:
             session.connect(DeviceEntry(mouse.spec, mouse.node))
         except Exception as exc:          # permission, transport, read failure
             mouse.state, mouse.detail = "error", f"cannot open the mouse: {exc}"
+            mouse.retry_at=self.clock()+registry.PROBE_TTL_S
             return
         try:
             session.run_software_steps(True)

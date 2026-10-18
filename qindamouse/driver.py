@@ -10,7 +10,7 @@ send the requests their protocol needs to read state back. Operations
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from contextlib import contextmanager
+from contextlib import contextmanager,nullcontext
 from contextvars import ContextVar
 from functools import wraps
 from typing import Callable, Iterable
@@ -146,6 +146,15 @@ def operation_write(method):
     return checked
 
 
+def protocol_transaction(method):
+    @wraps(method)
+    def serialized(self,*args,**kwargs):
+        scope=getattr(self.transport,'transaction',nullcontext)
+        with scope():return method(self,*args,**kwargs)
+    serialized._protocol_transaction=True
+    return serialized
+
+
 class Driver:
     """Base class for a chip-family driver. Subclasses set ``family``."""
 
@@ -154,6 +163,14 @@ class Driver:
     # (model.WINDOWS_FEATURES): "battery" when status() reports it, "pairing"
     # and "calibration" when operations() offer them, ...
     features: frozenset = frozenset()
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        if cls.family != 'demo':
+            for name in ('open','read','status','execute','write','backup','restore','run_operation'):
+                method=cls.__dict__.get(name)
+                if method is not None and not getattr(method,'_protocol_transaction',False):
+                    setattr(cls,name,protocol_transaction(method))
 
     def __init__(self, spec: DeviceSpec, transport, gate: WriteGate | None = None,
                  node: HidNode | None = None):
@@ -284,6 +301,11 @@ def register(cls: type[Driver]) -> type[Driver]:
         cls.write = configuration_write(cls.write)
     if cls.family != "demo" and "run_operation" in cls.__dict__:
         cls.run_operation = operation_write(cls.run_operation)
+    if cls.family != 'demo':
+        for name in ('open','read','status','execute','write','backup','restore','run_operation'):
+            method=getattr(cls,name)
+            if not getattr(method,'_protocol_transaction',False):
+                setattr(cls,name,protocol_transaction(method))
     _DRIVERS[cls.family] = cls
     return cls
 

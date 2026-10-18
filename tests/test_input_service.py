@@ -1152,6 +1152,20 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.pipes, {})
         svc.shutdown()
 
+    def test_late_uinput_permissions_recover_without_a_usb_change(self):
+        self.save(bindings={"side-1":act.make("mouse",button="back")})
+        svc=self.make();create=svc.create_device
+        svc.create_device=mock.Mock(side_effect=OSError(errno.EACCES,"permissions pending"))
+        svc.start()
+        mouse=next(iter(svc.mice.values()))
+        self.assertEqual(mouse.state,'denied')
+        svc.create_device=create
+        self.clock.t+=registry.PROBE_TTL_S+1
+        svc.rescan()
+        self.assertEqual(mouse.state,'active')
+        self.assertEqual(svc.uinput_state,'ok')
+        svc.shutdown()
+
     def test_reload_releases_native_key_before_it_becomes_a_trigger(self):
         self.save(bindings={"side-1": act.make("text", text="x")})
         svc = self.make()
