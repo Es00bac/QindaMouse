@@ -1,0 +1,1786 @@
+{
+  "source_commit": "a183188157d8325ca465e4b452e89780a80c8782",
+  "image": "/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r4/image",
+  "device_specs": 128,
+  "selected_model_svgs": 128,
+  "runtime_files": 353,
+  "all_runtime_source_files_match": true,
+  "missing_required_payload": [],
+  "required_payload": [
+    "usr/bin/qindamouse",
+    "usr/bin/qindamouse-cli",
+    "usr/bin/qindamouse-service",
+    "usr/share/applications/io.github.qindamouse.desktop",
+    "usr/lib/systemd/user/qindamouse-service.service",
+    "usr/lib/modules-load.d/qindamouse.conf",
+    "usr/lib/udev/rules.d/70-qindamouse.rules",
+    "usr/lib/udev/rules.d/70-qindamouse-input.rules"
+  ],
+  "files": [
+    {
+      "file": "qindamouse/usbstrings.py",
+      "sha256": "cfbbc3f6a504d7a240b1fa04a556f21757a5657f7eff56a50104dce0c5c7f240",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art.py",
+      "sha256": "950b3ce64c525f4f97e629def0efc3cf844a000c32e7aea68760f6063abe2015",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/diff.py",
+      "sha256": "8fa225e666d08aaa53d7217824120361fcb897d78b5d71016c548cf680773475",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/registry.py",
+      "sha256": "3ad83c4f19347fb2dcd80cfaf6fdda9587ceffc0fef94522f34be4664496133d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/channel.py",
+      "sha256": "2fd4811f1605da14ad7bfa483bb27148425535d28a78a424ffe722878b9ae89f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/service.py",
+      "sha256": "a3df2d6da773f44718e186fb7bbc914240e4b6b38114f41593cdc608cc0bc313",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/__main__.py",
+      "sha256": "7030b09e5b0a4ec2c556a6443d535d7a30012cfc175958b1db41bf91463f5c03",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/verification.py",
+      "sha256": "8c3ff100a339874eea7fdf180d9712ce9190b242ba3cd1f13d4259b7f920653a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/session.py",
+      "sha256": "4935bf30d6551f448110f58ab9c3c87fe17cba301c33c1c0693203c6066d79ec",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/keys.py",
+      "sha256": "4855970255a9fedc9ab06ca1c22ee2231cb66aee78e13c5cba1296df8e0a6d36",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/driver.py",
+      "sha256": "d4cfa1d4a335298d9ac3e2a9ac0cf6f78ff2dab3b04531d2b8f93c2ded2d9b45",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/transport.py",
+      "sha256": "408e629d795be47bbc00436663c500cf4e23f4749b7ea1d659b3fb6c5c80d9d2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/model.py",
+      "sha256": "995b657c7896446dcc2f1109c471d295f3346ed57b3f238d9208be7feafccdf7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/parity.py",
+      "sha256": "df27537f05b6ac3e6eb0699d38d603b1a0c1c79c41b8b94a75ba19bec360465d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/cli.py",
+      "sha256": "dee32697f0bf800575b8267b91dbedd64b6e797eaa212bab746d0e345b320c19",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/hidraw.py",
+      "sha256": "99a4b989c4f810659e4e28c5338515f6707b6e9ad10907115a863b8e722a8316",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/actions.py",
+      "sha256": "afd7a7aed9139b9c1e92876b6f979c5ea42a7a1274b90effe08bc2ccf9303ac6",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/software.py",
+      "sha256": "cfadb428768268474769578e93cdf6d8b06bc5fc05c7af95f9b8190c548a182e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/usb_access.py",
+      "sha256": "5decdd3395929202a3a0630556b26330d10b443f141cc04c4cdaab3d2230d966",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/__init__.py",
+      "sha256": "f7448f7d7b7a96145c2bd76a3bc6631e228a89a564a70ddfbec516e355094314",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/attackshark-x3.svg",
+      "sha256": "73f146603555703099a093297aab6b468fc590faa8d8288dc43963cb40889dc6",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/mmo-7-side.svg",
+      "sha256": "756c05027b9b7ef8d27db10298bc3c98f23cd6fec44210772344b27bb4814ad9",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m711-cobra-fps.svg",
+      "sha256": "da9b78677b88d995e58543bec57fb864c2903fae2cfd9afe438b77a143f27c54",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2903-3399.svg",
+      "sha256": "32fefa20ea6522287ce73f94b38d119802fa4b62335e6b6e10257071b79238c5",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-legend-2.svg",
+      "sha256": "79debfcff5ed5290368785c736bd9d71dcfd8752fcffc0ac22429869db9fb8e7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-strix-impact-ii.svg",
+      "sha256": "9c6d5bd9edb94063924d802880e549073f2f5462a2236ddd81e2fa9d7cb8f4f4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/utechsmart-venus-mmo.svg",
+      "sha256": "dd575e2f69ae6031550262f97f121806b9d08b0e2712af8dcf1bd039f031cdae",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-m65-rgb-ultra-wireless.svg",
+      "sha256": "d2c90c2425735e0edb2764723a8826302a7e80a318e7c66b159158d3360efb5e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/razer-basilisk-v3.svg",
+      "sha256": "ee772433fb8d1fff52318d29189ccf929589fd346880cfb3ca1c85aed55592e7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-spatha-wireless.svg",
+      "sha256": "d9017bfa607fced543d0c6c22a228eeca4d1fcd0657db87f08111211a7783e23",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-tuf-gaming-m3.svg",
+      "sha256": "84875a5bc72083fbef27473155a596e55de5e2dc7d91bb3cbfaf5cee31792b27",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/vxe-r1-se.svg",
+      "sha256": "64b7e48f0fa5fa2f7325f66ae0fa4e9bf45c9318588bf4dd9b8c760957f140f1",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2890.svg",
+      "sha256": "58f93a2ed2760df03db7057e6bbd515c7eaf43fdb3451a8b7770ac437de52457",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/attackshark-r1.svg",
+      "sha256": "f24607f82fb83714ff3a78509e767bb33a59598297a0bdc73691319cffb75ec5",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m990-legend.svg",
+      "sha256": "b24b2b8fe0e0ce1ab663b4d4f4c8eb710a7806fd15758ad8920ea2840cd4dd82",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m716.svg",
+      "sha256": "81bb2f416131f879f8babc87df321736a6a0ae2f3000196eeacf7940cb95b074",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g502-hero.svg",
+      "sha256": "c42649aeb5d725564af060cb4cee2ef0ec93d5c46c347516d04608ce20085d8d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-sabre-rgb-laser.svg",
+      "sha256": "259707d31cfc3560ccca54fc0a00d00dd80b3db54c99da25a3139aeffd7cd3f7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-perdition-3.svg",
+      "sha256": "73dd425b1384785440edc16c315f2c149b7ca835b602c42b7e66fe391cdf0190",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m908-impact.svg",
+      "sha256": "a5e38f86ec379285da8990fd148fdce5fc2acd32a453d3ad6462c87cc31c7f6b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-sabre-pro.svg",
+      "sha256": "8e005250982d9326c234b93a99f96a5a141a97b89e153afdcaf218cbb64393df",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g403.svg",
+      "sha256": "e7eb9054a17bb510a199fe0a866bbfa9b9146fa3cd1a8d0d0b689d9213c56352",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-pro-x-superlight-2.svg",
+      "sha256": "2e420e0310971b2be443a1b2c26eefff8e51b5cea8d80ae803be9108d1adbeee",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-m65-rgb-elite.svg",
+      "sha256": "6329388a21fa8b2d90c254c6cb8941b9bbe0e3c5b53fd36dc4c19ec90d368213",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/vxe-r1.svg",
+      "sha256": "e568754ef71048376e6aa22facb70eb5ae63a93e1cc59ff528e22cc0b1a04132",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/razer-naga-v2-pro.svg",
+      "sha256": "58e928d7bceb1447f3cee0e712d43905da380dddd65bdfe42b3fb42c982670d2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-gladius-ii.svg",
+      "sha256": "89b610dbb973e5dfbc4fa1160cfcc9542e1d994c4a47c9161a9ba389d5b490e0",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-sabre-rgb-pro.svg",
+      "sha256": "caefb6b5d17d630edd126722caa82761ff15462b7fd47ef4b194b531cacacc16",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2866-3327.svg",
+      "sha256": "7da725e32740358707a056a75a2919fb978076405d7aff9be7eae6e537a26cc3",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2776-3327.svg",
+      "sha256": "30d88e9007a4ee71812f26fead2bf91fedaa2655b7d7f93b0193d58bdc0e9850",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g600.svg",
+      "sha256": "d9cb97e41d064c99f92bb0b5c559dc2e570b357d87effc88d37b9e6d84c0a52a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/pulsar-x2-crazylight.svg",
+      "sha256": "3baf496062568db2c0c3294b72e4cb0c6fabe090bcd4897c351c939e575b3665",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/razer-basilisk-v3-pro.svg",
+      "sha256": "6cf5f0eecd9ee276a3badebfa97836c38b278f3c89d2940158aa1745dab93149",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-katar-elite-wireless.svg",
+      "sha256": "a8390c9824a3811ad9e25606415f72d2ec5c0bfa805bc350331f691b1b0778e4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/mmo-9-side.svg",
+      "sha256": "dc9ff8312824a5e38745d01d7190b96f7b30f117180c728332ae17baa8fcc039",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-katar.svg",
+      "sha256": "eba583a8ce7653cc257b76e767e083c33a653bf3dff6bb147f61e86c7894b6b8",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/razer-deathadder-v3-pro.svg",
+      "sha256": "d12bea93bf5a2c0120c785b7fb3795e128cc21ca61a0daecc40816df179ec424",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/atk-a9-pro-max.svg",
+      "sha256": "8184bb0586bf8e49f4f91fb39a6460b584ca3e6fd1b5877c6bd969bc2318400b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-ironclaw-rgb.svg",
+      "sha256": "3fbbc8a43461b92a6cf6a25fb573d01be97dc5c395e49e24dfb0d0264b80abf6",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/sym-6.svg",
+      "sha256": "d12fee2543a7a291956d17fcb942e77103e5ce070c6463e6fd583fb46f063a2c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/mmo-16-side.svg",
+      "sha256": "15dfa647711fa5a51711db6ad03150aa05dbed1f7c79f0507b51c825776eafb1",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/glorious-model-o.svg",
+      "sha256": "d35e6522e6db29dc36245f198fbde2516887c116a0e7eaa0d5b839946979ccd3",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/ambi-5.svg",
+      "sha256": "be59bf9812aaee2f3e8be1794b3a58b328c6e86ad54bb3d2393d5d84509a85fe",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m910-ranger.svg",
+      "sha256": "943f25fcff8f524b1e4ce927fe93bd3dfaaddec0bb492b332f9fc9927873c4a0",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/vertical-ergo.svg",
+      "sha256": "9bfdd3d0e58b3f099bdac5cad115070c8864ab93e5fd1be115a474029c1e1500",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g502-lightspeed.svg",
+      "sha256": "fd333e62c53b62d3c33480aea2dea6f1d7051224b5d5827eaed9a64b4c9152e0",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-scimitar-rgb-elite.svg",
+      "sha256": "34621f727af7b06a241fd92f24d4c34cdd926d2c0beb01cfd5f9208aafd616f1",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-lavawolf.svg",
+      "sha256": "425ce0dd83bf81b918cd6d5e5790c9a66c9a47a1a0035eb254bb4a1d351c3b48",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-m65-rgb-ultra.svg",
+      "sha256": "0b79042145b3c76748dce0c4fb650315825755caf815a45207f9ba1b91f77cb8",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/ergo-6.svg",
+      "sha256": "dedf972c17bb03cdafaa4e43100f7487aa3411eac9c088ca888a27f5e76e93d6",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-nightsword-rgb.svg",
+      "sha256": "7592c186c7be08a2c76d47b921dbfc025b958c8793186735f468f028aeb8318f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-spatha.svg",
+      "sha256": "0e1ffc39f6d31cd3ce7f0314422622d2a5bb34196cc8c1ba40612473e782f740",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-ironclaw-rgb-wireless.svg",
+      "sha256": "0c9d2696860168345318c5dcd54509149d090bded1096e5cd2eba03dcbb0c79e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-harpoon-rgb-pro.svg",
+      "sha256": "b2ad5f600ff30e00c098654fa8e7150ca07c6afb7b0299488102df90a74bcdc8",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m721-rgb.svg",
+      "sha256": "eecbde2403bbd31566f40a78e9939c8b1da92e21bea552d60e48a7167a35cf53",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-scimitar.svg",
+      "sha256": "3691718d1cf038686b9aedb5d42398213b95b3e4d62e925b8ce866f51079879c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2710-h.svg",
+      "sha256": "32d5dae3e204082fa2cf0584acb1da7bfff4237b267e41ea0e404c2e2a84ef50",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2903-1.svg",
+      "sha256": "b723433073793665fc7dea65b759d82b97b292e5132c89794fd98d7a8be4b1ea",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m711-cobra-fps-2.svg",
+      "sha256": "a05478a905e8fbe227e997411bd9572de6f2091924804233f58fb4e6e34addf7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-sabre-rgb.svg",
+      "sha256": "bf94db104f1039b6c99d6d8f521a904907a4380cfef8fb74b0368a94b0514b21",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g903.svg",
+      "sha256": "99086838322da1b6432fdbf0304e3aab5a4361b448726a094cc6da347dd26380",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2819.svg",
+      "sha256": "d52503589bfc9a51dbfe921ba5bd846f90ffa88e500e5d242f5c34e5193c8270",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m719-invader.svg",
+      "sha256": "775721815f2d0d0d779150c11acc93738270392c6a7d3240b9f7a66239e84ab7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/razer-naga-v2-hyperspeed.svg",
+      "sha256": "e9dc22bc99c95da4e8207e0dc052df1d071bcd3d7f7e568ca3b43c8db7be60f7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-gladius-ii-origin-pnk.svg",
+      "sha256": "de308a9f64054685524f25d9d4e9eb16748d5efe9c9a375cfc17885ab8771473",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/delux-m800-m900-pro-3950.svg",
+      "sha256": "34c709b0204c242cc828a60e6aa490a99928c017787006ca36440544e0b13120",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2710-g.svg",
+      "sha256": "f51d2dbd0aaf5005a0ecf3dc5f54ab4c9f656da0db4182a8e31b54bf04302604",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-katar-pro-xt.svg",
+      "sha256": "4e717cabac2314c26fbc0a5a74d1aae0697572001d3305ad4ec35691988ad44e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2935-3395.svg",
+      "sha256": "19cd99a019fb950e215c33ee15b0370e9b8469db176d98e2166f85e19406c545",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-sabre.svg",
+      "sha256": "401603a549ea312f23e50cb6a2f7c40d1463e9153a0c3c5550831886c6a8eca1",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/atk-a9-ultra.svg",
+      "sha256": "2f784481b5a5c06c52555fa30fa7ac9b196a19283ea3b1bf037bc8747e8e6f81",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g703.svg",
+      "sha256": "70246f0d6b3fde024969eb356fb567601a773e1e175b7f6baab212ca3c679611",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/trust-gxt-970.svg",
+      "sha256": "9353b05cde47905d52a1920627fefe1c87304aa892fbcfc0fca9bd9ecafa0b1f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-harpoon-rgb.svg",
+      "sha256": "1c0202536a9e59623d3b967735907bcf4d759036fb4c77c3deb231c94b5162a5",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g203.svg",
+      "sha256": "63b9320b1ee669ea210d2ac2de69edb385f78263e8deadba0da2966ef2368170",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-m65-rgb-ultra-wireless-white.svg",
+      "sha256": "1aa1dee2c318de957d72b193ef6d663618d64b0074eb2a342ad3b8c00f83bcd8",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/atk-x1-ultra.svg",
+      "sha256": "e0937493e94f26701ab4ee3b738eb5f97230c2975341e79679432d73787cfbf4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/madcatz-mmo-7-plus.svg",
+      "sha256": "604cc0390e71e1002c2ea69dc39c3290eb6499c192f0b0717329ccaeb09d517d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2732-3327.svg",
+      "sha256": "ee8e8ae3b774630470ccb65e133178bf63c0293fe20d85a39a442f1b5b741e8d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-gladius-ii-origin.svg",
+      "sha256": "4de0e59a5b459f6880b82bf9f5aed7c12480c1eb18d51c8423acd17c40186101",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/mmo-swappable-6.svg",
+      "sha256": "6b3897bc108d6d2bbfeb1bff2e1e7ff7c68c394bd7e825a3943070c8bd7967e7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/pulsar-xlite-crazylight.svg",
+      "sha256": "63c88e7d0c8e22bed19e9c680b54b52ca9363795af869983c511fe788b472323",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2931-a-v1.svg",
+      "sha256": "aa47f44c4603609e834d59cc5ac8355621d4fdcff66c3730f3a5d9b1c249e0c7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m720-rgb.svg",
+      "sha256": "9307e269cd66d885c8eafeb95cd49a4128cb6acdc69c54f2947a65c7d57f229f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/utechsmart-venus-pro.svg",
+      "sha256": "f136d2e2da2e759363dca09d7486a007de123e6edb2413636bbb8caa73cfef09",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g502-x-plus.svg",
+      "sha256": "818cbbc22e86dc46cda12630a08110e3b93fd44825e0a3b34d9dcb42adeeb433",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-harpoon-rgb-wireless.svg",
+      "sha256": "8245030350b6cfe5dc159084f220491cb4b82efdd4eac8c3013a1ca4a53c3cf5",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m808-rgb.svg",
+      "sha256": "5c4e95726f4b44ad91fbbd33da7a0cc44328ef5778b806e9d1745f9d4dcbb5a2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-tuf-gaming-m5.svg",
+      "sha256": "fdae535de94b6f1424a1018de287b313aceaa3dd6993a06d92a971905326d4a0",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-pugio-ii.svg",
+      "sha256": "7f61f6e99e624e3d823bac2015ae0cea1ec4a90afc1796f1e368bbc14e7b938e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-dark-core-rgb-pro-se.svg",
+      "sha256": "0fd5c008cfcd21619faa4706046c7bdd192658877bf1ae90df1fa40417915fc7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g-pro-wireless.svg",
+      "sha256": "cd2d3767f17a9a3b3dc8ce672520adace9e36efc7193150d3f3051ddd5f48a8a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m711-cobra.svg",
+      "sha256": "5c22c1171097ada1cffd6729e624aaa9e7ba592d3b6b1eb5e48b8d062ac5af4d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-sabre-rgb-pro-wireless.svg",
+      "sha256": "ac8bc1b9274ebff5c4ac6d553f85418af3b847098d514791725a2513e934e93d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-perdition.svg",
+      "sha256": "862a1f052ffd1c9d945517cd915518f017818cc0dab249d6d1d473417e3308c6",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-emperor.svg",
+      "sha256": "1047df2b4bbe577a245923d048899d8cb02b8cb457fc995f04d58fe9dd77dfd2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/vxe-r1-3950.svg",
+      "sha256": "6eca014d24d9efe07c5c0a48b7047776866c1f449355663a56c4434a4bc2721c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-m65-pro-rgb.svg",
+      "sha256": "ab3bfea38d9ad785781cdd1d3b0c33d34b1882dd6c1e63dbfa56209cf9fdd818",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/atk-f1-pro.svg",
+      "sha256": "1692609458b7409a40ba08c75346d0bbfb2c979bdc0f54201140e6477f82cae1",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g502-x.svg",
+      "sha256": "0df175a4c6506c036ff976e6397800b55756fb45dc8289f441baa3fedbaad16b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-katar-pro-wireless.svg",
+      "sha256": "e8e7a534c9e6c07c9e7e1bd79e9f6d67f7ffb03777d8f74af24fddae06ef7e22",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2858.svg",
+      "sha256": "aac343eaa3c9f7aa21101fe79c9adea6607c3c95e04b1352bc0e9ac179b95ae2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-gladius-ii-wireless.svg",
+      "sha256": "867666a94ef2a027c493139167981cb5dc8191af4cc82d5f04c5fff820cd50e0",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-katar-pro.svg",
+      "sha256": "37ccdad7f0d805d53ad0c0c9ddb8817dc7d98cc54337fa277c829ed7c086535e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/delux-m800-m900-pro-3395.svg",
+      "sha256": "e8c71d704b1930d990c0734433489420201c282bed89619de9edc95d5be540d2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m998-rgb.svg",
+      "sha256": "1bde19e14d42ef57bfae223ae7b3064fff573000fca422b4df07bb202cf1598a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-dark-core-rgb-pro.svg",
+      "sha256": "f952729914ee417fba8704ea402897b862c43aab40518cc127685695960552db",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/ergo-7.svg",
+      "sha256": "f6b73e1a1f330655aaafc463ab4758daf86a5c2337348d0a2be12b57528f7542",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-gladius-ii-origin-cod.svg",
+      "sha256": "884cb0b2c7eb44fdc65fe0b09ab9c46384766b3d9ed5614d7d1ef55f94a2c147",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-m65-rgb.svg",
+      "sha256": "d5f154c4e4fff00dd67dd535fc01ca6d77603ec8d3b970ac762fb7804061233f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-glaive-rgb.svg",
+      "sha256": "422d0f30ebbd4da2eedd1c310c1212a4ee9ff1061645338180b954fe42bb3de4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m715.svg",
+      "sha256": "18f265345682e2606ea1ea8532adfb1609cc3052bf2b1314f27c1091d539e419",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/vxe-r1-pro.svg",
+      "sha256": "a974005f5d00916117e1b41dd6d3a79e37dd721b02ad9654bc23fcde7ac67e79",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-glaive-rgb-pro.svg",
+      "sha256": "3f85218238b68e02498c9ca9b669238be646135f9e1f26c967193ddeb2d98a71",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2928.svg",
+      "sha256": "ea6251f324b7ccf88ff2b0757ff726abe7b3e88d65dfbd9061e7c9cb6430db00",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/ultralight-honeycomb.svg",
+      "sha256": "acdd71a180bdf804c8def93fcad1fcfb27b4ad72fc25eef4820591480750f87a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-m55-rgb-pro.svg",
+      "sha256": "e9317294a5d664e65954da5d5cdcb5a86444bde3a6783fb4d7b04c5e677a73c9",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-scimitar-pro-rgb.svg",
+      "sha256": "cae76a756ff612192587ad8fc22422befa5c469e128d2d7b4f054add936c90bd",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-m913.svg",
+      "sha256": "fdaf111e0ef73fb31c11e49434b5bbcc554fcee71d623255234dae3a8855f7e4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/vxe-r1-ultra.svg",
+      "sha256": "176a1aa78da34246dc987e7e35e42e4d7a4135992d76bc84a8488ff67ec32102",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/atk-x1-pro.svg",
+      "sha256": "a90fa3bf5ca0299946b59b8bdb3937f4d2cb869b7d88ee549da78c02998cb3d6",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-pro-x-superlight.svg",
+      "sha256": "fe79b0ccf8e2ff1642b90ee960dba44dffa87d50729a2b39cc9bc991c4d9fb2a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/logitech-g305.svg",
+      "sha256": "349c84aabd726aa76d48970ebfa8a481c3b5dea4252a9196706f6ac48072d3cf",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2915.svg",
+      "sha256": "fdc025004cb60446ccab92bdd90da499488ef4b8b0486a2abf3d22937a7838a6",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-m65-rgb-elite-ig.svg",
+      "sha256": "59e375d6f0a134cf2ee89ced0ec20463e4d7551c3d302d098c34d93d4ccb5242",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-strix-carry.svg",
+      "sha256": "171d05f1a374a9908084857130c07e2b92d9f40ef413d781a84d68eacdfe7ec1",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/atk-a9.svg",
+      "sha256": "5ddd3a8be59b1c04fa37bc69c1680292f5b2ba27edc8581a3730275426678754",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/atk-x1-ultimate.svg",
+      "sha256": "7c830042df7e72e44199deb7559f3048f2ace38a923602a7800ff0bfc763f961",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/corsair-sabre-rgb-optical.svg",
+      "sha256": "10649d420ec3d186c15e1bf8b63daf04fd3cd8c4bd10d92d273d7f4e50b02f4c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/atk-dragonfly-f1.svg",
+      "sha256": "84deb74e0a9b055775602a6bfd8945b3073124e4be10802f64033d8b31fbfac0",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/mmo-12-side-g-shift.svg",
+      "sha256": "50884a6f52670624e926315111646cc15e78c670309bac71f8671c2468ccdb3b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2903-3395.svg",
+      "sha256": "564db155647f71356a5db9abac85402cb57499aa30e50a442d294845a375797a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-gladius-ii-core.svg",
+      "sha256": "2e3094a6de0ac460dac597eff8a7ab90b56656d8396cd6cd8fed2f967ca6c856",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-2903-3389.svg",
+      "sha256": "ab54e75c8ff87e17c184ebc0bcec6ff6ecf22c42b69b511c68b5667a6429dfe2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/mmo-8-side.svg",
+      "sha256": "9a4b494b5179b7b609fd8c25d9faccd4c9a2c665ee79454817b773c56b42e372",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/asus-rog-pugio.svg",
+      "sha256": "ea330c14927d15f610038065c0d4395a02cf1cfd2ec0a798a943a6ba94939cd2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/redragon-tiger.svg",
+      "sha256": "bb052b5dceaea2c7527d479bde8abfdea83b1f123b3a5f32b5ee96787965cf2c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/atk-f1-ultra.svg",
+      "sha256": "4db8c7fe19fbdcac9474ab799605e06d138deaf9ea7e01ac7f5103c77a18c60d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/razer-naga-pro.svg",
+      "sha256": "df19de2944b1ceed615b3333b1be6fe11c845819439790e287b9908b1d912975",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/fantech-aria-xd7.svg",
+      "sha256": "123df0ce2b968b902bac523ae4acad3d5c3942aabffd8c58da8759219403f6db",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/art/mmo-12-side.svg",
+      "sha256": "708196461ed9078c19cfdfaaff3fead893405da29ae72e39ab6116f855865465",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/present.py",
+      "sha256": "1701de1752f06f332a42c02a072c7bcf63d2d617a30bce8db74ad9893d09bbc1",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/macros.py",
+      "sha256": "2f0bcca8543597ef5eb6ecf054adcd0f8f9632aa86be0863d0ee3ac423dc395c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/editors.py",
+      "sha256": "c3c3fa4c2f97a81719e9b34c0147bd5bd00464c7e78c8bc915075f87d67dfeec",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/backend.py",
+      "sha256": "6c80b1facc51903e03edf5954a061f12b75a915a83b3913d2745d29bd51cb33c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/app.py",
+      "sha256": "00b85497d64f1e77d72d7054325a8d1a3373c8e587c1563f0480dc27e3e0e484",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/software.py",
+      "sha256": "d354060c1560fdba24307bead99d7cac0eb16eee729182b8a1943173acb37674",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/__init__.py",
+      "sha256": "b3b6c189c59d226e4cfab0fde41e24a74a0b5e2b7d610700c285ec92f0666cbf",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-m65-rgb.json",
+      "sha256": "35e0305ca9c14534bc1048388ed09408fd3c3112c0c59ff830e62769eb803c1b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/razer-naga-v2-hyperspeed.json",
+      "sha256": "79d464d84612792395548712f78c8183fcc501c1ac333382fe90d29a668f0406",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-katar-pro-wireless.json",
+      "sha256": "b4a1e73c245f8189249c5f26d280d84636c0a3f2948e4f14f879442760ecbd58",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-spatha-wireless.json",
+      "sha256": "5db1b9ed6095cc9334cf040d11d5ce66f552a03d3ceaa8904260b5d804f954e8",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-katar.json",
+      "sha256": "16770b6c669237fd7ca770b1566a31df342f9f37342fe2fe6a164a2ccca19308",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-ironclaw-rgb.json",
+      "sha256": "1587dba4957b7cbc5fe25302737189ebd4da22a2860d32bf9094c453cdbe8637",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2935-3395.json",
+      "sha256": "8058015bd084a8c6635d5b2dd54dda9c2aa12171a4591c320765fc0e7f9450a5",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g203.json",
+      "sha256": "dfb6f63796689f50e290a26128c27c11d85a3b61005f6a1ab8b0ec00e357b90b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g403.json",
+      "sha256": "7e2ba80d1c3dd83aa707ec1ae16a83df834fb4c3e44a1a3153f5e5e8209b4490",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-katar-elite-wireless.json",
+      "sha256": "6d4ecfc1cbd9035048c36afe69f25cbc827b714c6a3947ea0e573012b2754c43",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g600.json",
+      "sha256": "adc180b0edc4420b2dfd3d67fbf106eaebbed722073a2a3f4b73d582248aff61",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m711-cobra-fps.json",
+      "sha256": "81227a452d3782ef59c7972d2aa7a125fdb5b62953d97b4b3f44d6b4eb9423dc",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-perdition-3.json",
+      "sha256": "bed0a00d0e4dca3a6b9ed053379a0096698338042a1d475f20ecbcfc04a165cb",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-sabre-rgb.json",
+      "sha256": "349cefa531f8346596ec175e1dd06cf2eb0cbf3b2cc987397a144c4ff0aa8a6b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2890.json",
+      "sha256": "b96be6dfc4b5189bf8f1ee9309473c64b3fccbbabc510abdb6aa93249dc8e29c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-strix-carry.json",
+      "sha256": "2b805ca0dc7120087e44b1e846a1b55a21f9dfba01d2fdb922003e881e4699ba",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m711-cobra-fps-2.json",
+      "sha256": "6b73d04240cef3fe507a5fbb035a59e27eec5c0e09f2b53cb6a41c52b14fc005",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/razer-naga-v2-pro.json",
+      "sha256": "5fd8225611946dab289da47c597fd7fc9c3d865068791c43aea07dc28b40987e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2710-g.json",
+      "sha256": "b0aa53fe6803a7e74a67a8046c92ca0e3da84a628382eb646b1a00dfb154b52e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/trust-gxt-970.json",
+      "sha256": "91b22f38119cfed8ec8549b5be4ebdb3dd8b46725735ddcfd9b4965da07f81ae",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-sabre.json",
+      "sha256": "0e6be94da864ab4774e08d0ec6d0b4e1e94dc99105a0024145bf2b0de42c5944",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/atk-f1-pro.json",
+      "sha256": "ae747fbb2e879c4047d2e1b65eb8fb0f032060e1be1076552b55518fde2a941f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-m65-rgb-ultra-wireless-white.json",
+      "sha256": "e70fae0b822325c2f14d18cb86d0fee47c6252810b17028e53b559809d4a9d0e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-dark-core-rgb-pro-se.json",
+      "sha256": "0436c0751068df05be3baf326f57b7d8ccd516c2e2380f938786c5b67268032a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m998-rgb.json",
+      "sha256": "d6d76140d102f66e06e583e46270da2faf33a6d118acc9aa2e7e9b4e3144ac63",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/vxe-r1.json",
+      "sha256": "87eb62b880f5aebcb88446bc3138a8aec29194d72f800327ae411b20f9eeb945",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-tuf-gaming-m3.json",
+      "sha256": "f25e967978a6edf00423541163937ce330c3d911e0b5d050edd654f6c73b05cd",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-m65-rgb-elite.json",
+      "sha256": "a284e43cef0e1e3bbb5e5dec28df326145f7c56b2fef8070b866cb693b8ab22f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/vxe-r1-ultra.json",
+      "sha256": "4b513aaea3f27437d97b321da57bf61fefd6995f60495d60f7518799a00427c7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-pugio.json",
+      "sha256": "cf5b7d43993d536184b80998396c2efed563276d3e1d425a80cb0c9b97c81604",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m721-rgb.json",
+      "sha256": "3b0c3035ae56e49d6180f687ca7f50dede705c312574eba8596b6725833a5a50",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-spatha.json",
+      "sha256": "c85d178a8790dea056f6a1da0b918a0f530a0fb3353d73b0dfa06de686dd8d4d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/atk-a9-pro-max.json",
+      "sha256": "e3c26a7e065ad820473635c94d50b6832d9eb71a4ba644c38b7d20ce30222ec9",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-m65-rgb-ultra.json",
+      "sha256": "e52a22814aa065faaf8a00cc521525142d3b765e2baf2150c49f44f2f59882c8",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/glorious-model-o.json",
+      "sha256": "5c983ec9d7d191e54a5df3f26eb83dabe49f4e88329e7ce1aa1329095f769893",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-scimitar-pro-rgb.json",
+      "sha256": "41239d300444e21e6f424c43e163a11a7e318644579f2d0f40395b567707ec82",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-gladius-ii-wireless.json",
+      "sha256": "a7f4875ec76d18b03e00de970a4282c330f0c1ba73a2907f5025987512989aec",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-legend-2.json",
+      "sha256": "e1444efc3d7156cc1284b0a7e181ea971281052d4f1799beca300e8e377edd93",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-harpoon-rgb-pro.json",
+      "sha256": "10a0a9d297f8019bb680d95821dc9c60f29e91e45dcf7cb09222d77bfcf94067",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-gladius-ii-core.json",
+      "sha256": "7d763d122b9e472e1e2472cd66a08233a9eb1ca188beb0cd20ec5091a68f754f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-m55-rgb-pro.json",
+      "sha256": "e4d7933a7e12252720493ee2e4c2135b4fca6838bbbd74644193c1672baf78d3",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/delux-m800-m900-pro-3395.json",
+      "sha256": "457277b54aaa8927ad4269987712a111e7dacceffaf474d1a8f889bb6b1d9e6d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g903.json",
+      "sha256": "c30839f987bec90c283654efbbd528aa123eaa42e5c601c057fd3a13b050e4de",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/utechsmart-venus-pro.json",
+      "sha256": "b0423ebb3b8a8b172f246731f8d59f8197f6c5a1f968f750eb24422ed8e10554",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-sabre-pro.json",
+      "sha256": "c25b24dbecff5a3e2c4127cece82d469c98a5e40e0e11337103f5ad4685da9b1",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-tuf-gaming-m5.json",
+      "sha256": "8d46ced7ca8abd59692a8b945ad216730d24c88f3a0491d8c867d99b130b1d5a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2866-3327.json",
+      "sha256": "bf1f46752b19e5d1d39860cd0278d812279fd68179c1f9f9970795cd9b4dc482",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/atk-x1-ultimate.json",
+      "sha256": "a93b8c063817a643743118bd10a487b67067d3d7e1123f2fa0d2bda5f689dcde",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m808-rgb.json",
+      "sha256": "25240d0e6a3ad9d5c2b26c08e1ad4b4d47f9fb8b76bff5e07f311ce27be84c64",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/atk-a9.json",
+      "sha256": "a5d0fcee4399b282d2d12a35f24fcc6324049eca81b6f69d0053407d5c389183",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2732-3327.json",
+      "sha256": "3cd74f3bef616b371bb39d0d71d8c81450e03e5e7aeb0a0472108a7f41acba5e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-pugio-ii.json",
+      "sha256": "199821e3f0af8d66b2370b9dc4b1069427ac8cc74bd7cf2abd53a1291ffb52a3",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-m65-rgb-elite-ig.json",
+      "sha256": "113e45e901a59afb647400e2f798a3d2a7f87bb52009909389415e3e922c5b03",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2710-h.json",
+      "sha256": "d7cefa7293c29432500d3e27d32df334771534c15e6d4594339ef4a16fe3599a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-m65-pro-rgb.json",
+      "sha256": "1ab7530737e60040d42f33915fde44c68b451cb3c83b7d8659946ebaa5f297ce",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-dark-core-rgb-pro.json",
+      "sha256": "6b3b1c71943ae3c7b99a314e947b244bcc06b8a4b4bc1251e15a618315f4093c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-ironclaw-rgb-wireless.json",
+      "sha256": "30a81d709d0e435d463ca3f6ea780a3a2bbc3504265a32f3cb24fe03703727da",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/delux-m800-m900-pro-3950.json",
+      "sha256": "f7698cb3ec6b87bfd936a57a2e76fd5e39808f0d9b17c0d76acb2b995a1d3403",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m711-cobra.json",
+      "sha256": "bb645b6c80ef3c7b096be2648ab1e559f7b1f007a4be6f2c5b44059c25b428e3",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2903-1.json",
+      "sha256": "5b45b113de0e188150e4d14e0a6b0275a820cd28fdc4fb60cbae6af1a8539d96",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g502-hero.json",
+      "sha256": "77a2477af2ff64b5d4afd151bfaf22021d0affc2c553ebf9abdefd668605fe87",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2858.json",
+      "sha256": "5baf2e0c7d9df9037d9231613a12e6d11f771eff3fa1751582045fa5dc72a9d9",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-katar-pro.json",
+      "sha256": "65aa5535f8fc52b4836274f226ed89219b0dc94d46556f9911f7053d2b8f11fe",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g-pro-wireless.json",
+      "sha256": "596b7cd35ab3749f4914fb34aaa0996e7289879b31e530027c8dc0ad3a473118",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-m65-rgb-ultra-wireless.json",
+      "sha256": "51355bff075bf6a81843430c519b937ec7527cfa54125cd59aad85ebd8f5877a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/atk-a9-ultra.json",
+      "sha256": "d213aaa6507d630de00811cfa9e3ab9fb63444ff4cb8dc71e66f863cd0d9c393",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/atk-dragonfly-f1.json",
+      "sha256": "101d1025aeacc88f3b06cd843ad73c4a788509e155708964890ca3e400a0550d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/atk-f1-ultra.json",
+      "sha256": "7a60cc7eef9ced2465f8d509f9975a6f48e26e444ddad87f67f659ac26e96140",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-sabre-rgb-pro-wireless.json",
+      "sha256": "980a5a08a670a63a0719c30ab1b91d0e1cf7480b8ed8d9824bc8441cdade5ea7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-gladius-ii.json",
+      "sha256": "728a97affbc8fb0e8be8e36d764b9071ecd78b19829a824bdfcf65e27ae70cf7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/vxe-r1-3950.json",
+      "sha256": "917f7b1836ceb6c937039d371b6a2a7143e464cf7518da4a89bde871a554e654",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/madcatz-mmo-7-plus.json",
+      "sha256": "2514482b00860bca9e8ecd520ccae3812a33374c7890a66c46663a48770814a7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/utechsmart-venus-mmo.json",
+      "sha256": "34ec4f05c9f42e293fc0cdea460d8b8e2c7558cbd91ce813677d3cf4c4df6eb9",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2903-3399.json",
+      "sha256": "413f09a0a25405a6845a31acaffb5a384a7b3efa137ab9dc74a249cb0cc7aae6",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/vxe-r1-pro.json",
+      "sha256": "b833d7b49c67f65a320eec0c257869f252380bbe2e5196ce79b6aa235d750ada",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-gladius-ii-origin.json",
+      "sha256": "09c573f79916e33d5484ee45b02c9afa8efc047ff0874f7eda1635dd1e258672",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-glaive-rgb.json",
+      "sha256": "fc89a928ec561dac8c696f220d52c742311cc0168d3c45059faff65d82791493",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-scimitar-rgb-elite.json",
+      "sha256": "134806c91796010d558bd07fdf3b52964d2c7584be4b806a5b550c389ed53740",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-strix-impact-ii.json",
+      "sha256": "384e989beda2a3b990a0f991b71d1a4ab913507b1cf71ddb4bc97c685ebada80",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/razer-deathadder-v3-pro.json",
+      "sha256": "7e0a23c0f7b2fcef612b4c19c7c244832a1d5ed1e34eb531a1aeb525bdfb8b69",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-glaive-rgb-pro.json",
+      "sha256": "2a4c24bc09269f88a3f01191b70bae28d8b1fe27abcb8afb6ab9f4ad49aff6de",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m908-impact.json",
+      "sha256": "d39c35ad4cf1ca4909f5d84749eda29d44b6ce14c9e9d6d37c9791440fd08378",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g502-x-plus.json",
+      "sha256": "2160970ae3887172785e45145e9027f3523dad2891631abd561baa406a04ab1e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/vxe-r1-se.json",
+      "sha256": "433ac2d99209a711b182ca70735c20f59ac05c0d89af9b2821cb7e74cc4cd774",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g502-lightspeed.json",
+      "sha256": "528df060f68b2b4b1ffd04a4690b6871ad64e5dea17daa3b205db47de1753e3e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g502-x.json",
+      "sha256": "d2bbb2ec475cd2d2684cf36ec8e277241f0905d8efa6ffbee03ffd3de484744e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2819.json",
+      "sha256": "3cc404d193e646681d13b2f9230256276e7d6a93d2a4c6d5784d6a31cf893dec",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m715.json",
+      "sha256": "72c1fc75f0ed20e777f9d20005762a168f758a8c6c39c39029563b8973f69e7f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m910-ranger.json",
+      "sha256": "a7af9abea90c43a8939057f9c8b141b751aade01668d5ee4900bf2083c9202f4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2915.json",
+      "sha256": "d973f570cee09e7a589f98754766527a86a02c437cb90b47d588269b2bda5ae0",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-perdition.json",
+      "sha256": "b05e7209cf31efbd6dff4faf2cd6d4518b479ed2622229269c9f85d60eb714ed",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-tiger.json",
+      "sha256": "8961f9b704dff1e98f9a586ab38fe656f1eb9390a3686541eb78d19666ac6c95",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/razer-naga-pro.json",
+      "sha256": "75cb1893e3edd25c097f8168122d88849263b9c15f96fb22d9aa8cc4c667ec0d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2931-a-v1.json",
+      "sha256": "2e0a4272d9da2d73c79d132d1502fa48898e36266fc037bf5adcb78959556b30",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-harpoon-rgb-wireless.json",
+      "sha256": "efa5349bd1a633a4c911fe4b19694c1d3fbca052c73d0e6737b9853dcd3650b4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/attackshark-r1.json",
+      "sha256": "21c59c48103152cba9852eaca2c6f1ad3aca696f0d12208088d317932f5d2dd4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-sabre-rgb-laser.json",
+      "sha256": "af5ef7aa0fde85ed6d3c9c0f23f10136d0f882ee12ff6fd9c1c5cc31be86f7d4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-pro-x-superlight-2.json",
+      "sha256": "7d704108e459691e3df9765412bef173879416dcf8e606d278bb4e7fe5cafaf2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g305.json",
+      "sha256": "8b5d0d9a374b4f9ccd00f6e56592497c538e07e7bb0a443852f82522706319db",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2903-3389.json",
+      "sha256": "4bb046fac770ffdf9aea1a0376de36560b55edc2ee40b271756035208fa05106",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/pulsar-xlite-crazylight.json",
+      "sha256": "1fec50b4f9dda68d779c889ffe67ebd68f1aa72ee01b197a0c259bddcbc91d91",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m719-invader.json",
+      "sha256": "719be604b33fbc954a78c16b2f32d3150dc8c6b01aee975302116d9ba047cb9b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-gladius-ii-origin-cod.json",
+      "sha256": "3c3ebe1a33feb5ebc0d15777e28355912d7ab345aad0aa64ed8b264de928eb9a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/attackshark-x3.json",
+      "sha256": "eeb12a1089c77b30f09ebf8ebde5ecd7af1cb9d1e66f961a71cf38d611249f5b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-g703.json",
+      "sha256": "0349361409232a8c17742a628b658dc79ef182ca481a245628b392e549a4b7f9",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m990-legend.json",
+      "sha256": "f26d33cd00e26a67248678fd5772a7bd16fa6b07d4b68eb96072da6b9d64d57b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2903-3395.json",
+      "sha256": "d90c053412bb3db311ff64b0fff1cb820278d6824b31e0c493f00643fe1205fd",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/asus-rog-gladius-ii-origin-pnk.json",
+      "sha256": "be6502546b900cbc3bb8201bf8720013d1649c448877635584704b7ad0fbc996",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2776-3327.json",
+      "sha256": "b295854c3e3f96a67fa89ab998486ca56048db7d2857031ca5a64b787e760633",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/atk-x1-ultra.json",
+      "sha256": "9de506b525a53319b193ac5d6e0f1e9d542662fa2aaa28fa7e0cec4efafdcb5d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-sabre-rgb-pro.json",
+      "sha256": "f0cab2544867083c9fb32172c30b6d17d1d0f0cbe079fd0d907137c35d28af8e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-nightsword-rgb.json",
+      "sha256": "2dff899b6ed107e6110730b84f54450d674e2d2a11a7b2adb689877f39a69c70",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/fantech-aria-xd7.json",
+      "sha256": "c4c0a50dfd484782614473c40ca843eba7ff5a3fd8ec8d37c956434f924083b7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m720-rgb.json",
+      "sha256": "aa3352eda26067feefeceda27030fd950bae825cb863d369c848ec8f4fa14e2b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-katar-pro-xt.json",
+      "sha256": "a7beefdc15eb800d2a880ae4491835a13a1f8465815314f9f46b9b8e5fa416de",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-emperor.json",
+      "sha256": "2adaf1ae442503657f7c4956b8d3331c11328c663ea376f8e4a5c6c65790bd69",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-lavawolf.json",
+      "sha256": "653ca30fa5ce7d17b0d95e43bc7646f6e22aaffb19e6988f394972b0b72f912c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-sabre-rgb-optical.json",
+      "sha256": "ffcbda21aabea9358e141b034b454d42b69dc1c8d021fb59ed74a2cb3b6b6277",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-2928.json",
+      "sha256": "1a365d288e21dceb7402c2258669d91f361a1dea125c00c32583ffb8f19f4c02",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m913.json",
+      "sha256": "29f34f6f68104593b9fc77d3d30a9bbd13f944c0cb3ea31d99d39a20f5cdefef",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/razer-basilisk-v3-pro.json",
+      "sha256": "6a13e3bff3278bb38170be1b2b66dd4a74ba0aa2cf59fd43e0bcf66c19225332",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/atk-x1-pro.json",
+      "sha256": "e911f748d195a9bc444aa038888f4ad2892517c88304eb824a15a28806fa2dc2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/razer-basilisk-v3.json",
+      "sha256": "7ad2816c112af34df0a84a08bcf4ffa538ac719bccfcc3a217486e60f8a92e0a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/pulsar-x2-crazylight.json",
+      "sha256": "77c67c72f6a0ffd745919eacd9c8b89a7973c1c44b7c4b1c89b13f63931c6d04",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/redragon-m716.json",
+      "sha256": "cc1b01361f4a64220afcf74ac0842b074101cdbb6525c334c4c82f523427f96c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-harpoon-rgb.json",
+      "sha256": "e60edca9e47301a80e0e00bb54224fb121e69fc583a841e691526917603974f0",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/logitech-pro-x-superlight.json",
+      "sha256": "cbd2a7c87734abccb0f8f7d27aef7fc51204c612d95ac5e45a075de7f02c3063",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/devices/corsair-scimitar.json",
+      "sha256": "9abcae1692a9e3b42653851960ed1b7e2cce949e5855fe5806d275c2dc5c784c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/demo.py",
+      "sha256": "3752001a48a1d64b8a1cdd83eaa2cfa1750c3126020a06664a1b47b530519fe4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/holtek_redragon.py",
+      "sha256": "4c1315cc3c13d3e67a790a40f9eb1e359c17e4874f38290cdd5a66c5030227c7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/sinowealth.py",
+      "sha256": "2ea6e6ca553f0f392b8d7371dbb35a40bf3f00549b336f1ade8f5e6e488f6ca7",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/corsair.py",
+      "sha256": "89c9b91fa9c5b91bdd3ca7072847c2ea10d815ad5e66e9354cfaffedb42f9eb4",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/holtek.py",
+      "sha256": "99bf4cb0401f075f75a6dba78ee1c89066aa8d867638b8058acecac3bd64e6ea",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/compx.py",
+      "sha256": "875e2ebe0a16ac02fca1ebcff65837363b08f4c04a3236a01c3be46a52cbe4ce",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/logitech_g600.py",
+      "sha256": "b0c671485d6a89eb71e792e3b752c7da8558fbbfe5e37ca0b74d566858977abd",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/beken.py",
+      "sha256": "6496f40e52c777f19a5db8f8172f92a13a6e44b4949da43ca8797a0bfa3610cd",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/hidpp.py",
+      "sha256": "4f604e1ce01a027b5bda82b703745c2cb396cf8acd85783b292b34e6ef30537c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/razer.py",
+      "sha256": "be1b4bf88e31392b23a78a7fb7bec631c9226b889d2c2818cb7babdd58eda3cc",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/asus_rog.py",
+      "sha256": "6c5eb8ddd04cdd45ce3782653c1dfb0ce1dc9e33cbf520b1017b7b3846d33e20",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/areson.py",
+      "sha256": "573889ae1c776b599126670affa76dcd9f0068219fa0a557887959a7b172a486",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/razer_protocol25.py",
+      "sha256": "2fa06967388fa0efd3aad6c1a14fed53598e0f77853d294df1eca64586d43063",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/drivers/__init__.py",
+      "sha256": "16ab2f435d9fb1258cfc41ea252da35285f3b2e3e658184837811dcb81ba6b5f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/input/engine.py",
+      "sha256": "10a19fc1aa893bf484ea3c7c0f4193959a3bdba4fd3859f4cb70e22913294cf6",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/input/uinput.py",
+      "sha256": "3bc92fd7c460215407ce1c7c1be538cd0095f34941dc6b8ca7fa180f06f8b40e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/input/codes.py",
+      "sha256": "3a76b77af75571c65f188bc5e51a3b30ad48766ace96ee9c7f09c6690d753a4c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/input/qindaqt.py",
+      "sha256": "a51215943cfd41b96fb7bf3beebc6316d99df8b33011bc368cbac3acdfa82d7e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/input/x11.py",
+      "sha256": "d129a5bec97fa7e352c12ba2b03c44eff9ec111ae785b192d575897936e70e21",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/input/evdev.py",
+      "sha256": "6e546012c9cd5c2fbc16f2f4e45e217716de885a6fd090d725e60e67fd50d219",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/input/focus.py",
+      "sha256": "751b2cc809ec2707c524628b4e67b2ba5e5848566ce9c77450765fcf2aa297c2",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/input/status.py",
+      "sha256": "55c5935517a129df64d62fe6180e734f4ae3b86dbd8100a01c93be9c5fc17478",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/input/__init__.py",
+      "sha256": "33bb4ba4b916bdd7ada2e41f04f233f683a6668edc72d8c74345ce6767d25e15",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/MacroEventRow.qml",
+      "sha256": "ffbd968d9cec4975954e44d5fea2ef65eae08f79f55fc8defa2b633e85e26e0e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/TopBar.qml",
+      "sha256": "51fc453682ef1dd8f78c679532ed6e26f259f3f16f792ca07cf88c285c397b95",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/DevicePopover.qml",
+      "sha256": "143becf06737e580f253a27c08e709d354e6c48f9e1d142972b115b868569257",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/ReviewPopover.qml",
+      "sha256": "4a834cbe27c917e7d574813f5fa518d36defd4c04c3d0d97b9b39d329cb2f4ef",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/MouseView.qml",
+      "sha256": "d2f0742a2c525726afd6b4cbb2f3bff259d9bb6815df6037faf82543b911aa77",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/ArtShape.qml",
+      "sha256": "ccd09a8bee7b5c0152296693c1d76ec82f76640f78be188981ad22a21d152905",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/SoftwareBindings.qml",
+      "sha256": "dfea4c7c2c8ee3b153516b1e81594963ea77035b8edfc329fa2af610aa702ef8",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/OnboardMacrosInspector.qml",
+      "sha256": "f83be484201542eec6ca70dce285d664600be21ab7ce03ad76eaaa5043135c7e",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/LightingInspector.qml",
+      "sha256": "449c7e0f232073048c3c2c0fb7db60cc56c6670198fb69fcc61ca17364669a6b",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/DesktopThemeBridge.qml",
+      "sha256": "26506fe587242e6fe77eae2506401eee6ce5ed305a20464d7471ebac4aeb2690",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/MacroTimeline.qml",
+      "sha256": "ba96690cb6633c4df4f18f488a4d353ac81a650371f3cbe7cdf3957d40111dfa",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/WindowMenuBar.qml",
+      "sha256": "8e42f9254f517f38a7df142cdad63f7784c2fb09a9e7e520bf6ad418e512607d",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/Main.qml",
+      "sha256": "b010cb82a80c7c3a6b9d946b382decb2704dd391f79523ec62acea83dee8c676",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/WarningsDialog.qml",
+      "sha256": "ef1904d58eccb758aebaa443b75ff9fd11ce1421a6dffd2bf861a3ae5d10f437",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/HostMacrosInspector.qml",
+      "sha256": "639be4dc52535a3edd078abe73203ca21ae257c8c722a6117884bf1d7836fc65",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/SettingsSection.qml",
+      "sha256": "d75274ed773265bd2e404ac11840b711438a2f679bd725208bd9f688e10a1f19",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/ButtonsInspector.qml",
+      "sha256": "dbb8abe1d178df80e64c2c9d96ec259c146ee09d43e848d53e38d46a0414eb44",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/MacrosInspector.qml",
+      "sha256": "4e00083ad75bd6456bea8fa90b1feb3bd6b3ee0469a3c8c88fe4f812c930822f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/PerformanceInspector.qml",
+      "sha256": "bcca886f0e1d47d68fdee747a82a4a03209c6525aff71c276b95442d447d10aa",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/InputServiceStatus.qml",
+      "sha256": "14904c1a25bead7236c590aae75bda4bb8eb8e094595bce829807ccb6fb09c40",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/DpiLadder.qml",
+      "sha256": "de3cda80d0b38a5cef92e408c7969c9bb9ce56a307fb90d41d60fb3bedccc883",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/PageRail.qml",
+      "sha256": "2c653d8387663de6b8d1ff4246045ed632bf05bcebc5bf5004d854b0a61c8c8f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/ActionParams.qml",
+      "sha256": "d61a82565efa7fed703be54a4ad48f54755d0bf8356e950a63615546a7236503",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/GateDialog.qml",
+      "sha256": "1d9841be14f31d3dbfcfccbfe8b379d1a86c5acb7928eab0266c9706cc85af35",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/DeviceInspector.qml",
+      "sha256": "6a63b59fd259ca451bbb785bdda5f4d9dd440a87d58efa7fec45990422a9bd4c",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/MouseStage.qml",
+      "sha256": "ef51f3b293a956d849b875f962217a0f68c2aced78fd98ba4edfed9dfb40a34a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/GlobalMenuMirror.qml",
+      "sha256": "e6faf757490c8d2c0b666923b203be33b7d2764fe29905de94fff72149b0ad2f",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/Callouts.qml",
+      "sha256": "45fc11f8503c32e4ef813d50e9087aef615789c80582f2de64ec30cbd65c7a7a",
+      "matches": true
+    },
+    {
+      "file": "qindamouse/ui/qml/ApplicationProfiles.qml",
+      "sha256": "a21875d3d6b5bd0112b2609b1669069bee2afb505411cf3c40b3fb76ab4e93b7",
+      "matches": true
+    },
+    {
+      "file": "venus_protocol.py",
+      "sha256": "e6cbeb199373220c1eb34b210a8b9f4bb83658b42fdfa165bf598a5e34813963",
+      "matches": true
+    },
+    {
+      "file": "holtek_protocol.py",
+      "sha256": "219a298031e5c08d7cc82ca9444ba9529f920b57cfbcaec24a1facf8254a3845",
+      "matches": true
+    },
+    {
+      "file": "venus_keys.py",
+      "sha256": "d1639303f01acf3400856615bd0a310edcf58d2ae2136ccab9b19b325469ebc2",
+      "matches": true
+    },
+    {
+      "file": "venus_qml_models.py",
+      "sha256": "6de4b2d3d8f2206185d72479022a2bc07ebe47b35606c41b209ea0cf13c52a94",
+      "matches": true
+    },
+    {
+      "file": "venus_qml_globalmenu.py",
+      "sha256": "4d0d0fc4bf25f9a0caccd0ccd2d998aa5d6b650e65fe00bd8e3dbcd11eacba9a",
+      "matches": true
+    }
+  ]
+}

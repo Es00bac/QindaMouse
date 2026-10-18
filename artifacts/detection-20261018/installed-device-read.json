@@ -1,0 +1,83 @@
+{
+  "time_utc": "2026-10-18T07:50:46.304710+00:00",
+  "installed_version": "app-misc/qindamouse-0.1.0_p20261017-r4",
+  "unprivileged": true,
+  "module": "/usr/share/qindamouse/qindamouse/registry.py",
+  "model": "razer-basilisk-v3",
+  "usb": "1532:0099",
+  "configuration_node": "/dev/hidraw5",
+  "interface": 3,
+  "connection_generation": "15/0003:1532:0099.002E",
+  "access_read_write": true,
+  "firmware": "1.2",
+  "live_dpi": 1600,
+  "polling_hz": 1000,
+  "stages": [
+    {
+      "x": 400,
+      "y": 400
+    },
+    {
+      "x": 800,
+      "y": 800
+    },
+    {
+      "x": 1600,
+      "y": 1600
+    },
+    {
+      "x": 3200,
+      "y": 3200
+    },
+    {
+      "x": 6400,
+      "y": 6400
+    }
+  ],
+  "bindings_read": 26,
+  "wheel_settings_read": [
+    "wheel-mode",
+    "scroll-acceleration",
+    "smart-reel"
+  ],
+  "get_commands": [
+    "0584",
+    "0081",
+    "0085",
+    "0485",
+    "0486",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "028c",
+    "0294",
+    "0296",
+    "0297",
+    "0584",
+    "0485",
+    "0584"
+  ],
+  "configuration_writes": 0
+}

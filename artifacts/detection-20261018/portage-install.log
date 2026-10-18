@@ -1,0 +1,44 @@
+WARNING: One or more repositories have been ignored due to duplicate
+  profiles/repo_name entries:
+
+  /, qindaqt, ~/work_space/QindaGentoo-qindamouse-finish overrides
+    /var/db/repos/qindaqt
+
+  All profiles/repo_name entries must be unique in order to avoid having
+  duplicates ignored. Set PORTAGE_REPO_DUPLICATE_WARN="0" in
+  /etc/portage/make.conf if you would like to disable this warning.
+
+
+
+ * IMPORTANT: 2 news items need reading for repository 'gentoo'.
+ * Use eselect news read to view new items.
+
+Calculating dependencies  . ... done!
+Dependency resolution took 10.28 s (backtrack: 0/20).
+
+>>> Verifying ebuild manifests
+>>> Jobs: 0 of 1 complete, 1 running                                    Load avg: 2.61, 2.84, 2.95
+>>> Emerging (1 of 1) app-misc/qindamouse-0.1.0_p20261017-r3::qindaqt
+>>> Jobs: 0 of 1 complete, 1 running                                    Load avg: 2.61, 2.84, 2.95
+>>> Jobs: 0 of 1 complete                                               Load avg: 3.12, 2.93, 2.97
+>>> Installing (1 of 1) app-misc/qindamouse-0.1.0_p20261017-r3::qindaqt
+>>> Jobs: 0 of 1 complete, 1 merge wait                                 Load avg: 3.12, 2.93, 2.97
+>>> Completed (1 of 1) app-misc/qindamouse-0.1.0_p20261017-r3::qindaqt
+>>> Jobs: 0 of 1 complete                                               Load avg: 3.56, 3.03, 3.00
+>>> Jobs: 1 of 1 complete                                               Load avg: 3.56, 3.03, 3.00
+
+
+ * Messages for package app-misc/qindamouse-0.1.0_p20261017-r3:
+
+ * Enable host bindings in your graphical session with:
+ * systemctl --user enable --now qindamouse-service.service
+
+ * GNU info directory index is up-to-date.
+
+ * IMPORTANT: config file '/etc/sddm.conf.d/01gentoo.conf' needs updating.
+ * See the CONFIGURATION FILES and CONFIGURATION FILES UPDATE TOOLS
+ * sections of the emerge man page to learn how to update config files.
+
+ * IMPORTANT: 2 news items need reading for repository 'gentoo'.
+ * Use eselect news read to view new items.
+

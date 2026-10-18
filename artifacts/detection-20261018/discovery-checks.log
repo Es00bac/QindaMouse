@@ -1,0 +1,9 @@
+Venus Pro: bindings: an object is needed
+cannot create the virtual input device: [Errno 13] Permission denied
+focus tracking stopped: focus gone
+device topology scan failed: temporary sysfs error
+device scan failed: temporary
+----------------------------------------------------------------------
+Ran 109 tests in 2.495s
+
+OK

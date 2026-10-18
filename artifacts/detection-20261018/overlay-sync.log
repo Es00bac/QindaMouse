@@ -1,0 +1,19 @@
+>>> Syncing repository 'qindaqt' into '/var/db/repos/qindaqt'...
+/usr/sbin/git fetch origin --depth 1
+From ssh://desktop.tail0000.ts.net~/git/QindaGentoo
+ + 14dd3e1...331254a master     -> origin/master  (forced update)
+ + b157d78...f5b20cc finish/qindamouse-package-20261017 -> origin/finish/qindamouse-package-20261017  (forced update)
+/usr/sbin/git reset --merge refs/remotes/origin/master
+=== Sync completed for qindaqt
+
+ * IMPORTANT: config file '/etc/sddm.conf.d/01gentoo.conf' needs updating.
+ * See the CONFIGURATION FILES and CONFIGURATION FILES UPDATE TOOLS
+ * sections of the emerge man page to learn how to update config files.
+
+ * IMPORTANT: 2 news items need reading for repository 'gentoo'.
+ * Use eselect news read to view new items.
+
+
+Action: sync for repo: qindaqt, returned code = 0
+
+

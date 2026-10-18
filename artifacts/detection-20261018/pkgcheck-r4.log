@@ -1,0 +1,19 @@
+From ~/git/QindaGentoo
+   29e7e48..f5b20cc  finish/qindamouse-package-20261017 -> origin/finish/qindamouse-package-20261017
+Updating 29e7e48..f5b20cc
+Fast-forward
+ .../qindamouse-0.1.0_p20261017-r4.ebuild           | 112 +++++++++++++++++++++
+ 1 file changed, 112 insertions(+)
+ create mode 100644 app-misc/qindamouse/qindamouse-0.1.0_p20261017-r4.ebuild
+app-misc/qindamouse
+  PythonCompatUpdate: version 0.1.0_p20261017: PYTHON_COMPAT update available: python3_15
+  VisibleVcsPkg: version 0.1.0_p20261017: VCS version visible for KEYWORDS="~amd64", profile qindaqt/systemd (66 total)
+  PythonCompatUpdate: version 0.1.0_p20261017-r1: PYTHON_COMPAT update available: python3_15
+  VisibleVcsPkg: version 0.1.0_p20261017-r1: VCS version visible for KEYWORDS="~amd64", profile qindaqt/systemd (66 total)
+  PythonCompatUpdate: version 0.1.0_p20261017-r2: PYTHON_COMPAT update available: python3_15
+  VisibleVcsPkg: version 0.1.0_p20261017-r2: VCS version visible for KEYWORDS="~amd64", profile qindaqt/systemd (66 total)
+  PythonCompatUpdate: version 0.1.0_p20261017-r3: PYTHON_COMPAT update available: python3_15
+  VisibleVcsPkg: version 0.1.0_p20261017-r3: VCS version visible for KEYWORDS="~amd64", profile qindaqt/systemd (66 total)
+  PythonCompatUpdate: version 0.1.0_p20261017-r4: PYTHON_COMPAT update available: python3_15
+  UnnecessarySlashStrip: version 0.1.0_p20261017-r4: ${EROOT%/} unnecessary slash strip on line: 94
+  VisibleVcsPkg: version 0.1.0_p20261017-r4: VCS version visible for KEYWORDS="~amd64", profile qindaqt/systemd (66 total)

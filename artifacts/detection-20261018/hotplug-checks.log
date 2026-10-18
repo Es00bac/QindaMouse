@@ -1,0 +1,16 @@
+test_late_permissions_retry_without_replug (tests.test_discovery.HotplugTests.test_late_permissions_retry_without_replug) ... ok
+test_physical_mouse_takes_over_a_clean_demo_but_preserves_staged_edits (tests.test_discovery.HotplugTests.test_physical_mouse_takes_over_a_clean_demo_but_preserves_staged_edits) ... ok
+test_receiver_pairing_appears_without_usb_topology_change (tests.test_discovery.HotplugTests.test_receiver_pairing_appears_without_usb_topology_change) ... ok
+test_reused_hidraw_path_reopens_a_new_kernel_connection (tests.test_discovery.HotplugTests.test_reused_hidraw_path_reopens_a_new_kernel_connection) ... ok
+test_transient_scan_error_preserves_connected_mouse (tests.test_discovery.HotplugTests.test_transient_scan_error_preserves_connected_mouse) ... ok
+test_connection_generation_and_acl_change_both_change_signature (tests.test_discovery.PhysicalDiscoveryTests.test_connection_generation_and_acl_change_both_change_signature) ... ok
+test_failed_driver_initialization_closes_its_transport (tests.test_discovery.PhysicalDiscoveryTests.test_failed_driver_initialization_closes_its_transport) ... ok
+test_identical_mice_with_empty_or_duplicate_serials_are_separate (tests.test_discovery.PhysicalDiscoveryTests.test_identical_mice_with_empty_or_duplicate_serials_are_separate) ... ok
+test_missing_required_interface_or_revision_is_not_a_match (tests.test_discovery.PhysicalDiscoveryTests.test_missing_required_interface_or_revision_is_not_a_match) ... ok
+test_rebrand_product_ranking_is_local_to_one_physical_mouse (tests.test_discovery.PhysicalDiscoveryTests.test_rebrand_product_ranking_is_local_to_one_physical_mouse) ... ok
+test_receiver_cache_does_not_survive_reused_node_after_replug (tests.test_discovery.PhysicalDiscoveryTests.test_receiver_cache_does_not_survive_reused_node_after_replug) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.322s
+
+OK

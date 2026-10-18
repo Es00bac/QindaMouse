@@ -1,0 +1,299 @@
+>>> Creating Manifest for ~/work_space/QindaGentoo-qindamouse-finish/app-misc/qindamouse
+ * Adjusting permissions for FEATURES=userpriv: '/var/tmp/qindamouse-hotplug-20261018/portage/.distcc'
+ * Adjusting permissions for FEATURES=userpriv: '/var/tmp/qindamouse-hotplug-20261018/portage/.distcc/lock'
+ * Adjusting permissions for FEATURES=userpriv: '/var/tmp/qindamouse-hotplug-20261018/portage/.distcc/state'
+ [32m*[0m Using python3.14 to build
+>>> Unpacking source...
+ [32m*[0m Repository id: home_cabewse_git_QindaMouse.git
+ [32m*[0m To override fetched repository properties, use:
+ [32m*[0m   EGIT_OVERRIDE_REPO_HOME_CABEWSE_GIT_QINDAMOUSE
+ [32m*[0m   EGIT_OVERRIDE_BRANCH_HOME_CABEWSE_GIT_QINDAMOUSE
+ [32m*[0m   EGIT_OVERRIDE_COMMIT_HOME_CABEWSE_GIT_QINDAMOUSE
+ [32m*[0m   EGIT_OVERRIDE_COMMIT_DATE_HOME_CABEWSE_GIT_QINDAMOUSE
+ [32m*[0m 
+ [32m*[0m Fetching file://~/git/QindaMouse.git ...
+git fetch file://~/git/QindaMouse.git +refs/heads/fix/hotplug-basilisk-20261018:refs/heads/fix/hotplug-basilisk-20261018
+remote: Enumerating objects: 145, done.        
+remote: Counting objects:   0% (1/145)        remote: Counting objects:   1% (2/145)        remote: Counting objects:   2% (3/145)        remote: Counting objects:   3% (5/145)        remote: Counting objects:   4% (6/145)        remote: Counting objects:   5% (8/145)        remote: Counting objects:   6% (9/145)        remote: Counting objects:   7% (11/145)        remote: Counting objects:   8% (12/145)        remote: Counting objects:   9% (14/145)        remote: Counting objects:  10% (15/145)        remote: Counting objects:  11% (16/145)        remote: Counting objects:  12% (18/145)        remote: Counting objects:  13% (19/145)        remote: Counting objects:  14% (21/145)        remote: Counting objects:  15% (22/145)        remote: Counting objects:  16% (24/145)        remote: Counting objects:  17% (25/145)        remote: Counting objects:  18% (27/145)        remote: Counting objects:  19% (28/145)        remote: Counting objects:  20% (29/145)        remote: Counting objects:  21% (31/145)        remote: Counting objects:  22% (32/145)        remote: Counting objects:  23% (34/145)        remote: Counting objects:  24% (35/145)        remote: Counting objects:  25% (37/145)        remote: Counting objects:  26% (38/145)        remote: Counting objects:  27% (40/145)        remote: Counting objects:  28% (41/145)        remote: Counting objects:  29% (43/145)        remote: Counting objects:  30% (44/145)        remote: Counting objects:  31% (45/145)        remote: Counting objects:  32% (47/145)        remote: Counting objects:  33% (48/145)        remote: Counting objects:  34% (50/145)        remote: Counting objects:  35% (51/145)        remote: Counting objects:  36% (53/145)        remote: Counting objects:  37% (54/145)        remote: Counting objects:  38% (56/145)        remote: Counting objects:  39% (57/145)        remote: Counting objects:  40% (58/145)        remote: Counting objects:  41% (60/145)        remote: Counting objects:  42% (61/145)        remote: Counting objects:  43% (63/145)        remote: Counting objects:  44% (64/145)        remote: Counting objects:  45% (66/145)        remote: Counting objects:  46% (67/145)        remote: Counting objects:  47% (69/145)        remote: Counting objects:  48% (70/145)        remote: Counting objects:  49% (72/145)        remote: Counting objects:  50% (73/145)        remote: Counting objects:  51% (74/145)        remote: Counting objects:  52% (76/145)        remote: Counting objects:  53% (77/145)        remote: Counting objects:  54% (79/145)        remote: Counting objects:  55% (80/145)        remote: Counting objects:  56% (82/145)        remote: Counting objects:  57% (83/145)        remote: Counting objects:  58% (85/145)        remote: Counting objects:  59% (86/145)        remote: Counting objects:  60% (87/145)        remote: Counting objects:  61% (89/145)        remote: Counting objects:  62% (90/145)        remote: Counting objects:  63% (92/145)        remote: Counting objects:  64% (93/145)        remote: Counting objects:  65% (95/145)        remote: Counting objects:  66% (96/145)        remote: Counting objects:  67% (98/145)        remote: Counting objects:  68% (99/145)        remote: Counting objects:  69% (101/145)        remote: Counting objects:  70% (102/145)        remote: Counting objects:  71% (103/145)        remote: Counting objects:  72% (105/145)        remote: Counting objects:  73% (106/145)        remote: Counting objects:  74% (108/145)        remote: Counting objects:  75% (109/145)        remote: Counting objects:  76% (111/145)        remote: Counting objects:  77% (112/145)        remote: Counting objects:  78% (114/145)        remote: Counting objects:  79% (115/145)        remote: Counting objects:  80% (116/145)        remote: Counting objects:  81% (118/145)        remote: Counting objects:  82% (119/145)        remote: Counting objects:  83% (121/145)        remote: Counting objects:  84% (122/145)        remote: Counting objects:  85% (124/145)        remote: Counting objects:  86% (125/145)        remote: Counting objects:  87% (127/145)        remote: Counting objects:  88% (128/145)        remote: Counting objects:  89% (130/145)        remote: Counting objects:  90% (131/145)        remote: Counting objects:  91% (132/145)        remote: Counting objects:  92% (134/145)        remote: Counting objects:  93% (135/145)        remote: Counting objects:  94% (137/145)        remote: Counting objects:  95% (138/145)        remote: Counting objects:  96% (140/145)        remote: Counting objects:  97% (141/145)        remote: Counting objects:  98% (143/145)        remote: Counting objects:  99% (144/145)        remote: Counting objects: 100% (145/145)        remote: Counting objects: 100% (145/145), done.        
+remote: Compressing objects:   1% (1/98)        remote: Compressing objects:   2% (2/98)        remote: Compressing objects:   3% (3/98)        remote: Compressing objects:   4% (4/98)        remote: Compressing objects:   5% (5/98)        remote: Compressing objects:   6% (6/98)        remote: Compressing objects:   7% (7/98)        remote: Compressing objects:   8% (8/98)        remote: Compressing objects:   9% (9/98)        remote: Compressing objects:  10% (10/98)        remote: Compressing objects:  11% (11/98)        remote: Compressing objects:  12% (12/98)        remote: Compressing objects:  13% (13/98)        remote: Compressing objects:  14% (14/98)        remote: Compressing objects:  15% (15/98)        remote: Compressing objects:  16% (16/98)        remote: Compressing objects:  17% (17/98)        remote: Compressing objects:  18% (18/98)        remote: Compressing objects:  19% (19/98)        remote: Compressing objects:  20% (20/98)        remote: Compressing objects:  21% (21/98)        remote: Compressing objects:  22% (22/98)        remote: Compressing objects:  23% (23/98)        remote: Compressing objects:  24% (24/98)        remote: Compressing objects:  25% (25/98)        remote: Compressing objects:  26% (26/98)        remote: Compressing objects:  27% (27/98)        remote: Compressing objects:  28% (28/98)        remote: Compressing objects:  29% (29/98)        remote: Compressing objects:  30% (30/98)        remote: Compressing objects:  31% (31/98)        remote: Compressing objects:  32% (32/98)        remote: Compressing objects:  33% (33/98)        remote: Compressing objects:  34% (34/98)        remote: Compressing objects:  35% (35/98)        remote: Compressing objects:  36% (36/98)        remote: Compressing objects:  37% (37/98)        remote: Compressing objects:  38% (38/98)        remote: Compressing objects:  39% (39/98)        remote: Compressing objects:  40% (40/98)        remote: Compressing objects:  41% (41/98)        remote: Compressing objects:  42% (42/98)        remote: Compressing objects:  43% (43/98)        remote: Compressing objects:  44% (44/98)        remote: Compressing objects:  45% (45/98)        remote: Compressing objects:  46% (46/98)        remote: Compressing objects:  47% (47/98)        remote: Compressing objects:  48% (48/98)        remote: Compressing objects:  50% (49/98)        remote: Compressing objects:  51% (50/98)        remote: Compressing objects:  52% (51/98)        remote: Compressing objects:  53% (52/98)        remote: Compressing objects:  54% (53/98)        remote: Compressing objects:  55% (54/98)        remote: Compressing objects:  56% (55/98)        remote: Compressing objects:  57% (56/98)        remote: Compressing objects:  58% (57/98)        remote: Compressing objects:  59% (58/98)        remote: Compressing objects:  60% (59/98)        remote: Compressing objects:  61% (60/98)        remote: Compressing objects:  62% (61/98)        remote: Compressing objects:  63% (62/98)        remote: Compressing objects:  64% (63/98)        remote: Compressing objects:  65% (64/98)        remote: Compressing objects:  66% (65/98)        remote: Compressing objects:  67% (66/98)        remote: Compressing objects:  68% (67/98)        remote: Compressing objects:  69% (68/98)        remote: Compressing objects:  70% (69/98)        remote: Compressing objects:  71% (70/98)        remote: Compressing objects:  72% (71/98)        remote: Compressing objects:  73% (72/98)        remote: Compressing objects:  74% (73/98)        remote: Compressing objects:  75% (74/98)        remote: Compressing objects:  76% (75/98)        remote: Compressing objects:  77% (76/98)        remote: Compressing objects:  78% (77/98)        remote: Compressing objects:  79% (78/98)        remote: Compressing objects:  80% (79/98)        remote: Compressing objects:  81% (80/98)        remote: Compressing objects:  82% (81/98)        remote: Compressing objects:  83% (82/98)        remote: Compressing objects:  84% (83/98)        remote: Compressing objects:  85% (84/98)        remote: Compressing objects:  86% (85/98)        remote: Compressing objects:  87% (86/98)        remote: Compressing objects:  88% (87/98)        remote: Compressing objects:  89% (88/98)        remote: Compressing objects:  90% (89/98)        remote: Compressing objects:  91% (90/98)        remote: Compressing objects:  92% (91/98)        remote: Compressing objects:  93% (92/98)        remote: Compressing objects:  94% (93/98)        remote: Compressing objects:  95% (94/98)        remote: Compressing objects:  96% (95/98)        remote: Compressing objects:  97% (96/98)        remote: Compressing objects:  98% (97/98)        remote: Compressing objects: 100% (98/98)        remote: Compressing objects: 100% (98/98), done.        
+Unpacking objects:   1% (1/98)Unpacking objects:   2% (2/98)Unpacking objects:   3% (3/98)Unpacking objects:   4% (4/98)Unpacking objects:   5% (5/98)Unpacking objects:   6% (6/98)Unpacking objects:   7% (7/98)Unpacking objects:   8% (8/98)Unpacking objects:   9% (9/98)Unpacking objects:  10% (10/98)Unpacking objects:  11% (11/98)Unpacking objects:  12% (12/98)Unpacking objects:  13% (13/98)Unpacking objects:  14% (14/98)Unpacking objects:  15% (15/98)Unpacking objects:  16% (16/98)Unpacking objects:  17% (17/98)Unpacking objects:  18% (18/98)Unpacking objects:  19% (19/98)Unpacking objects:  20% (20/98)Unpacking objects:  21% (21/98)Unpacking objects:  22% (22/98)Unpacking objects:  23% (23/98)Unpacking objects:  24% (24/98)Unpacking objects:  25% (25/98)Unpacking objects:  26% (26/98)Unpacking objects:  27% (27/98)Unpacking objects:  28% (28/98)Unpacking objects:  29% (29/98)Unpacking objects:  30% (30/98)Unpacking objects:  31% (31/98)Unpacking objects:  32% (32/98)Unpacking objects:  33% (33/98)Unpacking objects:  34% (34/98)Unpacking objects:  35% (35/98)Unpacking objects:  36% (36/98)Unpacking objects:  37% (37/98)Unpacking objects:  38% (38/98)Unpacking objects:  39% (39/98)Unpacking objects:  40% (40/98)remote: Total 98 (delta 73), reused 0 (delta 0), pack-reused 0 (from 0)        
+Unpacking objects:  41% (41/98)Unpacking objects:  42% (42/98)Unpacking objects:  43% (43/98)Unpacking objects:  44% (44/98)Unpacking objects:  45% (45/98)Unpacking objects:  46% (46/98)Unpacking objects:  47% (47/98)Unpacking objects:  48% (48/98)Unpacking objects:  50% (49/98)Unpacking objects:  51% (50/98)Unpacking objects:  52% (51/98)Unpacking objects:  53% (52/98)Unpacking objects:  54% (53/98)Unpacking objects:  55% (54/98)Unpacking objects:  56% (55/98)Unpacking objects:  57% (56/98)Unpacking objects:  58% (57/98)Unpacking objects:  59% (58/98)Unpacking objects:  60% (59/98)Unpacking objects:  61% (60/98)Unpacking objects:  62% (61/98)Unpacking objects:  63% (62/98)Unpacking objects:  64% (63/98)Unpacking objects:  65% (64/98)Unpacking objects:  66% (65/98)Unpacking objects:  67% (66/98)Unpacking objects:  68% (67/98)Unpacking objects:  69% (68/98)Unpacking objects:  70% (69/98)Unpacking objects:  71% (70/98)Unpacking objects:  72% (71/98)Unpacking objects:  73% (72/98)Unpacking objects:  74% (73/98)Unpacking objects:  75% (74/98)Unpacking objects:  76% (75/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  77% (76/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  78% (77/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  79% (78/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  80% (79/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  81% (80/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  82% (81/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  83% (82/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  84% (83/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  85% (84/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  86% (85/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  87% (86/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  88% (87/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  89% (88/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  90% (89/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  91% (90/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  92% (91/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  93% (92/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  94% (93/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  95% (94/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  96% (95/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  97% (96/98), 414.33 KiB | 481.00 KiB/sUnpacking objects:  98% (97/98), 414.33 KiB | 481.00 KiB/sUnpacking objects: 100% (98/98), 414.33 KiB | 481.00 KiB/sUnpacking objects: 100% (98/98), 417.94 KiB | 472.00 KiB/s, done.
+From file://~/git/QindaMouse
+ * [new branch]      fix/hotplug-basilisk-20261018 -> fix/hotplug-basilisk-20261018
+git update-ref --no-deref refs/git-r3/app-misc/qindamouse/0/__main__ 5421e0a8deebd67051b889efa252e0a1fad6f384
+ [32m*[0m Checking out file://~/git/QindaMouse.git to /var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/work/qindamouse-0.1.0_p20261017 ...
+git checkout --quiet 5421e0a8deebd67051b889efa252e0a1fad6f384
+GIT update -->
+   repository:               file://~/git/QindaMouse.git
+   updating from commit:     a2d6f3e29f1283bd3725cf5a5e9f260f8fe7313b
+   to commit:                5421e0a8deebd67051b889efa252e0a1fad6f384
+ .../detection-20261018/basilisk-illustration.png   |  Bin 0 -> 219176 bytes
+ .../alternate-view-check.log                       |    6 +
+ artifacts/illustrations-20261017/art-checks.log    |   19 +
+ artifacts/illustrations-20261017/catalogue-01.png  |  Bin 0 -> 320443 bytes
+ artifacts/illustrations-20261017/catalogue-02.png  |  Bin 0 -> 382660 bytes
+ artifacts/illustrations-20261017/catalogue-03.png  |  Bin 0 -> 392770 bytes
+ artifacts/illustrations-20261017/catalogue-04.png  |  Bin 0 -> 473560 bytes
+ artifacts/illustrations-20261017/catalogue-05.png  |  Bin 0 -> 511809 bytes
+ artifacts/illustrations-20261017/catalogue-06.png  |  Bin 0 -> 91326 bytes
+ .../illustrations-20261017/corrections-checks.log  |   16 +
+ .../illustrations-20261017/deathadder-checks.log   |    1 +
+ .../final-regeneration-checks.log                  |    3 +
+ .../illustrations-20261017/gallery-checks.log      |  128 ++
+ artifacts/illustrations-20261017/gui-checks.log    |   28 +
+ artifacts/illustrations-20261017/index.html        |    1 +
+ artifacts/illustrations-20261017/manifest.json     | 1197 +++++++++++++
+ .../illustrations-20261017/mmo-layout-checks.log   |    2 +
+ .../illustrations-20261017/offline-checks.log      |  583 +++++++
+ .../illustrations-20261017/package-cli-smoke.log   |    4 +
+ .../illustrations-20261017/package-gui-smoke.log   |    1 +
+ .../illustrations-20261017/package-payload.json    | 1761 ++++++++++++++++++++
+ .../illustrations-20261017/packaged-venus-pro.png  |  Bin 0 -> 155544 bytes
+ artifacts/illustrations-20261017/pkgcheck.log      |    7 +
+ .../illustrations-20261017/pointer-checks.log      |    7 +
+ artifacts/illustrations-20261017/portage-stage.log |  783 +++++++++
+ .../previews/asus-rog-gladius-ii-core.png          |  Bin 0 -> 96284 bytes
+ .../previews/asus-rog-gladius-ii-origin-cod.png    |  Bin 0 -> 99847 bytes
+ .../previews/asus-rog-gladius-ii-origin-pnk.png    |  Bin 0 -> 101439 bytes
+ .../previews/asus-rog-gladius-ii-origin.png        |  Bin 0 -> 99682 bytes
+ .../previews/asus-rog-gladius-ii-wireless.png      |  Bin 0 -> 96745 bytes
+ .../previews/asus-rog-gladius-ii.png               |  Bin 0 -> 100833 bytes
+ .../previews/asus-rog-pugio-ii.png                 |  Bin 0 -> 251811 bytes
+ .../previews/asus-rog-pugio.png                    |  Bin 0 -> 118284 bytes
+ .../previews/asus-rog-spatha-wireless.png          |  Bin 0 -> 168268 bytes
+ .../previews/asus-rog-spatha.png                   |  Bin 0 -> 167459 bytes
+ .../previews/asus-rog-strix-carry.png              |  Bin 0 -> 67162 bytes
+ .../previews/asus-rog-strix-impact-ii.png          |  Bin 0 -> 153967 bytes
+ .../previews/asus-tuf-gaming-m3.png                |  Bin 0 -> 115876 bytes
+ .../previews/asus-tuf-gaming-m5.png                |  Bin 0 -> 75362 bytes
+ .../previews/atk-a9-pro-max.png                    |  Bin 0 -> 66388 bytes
+ .../previews/atk-a9-ultra.png                      |  Bin 0 -> 65828 bytes
+ .../illustrations-20261017/previews/atk-a9.png     |  Bin 0 -> 65298 bytes
+ .../previews/atk-dragonfly-f1.png                  |  Bin 0 -> 65850 bytes
+ .../illustrations-20261017/previews/atk-f1-pro.png |  Bin 0 -> 65100 bytes
+ .../previews/atk-f1-ultra.png                      |  Bin 0 -> 64416 bytes
+ .../illustrations-20261017/previews/atk-x1-pro.png |  Bin 0 -> 65395 bytes
+ .../previews/atk-x1-ultimate.png                   |  Bin 0 -> 65073 bytes
+ .../previews/atk-x1-ultra.png                      |  Bin 0 -> 65408 bytes
+ .../previews/attackshark-r1.png                    |  Bin 0 -> 55019 bytes
+ .../previews/attackshark-x3.png                    |  Bin 0 -> 73207 bytes
+ .../previews/corsair-dark-core-rgb-pro-se.png      |  Bin 0 -> 112688 bytes
+ .../previews/corsair-dark-core-rgb-pro.png         |  Bin 0 -> 112305 bytes
+ .../previews/corsair-glaive-rgb-pro.png            |  Bin 0 -> 156982 bytes
+ .../previews/corsair-glaive-rgb.png                |  Bin 0 -> 121423 bytes
+ .../previews/corsair-harpoon-rgb-pro.png           |  Bin 0 -> 84587 bytes
+ .../previews/corsair-harpoon-rgb-wireless.png      |  Bin 0 -> 94137 bytes
+ .../previews/corsair-harpoon-rgb.png               |  Bin 0 -> 84294 bytes
+ .../previews/corsair-ironclaw-rgb-wireless.png     |  Bin 0 -> 78785 bytes
+ .../previews/corsair-ironclaw-rgb.png              |  Bin 0 -> 142540 bytes
+ .../previews/corsair-katar-elite-wireless.png      |  Bin 0 -> 129403 bytes
+ .../previews/corsair-katar-pro-wireless.png        |  Bin 0 -> 92274 bytes
+ .../previews/corsair-katar-pro-xt.png              |  Bin 0 -> 112126 bytes
+ .../previews/corsair-katar-pro.png                 |  Bin 0 -> 111790 bytes
+ .../previews/corsair-katar.png                     |  Bin 0 -> 47840 bytes
+ .../previews/corsair-m55-rgb-pro.png               |  Bin 0 -> 139391 bytes
+ .../previews/corsair-m65-pro-rgb.png               |  Bin 0 -> 99694 bytes
+ .../previews/corsair-m65-rgb-elite-ig.png          |  Bin 0 -> 101342 bytes
+ .../previews/corsair-m65-rgb-elite.png             |  Bin 0 -> 101268 bytes
+ .../corsair-m65-rgb-ultra-wireless-white.png       |  Bin 0 -> 130179 bytes
+ .../previews/corsair-m65-rgb-ultra-wireless.png    |  Bin 0 -> 129701 bytes
+ .../previews/corsair-m65-rgb-ultra.png             |  Bin 0 -> 128810 bytes
+ .../previews/corsair-m65-rgb.png                   |  Bin 0 -> 97659 bytes
+ .../previews/corsair-nightsword-rgb.png            |  Bin 0 -> 156012 bytes
+ .../previews/corsair-sabre-pro.png                 |  Bin 0 -> 114891 bytes
+ .../previews/corsair-sabre-rgb-laser.png           |  Bin 0 -> 87711 bytes
+ .../previews/corsair-sabre-rgb-optical.png         |  Bin 0 -> 88177 bytes
+ .../previews/corsair-sabre-rgb-pro-wireless.png    |  Bin 0 -> 112502 bytes
+ .../previews/corsair-sabre-rgb-pro.png             |  Bin 0 -> 88815 bytes
+ .../previews/corsair-sabre-rgb.png                 |  Bin 0 -> 87425 bytes
+ .../previews/corsair-sabre.png                     |  Bin 0 -> 86930 bytes
+ .../previews/corsair-scimitar-pro-rgb.png          |  Bin 0 -> 138193 bytes
+ .../previews/corsair-scimitar-rgb-elite.png        |  Bin 0 -> 138371 bytes
+ .../previews/corsair-scimitar.png                  |  Bin 0 -> 138589 bytes
+ .../previews/delux-m800-m900-pro-3395.png          |  Bin 0 -> 102424 bytes
+ .../previews/delux-m800-m900-pro-3950.png          |  Bin 0 -> 102200 bytes
+ .../previews/fantech-aria-xd7.png                  |  Bin 0 -> 77461 bytes
+ .../previews/glorious-model-o.png                  |  Bin 0 -> 134551 bytes
+ .../previews/logitech-g-pro-wireless.png           |  Bin 0 -> 134721 bytes
+ .../previews/logitech-g203.png                     |  Bin 0 -> 81672 bytes
+ .../previews/logitech-g305.png                     |  Bin 0 -> 89371 bytes
+ .../previews/logitech-g403.png                     |  Bin 0 -> 68762 bytes
+ .../previews/logitech-g502-hero.png                |  Bin 0 -> 125437 bytes
+ .../previews/logitech-g502-lightspeed.png          |  Bin 0 -> 126130 bytes
+ .../previews/logitech-g502-x-plus.png              |  Bin 0 -> 158313 bytes
+ .../previews/logitech-g502-x.png                   |  Bin 0 -> 131544 bytes
+ .../previews/logitech-g600.png                     |  Bin 0 -> 167432 bytes
+ .../previews/logitech-g703.png                     |  Bin 0 -> 68758 bytes
+ .../previews/logitech-g903.png                     |  Bin 0 -> 174006 bytes
+ .../previews/logitech-pro-x-superlight-2.png       |  Bin 0 -> 79878 bytes
+ .../previews/logitech-pro-x-superlight.png         |  Bin 0 -> 79618 bytes
+ .../previews/madcatz-mmo-7-plus.png                |  Bin 0 -> 182208 bytes
+ .../previews/pulsar-x2-crazylight.png              |  Bin 0 -> 143911 bytes
+ .../previews/pulsar-xlite-crazylight.png           |  Bin 0 -> 146755 bytes
+ .../previews/razer-basilisk-v3-pro.png             |  Bin 0 -> 232519 bytes
+ .../previews/razer-deathadder-v3-pro.png           |  Bin 0 -> 51998 bytes
+ .../previews/razer-naga-pro.png                    |  Bin 0 -> 239059 bytes
+ .../previews/razer-naga-v2-hyperspeed.png          |  Bin 0 -> 153015 bytes
+ .../previews/razer-naga-v2-pro.png                 |  Bin 0 -> 235512 bytes
+ .../previews/redragon-2710-g.png                   |  Bin 0 -> 67961 bytes
+ .../previews/redragon-2710-h.png                   |  Bin 0 -> 67818 bytes
+ .../previews/redragon-2732-3327.png                |  Bin 0 -> 67650 bytes
+ .../previews/redragon-2776-3327.png                |  Bin 0 -> 65803 bytes
+ .../previews/redragon-2819.png                     |  Bin 0 -> 81290 bytes
+ .../previews/redragon-2858.png                     |  Bin 0 -> 171043 bytes
+ .../previews/redragon-2866-3327.png                |  Bin 0 -> 132929 bytes
+ .../previews/redragon-2890.png                     |  Bin 0 -> 93429 bytes
+ .../previews/redragon-2903-1.png                   |  Bin 0 -> 128399 bytes
+ .../previews/redragon-2903-3389.png                |  Bin 0 -> 129251 bytes
+ .../previews/redragon-2903-3395.png                |  Bin 0 -> 129270 bytes
+ .../previews/redragon-2903-3399.png                |  Bin 0 -> 129066 bytes
+ .../previews/redragon-2915.png                     |  Bin 0 -> 133963 bytes
+ .../previews/redragon-2928.png                     |  Bin 0 -> 211096 bytes
+ .../previews/redragon-2931-a-v1.png                |  Bin 0 -> 185489 bytes
+ .../previews/redragon-2935-3395.png                |  Bin 0 -> 125162 bytes
+ .../previews/redragon-emperor.png                  |  Bin 0 -> 84753 bytes
+ .../previews/redragon-lavawolf.png                 |  Bin 0 -> 138394 bytes
+ .../previews/redragon-legend-2.png                 |  Bin 0 -> 167568 bytes
+ .../previews/redragon-m711-cobra-fps-2.png         |  Bin 0 -> 69120 bytes
+ .../previews/redragon-m711-cobra-fps.png           |  Bin 0 -> 68831 bytes
+ .../previews/redragon-m711-cobra.png               |  Bin 0 -> 68321 bytes
+ .../previews/redragon-m715.png                     |  Bin 0 -> 61292 bytes
+ .../previews/redragon-m716.png                     |  Bin 0 -> 68615 bytes
+ .../previews/redragon-m719-invader.png             |  Bin 0 -> 65654 bytes
+ .../previews/redragon-m720-rgb.png                 |  Bin 0 -> 78077 bytes
+ .../previews/redragon-m721-rgb.png                 |  Bin 0 -> 81575 bytes
+ .../previews/redragon-m808-rgb.png                 |  Bin 0 -> 220531 bytes
+ .../previews/redragon-m908-impact.png              |  Bin 0 -> 124908 bytes
+ .../previews/redragon-m910-ranger.png              |  Bin 0 -> 81883 bytes
+ .../previews/redragon-m913.png                     |  Bin 0 -> 119780 bytes
+ .../previews/redragon-m990-legend.png              |  Bin 0 -> 168409 bytes
+ .../previews/redragon-m998-rgb.png                 |  Bin 0 -> 220548 bytes
+ .../previews/redragon-perdition-3.png              |  Bin 0 -> 109890 bytes
+ .../previews/redragon-perdition.png                |  Bin 0 -> 109623 bytes
+ .../previews/redragon-tiger.png                    |  Bin 0 -> 77910 bytes
+ .../previews/trust-gxt-970.png                     |  Bin 0 -> 112734 bytes
+ .../previews/utechsmart-venus-mmo.png              |  Bin 0 -> 137996 bytes
+ .../previews/utechsmart-venus-pro.png              |  Bin 0 -> 164526 bytes
+ .../previews/vxe-r1-3950.png                       |  Bin 0 -> 59713 bytes
+ .../illustrations-20261017/previews/vxe-r1-pro.png |  Bin 0 -> 59146 bytes
+ .../illustrations-20261017/previews/vxe-r1-se.png  |  Bin 0 -> 59082 bytes
+ .../previews/vxe-r1-ultra.png                      |  Bin 0 -> 59192 bytes
+ .../illustrations-20261017/previews/vxe-r1.png     |  Bin 0 -> 58622 bytes
+ .../illustrations-20261017/reference-checks.log    |    8 +
+ .../illustrations-20261017/regeneration-checks.log |    6 +
+ .../illustrations-20261017/settings-integrity.json |   10 +
+ artifacts/illustrations-20261017/source-checks.log |    1 +
+ .../illustrations-20261017/source-integrity.json   | 1148 +++++++++++++
+ artifacts/illustrations-20261017/verify_package.py |   37 +
+ docs/ART.md                                        |    8 +-
+ docs/ART_MODELS.md                                 |   24 +
+ docs/DEVICES.md                                    |    3 +-
+ docs/USB_CONNECTIONS.md                            |   44 +
+ docs/protocols/razer-basilisk-v3.md                |   81 +
+ docs/protocols/razer.md                            |    9 +
+ docs/verification/basilisk-v3-source.json          |  359 ++++
+ docs/verification/illustrations-20261017.md        |   98 ++
+ docs/verification/razer-collections-20261018.json  |  163 ++
+ packaging/linux/70-qindamouse-input.rules          |    1 +
+ packaging/linux/70-qindamouse.rules                |    2 +
+ qindamouse/actions.py                              |    1 +
+ qindamouse/art/razer-basilisk-v3.svg               |   46 +
+ qindamouse/channel.py                              |   69 +
+ qindamouse/devices/razer-basilisk-v3-pro.json      |   27 +-
+ qindamouse/devices/razer-basilisk-v3.json          |  344 ++++
+ qindamouse/devices/razer-deathadder-v3-pro.json    |   27 +-
+ qindamouse/devices/razer-naga-pro.json             |   20 +-
+ qindamouse/devices/razer-naga-v2-hyperspeed.json   |   17 +-
+ qindamouse/devices/razer-naga-v2-pro.json          |   27 +-
+ qindamouse/driver.py                               |   35 +-
+ qindamouse/drivers/__init__.py                     |    2 +-
+ qindamouse/drivers/razer.py                        |   17 +-
+ qindamouse/drivers/razer_protocol25.py             |  320 ++++
+ qindamouse/hidraw.py                               |   21 +-
+ qindamouse/model.py                                |   10 +-
+ qindamouse/registry.py                             |   55 +-
+ qindamouse/service.py                              |   24 +-
+ qindamouse/session.py                              |    2 +-
+ qindamouse/transport.py                            |   25 +-
+ qindamouse/ui/backend.py                           |   77 +-
+ qindamouse/ui/present.py                           |    6 +-
+ qindamouse/usb_access.py                           |   52 +
+ .../razer-basilisk-v3/acceleration-on.json         |   31 +
+ tests/fixtures/razer-basilisk-v3/current-xy.json   |   31 +
+ .../fixtures/razer-basilisk-v3/dpi-two-stages.json |   31 +
+ .../fixtures/razer-basilisk-v3/hypershift-key.json |   31 +
+ tests/fixtures/razer-basilisk-v3/live-read.json    |    6 +
+ tests/fixtures/razer-basilisk-v3/normal-key.json   |   31 +
+ tests/fixtures/razer-basilisk-v3/polling-125.json  |   31 +
+ .../fixtures/razer-basilisk-v3/smart-reel-on.json  |   31 +
+ tests/fixtures/razer-basilisk-v3/wheel-free.json   |   31 +
+ tests/test_channel.py                              |   94 ++
+ tests/test_discovery.py                            |  169 ++
+ tests/test_driver_razer.py                         |   19 +-
+ tests/test_driver_razer_basilisk.py                |  181 ++
+ tests/test_hidraw.py                               |    2 +
+ tests/test_input_service.py                        |   35 +
+ tools/analyze_razer_webhid.cjs                     |   78 +
+ tools/artgen/gallery.py                            |    4 +-
+ tools/artgen/import_models.py                      |    2 +
+ tools/artgen/models/catalogue.json                 |    2 +-
+ tools/artgen/reviewed.py                           |   17 +
+ tools/razer_webhid_reference.cjs                   |   34 +
+ 212 files changed, 8545 insertions(+), 119 deletions(-)
+>>> Source unpacked in /var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/work
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.unpacked' to force unpack.
+>>> Preparing source in /var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/work/qindamouse-0.1.0_p20261017 ...
+>>> Source prepared.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.prepared' to force prepare.
+>>> Configuring source in /var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/work/qindamouse-0.1.0_p20261017 ...
+>>> Source configured.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.prepared' to force prepare.
+>>> It appears that 'configure' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.configured' to force configure.
+>>> Compiling source in /var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/work/qindamouse-0.1.0_p20261017 ...
+>>> Source compiled.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.prepared' to force prepare.
+>>> It appears that 'configure' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.configured' to force configure.
+>>> It appears that 'compile' has already executed for 'qindamouse-0.1.0_p20261017-r3'; skipping.
+>>> Remove '/var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/.compiled' to force compile.
+ [32m*[0m Skipping make test/check due to ebuild restriction.
+>>> Test phase [disabled because of RESTRICT=test]: app-misc/qindamouse-0.1.0_p20261017-r3
+
+>>> Install app-misc/qindamouse-0.1.0_p20261017-r3 into /var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/image
+ [32m*[0m Optimizing Python modules in /usr/share/qindamouse
+>>> Completed installing app-misc/qindamouse-0.1.0_p20261017-r3 into /var/tmp/qindamouse-hotplug-20261018/portage/app-misc/qindamouse-0.1.0_p20261017-r3/image
+
+ [32m*[0m Final size of build directory: 98512 KiB (96.2 MiB)
+ [32m*[0m Final size of installed tree:  27188 KiB (26.5 MiB)
+
