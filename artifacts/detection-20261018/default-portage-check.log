@@ -1,0 +1,12 @@
+[desktop] Local copy of remote index is up-to-date and will be used.
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies  ... ... done!
+Dependency resolution took 11.36 s (backtrack: 0/20).
+
+[ebuild   R   ~] app-misc/qindamouse-0.1.0_p20261017-r4 
+
+ * IMPORTANT: 2 news items need reading for repository 'gentoo'.
+ * Use eselect news read to view new items.
+

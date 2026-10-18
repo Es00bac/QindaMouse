@@ -53,6 +53,7 @@ was launched for this work.
 | Installed GUI | Connected Basilisk, live DPI/polling and wheel controls, no staged changes. [Screenshot](../../artifacts/detection-20261018/installed-basilisk-performance.png) |
 | Artwork | Own wired V3 manual geometry, cap joint, thumb trigger and underside switch. [Preview](../../artifacts/detection-20261018/basilisk-illustration.png) |
 | Overlay metadata | `pkgcheck scan --exit error` passed. Python 3.15/VCS visibility and redundant slash-strip advisories are nonblocking. [Log](../../artifacts/detection-20261018/pkgcheck-r4.log) |
+| Normal Portage selection | The synchronized standard overlay resolves r4 with `gui,input-service,-test`, without a temporary overlay or keyword override. [Log](../../artifacts/detection-20261018/default-portage-check.log) |
 
 ## Portage delivery
 
