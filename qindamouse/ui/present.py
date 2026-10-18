@@ -280,6 +280,7 @@ def art_views(spec: DeviceSpec, bounds) -> list[dict]:
                 role = e.role
             elements.append({"id": e.id, "role": role, "ref": e.ref, "d": e.d,
                              "tone": e.tone, "stroke": e.stroke,
+                             "overlay": e.overlay,
                              "bounds": bounds(e.id) if e.id else None})
         out.append({
             "name": name, "label": VIEW_LABELS.get(name, name.title()), "box": list(view.box),

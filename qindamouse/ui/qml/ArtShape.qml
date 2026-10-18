@@ -63,7 +63,7 @@ Shape {
         case "dark": return Tk.Theme.mix(Tk.Theme.color.bg, Tk.Theme.color.panel, 0.3)
         case "accent": return Tk.Theme.alpha(accent, 0.28)
         case "glass": return Tk.Theme.alpha(Tk.Theme.color.text, 0.06)
-        case "line": return "transparent"
+        case "line": return Tk.Theme.mix(Tk.Theme.color.border, Tk.Theme.color.text, 0.22)
         default: return Tk.Theme.mix(Tk.Theme.color.panel, Tk.Theme.color.text, 0.06)   // panel
         }
     }
@@ -102,6 +102,7 @@ Shape {
     readonly property color fill: {
         if (isZone) return Tk.Theme.mix(unlit, lightColor, level)
         if (!isButton) return toneFill
+        if (element.overlay) return Tk.Theme.alpha(accent, selected ? 0.24 : hot ? 0.14 : 0)
         return Tk.Theme.mix(toneFill, accent, selected ? 0.24 : hot ? 0.16 : 0)
     }
     readonly property color outline: {
@@ -111,6 +112,7 @@ Shape {
         if (selected) return accent
         if (hot) return Tk.Theme.alpha(accent, 0.8)
         if (changed) return Tk.Theme.alpha(Tk.Theme.color.warning, 0.7)
+        if (element.overlay) return "transparent"
         return restStroke
     }
     readonly property color glowColor: isZone ? lightColor : accent

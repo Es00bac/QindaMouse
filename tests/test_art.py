@@ -314,6 +314,8 @@ def render_previews(out_dir: str, height: int = 420, palette: dict | None = None
                         path.addPolygon(QPolygonF([QPointF(px, py) for px, py in poly]))
                         path.closeSubpath()
                     colour = QColor(colours["zone"] if el.role == "zone" else colours[el.tone])
+                    if row == 0 and el.overlay:
+                        colour = QColor("transparent")
                     if row == 1 and el.role == "button":
                         colour = QColor.fromHsvF((buttons.index(el) * 0.618) % 1.0, 0.55, 0.85)
                         b = path.boundingRect()
@@ -323,7 +325,7 @@ def render_previews(out_dir: str, height: int = 420, palette: dict | None = None
                     p.scale(scale, scale)
                     p.translate(-v.box[0], -v.box[1])
                     p.fillPath(path, colour)
-                    if el.stroke:
+                    if el.stroke and not (row == 0 and el.overlay):
                         pen = QPen(QColor(colours["stroke"]), 1.3)
                         pen.setCosmetic(True)
                         p.strokePath(path, pen)

@@ -38,6 +38,7 @@ class ArtElement:
     d: str                    # SVG path data
     tone: str = "body"
     stroke: bool = True
+    overlay: bool = False  # selection surface over measured shell detail
 
 
 @dataclass(frozen=True)
@@ -121,7 +122,8 @@ def _walk(group, out: list, view: str) -> None:
         if tone not in TONES:
             raise ArtError(f"{ident or tag}: data-tone {tone!r} not in {TONES}")
         out.append(ArtElement(ident, role, ref, shape_to_path(el), tone,
-                              el.get("data-stroke", "1") != "0"))
+                              el.get("data-stroke", "1") != "0",
+                              el.get("data-overlay", "0") == "1"))
 
 
 @lru_cache(maxsize=None)
