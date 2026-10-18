@@ -125,8 +125,30 @@ def enumerate_nodes() -> list[HidNode]:
             usage_page=page, usage=usage, product=info.product,
             manufacturer=info.manufacturer, serial=info.serial,
             bus=info.bus, usages=info.usages, report_ids=info.report_ids,
-            release=info.release, report_descriptor=info.report_descriptor))
+            release=info.release, report_descriptor=info.report_descriptor,
+            physical_id=info.physical_id,connection_id=info.connection_id))
     return nodes
+
+
+def connection_signature(nodes=None) -> tuple:
+    """Topology, connection generation and access, including late udev ACLs.
+
+    A receiver can change its paired mouse without changing this signature;
+    callers must also refresh receiver discovery periodically.
+    """
+    import os
+    from hashlib import sha256
+    rows=[]
+    for node in enumerate_nodes() if nodes is None else nodes:
+        try:
+            stat=os.stat(node.path)
+            access=(stat.st_ino,stat.st_rdev,stat.st_mode,stat.st_ctime_ns,
+                    os.access(node.path,os.R_OK|os.W_OK))
+        except OSError as exc:
+            access=(0,0,0,0,exc.errno)
+        rows.append((node.path,node.vid,node.pid,node.interface,node.physical_id,
+                     node.connection_id,node.release,sha256(node.report_descriptor).digest(),access))
+    return tuple(sorted(rows,key=lambda row:row[0]))
 
 
 def match(nodes: list[HidNode] | None = None,
@@ -158,7 +180,7 @@ def match(nodes: list[HidNode] | None = None,
     for s in specs.values():
         for want in s.usb:
             for node in nodes:
-                key = (s.id, node.vid, node.pid, node.serial)
+                key = (s.id, *node.physical_key)
                 if key in claimed or not want.matches(node):
                     continue
                 claimed.add(key)
@@ -170,9 +192,9 @@ def match(nodes: list[HidNode] | None = None,
                     found.append((s, node))
     for (_, family), (node, candidates) in receivers.items():
         found += [(s, node) for s in probe(node, family, candidates, opener)]
-    mice = {(n.vid, n.pid, n.serial) for s, n in found if (s.id, n.path) in named}
+    mice = {n.physical_key for s, n in found if (s.id, n.path) in named}
     return [(s, n) for s, n in found
-            if (s.id, n.path) in named or (n.vid, n.pid, n.serial) not in mice]
+            if (s.id, n.path) in named or n.physical_key not in mice]
 
 
 # AGENT-NOTE: discovery runs on every rescan (hotplug, CLI, the Holtek driver's
@@ -196,7 +218,7 @@ def probe(node: HidNode, family: str, candidates: list[DeviceSpec],
         cls = driver_class(family)
     except NotSupported:
         return list(candidates)
-    key = (node.path, node.vid, node.pid, node.serial, family,
+    key = (node.path, node.physical_key,node.connection_id,node.report_descriptor, family,
            tuple(sorted(s.id for s in candidates)))
     cached = _probe_cache.get(key)
     if opener is None and cached and time.monotonic() - cached[0] < PROBE_TTL_S:
@@ -205,6 +227,7 @@ def probe(node: HidNode, family: str, candidates: list[DeviceSpec],
     try:
         transport.open()
     except (TransportError, DriverError, OSError):
+        transport.close()
         return list(candidates)
     try:
         present = cls.probe(node, transport, list(candidates))

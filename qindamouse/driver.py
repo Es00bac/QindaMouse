@@ -48,6 +48,16 @@ class HidNode:
     report_ids: tuple = ()
     release: int | None = None    # USB bcdDevice (firmware/hardware revision)
     report_descriptor: bytes = b""  # sysfs HID capabilities, for descriptor-selected protocols
+    physical_id: str = ""          # shared USB parent (not VID/PID/possibly-empty serial)
+    connection_id: str = ""        # kernel instance; changes after unplug/replug
+
+    @property
+    def physical_key(self) -> tuple:
+        return (self.vid,self.pid,self.physical_id or self.serial)
+
+    @property
+    def connection_key(self) -> tuple:
+        return (*self.physical_key,self.connection_id,self.path)
 
 
 @dataclass(frozen=True)

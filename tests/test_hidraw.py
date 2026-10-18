@@ -60,6 +60,8 @@ class SysfsTests(unittest.TestCase):
         self.assertEqual(n.usages, ((0xFF00, 0x01), (0x01, 0x02)))
         self.assertEqual(n.release, 0x0101)
         self.assertEqual(n.report_descriptor, DESCRIPTOR)
+        self.assertTrue(n.physical_id.endswith('/devices/usb1/1-1'))
+        self.assertEqual(n.connection_id,'/0003:25A7:FA07.0004')
 
     def test_usage_page_match_considers_every_collection(self):
         with tempfile.TemporaryDirectory() as tmp:

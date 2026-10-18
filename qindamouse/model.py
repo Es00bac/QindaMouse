@@ -100,14 +100,14 @@ class UsbMatch:
         if (node.vid, node.pid) != (self.vid, self.pid):
             return False
         have = getattr(node, "interface", None)
-        if self.interface is not None and have is not None and self.interface != have:
+        if self.interface is not None and self.interface != have:
             return False
         if self.product and self.product.casefold() not in \
                 (getattr(node, "product", "") or "").casefold():
             return False
         bcd = getattr(node, "release", None)
-        if self.release is not None and bcd is not None and \
-                not self.release[0] <= bcd <= self.release[1]:
+        if self.release is not None and (bcd is None or
+                not self.release[0] <= bcd <= self.release[1]):
             return False
         if self.feature_report is not None:
             from .hidraw import report_sizes

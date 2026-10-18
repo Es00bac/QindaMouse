@@ -1375,6 +1375,27 @@ class ServiceTests(unittest.TestCase):
         svc.rescan()
         self.assertEqual(len(svc.mice), 1)
 
+    def test_receiver_pairing_refreshes_with_unchanged_hidraw_nodes(self):
+        svc=self.make();self.addCleanup(svc.shutdown)
+        svc.match=mock.Mock(side_effect=[[],[(self.spec,self.node)]])
+        svc.rescan();self.assertFalse(svc.mice)
+        self.clock.t+=self.service_mod.registry.PROBE_TTL_S+1
+        svc.rescan();self.assertEqual(len(svc.mice),1)
+
+    def test_replug_with_reused_path_replaces_the_old_connection(self):
+        svc=self.make();self.addCleanup(svc.shutdown)
+        svc.rescan();old=next(iter(svc.mice.values()))
+        new=dataclasses.replace(self.node,connection_id='new-kernel-instance')
+        svc.match=lambda:[(self.spec,new)]
+        self.clock.t+=self.service_mod.registry.PROBE_TTL_S+1
+        svc.rescan();self.assertIsNot(next(iter(svc.mice.values())),old)
+
+    def test_temporary_topology_error_does_not_detach_working_mice(self):
+        svc=self.make();self.addCleanup(svc.shutdown)
+        svc.rescan();old=dict(svc.mice)
+        svc.signature=mock.Mock(side_effect=OSError('temporary sysfs error'))
+        svc.rescan();self.assertEqual(svc.mice,old)
+
     def test_host_mode_cleanup_remains_available_after_opt_in_is_revoked(self):
         spec = dataclasses.replace(self.spec, family=HostModeDriver.family, support="decoded")
         self.save(spec, bindings={"side-1": act.make("key", usage=4, mods=0)})

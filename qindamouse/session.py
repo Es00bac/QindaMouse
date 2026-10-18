@@ -110,8 +110,8 @@ class MouseSession:
         else:
             driver = driver_class(entry.spec.family)(entry.spec, HidTransport(entry.node.path),
                                                      self.gate, node=entry.node)
-        driver.open()
         try:
+            driver.open()
             config = driver.read()
         except Exception:
             driver.close()

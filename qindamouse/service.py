@@ -128,6 +128,7 @@ class Service:
         self.reload_all = False
         self.started = wall()
         self._nodes_sig = None
+        self._probe_due = 0.0
         self._settings_mtime = None
         self._next = {"rescan": 0.0, "reload": 0.0, "status": 0.0, "focus": 0.0}
         self._wake = None
@@ -232,14 +233,15 @@ class Service:
     # -- mice ----------------------------------------------------------------------------
     @staticmethod
     def _signature():
-        try:
-            return tuple(sorted((n.path, n.vid, n.pid) for n in registry.enumerate_nodes()))
-        except OSError:
-            return ()
+        return registry.connection_signature()
 
     def rescan(self, force: bool = False) -> None:
-        signature = self.signature()
-        if signature != self._nodes_sig or force:
+        try:
+            signature = self.signature()
+        except OSError as exc:
+            log.warning("device topology scan failed: %s",exc)
+            return
+        if signature != self._nodes_sig or force or self.clock()>=self._probe_due:
             try:
                 found = self.match()
             except Exception as exc:       # sysfs or a receiver probe failed
@@ -247,8 +249,10 @@ class Service:
                 found = None
             if found is not None:
                 self._nodes_sig = signature
+                self._probe_due = self.clock()+registry.PROBE_TTL_S
                 wanted = {f"{s.id}:{os.fsdecode(n.path)}": (s, n) for s, n in found}
-                for key in [k for k in self.mice if k not in wanted]:
+                for key in [k for k,m in self.mice.items() if k not in wanted or
+                            m.node.connection_key != wanted[k][1].connection_key]:
                     self.detach(key, unplugged=True)
                 for key, (spec, node) in wanted.items():
                     if key not in self.mice:

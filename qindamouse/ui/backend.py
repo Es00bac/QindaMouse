@@ -60,6 +60,9 @@ class MouseBackend(QtCore.QObject):
         self._devices: list[dict] = []
         self._errors: dict[str, str] = {}
         self._nodes_signature: tuple = ()
+        self._discovery_due = 0.0
+        self._connect_retry: dict[str,tuple[float,float]] = {}
+        self._connection_errors: dict[str,str] = {}
         self._demo_opt_in: set[str] = set()
         self._backed_up: set[str] = set()      # mirrors the session: one backup per model
         self._can_set_active = False
@@ -84,7 +87,8 @@ class MouseBackend(QtCore.QObject):
         self._hotplug_timer.timeout.connect(self._hotplug)
         self._started = False
         if not demo_only:
-            self._nodes_signature = self._signature()
+            try:self._nodes_signature = self._signature()
+            except OSError:self._nodes_signature = ()
             self._hotplug_timer.start()
         app = QtCore.QCoreApplication.instance()
         if app is not None:
@@ -173,10 +177,13 @@ class MouseBackend(QtCore.QObject):
                 found = self.session.discover(include_demo=False)
             except Exception as exc:  # sysfs or a driver's probe failed
                 self.log(f"Device scan failed: {exc}", "error")
+                return             # a transient scan is not an unplug
+        self._discovery_due=time.monotonic()+registry.PROBE_TTL_S
         new = [e for e in found if e.key not in self._entries]
         self._entries = {e.key: e for e in found + [DeviceEntry(s, None) for s in self._demo_specs]}
         entry = self.session.entry
-        if entry is not None and not entry.demo and entry.key not in self._entries:
+        if entry is not None and not entry.demo and (entry.key not in self._entries or
+                entry.node.connection_key != self._entries[entry.key].node.connection_key):
             self.session.disconnect()
             self.log(f"{entry.spec.name} disconnected")
             self.notified.emit("warning", "Mouse disconnected",
@@ -184,10 +191,15 @@ class MouseBackend(QtCore.QObject):
             self._connected()
             entry = None
         self._rebuild_rows()
-        if new and self._started:
-            if entry is None:
-                self.connectDevice(new[0].key)
-            elif entry.demo:
+        present_keys={e.key for e in found}
+        self._connect_retry={k:v for k,v in self._connect_retry.items() if k in present_keys}
+        if self._started:
+            if entry is None or (entry.demo and new and not self.session.changes()):
+                now=time.monotonic()
+                for candidate in found:
+                    if now>=self._connect_retry.get(candidate.key,(0,0))[0]:
+                        if self._connect_device(candidate.key,automatic=True):break
+            elif entry.demo and new:
                 self.notified.emit("info", "Mouse plugged in",
                                    f"{new[0].spec.name} is ready; pick it in the device menu.")
 
@@ -199,17 +211,19 @@ class MouseBackend(QtCore.QObject):
 
     @staticmethod
     def _signature() -> tuple:
-        try:
-            return tuple(sorted((n.path, n.vid, n.pid) for n in registry.enumerate_nodes()))
-        except OSError:
-            return ()
+        return registry.connection_signature()
 
     def _hotplug(self) -> None:
         """Rescan when the set of hidraw nodes changes (plug, unplug, receiver pairing)."""
         if self._busy["active"]:
             return
-        signature = self._signature()
-        if signature != self._nodes_signature:
+        try:
+            signature = self._signature()
+        except OSError as exc:
+            self.log(f"Device topology scan failed: {exc}","error")
+            return
+        if signature != self._nodes_signature or time.monotonic()>=self._discovery_due:
+            if signature != self._nodes_signature:self._connect_retry.clear()
             self._nodes_signature = signature
             self.scan()
 
@@ -219,6 +233,9 @@ class MouseBackend(QtCore.QObject):
 
     @QtCore.pyqtSlot(str, result=bool)
     def connectDevice(self, key: str) -> bool:  # noqa: N802
+        return self._connect_device(key)
+
+    def _connect_device(self,key: str,automatic: bool=False) -> bool:
         entry = self._entries.get(key)
         if entry is None:
             return False
@@ -229,12 +246,18 @@ class MouseBackend(QtCore.QObject):
             self.session.connect(entry)
         except Exception as exc:  # driver missing, permission, read failure
             self._errors[key] = str(exc)
-            self.report(f"Cannot open {entry.spec.name}", exc)
+            delay=min(30.0,max(3.0,self._connect_retry.get(key,(0,1.5))[1]*2))
+            self._connect_retry[key]=(time.monotonic()+delay,delay)
+            if not automatic or self._connection_errors.get(key)!=str(exc):
+                self.report(f"Cannot open {entry.spec.name}", exc)
+            self._connection_errors[key]=str(exc)
             self.session.disconnect()
             self._connected()
             return False
         self.log(f"Connected {entry.spec.vendor} {entry.spec.name}"
                  + (" (demo)" if entry.demo else f" at {entry.node.path.decode()}"))
+        self._connect_retry.pop(key,None)
+        self._connection_errors.pop(key,None)
         self._connected()
         return True
 
