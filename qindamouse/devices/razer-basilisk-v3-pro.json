@@ -22,7 +22,7 @@
       "label": "HyperSpeed receiver"
     }
   ],
-  "art": "ergo-7",
+  "art": "razer-basilisk-v3-pro",
   "buttons": [
     {
       "id": "left",
@@ -135,7 +135,7 @@
     {
       "id": "profile",
       "label": "Onboard profile button (underside; schematic location)",
-      "view": "top",
+      "view": "bottom",
       "default": {
         "kind": "default"
       },

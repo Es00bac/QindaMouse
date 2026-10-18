@@ -237,6 +237,17 @@ class WindowTests(unittest.TestCase):
         self.click(self.item("callout_side-7"))
         self.assertEqual(self.backend.buttons.selected, "side-7")
 
+    def test_alternate_shell_views_keep_the_selected_physical_layout(self):
+        self.connect('delux-m800-m900-pro-3395')
+        for view_name,button in [('m900','right'),('m900-thumb','forward')]:
+            self.backend.buttons.setView(view_name)
+            self.spin()
+            element=next(e for e in self.view(view_name)['elements'] if e['id']=='btn-'+button)
+            shape=self.item('btn-'+button)
+            self.click(shape,self.inside(shape,element['bounds']))
+            self.assertEqual(self.backend.buttons.selected,button)
+            self.assertEqual(self.backend.buttons.view,view_name)
+
     def test_binding_changes_are_staged_and_counted(self):
         editor = self.backend.buttons
         editor.select("side-1")

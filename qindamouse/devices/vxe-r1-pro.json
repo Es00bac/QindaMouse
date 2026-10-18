@@ -265,7 +265,7 @@
       "label": "ATK Wireless Charging-S dongle (receiver)"
     }
   ],
-  "art": "sym-6",
+  "art": "vxe-r1-pro",
   "buttons": [
     {
       "id": "left",
@@ -335,7 +335,7 @@
     {
       "id": "dpi",
       "label": "DPI button (underside)",
-      "view": "top",
+      "view": "bottom",
       "default": {
         "kind": "dpi",
         "op": "cycle"

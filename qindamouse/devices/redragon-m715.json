@@ -16,7 +16,7 @@
       ]
     }
   ],
-  "art": "ergo-7",
+  "art": "redragon-m715",
   "buttons": [
     {
       "id": "left",
@@ -136,7 +136,8 @@
       },
       "driver": {
         "record": 7,
-        "factory": "99810300"
+        "factory": "99810300",
+        "art_hidden": true
       }
     }
   ],

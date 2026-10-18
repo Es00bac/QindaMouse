@@ -16,7 +16,7 @@
       "usage_page": "ff02"
     }
   ],
-  "art": "sym-6",
+  "art": "fantech-aria-xd7",
   "buttons": [
     {
       "id": "left",
@@ -91,7 +91,7 @@
     {
       "id": "dpi",
       "label": "DPI",
-      "view": "top",
+      "view": "bottom",
       "default": {
         "kind": "dpi",
         "op": "cycle"

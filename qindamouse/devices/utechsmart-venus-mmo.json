@@ -11,7 +11,7 @@
       "interface": 2
     }
   ],
-  "art": "mmo-12-side",
+  "art": "utechsmart-venus-mmo",
   "buttons": [
     {
       "id": "left",
@@ -99,7 +99,8 @@
       },
       "driver": {
         "index": 19,
-        "write_pending": "no corresponding vendor configuration writer for hardware record19"
+        "write_pending": "no corresponding vendor configuration writer for hardware record19",
+        "art_hidden": true
       }
     },
     {

@@ -352,6 +352,11 @@ def _p(p):
 def poly_d(poly, tol=0.22, corner=42.0, sharp=True):
     poly = _densify(np.asarray(poly, float))
     corners = _corners(poly, thresh=corner) if sharp else []
+    if len(corners)==1:
+        # A clipped rounded cap may have just one sharp junction. Splitting
+        # there alone makes a zero-length chord and used to emit one point.
+        far=int(np.argmax(np.linalg.norm(poly-poly[corners[0]],axis=1)))
+        corners=sorted({corners[0],far})
     if not corners:
         segs = _fit_run(resample(poly, 0.5, closed=True), True, tol)
         body = " ".join(f"C {_p(s[1])} {_p(s[2])} {_p(s[3])}" for s in segs)
@@ -384,9 +389,14 @@ def _inside(pt_, poly):
 
 
 def _orient_and_join(polys, tol, corner, sharp):
+    if not polys:return ''
+    boxes=np.asarray([[p[:,0].min(),p[:,1].min(),p[:,0].max(),p[:,1].max()] for p in polys])
     out = []
     for i, p in enumerate(polys):
-        depth = sum(_inside(p[0], q) for j, q in enumerate(polys) if j != i)
+        b=boxes[i]
+        candidates=np.flatnonzero((boxes[:,0]<=b[0]) & (boxes[:,1]<=b[1]) &
+                                  (boxes[:,2]>=b[2]) & (boxes[:,3]>=b[3]))
+        depth = sum(_inside(p[0],polys[j]) for j in candidates if j!=i)
         p = cw(p) if depth % 2 == 0 else cw(p)[::-1].copy()
         out.append(poly_d(p, tol, corner, sharp))
     return " ".join(out)

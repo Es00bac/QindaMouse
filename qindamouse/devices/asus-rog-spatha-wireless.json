@@ -12,7 +12,7 @@
       "label": "wireless receiver"
     }
   ],
-  "art": "mmo-8-side",
+  "art": "asus-rog-spatha-wireless",
   "buttons": [
     {
       "id": "left",
@@ -91,7 +91,7 @@
     {
       "id": "side-1",
       "label": "Forward",
-      "view": "left",
+      "view": "top",
       "default": {
         "kind": "mouse",
         "button": "forward"
@@ -104,7 +104,7 @@
     {
       "id": "side-2",
       "label": "Back",
-      "view": "left",
+      "view": "top",
       "default": {
         "kind": "mouse",
         "button": "back"

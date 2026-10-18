@@ -1,17 +1,32 @@
 # Mouse illustrations
 
-Each body shape is one SVG file, `qindamouse/art/<art-id>.svg`, shared by
-every model with that shell (a spec names it with `"art": "<art-id>"`). The
-UI paints the parsed paths with QtQuick Shapes in flat theme colours, so the
-depth in these drawings comes from layered shapes in different tones, not
-from gradients. All of it is original line art of generic body shapes: no
-vendor photo, render or logo was traced or copied, and the logo zones are
-plain geometric badges.
+Every shipped model now selects its own SVG in `qindamouse/art/<model-id>.svg`.
+The model catalogue is [ART_MODELS.md](ART_MODELS.md). These illustrations follow
+measured manufacturer product renders, native configuration assets and official
+manuals: silhouettes, cap joints, grips, honeycomb and lighting locations remain
+specific to the referenced mouse. Genuine shell variants may share a measurement;
+they retain separate model selections and control maps.
+
+The UI paints editable vector paths in theme colours. No photograph is embedded
+or loaded at runtime. The authoring catalogue records source URLs or vendor
+resource paths, SHA-256 hashes, crops, rotations and control coordinates. Original
+reference files remain in the private evidence archive on qinda. The thirteen
+older generic drawings below are retained as compatibility fixtures; no current
+device selects them.
 
 `qindamouse/art.py` enforces the markup rules (see `docs/DESIGN.md`, "SVG
-illustrations"); `tests/test_art.py` checks the files against the tables
-below. Previews: `docs/art-previews/<art-id>.png`, upper row as painted
-(dark theme, cyan accent), lower row the button map. Re-render them with
+illustrations"); `tests/test_art.py` checks the files against the catalogue
+tables. The [review gallery](../artifacts/illustrations-20261017/index.html)
+contains all 127 models: the upper row shows the illustration and the lower
+row shows its control map. Rebuild its previews from the shipped SVGs with
+
+```
+python3 tools/artgen/gallery.py --render-existing artifacts/illustrations-20261017
+```
+
+Omit `--render-existing` to regenerate the SVGs from the committed measurements
+first. Neither command needs the original reference files or network access.
+The historical fixture previews remain in `docs/art-previews`; render those with
 
 ```
 python3 -m tests.test_art --render docs/art-previews
@@ -19,7 +34,14 @@ python3 -m tests.test_art --render docs/art-previews
 
 ## Conventions
 
-**Views.** One `<g id="view-<name>" data-viewbox="x y w h">` per view, all in
+**Views.** Model overviews can retain a documented three-quarter projection when
+a true orthographic source is unavailable. “Thumb controls” may be a cropped
+detail of that projection; it never substitutes another model’s flank. Underside
+switch diagrams without a clean base reference use the model’s own perimeter
+and omit unsubstantiated feet. Their limitations are recorded in the catalogue.
+Custom view names provide alternate moulds for controller families.
+
+One `<g id="view-<name>" data-viewbox="x y w h">` per view, all in
 one shared `viewBox`:
 
 | View | Box | Orientation |
@@ -74,8 +96,7 @@ the mouse (underglow) comes first.
 cap (that shape is the hover and click area), at least 4 units from any other
 button in its view (the test fails below 2). Shared ids mean the same thing in
 every shell: `btn-left`, `btn-right`, `btn-middle` (wheel click),
-`btn-wheel-up` and `btn-wheel-down` (small chevrons just above and below the
-wheel, in every shell with a wheel), `btn-tilt-left`, `btn-tilt-right`,
+`btn-wheel-up` and `btn-wheel-down` (front/rear sectors of the actual wheel in model artwork; legacy drawings use chevrons), `btn-tilt-left`, `btn-tilt-right`,
 `btn-dpi-up`, `btn-dpi-down`, `btn-dpi` (single DPI cycle), `btn-profile`,
 `btn-scroll-mode`, `btn-back`, `btn-forward`, `btn-sniper` and `btn-dpi-target`
 (thumb DPI shift keys), `btn-side-<n>`. A button that appears again on the
@@ -83,11 +104,16 @@ right side takes a `-right` suffix (`btn-back-right`). Shells carry optional
 buttons that not every model has; a spec lists the ones its mouse has and the
 UI draws the others as plain shell.
 
-**Side key numbering.** Grids are numbered along rows, top row first, front
-to back within a row: `btn-side-1` is top-front. Two staggered columns
-alternate front, rear, front, ... from the top. A ring starts at the top-front
-key and runs clockwise as seen in the left view. When long keys run along the
-top of a thumb panel they come first (front, then rear), then the keys below.
+**Control overlays.** `data-overlay="1"` identifies a transparent resting input
+region. Hover and selection tint the real cap or actuator without drawing an
+extra visible key. Scroll, tilt and five-direction controls use separate sectors
+of the actual actuator. Input regions keep at least two view units apart.
+
+**Side key numbering.** Follow the physical legends and the existing protocol
+indices. The reviewed four-column MMO grids number each column bottom-to-top
+(front column 1, 2, 3; rear 10, 11, 12). Spatha has six irregular thumb keys plus
+two upper-left keys. M.M.O. 7+ has a thumb wheel and five-direction actuator.
+The tables below describe only the historical generic fixtures.
 
 **Zones** are `zone-<zone id>`, one element per view (several subpaths are
 fine). Common ids: `zone-logo` (palm badge), `zone-wheel` (light stripe on the

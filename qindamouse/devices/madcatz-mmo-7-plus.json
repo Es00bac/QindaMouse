@@ -18,7 +18,7 @@
       "label": "2.4 GHz receiver"
     }
   ],
-  "art": "mmo-12-side",
+  "art": "madcatz-mmo-7-plus",
   "buttons": [
     {
       "id": "left",
@@ -271,7 +271,7 @@
     {
       "id": "side-11",
       "label": "Thumb-rest tip key",
-      "view": "left",
+      "view": "top",
       "group": "side-panel",
       "default": {
         "kind": "key",

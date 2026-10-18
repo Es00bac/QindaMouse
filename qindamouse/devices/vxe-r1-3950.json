@@ -276,7 +276,7 @@
       "label": "ATK Wireless Charging-S dongle (receiver)"
     }
   ],
-  "art": "sym-6",
+  "art": "vxe-r1-3950",
   "buttons": [
     {
       "id": "left",
@@ -346,7 +346,7 @@
     {
       "id": "dpi",
       "label": "DPI button (underside)",
-      "view": "top",
+      "view": "bottom",
       "default": {
         "kind": "dpi",
         "op": "cycle"
@@ -665,7 +665,7 @@
       "default": 0,
       "min": -30,
       "max": 30,
-      "unit": "°",
+      "unit": "\u00b0",
       "driver": {
         "field": "0x00bd",
         "signed": true,

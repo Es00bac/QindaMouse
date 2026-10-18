@@ -370,7 +370,7 @@
       "label": "4K/8K receiver (identified by CID/MID)"
     }
   ],
-  "art": "sym-6",
+  "art": "pulsar-x2-crazylight",
   "buttons": [
     {
       "id": "left",
@@ -440,7 +440,7 @@
     {
       "id": "dpi",
       "label": "DPI button",
-      "view": "top",
+      "view": "bottom",
       "default": {
         "kind": "dpi",
         "op": "cycle"

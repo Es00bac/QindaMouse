@@ -51,7 +51,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         // Seen from above the shadow spreads behind the shell; from the side
         // it is a floor shadow under it.
-        readonly property bool above: view.viewData !== null && view.viewData.name === "top"
+        readonly property bool above: view.viewData !== null && view.viewData.kind === "top"
         readonly property real cx: view.originX + view.box[2] * view.fit / 2
         readonly property real cy: view.originY + view.box[3] * view.fit * (above ? 0.56 : 0.93)
         readonly property real rx: view.box[2] * view.fit * (above ? 0.62 : 0.42)

@@ -94,8 +94,9 @@ MODE_ICONS = {
 ANIMATED_MODES = ("breathing", "cycle", "wave", "reactive", "neon", "flash",
                   "tail", "rave", "flicker", "random", "reaction", "trail", "spectrum-breathing", "comet", "comet-random")
 VIEW_ORDER = ("top", "left", "right", "front", "bottom")
-VIEW_LABELS = {"top": "Top", "left": "Left side", "right": "Right side",
-               "front": "Front", "bottom": "Bottom"}
+VIEW_LABELS = {"top": "Overview", "left": "Thumb controls", "right": "Right controls",
+               "front": "Front", "bottom": "Underside", "m900":"M900 overview",
+               "m900-thumb":"M900 thumb controls"}
 CHANGE_ICONS = {"button": "mouse-pointer-2", "dpi": "gauge", "polling": "activity",
                 "zone": "palette", "setting": "sliders-horizontal", "macro": "list-ordered",
                 "active-profile": "layers", "host-binding": "monitor", "app-binding": "focus",
@@ -259,8 +260,8 @@ def spec_map(spec: DeviceSpec) -> dict:
 def art_views(spec: DeviceSpec, bounds) -> list[dict]:
     """The spec's art as path data, in view order.
 
-    ``bounds(element_id)`` returns ``[x, y, w, h]`` in SVG user units (the
-    backend asks QtSvg); callouts anchor on it.
+    ``bounds(element_id, view_name)`` returns ``[x, y, w, h]`` in SVG user
+    units. QtSvg isolates the view, so repeated controls anchor correctly.
     """
     views = art.load_art(spec.art)
     order = sorted(views, key=lambda n: (VIEW_ORDER.index(n) if n in VIEW_ORDER
@@ -281,9 +282,9 @@ def art_views(spec: DeviceSpec, bounds) -> list[dict]:
             elements.append({"id": e.id, "role": role, "ref": e.ref, "d": e.d,
                              "tone": e.tone, "stroke": e.stroke,
                              "overlay": e.overlay,
-                             "bounds": bounds(e.id) if e.id else None})
+                             "bounds": bounds(e.id,name) if e.id else None})
         out.append({
-            "name": name, "label": VIEW_LABELS.get(name, name.title()), "box": list(view.box),
+            "name": name, "kind":view.kind, "label": VIEW_LABELS.get(name, name.title()), "box": list(view.box),
             "elements": elements,
             "buttons": [e["ref"] for e in elements if e["role"] == "button"],
             "zones": [e["ref"] for e in elements if e["role"] == "zone"],

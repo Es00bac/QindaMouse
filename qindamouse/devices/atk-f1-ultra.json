@@ -276,7 +276,7 @@
       "label": "ATK Wireless Charging-S dongle (receiver)"
     }
   ],
-  "art": "sym-6",
+  "art": "atk-f1-ultra",
   "buttons": [
     {
       "id": "left",
@@ -635,7 +635,7 @@
       "default": 0,
       "min": -30,
       "max": 30,
-      "unit": "°",
+      "unit": "\u00b0",
       "driver": {
         "field": "0x00bd",
         "signed": true,

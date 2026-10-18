@@ -216,12 +216,15 @@ def documented() -> dict[str, set[tuple[str, str]]]:
     """``{art id: {(view, element id)}}`` from the tables in docs/ART.md."""
     docs: dict[str, set[tuple[str, str]]] = {}
     current = None
-    for line in ART_DOC.read_text(encoding="utf-8").splitlines():
+    content=ART_DOC.read_text(encoding="utf-8")
+    model_doc=ART_DOC.with_name('ART_MODELS.md')
+    if model_doc.exists():content+='\n'+model_doc.read_text(encoding='utf-8')
+    for line in content.splitlines():
         m = re.match(r"#{2,4} `([a-z0-9-]+)`", line)
         if m:
             current = docs.setdefault(m.group(1), set())
             continue
-        m = re.match(r"\|\s*(\w+)\s*\|\s*`((?:btn|zone)-[a-z0-9-]+)`", line)
+        m = re.match(r"\|\s*([\w-]+)\s*\|\s*`((?:btn|zone)-[a-z0-9-]+)`", line)
         if m and current is not None:
             current.add((m.group(1), m.group(2)))
     return docs
@@ -279,7 +282,7 @@ PREVIEW = {"background": "#0f1115", "body": "#2b3039", "panel": "#3e4651", "dark
            "zone": "#22d3ee"}
 
 
-def render_previews(out_dir: str, height: int = 420, palette: dict | None = None) -> list[Path]:
+def render_previews(out_dir: str, height: int = 420, palette: dict | None = None, model_ids=None) -> list[Path]:
     import os
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PyQt6.QtCore import QPointF, QRectF, Qt
@@ -291,7 +294,7 @@ def render_previews(out_dir: str, height: int = 420, palette: dict | None = None
     out.mkdir(parents=True, exist_ok=True)
     written = []
     pad = 18
-    for art_id in art_ids():
+    for art_id in model_ids or art_ids():
         views = list(art.load_art(art_id).values())
         scale = height / max(v.box[3] for v in views)
         width = pad + sum(round(v.box[2] * scale) + pad for v in views)

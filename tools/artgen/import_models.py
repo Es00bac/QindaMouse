@@ -11,11 +11,12 @@ from pathlib import Path
 import hashlib
 import json
 import sys
+from functools import lru_cache
 
 import numpy as np
 from PIL import Image
 
-from reference import surface
+from reference import surface, _background_alpha
 from geom import R, ellipse, rounded
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,6 +42,28 @@ def source(path, **options):
     return {'path': path, **options}
 
 
+@lru_cache(maxsize=None)
+def _metrics(path):
+    receipt=CACHE/'pose-metrics.json'
+    saved=json.loads(receipt.read_text()) if receipt.exists() else {}
+    key=str(path.relative_to(CACHE))
+    if key in saved:return saved[key]
+    with Image.open(path) as original:
+        if min(original.size)<140:
+            return None
+        image=original.convert('RGBA')
+        image.thumbnail((220,220))
+    rgba=_background_alpha(image)
+    alpha=Image.fromarray(rgba[:,:,3]).point(lambda x:255 if x>100 else 0)
+    bounds=alpha.getbbox()
+    if not bounds:return None
+    result=((bounds[2]-bounds[0])/(bounds[3]-bounds[1]),
+            bool(rgba[:,:,3].min()<100))
+    saved[key]=result
+    receipt.write_text(json.dumps(saved))
+    return result
+
+
 def pose(family, kind):
     """Choose a clean official gallery elevation; the selected file is recorded."""
     index = WEB / family / 'index.json'
@@ -53,13 +76,10 @@ def pose(family, kind):
     ranked=[]
     for order,path in enumerate(files):
         try:
-            im=Image.open(path).convert('RGBA')
-            if min(im.size)<140: continue
-            alpha=im.getchannel('A').point(lambda x:255 if x>100 else 0)
-            bb=alpha.getbbox()
-            if not bb:continue
-            width,height=bb[2]-bb[0],bb[3]-bb[1]
-            ratio=width/height
+            with Image.open(path) as original:
+                if min(original.size)<140:continue
+                ratio=original.width/original.height
+                transparent='A' in original.getbands()
             name=path.name.lower()
             if kind=='top':
                 score=abs(ratio-.60)*8 + (3 if any(t in name for t in ['bottom','back-angle','profile']) else 0)
@@ -72,7 +92,7 @@ def pose(family, kind):
                 if any(t in name for t in ['profile-left','gallery-4.']):score-=5
                 if 'bottom' in name or 'front-angle' in name:score+=5
             # A real alpha background separates the product from marketing cards.
-            if im.getchannel('A').getextrema()[0]>=100:score+=1.8
+            if not transparent:score+=1.8
             ranked.append((score,order,path))
         except Exception:
             continue
@@ -153,7 +173,7 @@ def build_definitions():
     asus = {
         'asus-rog-gladius-ii': ('ROG Gladius II','mouse_top.png'),
         'asus-rog-gladius-ii-origin': ('ROG Gladius II Origin','mouse_top.png'),
-        'asus-rog-gladius-ii-origin-cod': ('ROG Gladius II Origin COD','702_top.png'),
+        'asus-rog-gladius-ii-origin-cod': ('ROG Gladius II Origin COD','gladius duty_top.png'),
         'asus-rog-gladius-ii-origin-pnk': ('ROG Gladius II Origin PNK LTD','504_pinktop.png'),
         'asus-rog-gladius-ii-wireless': ('ROG Gladius II WIRELESS','702_top.png'),
         'asus-rog-gladius-ii-core': ('ROG GLADIUS II CORE','702_top.png'),
@@ -342,7 +362,8 @@ def build_definitions():
         layout({'fire':[.14,.18,.07,.12]}),keys())
     add(['utechsmart-venus-mmo'],source(pose('venus-pro','top')),source(pose('venus-pro','left')),
         layout({**dpi_pair(True),'fire':[.14,.18,.07,.12]}),keys())
-    return definitions
+    from reviewed import apply
+    return apply(definitions,SPECS,CACHE,vendor,web,source,layout,side,keys)
 
 
 def provenance(path):
@@ -353,33 +374,70 @@ def provenance(path):
         result['page'] = index['page']
         match = next((r for r in index['images'] if r['file'] == path.name), None)
         if match: result['url'] = match['url']
-    else:
+    elif path.is_relative_to(VENDOR) and path.parent.name!='madcatz-assets':
         result['vendor_path_on_qinda'] = '/mnt/storage/qindamouse-vendor/' + str(path.relative_to(VENDOR))
+    elif path.parent.name=='madcatz-assets':
+        result['vendor_resource']='MadCatz H.U.D. v1.0.38 / mcz.allinone.devices.dll'
+        result['png_offset']=int(path.stem.rsplit('-',1)[1])
+        result['guide']='https://madcatz.com/FileUploads/SupportFile/Quick%20Start%20Guide%20%28M.M.O.7Plus%29%20web%20version.pdf'
+    elif path.is_relative_to(CACHE/'tmp/pdfs'):
+        sources=json.loads((CACHE/'tmp/pdfs/sources.json').read_text())
+        key=next((k for k in sources if path.name.startswith(k.removesuffix('.pdf'))),None)
+        if path.name.startswith('venus-photo'):key='venus-wired'
+        if path.name.startswith('trust-'):key='trust-970.pdf'
+        if path.name.startswith('fantech-photo'):key='fantech-aria.pdf'
+        result['manual']=sources.get(key,'')
+        manual_path=CACHE/'tmp/pdfs'/(key if key and key.endswith('.pdf') else (str(key)+'.pdf'))
+        if key and manual_path.exists():
+            result['manual_sha256']=hashlib.sha256(manual_path.read_bytes()).hexdigest()
+        result['extraction']=('Poppler page 5 at 1600 px; model-specific detachable plate' if '-plates' in path.name
+                              else 'Poppler page 1 at 6000 px' if 'front-hi' in path.name
+                              else 'Poppler page 4 at 1600 px' if 'overview' in path.name
+                              else 'Poppler original embedded image, with its alpha mask where supplied')
+    else:
+        raise ValueError(f'Unrecorded source: {path}')
     return result
 
 
 def assemble(definitions):
     catalogue = {'version':1, 'models':{}, 'outlines':{}}
+    previous_file=Path(__file__).parent/'models/catalogue.json'
+    previous=json.loads(previous_file.read_text()).get('outlines',{}) if previous_file.exists() else {}
     for ident, definition in definitions.items():
         if ident not in SPECS:
             continue
-        model = {'views':{}, 'button_views':definition.get('button_views',{})}
-        for view in ('top','left','right','bottom'):
-            ref = definition.get(view)
+        model = {'views':{}, 'button_views':definition.get('button_views',{}),'notes':definition.get('notes',[]),
+                 'undrawn_controls':definition.get('undrawn_controls',[])}
+        views={view:{'source':definition.get(view),'layout':definition.get(view+'_layout',TOP if view=='top' else SIDE)}
+               for view in ('top','left','right','bottom')}
+        views.update(definition.get('extra_views',{}))
+        for view,entry in views.items():
+            ref = entry['source']
             if ref is None:
                 continue
             if ref['path'] is None:
                 raise ValueError(f'{ident}: missing {view} reference')
             path = ref['path']
             options = {k:v for k,v in ref.items() if k!='path'}
-            key = hashlib.sha256((str(path)+view+json.dumps(options,sort_keys=True)).encode()).hexdigest()[:16]
+            drawing=deepcopy(entry['layout'])
+            kind=drawing.get('kind',view)
+            with Image.open(path) as original:
+                opaque=('A' not in original.getbands() or original.getchannel('A').getextrema()[0]>=200)
+            key = hashlib.sha256(('writable-alpha-v4'+str(path)+kind+json.dumps(options,sort_keys=True)+
+                                  ('line-envelope-labels-v6' if options.get('line_art') else '')+
+                                  ('measured-perimeter-v1' if options.get('line_art') and options.get('mask_polygon') else '')+
+                                  ('alpha-before-rotation-v3' if options.get('rotate') else '')+
+                                  ('opaque-margin-v5' if opaque and not options.get('line_art') else '')).encode()).hexdigest()[:16]
             if key not in catalogue['outlines']:
-                data = surface(path, view, **options)
-                data.pop('layers')
+                if key in previous:
+                    data=previous[key]
+                else:
+                    print('measure',ident,view,flush=True)
+                    data = surface(path, kind, **options)
+                    data.pop('layers')
                 data['reference'] = provenance(path)
                 catalogue['outlines'][key] = data
             geometry = catalogue['outlines'][key]
-            drawing = deepcopy(definition.get(view+'_layout', TOP if view=='top' else SIDE))
             drawing['outline'] = key
             drawing['zones'] = {}
             zones = [z['id'] for z in SPECS[ident].get('lighting',{}).get('zones',[])]
@@ -389,7 +447,14 @@ def assemble(definitions):
             ox,oy=geometry['origin'];w,h=geometry['size']
             for polygon in geometry['colour']:
                 p=np.asarray(polygon);cx,cy=p.mean(axis=0)
+                from reference import _area
+                # A coloured plastic shell is not a giant lighting zone.
+                if abs(_area(p))>w*h*.065:continue
                 px,py=(cx-ox)/w,(cy-oy)/h
+                roi=drawing.get('lighting_roi',[0,0,1,1])
+                if drawing.get('colour_as_markings') or not (roi[0]<=px<=roi[2] and roi[1]<=py<=roi[3]):
+                    drawing.setdefault('markings',[]).append([polygon])
+                    continue
                 candidate = ('wheel' if view=='top' and abs(px-.5)<.16 and py<.31 else
                              'dpi' if view=='top' and abs(px-.5)<.13 and .31<py<.53 else
                              'logo' if view=='top' and .25<px<.8 and py>.55 else
@@ -441,7 +506,24 @@ def assemble(definitions):
                         for cap in caps[1:]:cluster=cluster|cap
                         ring=cluster.grow(1.7)-cluster
                         drawing['zones'][zone]=[p.round(2).tolist() for p in ring.polys()]
+            if drawing.get('outline_only'):
+                drawing['zones']={}
             model['views'][view]=drawing
+        missing_zones=set(z['id'] for z in SPECS[ident].get('lighting',{}).get('zones',[])) - set(
+            z for drawing in model['views'].values() for z in drawing['zones'])
+        if ident=='logitech-g600' and 'side' in missing_zones:
+            drawing=model['views']['left'];g=catalogue['outlines'][drawing['outline']]
+            ox,oy=g['origin'];w,h=g['size']
+            glyphs=[p for p in g['highlights'] if .65<(np.asarray(p).mean(axis=0)[0]-ox)/w<.95
+                    and .24<(np.asarray(p).mean(axis=0)[1]-oy)/h<.91]
+            if glyphs:drawing['zones']['side']=glyphs;missing_zones.remove('side')
+        for index,zone in enumerate(sorted(missing_zones)):
+            # A UI swatch is preferable to inventing an emitter position that
+            # the reference does not show. It sits outside the shell.
+            model['views']['top']['zones'][zone]=[ellipse(290,438-index*17,6,6).round(2).tolist()]
+            model.setdefault('zone_swatches',[]).append(zone)
+        if missing_zones:
+            model['notes'].append('Lighting selectors below-right are separate swatches: the available reference does not expose these emitting surfaces.')
         catalogue['models'][ident]=model
     return catalogue
 
@@ -454,7 +536,12 @@ def main():
             definitions={k:v for k,v in definitions.items() if k in wanted}
         catalogue=assemble(definitions)
         target=Path(__file__).parent/'models/catalogue.json'
-        target.write_text(json.dumps(catalogue,separators=(',',':'))+'\n')
+        import os
+        temp=target.with_suffix(f'.json.{os.getpid()}.tmp')
+        try:
+            temp.write_text(json.dumps(catalogue,separators=(',',':'))+'\n')
+            temp.replace(target)
+        finally:temp.unlink(missing_ok=True)
         print('wrote',len(catalogue['models']),'model maps,',len(catalogue['outlines']),'measured outlines')
         return
     print('defined',len(set(definitions)&set(SPECS)), 'of',len(SPECS),'models')

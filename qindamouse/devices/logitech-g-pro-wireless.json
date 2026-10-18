@@ -32,7 +32,7 @@
       "label": "POWERPLAY"
     }
   ],
-  "art": "ambi-5",
+  "art": "logitech-g-pro-wireless",
   "buttons": [
     {
       "id": "left",
@@ -121,7 +121,7 @@
     {
       "id": "dpi",
       "label": "DPI",
-      "view": "top",
+      "view": "bottom",
       "default": {
         "kind": "dpi",
         "op": "cycle",

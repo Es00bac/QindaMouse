@@ -12,7 +12,7 @@
       "usage": "0001"
     }
   ],
-  "art": "ergo-6",
+  "art": "corsair-sabre-pro",
   "buttons": [
     {
       "id": "left",
@@ -53,7 +53,7 @@
     {
       "id": "dpi",
       "label": "DPI button",
-      "view": "top",
+      "view": "bottom",
       "default": {
         "kind": "default"
       },

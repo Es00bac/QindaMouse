@@ -270,7 +270,7 @@
       "label": "ATK Wireless Charging-S dongle (receiver)"
     }
   ],
-  "art": "ergo-6",
+  "art": "atk-x1-ultra",
   "buttons": [
     {
       "id": "left",
@@ -340,7 +340,7 @@
     {
       "id": "dpi",
       "label": "DPI button (underside)",
-      "view": "top",
+      "view": "bottom",
       "default": {
         "kind": "dpi",
         "op": "cycle"
@@ -647,7 +647,7 @@
       "default": 0,
       "min": -30,
       "max": 30,
-      "unit": "°",
+      "unit": "\u00b0",
       "driver": {
         "field": "0x00bd",
         "signed": true,

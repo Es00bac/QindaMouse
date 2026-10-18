@@ -264,7 +264,7 @@
       "label": "ATK Wireless Charging-S dongle (receiver)"
     }
   ],
-  "art": "ergo-6",
+  "art": "atk-x1-ultimate",
   "buttons": [
     {
       "id": "left",
@@ -624,7 +624,7 @@
       "default": 0,
       "min": -30,
       "max": 30,
-      "unit": "°",
+      "unit": "\u00b0",
       "driver": {
         "field": "0x00bd",
         "signed": true,

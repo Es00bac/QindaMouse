@@ -55,12 +55,24 @@ def _rgb(color: QtGui.QColor) -> tuple[int, int, int]:
 def svg_bounds(art_id: str):
     """Element id -> [x, y, w, h] from QtSvg (exact for curves and arcs)."""
     from PyQt6 import QtSvg
-    renderer = QtSvg.QSvgRenderer(str(art.ART_DIR / f"{art_id}.svg"))
+    import xml.etree.ElementTree as ET
+    from copy import deepcopy
+    root=ET.parse(art.ART_DIR / f"{art_id}.svg").getroot()
+    renderer = QtSvg.QSvgRenderer(ET.tostring(root))
+    by_view={}
 
-    def bounds(element_id: str):
-        if not renderer.elementExists(element_id):
+    def bounds(element_id: str,view: str | None=None):
+        active=renderer
+        if view is not None:
+            if view not in by_view:
+                fragment=ET.Element(root.tag,root.attrib)
+                group=next(g for g in root.iter(art.SVG_NS+'g') if g.get('id')=='view-'+view)
+                fragment.append(deepcopy(group))
+                by_view[view]=QtSvg.QSvgRenderer(ET.tostring(fragment))
+            active=by_view[view]
+        if not active.elementExists(element_id):
             return None
-        r = renderer.boundsOnElement(element_id)
+        r = active.boundsOnElement(element_id)
         return [r.x(), r.y(), r.width(), r.height()]
     return bounds
 
@@ -155,7 +167,10 @@ class ButtonEditor(QtCore.QObject):
         self.endCapture()
         self._selected = button_id
         view = self._bindings[button_id]["view"]
-        if any(v["name"] == view for v in self._b.views):
+        current=next((v for v in self._b.views if v['name']==self._view),None)
+        if current and button_id in current['buttons']:
+            pass
+        elif any(v["name"] == view for v in self._b.views):
             self._view = view
         self.changed.emit()
 

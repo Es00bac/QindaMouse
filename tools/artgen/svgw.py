@@ -17,6 +17,7 @@ class View:
 
     def __init__(self, name, box, sx=1.0, ox=None):
         self.name, self.box = name, box
+        self.kind=name
         self.sx = sx
         self.ox = box[0] if ox is None else ox
         self.items = []
@@ -79,6 +80,7 @@ class View:
     def xml(self):
         x, y, w, h = self.box
         lines = [f'  <g id="view-{self.name}" data-viewbox="{_f(x)} {_f(y)} {_f(w)} {_f(h)}">']
+        if self.kind!=self.name:lines[0]=lines[0][:-1]+f' data-kind="{self.kind}">'
         for item in self.items:
             if item[0] == "note":
                 lines.append(f"    <!-- {item[1]} -->")
@@ -143,6 +145,11 @@ class Doc:
 
     def write(self, directory):
         from pathlib import Path
+        import os
         p = Path(directory) / f"{self.art_id}.svg"
-        p.write_text(self.svg(), encoding="utf-8")
+        temp=p.with_suffix(f'.svg.{os.getpid()}.tmp')
+        try:
+            temp.write_text(self.svg(),encoding='utf-8')
+            temp.replace(p)
+        finally:temp.unlink(missing_ok=True)
         return p

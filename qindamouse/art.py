@@ -46,6 +46,7 @@ class ArtView:
     name: str
     box: tuple[float, float, float, float]
     elements: tuple[ArtElement, ...] = field(default_factory=tuple)
+    kind: str = ""
 
     def ids(self, role: str) -> set[str]:
         return {e.ref for e in self.elements if e.role == role}
@@ -150,7 +151,7 @@ def load_art(art_id: str, directory: Path = ART_DIR) -> dict[str, ArtView]:
         ids = [e.id for e in elements if e.id]
         if len(ids) != len(set(ids)):
             raise ArtError(f"{path.name}: duplicate ids in view {name}")
-        views[name] = ArtView(name, box, tuple(elements))
+        views[name] = ArtView(name, box, tuple(elements),group.get('data-kind',name))
     if not views:
         raise ArtError(f"{path.name}: no <g id=\"view-...\"> groups")
     return views
@@ -164,6 +165,8 @@ def check_spec_art(spec) -> list[str]:
         return [str(exc)]
     problems = []
     for b in spec.buttons:
+        if b.driver.get('art_hidden'):
+            continue
         view = views.get(b.view)
         if view is None:
             problems.append(f"{spec.id}: button {b.id} names missing view {b.view!r}")
