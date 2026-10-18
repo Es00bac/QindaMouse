@@ -17,11 +17,13 @@ device selects them.
 `qindamouse/art.py` enforces the markup rules (see `docs/DESIGN.md`, "SVG
 illustrations"); `tests/test_art.py` checks the files against the catalogue
 tables. The [review gallery](../artifacts/illustrations-20261017/index.html)
-contains all 127 models: the upper row shows the illustration and the lower
-row shows its control map. Rebuild its previews from the shipped SVGs with
+contains the original 127 models: the upper row shows the illustration and the
+lower row shows its control map. The newly added wired Basilisk V3 has its own
+[three-view preview](../artifacts/detection-20261018/basilisk-illustration.png),
+bringing the current catalogue to 128. Generate a fresh gallery with
 
 ```
-python3 tools/artgen/gallery.py --render-existing artifacts/illustrations-20261017
+python3 tools/artgen/gallery.py --render-existing artifacts/illustrations-current
 ```
 
 Omit `--render-existing` to regenerate the SVGs from the committed measurements

@@ -543,7 +543,7 @@ def device_map(entry, config: MouseConfig | None, experimental: bool, writable: 
         if node.product:
             rows.append({"key": "Product", "value": node.product})
     for name, value in sorted((config.info if config else {}).items()):
-        if name != "demo":
+        if name != "demo" and not str(name).startswith('_'):
             rows.append({"key": str(name).replace("_", " ").capitalize(), "value": str(value)})
     return {"connected": True, "key": entry.key, "id": spec.id, "name": spec.name,
             "vendor": spec.vendor, "family": spec.family, "support": spec.support,
@@ -588,8 +588,8 @@ def can_switch_profile(driver, config: MouseConfig | None) -> bool:
 
 SERVICE_START = "systemctl --user enable --now qindamouse-service.service"
 UDEV_FIX = ("Install app-misc/qindamouse through Portage with USE=input-service, then "
-            "reconnect the mouse and reboot so its packaged input permissions "
-            "and uinput module configuration take effect.")
+            "start the user input service. The package refreshes attached-device "
+            "access and loads uinput for the running kernel.")
 
 
 def service_map(data: dict | None, running: bool, entry, uinput_state: str,

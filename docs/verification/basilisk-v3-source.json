@@ -1,0 +1,359 @@
+{
+  "date": "2026-10-18",
+  "model": "razer-basilisk-v3",
+  "usb": "1532:0099",
+  "archive_on_qinda": "/mnt/storage/qindamouse-re/basilisk-host-20261018",
+  "model_bundle": {
+    "url": "https://apps.razer.com/synapse/products/153/mw/main.027a1a817180e4abfe3d.js",
+    "sha256": "44278f7186243784d3966bef786fbdcd5ff9950fa5b6a4de7e259718ad277cb0"
+  },
+  "shared_bundle": {
+    "url": "https://apps.razer.com/synapse/products/153/mw/763.83530798387dd9e41ad7.js",
+    "sha256": "504cca123543a8c0210afc71405cd0d84f768ed5d82bfceebb47a09f0ea4da90"
+  },
+  "manual": {
+    "url": "https://dl.razerzone.com/master-guides/RazerSynapse3/BASILISKV3-00000153-en.pdf",
+    "sha256": "b15cdbefbab090208cbed6d817037fbdc06230afa0c43bb6dc573b59306b5962"
+  },
+  "facts": {
+    "configuration_interface": 3,
+    "feature_report_id": 0,
+    "feature_body_bytes": 90,
+    "api_bytes": 91,
+    "dpi_min": 100,
+    "dpi_max": 26000,
+    "dpi_step": 50,
+    "dpi_stages_max": 5,
+    "normal_mode": 0,
+    "hypershift_mode": 1,
+    "source_storage_selectors": {
+      "current_dpi": 0,
+      "dpi_stages": 1,
+      "buttons": 1,
+      "wheel": 1
+    }
+  },
+  "source_spans": [
+    {
+      "module": "20783",
+      "binding": "v",
+      "start": 225962,
+      "end": 226715,
+      "sha256": "85f512368f39f4e15293b379a1e103a7cca09a742ed8c795d0a716e4cd7fb227"
+    },
+    {
+      "module": "20783",
+      "binding": "M",
+      "start": 224693,
+      "end": 225313,
+      "sha256": "c7bf190aedf5d64eea9c536796066044501bbc39a1111d1909018414111796ea"
+    },
+    {
+      "module": "20783",
+      "binding": "N",
+      "start": 223020,
+      "end": 224495,
+      "sha256": "6d3c13aa0eaa4d7ed037459ccfc8db29f67f87344a74f1d4813bf89b870e0f12"
+    },
+    {
+      "module": "7755",
+      "binding": "c",
+      "start": 771413,
+      "end": 771438,
+      "sha256": "a74f93ec91babdb5b1ece85907ffb6bb22d6558389842291910bcbbe14348609"
+    },
+    {
+      "module": "7755",
+      "binding": "u",
+      "start": 771441,
+      "end": 771464,
+      "sha256": "93173c1090217005715bf3c1d17d7903c3f5b22c0216b08b755045bebe66b746"
+    },
+    {
+      "module": "7755",
+      "binding": "p",
+      "start": 771537,
+      "end": 771563,
+      "sha256": "4807eb1131d2b237cb060db72d0314a7abbdb5d0d8e178ede6ad473234601dcb"
+    },
+    {
+      "module": "7755",
+      "binding": "f",
+      "start": 771566,
+      "end": 771590,
+      "sha256": "c34ada683e790bc1f567389fdcb6d3caea1f997706d3dd68d8e49a1cb4f4be22"
+    },
+    {
+      "module": "7755",
+      "binding": "g",
+      "start": 772112,
+      "end": 772402,
+      "sha256": "d1d3ccd28a4a091df300d16b09d4875b21dbd126b3f8d8e3cffc3a37a94e7f63"
+    },
+    {
+      "module": "7755",
+      "binding": "b",
+      "start": 773616,
+      "end": 773823,
+      "sha256": "ed889c67012784e267eb51115c9f4eb02df274f84295a3f71bc1540bbf9a281f"
+    },
+    {
+      "module": "7755",
+      "binding": "N",
+      "start": 773827,
+      "end": 773852,
+      "sha256": "6cfaf2af126a6bf558475c48dbcadb816ef99ddf1861925f84f6229cbff636ac"
+    },
+    {
+      "module": "7755",
+      "binding": "O",
+      "start": 773408,
+      "end": 773486,
+      "sha256": "c5975dca31ba17f1c8197cfc95d74bf034253cf88f130cf06569eed8487d62ac"
+    },
+    {
+      "module": "7755",
+      "binding": "W",
+      "start": 774367,
+      "end": 774392,
+      "sha256": "6e8c457701fca12aa28eb00fda797696cf6dc8ab85c8cc26777a8ebea698ed83"
+    },
+    {
+      "module": "7755",
+      "binding": "z",
+      "start": 774395,
+      "end": 774419,
+      "sha256": "01d95bc375c8846b9da95846140d22e203617e52b22c4df91959a85ddf92ff10"
+    },
+    {
+      "module": "7755",
+      "binding": "ae",
+      "start": 774893,
+      "end": 774918,
+      "sha256": "e69ddf463affeeb16634ebe9c68df87663df8759bd00f867801beff5db70ec55"
+    },
+    {
+      "module": "7755",
+      "binding": "se",
+      "start": 774922,
+      "end": 774946,
+      "sha256": "fea2c30edfc1ce3f0bea30c7be9e5a5d120da9300788ad6345f928fdd415d3c4"
+    },
+    {
+      "module": "7755",
+      "binding": "ue",
+      "start": 774993,
+      "end": 775019,
+      "sha256": "64b04dfb94f1034d2192738185cb4fdc907c582df763a8598711f4d2b1870554"
+    },
+    {
+      "module": "7755",
+      "binding": "le",
+      "start": 775023,
+      "end": 775048,
+      "sha256": "cef45563cfff5709c9b24317ab4ef2103f7b9f1dff4fbc652a8efe769c6c5fee"
+    },
+    {
+      "module": "7755",
+      "binding": "xo",
+      "start": 788850,
+      "end": 788875,
+      "sha256": "5820f52cba4679fcee08f4ad61a141d1ddb431640693bb5e203d4237f27ae623"
+    },
+    {
+      "module": "56415",
+      "binding": "O",
+      "start": 488299,
+      "end": 489751,
+      "sha256": "567c89b34b03ddf2078c987a5d409f86df143310ab7f73fab433d1054ca1205e"
+    },
+    {
+      "module": "56415",
+      "binding": "L",
+      "start": 492830,
+      "end": 493474,
+      "sha256": "6708ebb6cb8c5b709e1fc6d7bf496da05f433dc00c1dc9e7ee824905878ee452"
+    },
+    {
+      "module": "56415",
+      "binding": "A",
+      "start": 487768,
+      "end": 488296,
+      "sha256": "d49df3f77645d87b8cf379c27ee76e7351f4df9e4fe3cc74ea727bcdfa145d61"
+    },
+    {
+      "module": "56415",
+      "binding": "G",
+      "start": 493651,
+      "end": 493773,
+      "sha256": "602e20f9da6ff562a073dcf1a128f9a364fb788cc2f8ef8ad08cfc4bed3cbdad"
+    },
+    {
+      "module": "56415",
+      "binding": "U",
+      "start": 493477,
+      "end": 493648,
+      "sha256": "1b7847736b6da5e16ad85d46ff91e24350575338d58aea5fc04b61b9aa5e7c3a"
+    },
+    {
+      "module": "56415",
+      "binding": "C",
+      "start": 489754,
+      "end": 490307,
+      "sha256": "0711c705628781b22643ce7bc9c388bdf5003530dc44aa078042ad3ec1095747"
+    },
+    {
+      "module": "56415",
+      "binding": "k",
+      "start": 491677,
+      "end": 492175,
+      "sha256": "4e7fc653b53edd409eae88d24f17d8a54b1a16d7a6077c1431663779934aeb9f"
+    },
+    {
+      "module": "56415",
+      "binding": "b",
+      "start": 490766,
+      "end": 490896,
+      "sha256": "ce016818258abfb4272e2bee285ca07bd97968b92e7d93c6792b7a54a87239e8"
+    },
+    {
+      "module": "50540",
+      "binding": "i",
+      "start": 647603,
+      "end": 647874,
+      "sha256": "7161972be7a4a6711d60b2ba8dcd8fb863f605e3ee8578fdb496097a8ac1e386"
+    },
+    {
+      "module": "50540",
+      "binding": "o",
+      "start": 645879,
+      "end": 647577,
+      "sha256": "3fbe281b20655ba872fda33a7d1de8cb55ba78b6a5da12d856d1edf10fe7623f"
+    },
+    {
+      "module": "50540",
+      "binding": "a",
+      "start": 648197,
+      "end": 648228,
+      "sha256": "357b2177dd4a2b90d5369d2ce9d8744b22d19852bdfa3372ba8bc6fcbed0357c"
+    },
+    {
+      "module": "50540",
+      "binding": "s",
+      "start": 648254,
+      "end": 648284,
+      "sha256": "1728554fc345e7bd46956e578b4ea40db54e8309e75269e9461b20bbac76b026"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "_createDataSend",
+      "start": 812752,
+      "end": 813046,
+      "sha256": "ce73a878f209d73025dbed99acdc12267e05e55ae62f6ad469d106524babf5e6"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "_getTransactionId",
+      "start": 812656,
+      "end": 812752,
+      "sha256": "16b4ec5963433a23e3dab87c85207ab92ccdf5bb929ef88fcf453dd981a8e247"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "_calculateChecksum",
+      "start": 812587,
+      "end": 812656,
+      "sha256": "3306980a3bcbd77b4aad94c3f2054f6e593cf624dcccf931564f2923ce8949bd"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "getSingleButtonAssignment",
+      "start": 870439,
+      "end": 870869,
+      "sha256": "9ae5e051bed5b66a0e5d3e54c73cf9b20b25a1be8c08d9acb9c3c40da151785b"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "setSingleButtonAssignment",
+      "start": 869661,
+      "end": 870439,
+      "sha256": "2033b76f9af618768a04e7397292a8f36103f25242e4adf7db7c2e24760356a3"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "getDPIStages",
+      "start": 834764,
+      "end": 835109,
+      "sha256": "2f5af76ccee38e24556f0c7ac5c9e304e4e70e17310e39de29f5c01bc9caddc4"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "setDPIStages",
+      "start": 835109,
+      "end": 835844,
+      "sha256": "698cde84fbd14bdb21160bbfa0bb5be25619131686d9d61cce590f70cebfd537"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "getDpiLevel",
+      "start": 834410,
+      "end": 834487,
+      "sha256": "d8dcb5846c0db88738b94eced7ff7e4c4bf61e88d98e75575a827f4abeff651f"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "setDpiLevel",
+      "start": 834487,
+      "end": 834572,
+      "sha256": "9ea8ff86c710dc540d385c72b1f45a0caeb34957cfc3f58ead99ebeb37e8780e"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "getScrollFreeNotchedMode",
+      "start": 874218,
+      "end": 874522,
+      "sha256": "df512d165d12b4b719126b3af7b6192037c974050e05c32a94892d14e26e3600"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "setScrollFreeNotchedMode",
+      "start": 874522,
+      "end": 874949,
+      "sha256": "4d97faa7f512ae5d4e9186962f0b45352201d48539d57646973decd3e077cd46"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "getScrollModeAutoSwitchState",
+      "start": 877553,
+      "end": 877872,
+      "sha256": "182ab66dbe91250d0705917555477796813e0444b159688885e01af01894e0d3"
+    },
+    {
+      "module": "7755",
+      "class": "dc",
+      "method": "setScrollModeAutoSwitchState",
+      "start": 877872,
+      "end": 878314,
+      "sha256": "75852e54f8525eb32b0af31609b4b4efa9c75744cafc82deafa9f9c7d4aebe4b"
+    }
+  ],
+  "offline_reference": "Eight fixtures execute only the original pure framing methods in a Node VM; explicit payload inputs are identified separately. No installer, full bundle or native vendor utility executes.",
+  "device_reads": "Firmware 1.2, current DPI, stored stages, polling, current onboard slot, 26 bindings and wheel controls read successfully; no mutating command sent. User bindings and serial omitted from public receipts.",
+  "firmware_1_2_quirks": [
+    "Button getter returns a 10-byte payload even if SDK maximum descriptor is 80. Exact SDK size override 10 is used.",
+    "Hypershift assignment replies report mode=0. The requested mode remains authoritative after class/button, transaction, command, status and checksum validation.",
+    "Smart Reel getter uses an 80-byte request and returns a two-byte state payload."
+  ]
+}

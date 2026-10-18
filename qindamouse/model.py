@@ -95,6 +95,7 @@ class UsbMatch:
     product: str = ""             # case-insensitive substring of the USB product string
     release: tuple[int, int] | None = None   # bcdDevice range (inclusive) of this model
     feature_report: tuple[int, int] | None = None   # (report ID, body bytes), from host caps
+    preferred_interface: int | None = None         # host's default; capabilities still required
 
     def matches(self, node) -> bool:
         if (node.vid, node.pid) != (self.vid, self.pid):
@@ -334,7 +335,8 @@ def spec_from_dict(data: dict) -> DeviceSpec:
             product=u.get("product", ""),
             release=_release(u["release"], where) if "release" in u else None,
             feature_report=_feature_report(u["feature_report"], where)
-                           if "feature_report" in u else None)
+                           if "feature_report" in u else None,
+            preferred_interface=int(u['preferred_interface']) if 'preferred_interface' in u else None)
             for u in data["usb"])
         buttons = []
         seen = set()

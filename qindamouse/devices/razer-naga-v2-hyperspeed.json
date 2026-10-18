@@ -8,10 +8,12 @@
     {
       "vid": "1532",
       "pid": "00b4",
-      "interface": 0,
-      "usage_page": "0001",
-      "usage": "0002",
-      "label": "HyperSpeed receiver"
+      "label": "HyperSpeed receiver",
+      "feature_report": [
+        0,
+        90
+      ],
+      "preferred_interface": 0
     }
   ],
   "art": "razer-naga-v2-hyperspeed",
@@ -199,7 +201,7 @@
     "host_device_id": 180,
     "read_verification": {
       "pending": true,
-      "reason": "Live state is unknown: the Synapse configuration host read/reply path and exact model transport are not independently proved. Historical updater-derived reads have been removed."
+      "reason": "Configuration collection and framing are source established. Model-specific live feature codecs and receiver routing outside Naga Pro wired polling are not implemented."
     },
     "write_verification": {
       "pending": [
@@ -238,9 +240,10 @@
   "sources": [
     "config Synapse3 device package 180: exact Defaults/180 XML and WPFUI ButtonAssignmentList.txt/DeviceInstance.json; source file hashes and Windows feature inventory in docs/verification/razer-windows-audit.json",
     "vendor doc https://dl.razerzone.com/master-guides/NagaV2%20HyperSpeed/NAGAV2HYPERSPEED-00000180-en.pdf (SHA256 97292649015bda458b658a3a5c1383f5a19346e9f9016d3548c23550d3c15a0b): button assignments, host profiles, performance, calibration and power; update procedures excluded",
-    "binary NagaV2Hyperspeed middleware/RzCtl_00B4.dll: exact configuration-host module; USB PID is encoded in module/export name. Collection selection remains pending host proof."
+    "binary NagaV2Hyperspeed middleware/RzCtl_00B4.dll: exact configuration-host module; USB PID is encoded in module/export name. Collection selection remains pending host proof.",
+    "config https://apps.razer.com/synapse/products/180/mw/: exact model connection metadata and configuration feature-report length; hashes/offsets in docs/verification/razer-collections-20261018.json"
   ],
-  "notes": "Host configuration audit complete; live state is unknown and no device traffic is sent. All Windows features remain visible gaps until independently proved. Naga Pro wired polling has a sender-only plan preview; writes remain blocked even after experimental opt-in. The generic picture omits some real controls; see the protocol document for art requests.",
+  "notes": "Configuration collection selected from its 90-byte feature descriptor, independently of mouse/keyboard input collections. other live configuration remains an explicit codec gap. Its illustration uses its own measured manufacturer reference.",
   "windows": [
     "buttons",
     "dpi",

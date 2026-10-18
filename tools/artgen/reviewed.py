@@ -285,6 +285,23 @@ def apply(defs, specs, cache, vendor, web, source, layout, side, keys):
                        erase=[[137,54,20],[76,134,20],[198,135,20],[85,245,20],[142,262,20],
                               [227,242,20],[231,285,20],[276,334,20],[141,447,20],[143,499,20]])
     d['bottom_layout']={'controls':{'profile':[.61,.50,.08,.07]}}
+    d=defs['razer-basilisk-v3']
+    d['top']=source(pdf/'basilisk-v3-overview.png',crop=[150,581,417,1028],line_art=True,
+        mask_polygon=[[135,15],[173,1],[222,35],[245,68],[252,112],[257,153],[263,188],
+                      [258,233],[251,294],[239,350],[219,391],[187,420],[155,436],
+                      [116,442],[84,436],[58,424],[35,405],[18,383],[4,350],[0,303],
+                      [2,251],[12,208],[37,178],[44,125],[50,82],[73,57],[109,29]])
+    d['top_layout']=layout({'scroll-mode':[.58,.405,.09,.055],'dpi-up':[.58,.475,.09,.055]},
+                           wheel=[.58,.265,.10,.18],seam=[[.22,.607],[.60,.50],[.97,.349]])
+    d['top_layout']['main_caps']={
+        'left':{'points':[[.51,.03],[.205,.174],[.175,.292],[.175,.45],[.232,.606],[.517,.525],[.517,.03]]},
+        'right':{'points':[[.654,.009],[.916,.113],[.966,.271],[.977,.346],[.662,.464],[.646,.009]]}}
+    d['left']=source(pdf/'basilisk-v3-overview.png',crop=[534,585,690,1028],rotate=90,line_art=True)
+    d['left_layout']=side({'sniper':[.34,.64,.10,.18],
+                           'forward':[.46,.38,.13,.20],'back':[.61,.38,.13,.20]})
+    d['bottom']=source(pdf/'basilisk-v3-overview.png',crop=[809,583,1073,1031],line_art=True)
+    d['bottom_layout']={'controls':{'profile':[.43,.80,.10,.05]}}
+    d.setdefault('notes',[]).append('Wired Basilisk V3 masterguide, not the V3 Pro: own shell, wheel controls, thumb trigger and underside profile button.')
     d=defs['razer-deathadder-v3-pro']
     d['top']=source(image('razer-deathadder-pro','04-'),mask_polygon=[
         [309,116],[310,123],[333,123],[335,116],[352,120],[376,130],[390,139],[394,148],

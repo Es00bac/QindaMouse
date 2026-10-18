@@ -179,7 +179,9 @@ def match(nodes: list[HidNode] | None = None,
     claimed: set[tuple[str, int, int, str]] = set()
     for s in specs.values():
         for want in s.usb:
-            for node in nodes:
+            ordered=nodes if want.preferred_interface is None else sorted(
+                nodes,key=lambda node:node.interface!=want.preferred_interface)
+            for node in ordered:
                 key = (s.id, *node.physical_key)
                 if key in claimed or not want.matches(node):
                     continue
@@ -220,8 +222,11 @@ def probe(node: HidNode, family: str, candidates: list[DeviceSpec],
         return list(candidates)
     key = (node.path, node.physical_key,node.connection_id,node.report_descriptor, family,
            tuple(sorted(s.id for s in candidates)))
+    now=time.monotonic()
+    for expired in [k for k,(saved,_) in _probe_cache.items() if now-saved>=PROBE_TTL_S]:
+        _probe_cache.pop(expired,None)
     cached = _probe_cache.get(key)
-    if opener is None and cached and time.monotonic() - cached[0] < PROBE_TTL_S:
+    if opener is None and cached:
         return [s for s in candidates if s.id in cached[1]]
     transport = opener(node) if opener else HidTransport(node.path)
     from contextlib import nullcontext

@@ -1,0 +1,163 @@
+{
+  "date": "2026-10-18",
+  "archive_on_qinda": "/mnt/storage/qindamouse-re/basilisk-host-20261018/other-models",
+  "analysis": "Static vendor JavaScript, no bundle or installer execution. API length includes the zero report-ID prefix; hidraw descriptor body length is 90. Model configuration contains no reportId override.",
+  "models": [
+    {
+      "model": "razer-naga-pro",
+      "usb_ids": [
+        [
+          "1532",
+          "008f"
+        ],
+        [
+          "1532",
+          "0090"
+        ]
+      ],
+      "model_bundle": {
+        "url": "https://apps.razer.com/synapse/products/143/mw/main.3894a1349bab70d9f111.js",
+        "sha256": "f8e0ae16c76cf35d066ac88d192f8ad0c73cd00c432cdd24b47723c9cb5a6b31",
+        "module": "3298",
+        "declaration": "w",
+        "start": 13251,
+        "end": 14269,
+        "claim_interface": 0
+      },
+      "framing": {
+        "url": "https://apps.razer.com/synapse/products/143/mw/7846.192263a5bb1b183efd83.js",
+        "sha256": "e3558cd710dcb764422e617dfb7c5fe700ca9937e28a582d02468fd5c472378f",
+        "feature_api_length_offset": 1781251,
+        "default_report_id_offset": 1781307,
+        "report_id": 0,
+        "report_api_bytes": 91,
+        "feature_body_bytes": 90
+      },
+      "scope": "Descriptor/connection selection only. No new feature writes or receiver routing inferred."
+    },
+    {
+      "model": "razer-naga-v2-pro",
+      "usb_ids": [
+        [
+          "1532",
+          "00a7"
+        ],
+        [
+          "1532",
+          "00a8"
+        ]
+      ],
+      "model_bundle": {
+        "url": "https://apps.razer.com/synapse/products/167/mw/main.121b0f27bcf228da20db.js",
+        "sha256": "ab351b20968f9b0000c276fc6ddc00d5e8b4cf955ddbd05b1d575ddaffbfb859",
+        "module": "20783",
+        "declaration": "P",
+        "start": 242984,
+        "end": 244188,
+        "claim_interface": 0
+      },
+      "framing": {
+        "url": "https://apps.razer.com/synapse/products/167/mw/763.1879673c551b57767a72.js",
+        "sha256": "98d2674ebd11d6ed358e5cba0c1470c2901ed52b68b241631d8afad1afe622e6",
+        "feature_api_length_offset": 799754,
+        "default_report_id_offset": 799810,
+        "report_id": 0,
+        "report_api_bytes": 91,
+        "feature_body_bytes": 90
+      },
+      "scope": "Descriptor/connection selection only. No new feature writes or receiver routing inferred."
+    },
+    {
+      "model": "razer-basilisk-v3-pro",
+      "usb_ids": [
+        [
+          "1532",
+          "00aa"
+        ],
+        [
+          "1532",
+          "00ab"
+        ]
+      ],
+      "model_bundle": {
+        "url": "https://apps.razer.com/synapse/products/170/mw/main.825b80863ba2ac985e91.js",
+        "sha256": "019193c5c517dcef3fc67bd63d95dc177a9608377c94d2ef4ba87abbadaaa3b0",
+        "module": "3298",
+        "declaration": "v",
+        "start": 231028,
+        "end": 231985,
+        "claim_interface": 0
+      },
+      "framing": {
+        "url": "https://apps.razer.com/synapse/products/170/mw/7846.dfaa04dd16bc0a90aea6.js",
+        "sha256": "2beb59b3f2b529c5b25e80a1b123f6f685ae62309eb5441009801f1295e7db48",
+        "feature_api_length_offset": 780270,
+        "default_report_id_offset": 780326,
+        "report_id": 0,
+        "report_api_bytes": 91,
+        "feature_body_bytes": 90
+      },
+      "scope": "Descriptor/connection selection only. No new feature writes or receiver routing inferred."
+    },
+    {
+      "model": "razer-naga-v2-hyperspeed",
+      "usb_ids": [
+        [
+          "1532",
+          "00b4"
+        ]
+      ],
+      "model_bundle": {
+        "url": "https://apps.razer.com/synapse/products/180/mw/main.1e4355c0959e79bd1c12.js",
+        "sha256": "337f713490be69dca4d85be575a5814214442569a398ddd7a59be0828ea0bc3e",
+        "module": "20783",
+        "declaration": "P",
+        "start": 161173,
+        "end": 162052,
+        "claim_interface": 0
+      },
+      "framing": {
+        "url": "https://apps.razer.com/synapse/products/180/mw/6120.68c3425a9a1f69462162.js",
+        "sha256": "afddecb01ae7b1f1d025266059da3318c8cff70e52a7940ff53d24134a24187a",
+        "feature_api_length_offset": 801157,
+        "default_report_id_offset": 801213,
+        "report_id": 0,
+        "report_api_bytes": 91,
+        "feature_body_bytes": 90
+      },
+      "scope": "Descriptor/connection selection only. No new feature writes or receiver routing inferred."
+    },
+    {
+      "model": "razer-deathadder-v3-pro",
+      "usb_ids": [
+        [
+          "1532",
+          "00b6"
+        ],
+        [
+          "1532",
+          "00b7"
+        ]
+      ],
+      "model_bundle": {
+        "url": "https://apps.razer.com/synapse/products/182/mw/main.7d7bac778fbfcdb02c10.js",
+        "sha256": "6350402b2a4743363838628b6e74a42131517e0859908ea8ce04fbb666428cab",
+        "module": "3298",
+        "declaration": "N",
+        "start": 12224,
+        "end": 12876,
+        "claim_interface": 0
+      },
+      "framing": {
+        "url": "https://apps.razer.com/synapse/products/182/mw/6259.98d162c59be4fff20fa2.js",
+        "sha256": "58569c0ec63da4acafb2bc561ee63bcb865ada345ce0cbb95e1143661672698e",
+        "feature_api_length_offset": 1866034,
+        "default_report_id_offset": 1866090,
+        "report_id": 0,
+        "report_api_bytes": 91,
+        "feature_body_bytes": 90
+      },
+      "scope": "Descriptor/connection selection only. No new feature writes or receiver routing inferred."
+    }
+  ]
+}

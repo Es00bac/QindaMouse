@@ -1,0 +1,344 @@
+{
+  "id": "razer-basilisk-v3",
+  "name": "Basilisk V3",
+  "vendor": "Razer",
+  "family": "razer-protocol25",
+  "support": "decoded",
+  "usb": [
+    {
+      "vid": "1532",
+      "pid": "0099",
+      "label": "USB cable",
+      "feature_report": [
+        0,
+        90
+      ],
+      "preferred_interface": 3
+    }
+  ],
+  "art": "razer-basilisk-v3",
+  "buttons": [
+    {
+      "id": "left",
+      "label": "Left button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 1
+      }
+    },
+    {
+      "id": "right",
+      "label": "Right button",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 2
+      }
+    },
+    {
+      "id": "middle",
+      "label": "Wheel click",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 3
+      }
+    },
+    {
+      "id": "tilt-left",
+      "label": "Wheel tilt left",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 52
+      }
+    },
+    {
+      "id": "tilt-right",
+      "label": "Wheel tilt right",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 53
+      }
+    },
+    {
+      "id": "forward",
+      "label": "Forward",
+      "view": "left",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 5
+      }
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "view": "left",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 4
+      }
+    },
+    {
+      "id": "sniper",
+      "label": "DPI clutch",
+      "view": "left",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 15
+      }
+    },
+    {
+      "id": "wheel-up",
+      "label": "Wheel up",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 9
+      }
+    },
+    {
+      "id": "wheel-down",
+      "label": "Wheel down",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 10
+      }
+    },
+    {
+      "id": "scroll-mode",
+      "label": "Scroll mode toggle",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 106
+      }
+    },
+    {
+      "id": "dpi-up",
+      "label": "DPI cycle",
+      "view": "top",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 96
+      }
+    },
+    {
+      "id": "profile",
+      "label": "Onboard profile button",
+      "view": "bottom",
+      "default": {
+        "kind": "default"
+      },
+      "driver": {
+        "button_id": 14
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "hypershift",
+      "label": "Hypershift"
+    }
+  ],
+  "actions": [
+    "preserve",
+    "disabled",
+    "mouse",
+    "double-click",
+    "scroll",
+    "key",
+    "dpi",
+    "layer-shift"
+  ],
+  "params": {
+    "dpi.op": {
+      "choices": [
+        "up",
+        "down",
+        "cycle",
+        "shift"
+      ]
+    },
+    "dpi.dpi": {
+      "min": 100,
+      "max": 26000
+    },
+    "scroll.dir": {
+      "choices": [
+        "up",
+        "down",
+        "left",
+        "right"
+      ]
+    }
+  },
+  "profiles": 1,
+  "dpi": {
+    "min": 100,
+    "max": 26000,
+    "step": 50,
+    "stages": 5,
+    "per_axis": true
+  },
+  "polling": [
+    125,
+    500,
+    1000
+  ],
+  "settings": [
+    {
+      "id": "wheel-mode",
+      "label": "Wheel mode",
+      "type": "choice",
+      "default": 0,
+      "scope": "profile",
+      "group": "Scroll wheel",
+      "choices": [
+        [
+          0,
+          "Tactile"
+        ],
+        [
+          1,
+          "Free spin"
+        ]
+      ]
+    },
+    {
+      "id": "smart-reel",
+      "label": "Smart Reel",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Scroll wheel",
+      "hint": "Automatically change from tactile to free spin when scrolling quickly."
+    },
+    {
+      "id": "scroll-acceleration",
+      "label": "Scroll acceleration",
+      "type": "bool",
+      "default": false,
+      "scope": "profile",
+      "group": "Scroll wheel"
+    }
+  ],
+  "windows": [
+    "buttons",
+    "dpi",
+    "dpi-xy",
+    "polling",
+    "layers",
+    "profiles",
+    "software-macros",
+    "app-profiles",
+    "calibration",
+    "action:disabled",
+    "action:key",
+    "action:mouse",
+    "action:double-click",
+    "action:scroll",
+    "action:layer-shift",
+    "action:dpi",
+    "action:profile",
+    "action:fire",
+    "action:macro",
+    "action:consumer",
+    "action:launch",
+    "action:text",
+    "action:inter-device",
+    "action:windows-shortcut",
+    "lighting",
+    "lighting:static",
+    "lighting:breathing",
+    "lighting:spectrum",
+    "lighting:reactive",
+    "lighting:audiometer",
+    "lighting:starlight",
+    "lighting:fire",
+    "lighting:wave",
+    "zone:logo",
+    "zone:wheel",
+    "zone:underglow",
+    "setting:lighting-brightness",
+    "setting:lighting-idle-timeout",
+    "setting:lighting-display-off",
+    "setting:lod",
+    "setting:asymmetric-cutoff",
+    "setting:wheel-mode",
+    "setting:scroll-acceleration",
+    "setting:smart-reel",
+    "reset"
+  ],
+  "driver": {
+    "host_device_id": 153,
+    "protocol": 25,
+    "write_verification": {
+      "pending": [
+        "profiles",
+        "software-macros",
+        "app-profiles",
+        "calibration",
+        "action:profile",
+        "action:fire",
+        "action:macro",
+        "action:consumer",
+        "action:launch",
+        "action:text",
+        "action:inter-device",
+        "action:windows-shortcut",
+        "lighting",
+        "lighting:static",
+        "lighting:breathing",
+        "lighting:spectrum",
+        "lighting:reactive",
+        "lighting:audiometer",
+        "lighting:starlight",
+        "lighting:fire",
+        "lighting:wave",
+        "zone:logo",
+        "zone:wheel",
+        "zone:underglow",
+        "setting:lighting-brightness",
+        "setting:lighting-idle-timeout",
+        "setting:lighting-display-off",
+        "setting:lod",
+        "setting:asymmetric-cutoff",
+        "reset"
+      ],
+      "reason": "Other onboard slots, lighting, macros, calibration and advanced host actions have no complete model-specific codec. Current-profile buttons, X/Y DPI, polling and wheel settings are source verified."
+    }
+  },
+  "sources": [
+    "config https://apps.razer.com/synapse/products/153/mw/: exact Basilisk V3 Synapse 4 WebHID model, shared protocol25 and assignment codecs; hashes and source offsets in docs/verification/basilisk-v3-source.json",
+    "vendor doc https://dl.razerzone.com/master-guides/RazerSynapse3/BASILISKV3-00000153-en.pdf: actual wired V3 controls and three-view illustration"
+  ],
+  "notes": "Wired Basilisk V3 (0099), distinct from V3 Pro (00aa/00ab). Automatically selects the configuration feature collection instead of a mouse/keyboard input interface. Reads the current onboard profile without changing device state. Unsupported binding records are preserved as Keep device binding. Other onboard slots are preserved; full profile and lighting serialization remain explicit gaps."
+}

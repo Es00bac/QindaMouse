@@ -1435,6 +1435,30 @@ Thumb detail retains the overview projection; no invented side elevation.
 | left | `btn-back` | back |
 | bottom | `btn-dpi` | dpi |
 
+## `razer-basilisk-v3`
+
+Wired Basilisk V3 masterguide, not the V3 Pro: own shell, wheel controls, thumb trigger and underside profile button.
+
+- top: [tmp/pdfs/basilisk-v3-overview.png](https://dl.razerzone.com/master-guides/RazerSynapse3/BASILISKV3-00000153-en.pdf); SHA-256 `feb06834ef75605ede438bfec8f1c0b8d44338b52867278482d9d1dab3e20a94`; crop `[150, 581, 417, 1028]`; rotation `0`°.
+- left: [tmp/pdfs/basilisk-v3-overview.png](https://dl.razerzone.com/master-guides/RazerSynapse3/BASILISKV3-00000153-en.pdf); SHA-256 `feb06834ef75605ede438bfec8f1c0b8d44338b52867278482d9d1dab3e20a94`; crop `[534, 585, 690, 1028]`; rotation `90`°.
+- bottom: [tmp/pdfs/basilisk-v3-overview.png](https://dl.razerzone.com/master-guides/RazerSynapse3/BASILISKV3-00000153-en.pdf); SHA-256 `feb06834ef75605ede438bfec8f1c0b8d44338b52867278482d9d1dab3e20a94`; crop `[809, 583, 1073, 1031]`; rotation `0`°.
+
+| View | Element | Control or zone |
+|---|---|---|
+| top | `btn-left` | left |
+| top | `btn-right` | right |
+| top | `btn-middle` | middle |
+| top | `btn-wheel-up` | wheel-up |
+| top | `btn-wheel-down` | wheel-down |
+| top | `btn-scroll-mode` | scroll-mode |
+| top | `btn-dpi-up` | dpi-up |
+| top | `btn-tilt-left` | tilt-left |
+| top | `btn-tilt-right` | tilt-right |
+| left | `btn-sniper` | sniper |
+| left | `btn-forward` | forward |
+| left | `btn-back` | back |
+| bottom | `btn-profile` | profile |
+
 ## `razer-basilisk-v3-pro`
 
 - top: [tmp/pdfs/basilisk-overview.png](https://dl.razerzone.com/master-guides/RazerSynapse3/BASILISKV3PRO-00000170-en.pdf); SHA-256 `892c61133ce1e458ae29161a61679e161bc7d678bfc3113b56891a1e705ae399`; crop `[153, 450, 470, 1008]`; rotation `0`°.

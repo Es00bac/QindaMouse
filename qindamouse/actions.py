@@ -45,6 +45,7 @@ class ActionKind:
 
 ACTION_KINDS: dict[str, ActionKind] = {a.kind: a for a in (
     ActionKind("default", "Factory default", "Basic"),
+    ActionKind("preserve", "Keep device binding", "Basic"),
     ActionKind("disabled", "Disabled", "Basic"),
     ActionKind("mouse", "Mouse button", "Mouse", (
         Param("button", "choice", MOUSE_BUTTONS, default="left"),)),

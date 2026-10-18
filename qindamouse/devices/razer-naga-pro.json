@@ -12,15 +12,18 @@
       "feature_report": [
         0,
         90
-      ]
+      ],
+      "preferred_interface": 0
     },
     {
       "vid": "1532",
       "pid": "0090",
-      "interface": 0,
-      "usage_page": "0001",
-      "usage": "0002",
-      "label": "HyperSpeed receiver"
+      "label": "HyperSpeed receiver",
+      "feature_report": [
+        0,
+        90
+      ],
+      "preferred_interface": 0
     }
   ],
   "art": "razer-naga-pro",
@@ -219,7 +222,7 @@
     "host_device_id": 143,
     "read_verification": {
       "pending": true,
-      "reason": "Wired Naga Pro polling is readable; other hardware fields and receiver routing have no implemented codec."
+      "reason": "Configuration collection and framing are source established. Model-specific live feature codecs and receiver routing outside Naga Pro wired polling are not implemented."
     },
     "write_verification": {
       "pending": [
@@ -273,9 +276,10 @@
     "config Synapse3 device package 143: exact Defaults/143 XML and WPFUI ButtonAssignmentList.txt/DeviceInstance.json; source file hashes and Windows feature inventory in docs/verification/razer-windows-audit.json",
     "vendor doc https://dl.razerzone.com/master-guides/RazerSynapse3/NAGAPRO-00000143-en.pdf (SHA256 6585e22cbdb80e16e4b9593400ed4ae21092cd0a85345fc1fb27acc9a8a35e2d): button assignments, host profiles, performance, calibration and power; update procedures excluded",
     "binary NagaPro middleware/RzCtl_008F.dll: exact configuration-host module; USB PID is encoded in module/export name. Collection selection remains pending host proof.",
-    "binary RzCtl_008F.dll SHA256216060f0602ed21e7487685df3de1bc5eaef1728e8d2aafb87850f835ef0920a 0x10021ec0 ->0x1002e080 ->0x1002bc10: wired polling sender, four genuine native p-code fixtures in tests/fixtures/razer; response and receiver paths pending"
+    "binary RzCtl_008F.dll SHA256216060f0602ed21e7487685df3de1bc5eaef1728e8d2aafb87850f835ef0920a 0x10021ec0 ->0x1002e080 ->0x1002bc10: wired polling sender, four genuine native p-code fixtures in tests/fixtures/razer; response and receiver paths pending",
+    "config https://apps.razer.com/synapse/products/143/mw/: exact model connection metadata and configuration feature-report length; hashes/offsets in docs/verification/razer-collections-20261018.json"
   ],
-  "notes": "Wired polling read/write follows Synapse RzCtl_008F.dll with validated replies. The report descriptor selects the90-byte configuration feature. Receiver routing and other hardware codecs remain unsupported.",
+  "notes": "Configuration collection selected from its 90-byte feature descriptor, independently of mouse/keyboard input collections. Wired polling can be read and written; other live configuration remains an explicit codec gap. Its illustration uses its own measured manufacturer reference.",
   "windows": [
     "buttons",
     "dpi",

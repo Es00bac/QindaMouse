@@ -317,6 +317,7 @@ def build_definitions():
                           ('razer-naga-v2-pro','razer-naga-v2-pro'),
                           ('razer-naga-v2-hyperspeed','razer-naga-v2-hyperspeed'),
                           ('razer-basilisk-v3-pro','razer-basilisk'),
+                          ('razer-basilisk-v3','razer-basilisk'),
                           ('razer-deathadder-v3-pro','razer-deathadder-pro')]:
         buttons={b['id'] for b in SPECS[ident]['buttons']}
         controls={k:v for k,v in dpi_pair().items() if k in buttons}
@@ -386,6 +387,7 @@ def provenance(path):
         if path.name.startswith('venus-photo'):key='venus-wired'
         if path.name.startswith('trust-'):key='trust-970.pdf'
         if path.name.startswith('fantech-photo'):key='fantech-aria.pdf'
+        if path.name.startswith('basilisk-v3-'):key='basilisk-v3.pdf'
         result['manual']=sources.get(key,'')
         manual_path=CACHE/'tmp/pdfs'/(key if key and key.endswith('.pdf') else (str(key)+'.pdf'))
         if key and manual_path.exists():

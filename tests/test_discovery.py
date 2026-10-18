@@ -1,5 +1,7 @@
 """Physical identity, udev races and stable-node receiver hotplug; no USB I/O."""
 from dataclasses import replace
+import importlib.util
+import os
 from pathlib import Path
 from types import SimpleNamespace
 import tempfile
@@ -24,6 +26,9 @@ class PhysicalDiscoveryTests(unittest.TestCase):
             a=replace(self.node,serial=serial)
             b=replace(a,path=b'/dev/hidraw8',physical_id='/usb/port-B')
             self.assertEqual(registry.match([a,b],{self.spec.id:self.spec}),[(self.spec,a),(self.spec,b)])
+        a=replace(self.node,physical_id='',serial='')
+        b=replace(a,path=b'/dev/hidraw8')
+        self.assertEqual(registry.match([a,b],{self.spec.id:self.spec}),[(self.spec,a),(self.spec,b)])
 
     def test_rebrand_product_ranking_is_local_to_one_physical_mouse(self):
         named=replace(self.spec,id='named',usb=(UsbMatch(0x04d9,0xfc55,interface=2,product='Brand X'),))
@@ -70,11 +75,14 @@ class PhysicalDiscoveryTests(unittest.TestCase):
                 self.assertIsNone(session.entry)
 
 
+@unittest.skipUnless(importlib.util.find_spec('PyQt6') and importlib.util.find_spec('PyQt6.QtGui'),
+                     'optional Qt GUI is not installed')
 class HotplugTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtCore import QCoreApplication
-        cls.app=QCoreApplication.instance() or QCoreApplication([])
+        os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
+        from PyQt6.QtGui import QGuiApplication
+        cls.app=QGuiApplication.instance() or QGuiApplication([])
 
     def setUp(self):
         from qindamouse.ui.backend import MouseBackend
@@ -137,6 +145,16 @@ class HotplugTests(unittest.TestCase):
         self.assertEqual(self.backend.status['dpi'],1600)
         self.assertIs(self.session.staged,original)
         self.assertEqual(self.backend._status_failures,0)
+
+    def test_onboard_profile_change_rereads_clean_state_and_preserves_staged_edits(self):
+        self.session.entry=self.entry
+        self.session.driver=Mock();self.session.driver.status.return_value={'configuration_changed':True,'dpi':800}
+        self.backend._connect_device=Mock()
+        for edits in [[],[object()]]:
+            self.session.changes=Mock(return_value=edits)
+            self.backend._connect_device.reset_mock()
+            self.backend._poll_status()
+            self.assertEqual(self.backend._connect_device.call_count,0 if edits else 1)
 
     def test_physical_mouse_takes_over_a_clean_demo_but_preserves_staged_edits(self):
         demo=DeviceEntry(self.entry.spec,None)

@@ -54,6 +54,9 @@ def polling_report(hz: int) -> bytes:
 @register
 class RazerDriver(Driver):
     family = "razer"
+    pace_ms = PACE_MS
+    reply_attempts = REPLY_ATTEMPTS
+    skip_stale_replies = False
     features = frozenset()
     # The library exists, but this family's opaque button state cannot yet
     # allocate a unique host trigger or switch an application-linked profile.
@@ -71,14 +74,15 @@ class RazerDriver(Driver):
 
     def _exchange(self, request: bytes) -> bytes:
         """Host 0x10027510 / 0x1002bc10: correlate, bound, validate, then decode."""
-        self.transport.sleep(PACE_MS)
+        self.transport.sleep(self.pace_ms)
         self.transport.send_feature(request)
-        for _ in range(REPLY_ATTEMPTS):
-            self.transport.sleep(PACE_MS)
+        for _ in range(self.reply_attempts):
+            self.transport.sleep(self.pace_ms)
             reply = self.transport.get_feature(0, REPORT_LEN)
             if len(reply) != REPORT_LEN or reply[0] != 0:
                 raise DriverError(f"{self.spec.name}: invalid feature reply length/report ID")
             if reply[2] != request[2] or reply[7:9] != request[7:9]:
+                if self.skip_stale_replies:continue
                 raise DriverError(f"{self.spec.name}: reply belongs to another request")
             if reply[1] in (0, 1):
                 continue
@@ -86,10 +90,15 @@ class RazerDriver(Driver):
                 raise DriverError(f"{self.spec.name}: command rejected with status {reply[1]:02x}")
             if _checksum(reply) != reply[89]:
                 raise DriverError(f"{self.spec.name}: invalid reply checksum")
-            if reply[5:7] != request[5:7]:
+            if not self._reply_size(int.from_bytes(request[7:9],'big'),
+                                    int.from_bytes(request[5:7],'big'),
+                                    int.from_bytes(reply[5:7],'big')):
                 raise DriverError(f"{self.spec.name}: unexpected reply payload length")
             return bytes(reply[9:9 + int.from_bytes(reply[5:7], "big")])
         raise DriverError(f"{self.spec.name}: timed out waiting for a completed reply")
+
+    def _reply_size(self,command,requested,returned):
+        return returned==requested
 
     def read(self) -> MouseConfig:
         """Read the established wired polling selector; leave other state unknown."""

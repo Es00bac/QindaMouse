@@ -53,7 +53,8 @@ class HidNode:
 
     @property
     def physical_key(self) -> tuple:
-        return (self.vid,self.pid,self.physical_id or self.serial)
+        import os
+        return (self.vid,self.pid,self.physical_id or self.serial or os.fsdecode(self.path))
 
     @property
     def connection_key(self) -> tuple:

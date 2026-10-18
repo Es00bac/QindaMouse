@@ -76,5 +76,19 @@ class ChannelTests(unittest.TestCase):
             with self.assertRaises(HidrawError) as caught:dev.read(64,0)
         self.assertEqual(caught.exception.errno,errno.ENODEV)
 
+    def test_packaged_rule_refresh_targets_supported_usb_parents_only(self):
+        from qindamouse.usb_access import refresh_commands
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);usb=root/'bus/usb/devices';usb.mkdir(parents=True)
+            for name,vid,pid in [('supported','1532','0099'),('unrelated','1234','abcd'),
+                                 ('bootloader','1532','110e')]:
+                parent=usb/name;parent.mkdir()
+                (parent/'idVendor').write_text(vid);(parent/'idProduct').write_text(pid)
+            commands=refresh_commands(root,input_service=True)
+            self.assertEqual(len(commands),3)
+            self.assertTrue(all('supported' in ' '.join(cmd) for cmd in commands))
+            self.assertFalse(any('unrelated' in ' '.join(cmd) or 'bootloader' in ' '.join(cmd) for cmd in commands))
+            self.assertTrue(all('--action=change' in cmd and '--settle' in cmd for cmd in commands))
+
 
 if __name__=='__main__':unittest.main()

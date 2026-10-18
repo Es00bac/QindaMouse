@@ -73,6 +73,7 @@ SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{idVendor}=="0b05", ATTRS{idProd
 SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{idVendor}=="145f", ATTRS{idProduct}=="02b9", TAG+="uaccess", MODE="0660"
 SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="008f", TAG+="uaccess", MODE="0660"
 SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0090", TAG+="uaccess", MODE="0660"
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0099", TAG+="uaccess", MODE="0660"
 SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00a7", TAG+="uaccess", MODE="0660"
 SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00a8", TAG+="uaccess", MODE="0660"
 SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00aa", TAG+="uaccess", MODE="0660"

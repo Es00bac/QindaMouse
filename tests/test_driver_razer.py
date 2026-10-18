@@ -14,8 +14,9 @@ from qindamouse.transport import RecordingTransport
 NAGA = registry.spec("razer-naga-pro")
 FEATURE_DESCRIPTOR = bytes.fromhex("05010902a1010600ff09017508955ab102c0")
 CABLE = HidNode(b"/dev/hidraw3", 0x1532, 0x008F, interface=0, usages=((1, 2),),
-                report_descriptor=FEATURE_DESCRIPTOR)
-RECEIVER = HidNode(b"/dev/hidraw4", 0x1532, 0x0090, interface=0, usages=((1, 2),))
+                report_descriptor=FEATURE_DESCRIPTOR,physical_id='/usb/cable')
+RECEIVER = HidNode(b"/dev/hidraw4", 0x1532, 0x0090, interface=0, usages=((1, 2),),
+                   report_descriptor=FEATURE_DESCRIPTOR,physical_id='/usb/receiver')
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -164,6 +165,20 @@ class VerificationTests(unittest.TestCase):
 
 
 class MatchTests(unittest.TestCase):
+    def test_all_audited_razer_models_choose_the_configuration_capability(self):
+        from dataclasses import replace
+        for spec in registry.load_specs().values():
+            if spec.vendor!='Razer':continue
+            for usb in spec.usb:
+                config=replace(CABLE,vid=usb.vid,pid=usb.pid,interface=7,
+                               usages=((0x0c,1),),report_descriptor=FEATURE_DESCRIPTOR)
+                mouse=replace(config,path=b'/dev/hidraw1',interface=0,
+                              usages=((1,2),),report_descriptor=b'\x75\x08\x95\x08\x81\x02')
+                with self.subTest(model=spec.id,pid=usb.pid):
+                    self.assertEqual(registry.match([mouse,config],{spec.id:spec}),[(spec,config)])
+                    preferred=replace(config,path=b'/dev/preferred',interface=usb.preferred_interface)
+                    self.assertEqual(registry.match([config,preferred],{spec.id:spec}),[(spec,preferred)])
+
     def test_runtime_feature_capability_selects_collection_and_known_exclusion(self):
         other_interface = replace(RECEIVER, path=b"/dev/hidraw6", interface=2,
                                   usages=((1, 6), (1, 2), (0x0C, 1)))

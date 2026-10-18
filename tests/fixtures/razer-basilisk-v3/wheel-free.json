@@ -1,0 +1,31 @@
+{
+  "oracle": {
+    "kind": "vendor-js-framer",
+    "source_url": "https://apps.razer.com/synapse/products/153/mw/763.83530798387dd9e41ad7.js",
+    "source_sha256": "504cca123543a8c0210afc71405cd0d84f768ed5d82bfceebb47a09f0ea4da90",
+    "execution": "Only the three original pure framing methods execute in a Node VM. Payloads are explicit source-derived test inputs. No device, installer, network or bundle bootstrap.",
+    "methods": [
+      {
+        "name": "_createDataSend",
+        "start": 812752,
+        "end": 813046,
+        "sha256": "ce73a878f209d73025dbed99acdc12267e05e55ae62f6ad469d106524babf5e6"
+      },
+      {
+        "name": "_getTransactionId",
+        "start": 812656,
+        "end": 812752,
+        "sha256": "16b4ec5963433a23e3dab87c85207ab92ccdf5bb929ef88fcf453dd981a8e247"
+      },
+      {
+        "name": "_calculateChecksum",
+        "start": 812587,
+        "end": 812656,
+        "sha256": "3306980a3bcbd77b4aad94c3f2054f6e593cf624dcccf931564f2923ce8949bd"
+      }
+    ]
+  },
+  "command": 532,
+  "payload": "0101",
+  "report": "00000100000002021401010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001400"
+}

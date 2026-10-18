@@ -74,6 +74,7 @@ class MouseBackend(QtCore.QObject):
         self._status: dict = {}
         self._status_retry = 0.0
         self._status_failures = 0
+        self._configuration_notice = False
         self._backups: list = []
         self.edit_profile = 0
         self.log_model = DictListModel(["text", "kind"], self)
@@ -280,6 +281,7 @@ class MouseBackend(QtCore.QObject):
         self._status = {}
         self._status_retry = 0.0
         self._status_failures = 0
+        self._configuration_notice = False
         self.buttons.reset_for_device()
         self.macros.reset_for_device()
         self.software.reset_for_device()
@@ -653,6 +655,16 @@ class MouseBackend(QtCore.QObject):
         if self._status_failures:self.log("Live status connection recovered")
         self._status_failures=0
         self._status_retry=0.0
+        if raw.get('configuration_changed'):
+            if not self.session.changes():
+                key=self.currentKey
+                if time.monotonic()>=self._connect_retry.get(key,(0,0))[0]:
+                    self._connect_device(key,automatic=True)
+                return
+            if not self._configuration_notice:
+                self._configuration_notice=True
+                self.log('Onboard profile changed. Staged edits are retained; '
+                         'discard them to load the new profile.')
         status = present.live_status(raw, self.session.device_config)
         if status != self._status:
             self._status = status

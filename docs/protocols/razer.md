@@ -1,5 +1,14 @@
 # Razer Synapse3 configuration host (USB1532)
 
+The wired [Basilisk V3](razer-basilisk-v3.md) now has a separate source-derived
+Protocol 25 implementation. It is PID 0099 and configuration interface 3.
+The five models below retain their existing feature scope. Their exact
+Synapse 4 clients additionally establish a 91-byte API buffer/report ID 0 and
+default interface 0; [hashes and offsets](../verification/razer-collections-20261018.json)
+record that collection audit. All six models now match the 90-byte feature
+capability and prefer the vendor interface, without imposing Mouse usage or
+guessing new feature/receiver codecs.
+
 Five models are audited against their actual Synapse3 device packages:
 NagaPro, NagaV2Pro, NagaV2HyperSpeed, DeathAdderV3Pro and BasiliskV3Pro.
 All specs stay `decoded`; support labels require no hardware opt-in.

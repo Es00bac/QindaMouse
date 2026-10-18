@@ -42,7 +42,10 @@ class HidTransport:
         except HidrawError as exc:
             hint = (" Install or refresh the QindaMouse udev access rules."
                     if exc.errno in (errno.EACCES, errno.EPERM) else
-                    " Close other tools using the mouse.")
+                    " The device disappeared; discovery will reconnect it automatically."
+                    if exc.errno in (errno.ENOENT,errno.ENODEV) else
+                    " Close other configuration tools using the mouse."
+                    if exc.errno==errno.EBUSY else "")
             raise TransportError(f"{exc.strerror}.{hint}") from exc
 
     def close(self) -> None:
