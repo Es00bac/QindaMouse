@@ -1,0 +1,10 @@
+{
+  "device_specs": 127,
+  "baseline": "d355224a648f529d426b0c4c071c01e005bdb64a",
+  "semantic_changes": [],
+  "ignored_art_fields": [
+    "art",
+    "buttons.view",
+    "buttons.driver.art_hidden"
+  ]
+}

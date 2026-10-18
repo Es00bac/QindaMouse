@@ -1,0 +1,7 @@
+app-misc/qindamouse
+  PythonCompatUpdate: version 0.1.0_p20261017: PYTHON_COMPAT update available: python3_15
+  VisibleVcsPkg: version 0.1.0_p20261017: VCS version visible for KEYWORDS="~amd64", profile qindaqt/systemd (66 total)
+  PythonCompatUpdate: version 0.1.0_p20261017-r1: PYTHON_COMPAT update available: python3_15
+  VisibleVcsPkg: version 0.1.0_p20261017-r1: VCS version visible for KEYWORDS="~amd64", profile qindaqt/systemd (66 total)
+  PythonCompatUpdate: version 0.1.0_p20261017-r2: PYTHON_COMPAT update available: python3_15
+  VisibleVcsPkg: version 0.1.0_p20261017-r2: VCS version visible for KEYWORDS="~amd64", profile qindaqt/systemd (66 total)

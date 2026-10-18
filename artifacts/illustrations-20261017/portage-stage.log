@@ -1,0 +1,783 @@
+>>> Creating Manifest for ~/work_space/QindaGentoo-qindamouse-finish/app-misc/qindamouse
+ * Adjusting permissions for FEATURES=userpriv: '/var/tmp/qindamouse-illustrations-20261017/portage/.distcc'
+ * Adjusting permissions for FEATURES=userpriv: '/var/tmp/qindamouse-illustrations-20261017/portage/.distcc/lock'
+ * Adjusting permissions for FEATURES=userpriv: '/var/tmp/qindamouse-illustrations-20261017/portage/.distcc/state'
+ * Using python3.14 to build
+>>> Unpacking source...
+ * Repository id: home_cabewse_git_QindaMouse.git
+ * To override fetched repository properties, use:
+ *   EGIT_OVERRIDE_REPO_HOME_CABEWSE_GIT_QINDAMOUSE
+ *   EGIT_OVERRIDE_BRANCH_HOME_CABEWSE_GIT_QINDAMOUSE
+ *   EGIT_OVERRIDE_COMMIT_HOME_CABEWSE_GIT_QINDAMOUSE
+ *   EGIT_OVERRIDE_COMMIT_DATE_HOME_CABEWSE_GIT_QINDAMOUSE
+ *
+ * Fetching file://~/git/QindaMouse.git ...
+git fetch file://~/git/QindaMouse.git +refs/heads/finish/integration-20261017:refs/heads/finish/integration-20261017
+remote: Enumerating objects: 484, done.
+remote: Counting objects:   0% (1/484)
+remote: Counting objects:   1% (5/484)
+remote: Counting objects:   2% (10/484)
+remote: Counting objects:   3% (15/484)
+remote: Counting objects:   4% (20/484)
+remote: Counting objects:   5% (25/484)
+remote: Counting objects:   6% (30/484)
+remote: Counting objects:   7% (34/484)
+remote: Counting objects:   8% (39/484)
+remote: Counting objects:   9% (44/484)
+remote: Counting objects:  10% (49/484)
+remote: Counting objects:  11% (54/484)
+remote: Counting objects:  12% (59/484)
+remote: Counting objects:  13% (63/484)
+remote: Counting objects:  14% (68/484)
+remote: Counting objects:  15% (73/484)
+remote: Counting objects:  16% (78/484)
+remote: Counting objects:  17% (83/484)
+remote: Counting objects:  18% (88/484)
+remote: Counting objects:  19% (92/484)
+remote: Counting objects:  20% (97/484)
+remote: Counting objects:  21% (102/484)
+remote: Counting objects:  22% (107/484)
+remote: Counting objects:  23% (112/484)
+remote: Counting objects:  24% (117/484)
+remote: Counting objects:  25% (121/484)
+remote: Counting objects:  26% (126/484)
+remote: Counting objects:  27% (131/484)
+remote: Counting objects:  28% (136/484)
+remote: Counting objects:  29% (141/484)
+remote: Counting objects:  30% (146/484)
+remote: Counting objects:  31% (151/484)
+remote: Counting objects:  32% (155/484)
+remote: Counting objects:  33% (160/484)
+remote: Counting objects:  34% (165/484)
+remote: Counting objects:  35% (170/484)
+remote: Counting objects:  36% (175/484)
+remote: Counting objects:  37% (180/484)
+remote: Counting objects:  38% (184/484)
+remote: Counting objects:  39% (189/484)
+remote: Counting objects:  40% (194/484)
+remote: Counting objects:  41% (199/484)
+remote: Counting objects:  42% (204/484)
+remote: Counting objects:  43% (209/484)
+remote: Counting objects:  44% (213/484)
+remote: Counting objects:  45% (218/484)
+remote: Counting objects:  46% (223/484)
+remote: Counting objects:  47% (228/484)
+remote: Counting objects:  48% (233/484)
+remote: Counting objects:  49% (238/484)
+remote: Counting objects:  50% (242/484)
+remote: Counting objects:  51% (247/484)
+remote: Counting objects:  52% (252/484)
+remote: Counting objects:  53% (257/484)
+remote: Counting objects:  54% (262/484)
+remote: Counting objects:  55% (267/484)
+remote: Counting objects:  56% (272/484)
+remote: Counting objects:  57% (276/484)
+remote: Counting objects:  58% (281/484)
+remote: Counting objects:  59% (286/484)
+remote: Counting objects:  60% (291/484)
+remote: Counting objects:  61% (296/484)
+remote: Counting objects:  62% (301/484)
+remote: Counting objects:  63% (305/484)
+remote: Counting objects:  64% (310/484)
+remote: Counting objects:  65% (315/484)
+remote: Counting objects:  66% (320/484)
+remote: Counting objects:  67% (325/484)
+remote: Counting objects:  68% (330/484)
+remote: Counting objects:  69% (334/484)
+remote: Counting objects:  70% (339/484)
+remote: Counting objects:  71% (344/484)
+remote: Counting objects:  72% (349/484)
+remote: Counting objects:  73% (354/484)
+remote: Counting objects:  74% (359/484)
+remote: Counting objects:  75% (363/484)
+remote: Counting objects:  76% (368/484)
+remote: Counting objects:  77% (373/484)
+remote: Counting objects:  78% (378/484)
+remote: Counting objects:  79% (383/484)
+remote: Counting objects:  80% (388/484)
+remote: Counting objects:  81% (393/484)
+remote: Counting objects:  82% (397/484)
+remote: Counting objects:  83% (402/484)
+remote: Counting objects:  84% (407/484)
+remote: Counting objects:  85% (412/484)
+remote: Counting objects:  86% (417/484)
+remote: Counting objects:  87% (422/484)
+remote: Counting objects:  88% (426/484)
+remote: Counting objects:  89% (431/484)
+remote: Counting objects:  90% (436/484)
+remote: Counting objects:  91% (441/484)
+remote: Counting objects:  92% (446/484)
+remote: Counting objects:  93% (451/484)
+remote: Counting objects:  94% (455/484)
+remote: Counting objects:  95% (460/484)
+remote: Counting objects:  96% (465/484)
+remote: Counting objects:  97% (470/484)
+remote: Counting objects:  98% (475/484)
+remote: Counting objects:  99% (480/484)
+remote: Counting objects: 100% (484/484)
+remote: Counting objects: 100% (484/484), done.
+remote: Compressing objects:   0% (1/208)
+remote: Compressing objects:   1% (3/208)
+remote: Compressing objects:   2% (5/208)
+remote: Compressing objects:   3% (7/208)
+remote: Compressing objects:   4% (9/208)
+remote: Compressing objects:   5% (11/208)
+remote: Compressing objects:   6% (13/208)
+remote: Compressing objects:   7% (15/208)
+remote: Compressing objects:   8% (17/208)
+remote: Compressing objects:   9% (19/208)
+remote: Compressing objects:  10% (21/208)
+remote: Compressing objects:  11% (23/208)
+remote: Compressing objects:  12% (25/208)
+remote: Compressing objects:  13% (28/208)
+remote: Compressing objects:  14% (30/208)
+remote: Compressing objects:  15% (32/208)
+remote: Compressing objects:  16% (34/208)
+remote: Compressing objects:  17% (36/208)
+remote: Compressing objects:  18% (38/208)
+remote: Compressing objects:  19% (40/208)
+remote: Compressing objects:  20% (42/208)
+remote: Compressing objects:  21% (44/208)
+remote: Compressing objects:  22% (46/208)
+remote: Compressing objects:  23% (48/208)
+remote: Compressing objects:  24% (50/208)
+remote: Compressing objects:  25% (52/208)
+remote: Compressing objects:  26% (55/208)
+remote: Compressing objects:  27% (57/208)
+remote: Compressing objects:  28% (59/208)
+remote: Compressing objects:  29% (61/208)
+remote: Compressing objects:  30% (63/208)
+remote: Compressing objects:  31% (65/208)
+remote: Compressing objects:  32% (67/208)
+remote: Compressing objects:  33% (69/208)
+remote: Compressing objects:  34% (71/208)
+remote: Compressing objects:  35% (73/208)
+remote: Compressing objects:  36% (75/208)
+remote: Compressing objects:  37% (77/208)
+remote: Compressing objects:  38% (80/208)
+remote: Compressing objects:  39% (82/208)
+remote: Compressing objects:  40% (84/208)
+remote: Compressing objects:  41% (86/208)
+remote: Compressing objects:  42% (88/208)
+remote: Compressing objects:  43% (90/208)
+remote: Compressing objects:  44% (92/208)
+remote: Compressing objects:  45% (94/208)
+remote: Compressing objects:  46% (96/208)
+remote: Compressing objects:  47% (98/208)
+remote: Compressing objects:  48% (100/208)
+remote: Compressing objects:  49% (102/208)
+remote: Compressing objects:  50% (104/208)
+remote: Compressing objects:  51% (107/208)
+remote: Compressing objects:  52% (109/208)
+remote: Compressing objects:  53% (111/208)
+remote: Compressing objects:  54% (113/208)
+remote: Compressing objects:  55% (115/208)
+remote: Compressing objects:  56% (117/208)
+remote: Compressing objects:  57% (119/208)
+remote: Compressing objects:  58% (121/208)
+remote: Compressing objects:  59% (123/208)
+remote: Compressing objects:  60% (125/208)
+remote: Compressing objects:  61% (127/208)
+remote: Compressing objects:  62% (129/208)
+remote: Compressing objects:  63% (132/208)
+remote: Compressing objects:  64% (134/208)
+remote: Compressing objects:  65% (136/208)
+remote: Compressing objects:  66% (138/208)
+remote: Compressing objects:  67% (140/208)
+remote: Compressing objects:  68% (142/208)
+remote: Compressing objects:  69% (144/208)
+remote: Compressing objects:  70% (146/208)
+remote: Compressing objects:  71% (148/208)
+remote: Compressing objects:  72% (150/208)
+remote: Compressing objects:  73% (152/208)
+remote: Compressing objects:  74% (154/208)
+remote: Compressing objects:  75% (156/208)
+remote: Compressing objects:  76% (159/208)
+remote: Compressing objects:  77% (161/208)
+remote: Compressing objects:  78% (163/208)
+remote: Compressing objects:  79% (165/208)
+remote: Compressing objects:  80% (167/208)
+remote: Compressing objects:  81% (169/208)
+remote: Compressing objects:  82% (171/208)
+remote: Compressing objects:  83% (173/208)
+remote: Compressing objects:  84% (175/208)
+remote: Compressing objects:  85% (177/208)
+remote: Compressing objects:  86% (179/208)
+remote: Compressing objects:  87% (181/208)
+remote: Compressing objects:  88% (184/208)
+remote: Compressing objects:  89% (186/208)
+remote: Compressing objects:  90% (188/208)
+remote: Compressing objects:  91% (190/208)
+remote: Compressing objects:  92% (192/208)
+remote: Compressing objects:  93% (194/208)
+remote: Compressing objects:  94% (196/208)
+remote: Compressing objects:  95% (198/208)
+remote: Compressing objects:  96% (200/208)
+remote: Compressing objects:  97% (202/208)
+remote: Compressing objects:  98% (204/208)
+remote: Compressing objects:  99% (206/208)
+remote: Compressing objects: 100% (208/208)
+remote: Compressing objects: 100% (208/208), done.
+Receiving objects:   0% (1/337)
+Receiving objects:   1% (4/337)
+Receiving objects:   2% (7/337)
+Receiving objects:   3% (11/337)
+Receiving objects:   4% (14/337)
+Receiving objects:   5% (17/337)
+Receiving objects:   6% (21/337)
+Receiving objects:   7% (24/337)
+Receiving objects:   8% (27/337)
+Receiving objects:   9% (31/337)
+Receiving objects:  10% (34/337)
+Receiving objects:  11% (38/337)
+Receiving objects:  12% (41/337)
+Receiving objects:  13% (44/337)
+Receiving objects:  14% (48/337)
+Receiving objects:  15% (51/337)
+Receiving objects:  16% (54/337)
+Receiving objects:  17% (58/337)
+Receiving objects:  18% (61/337)
+Receiving objects:  19% (65/337)
+Receiving objects:  20% (68/337)
+Receiving objects:  21% (71/337)
+Receiving objects:  22% (75/337)
+Receiving objects:  23% (78/337)
+Receiving objects:  24% (81/337)
+Receiving objects:  25% (85/337)
+Receiving objects:  26% (88/337)
+Receiving objects:  27% (91/337)
+Receiving objects:  28% (95/337)
+Receiving objects:  29% (98/337)
+Receiving objects:  30% (102/337)
+Receiving objects:  31% (105/337)
+Receiving objects:  32% (108/337)
+Receiving objects:  33% (112/337)
+Receiving objects:  34% (115/337)
+Receiving objects:  35% (118/337)
+Receiving objects:  36% (122/337)
+Receiving objects:  37% (125/337)
+Receiving objects:  38% (129/337)
+Receiving objects:  39% (132/337)
+Receiving objects:  40% (135/337)
+Receiving objects:  41% (139/337)
+Receiving objects:  42% (142/337)
+Receiving objects:  43% (145/337)
+Receiving objects:  44% (149/337)
+Receiving objects:  45% (152/337)
+Receiving objects:  46% (156/337)
+Receiving objects:  47% (159/337)
+Receiving objects:  48% (162/337)
+Receiving objects:  49% (166/337)
+Receiving objects:  50% (169/337)
+Receiving objects:  51% (172/337)
+Receiving objects:  52% (176/337)
+Receiving objects:  53% (179/337)
+Receiving objects:  54% (182/337)
+Receiving objects:  55% (186/337)
+Receiving objects:  56% (189/337)
+Receiving objects:  57% (193/337)
+Receiving objects:  58% (196/337)
+Receiving objects:  59% (199/337)
+Receiving objects:  60% (203/337)
+Receiving objects:  61% (206/337)
+Receiving objects:  62% (209/337)
+Receiving objects:  63% (213/337)
+Receiving objects:  64% (216/337)
+Receiving objects:  65% (220/337)
+Receiving objects:  66% (223/337)
+Receiving objects:  67% (226/337)
+Receiving objects:  68% (230/337)
+Receiving objects:  69% (233/337)
+Receiving objects:  70% (236/337)
+Receiving objects:  71% (240/337)
+Receiving objects:  72% (243/337)
+Receiving objects:  73% (247/337)
+Receiving objects:  74% (250/337)
+Receiving objects:  75% (253/337)
+Receiving objects:  76% (257/337)
+Receiving objects:  77% (260/337)
+Receiving objects:  78% (263/337)
+Receiving objects:  79% (267/337)
+Receiving objects:  80% (270/337)
+Receiving objects:  81% (273/337)
+Receiving objects:  82% (277/337)
+Receiving objects:  83% (280/337)
+Receiving objects:  84% (284/337)
+Receiving objects:  85% (287/337)
+Receiving objects:  86% (290/337)
+Receiving objects:  87% (294/337)
+Receiving objects:  88% (297/337)
+Receiving objects:  89% (300/337)
+Receiving objects:  90% (304/337)
+Receiving objects:  91% (307/337)
+Receiving objects:  92% (311/337)
+Receiving objects:  93% (314/337)
+Receiving objects:  94% (317/337)
+Receiving objects:  95% (321/337)
+Receiving objects:  96% (324/337)
+remote: Total 337 (delta 178), reused 287 (delta 128), pack-reused 0 (from 0)
+Receiving objects:  97% (327/337)
+Receiving objects:  98% (331/337)
+Receiving objects:  99% (334/337)
+Receiving objects: 100% (337/337)
+Receiving objects: 100% (337/337), 8.34 MiB | 20.92 MiB/s, done.
+Resolving deltas:   0% (0/178)
+Resolving deltas:   1% (2/178)
+Resolving deltas:   2% (4/178)
+Resolving deltas:   3% (6/178)
+Resolving deltas:   4% (8/178)
+Resolving deltas:   5% (9/178)
+Resolving deltas:   6% (11/178)
+Resolving deltas:   7% (13/178)
+Resolving deltas:   8% (15/178)
+Resolving deltas:   9% (17/178)
+Resolving deltas:  10% (18/178)
+Resolving deltas:  11% (20/178)
+Resolving deltas:  12% (22/178)
+Resolving deltas:  13% (24/178)
+Resolving deltas:  14% (25/178)
+Resolving deltas:  15% (27/178)
+Resolving deltas:  16% (29/178)
+Resolving deltas:  17% (31/178)
+Resolving deltas:  18% (33/178)
+Resolving deltas:  19% (34/178)
+Resolving deltas:  20% (36/178)
+Resolving deltas:  21% (38/178)
+Resolving deltas:  22% (40/178)
+Resolving deltas:  23% (41/178)
+Resolving deltas:  24% (43/178)
+Resolving deltas:  25% (45/178)
+Resolving deltas:  26% (47/178)
+Resolving deltas:  27% (49/178)
+Resolving deltas:  28% (50/178)
+Resolving deltas:  29% (52/178)
+Resolving deltas:  30% (54/178)
+Resolving deltas:  31% (56/178)
+Resolving deltas:  32% (57/178)
+Resolving deltas:  33% (59/178)
+Resolving deltas:  34% (61/178)
+Resolving deltas:  35% (63/178)
+Resolving deltas:  36% (65/178)
+Resolving deltas:  37% (66/178)
+Resolving deltas:  38% (68/178)
+Resolving deltas:  39% (70/178)
+Resolving deltas:  40% (72/178)
+Resolving deltas:  41% (73/178)
+Resolving deltas:  42% (75/178)
+Resolving deltas:  43% (77/178)
+Resolving deltas:  44% (79/178)
+Resolving deltas:  45% (81/178)
+Resolving deltas:  46% (82/178)
+Resolving deltas:  47% (84/178)
+Resolving deltas:  48% (86/178)
+Resolving deltas:  49% (88/178)
+Resolving deltas:  50% (89/178)
+Resolving deltas:  51% (91/178)
+Resolving deltas:  52% (93/178)
+Resolving deltas:  53% (95/178)
+Resolving deltas:  54% (97/178)
+Resolving deltas:  55% (98/178)
+Resolving deltas:  56% (100/178)
+Resolving deltas:  57% (102/178)
+Resolving deltas:  58% (104/178)
+Resolving deltas:  59% (106/178)
+Resolving deltas:  60% (107/178)
+Resolving deltas:  61% (109/178)
+Resolving deltas:  62% (111/178)
+Resolving deltas:  63% (113/178)
+Resolving deltas:  64% (114/178)
+Resolving deltas:  65% (116/178)
+Resolving deltas:  66% (118/178)
+Resolving deltas:  67% (120/178)
+Resolving deltas:  68% (122/178)
+Resolving deltas:  69% (123/178)
+Resolving deltas:  70% (125/178)
+Resolving deltas:  71% (127/178)
+Resolving deltas:  72% (129/178)
+Resolving deltas:  73% (130/178)
+Resolving deltas:  74% (132/178)
+Resolving deltas:  75% (134/178)
+Resolving deltas:  76% (136/178)
+Resolving deltas:  77% (138/178)
+Resolving deltas:  78% (139/178)
+Resolving deltas:  79% (141/178)
+Resolving deltas:  80% (143/178)
+Resolving deltas:  81% (145/178)
+Resolving deltas:  82% (146/178)
+Resolving deltas:  83% (148/178)
+Resolving deltas:  84% (150/178)
+Resolving deltas:  85% (152/178)
+Resolving deltas:  86% (154/178)
+Resolving deltas:  87% (155/178)
+Resolving deltas:  88% (157/178)
+Resolving deltas:  89% (159/178)
+Resolving deltas:  90% (161/178)
+Resolving deltas:  91% (162/178)
+Resolving deltas:  92% (164/178)
+Resolving deltas:  93% (166/178)
+Resolving deltas:  94% (168/178)
+Resolving deltas:  95% (170/178)
+Resolving deltas:  96% (171/178)
+Resolving deltas:  97% (173/178)
+Resolving deltas:  98% (175/178)
+Resolving deltas:  99% (177/178)
+Resolving deltas: 100% (178/178)
+Resolving deltas: 100% (178/178), completed with 118 local objects.
+From file://~/git/QindaMouse
+   fad8004..a2d6f3e  finish/integration-20261017 -> finish/integration-20261017
+git update-ref --no-deref refs/git-r3/app-misc/qindamouse/0/__main__ a2d6f3e29f1283bd3725cf5a5e9f260f8fe7313b
+ * Checking out file://~/git/QindaMouse.git to /var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/work/qindamouse-0.1.0_p20261017 ...
+git checkout --quiet a2d6f3e29f1283bd3725cf5a5e9f260f8fe7313b
+GIT update -->
+   repository:               file://~/git/QindaMouse.git
+   updating from commit:     fad8004bded5dc5eb9d4000b89887abe599d3b21
+   to commit:                a2d6f3e29f1283bd3725cf5a5e9f260f8fe7313b
+ artifacts/verification-20261017/README.md          |   26 +
+ .../combined-offline-final.log                     |    8 +
+ .../verification-20261017/combined-ui-final.log    |   27 +
+ .../legacy-and-discovery-final.log                 |   54 +
+ artifacts/verification-20261017/legend-buttons.png |  Bin 0 -> 201452 bytes
+ .../verification-20261017/package-cli-smoke.log    |    6 +
+ .../verification-20261017/package-gui-smoke.log    |    1 +
+ .../verification-20261017/package-payload.json     |   19 +
+ .../packaged-venus-lighting.png                    |  Bin 0 -> 145962 bytes
+ artifacts/verification-20261017/portage-stage.log  |  496 ++++
+ .../verification-20261017/spatha-performance.png   |  Bin 0 -> 176750 bytes
+ docs/ART.md                                        |   62 +-
+ docs/ART_MODELS.md                                 | 2588 ++++++++++++++++++++
+ docs/DEVICES.md                                    |   12 +-
+ docs/HANDOFF.md                                    |  177 +-
+ docs/status-report-20261017/README.md              |   12 +-
+ docs/verification/completion-20261017.md           |  116 +
+ docs/verification/handoff-checkpoint-20261017.md   |  120 +
+ .../qindamouse-0.1.0_p20261017-r1.ebuild           |   95 +
+ qindamouse/art.py                                  |    9 +-
+ qindamouse/art/asus-rog-gladius-ii-core.svg        |   33 +
+ qindamouse/art/asus-rog-gladius-ii-origin-cod.svg  |   34 +
+ qindamouse/art/asus-rog-gladius-ii-origin-pnk.svg  |   34 +
+ qindamouse/art/asus-rog-gladius-ii-origin.svg      |   34 +
+ qindamouse/art/asus-rog-gladius-ii-wireless.svg    |   33 +
+ qindamouse/art/asus-rog-gladius-ii.svg             |   35 +
+ qindamouse/art/asus-rog-pugio-ii.svg               |   53 +
+ qindamouse/art/asus-rog-pugio.svg                  |   46 +
+ qindamouse/art/asus-rog-spatha-wireless.svg        |   40 +
+ qindamouse/art/asus-rog-spatha.svg                 |   40 +
+ qindamouse/art/asus-rog-strix-carry.svg            |   29 +
+ qindamouse/art/asus-rog-strix-impact-ii.svg        |   43 +
+ qindamouse/art/asus-tuf-gaming-m3.svg              |   33 +
+ qindamouse/art/asus-tuf-gaming-m5.svg              |   32 +
+ qindamouse/art/atk-a9-pro-max.svg                  |   34 +
+ qindamouse/art/atk-a9-ultra.svg                    |   34 +
+ qindamouse/art/atk-a9.svg                          |   34 +
+ qindamouse/art/atk-dragonfly-f1.svg                |   35 +
+ qindamouse/art/atk-f1-pro.svg                      |   35 +
+ qindamouse/art/atk-f1-ultra.svg                    |   33 +
+ qindamouse/art/atk-x1-pro.svg                      |   35 +
+ qindamouse/art/atk-x1-ultimate.svg                 |   34 +
+ qindamouse/art/atk-x1-ultra.svg                    |   35 +
+ qindamouse/art/attackshark-r1.svg                  |   29 +
+ qindamouse/art/attackshark-x3.svg                  |   28 +
+ qindamouse/art/corsair-dark-core-rgb-pro-se.svg    |   32 +
+ qindamouse/art/corsair-dark-core-rgb-pro.svg       |   32 +
+ qindamouse/art/corsair-glaive-rgb-pro.svg          |   31 +
+ qindamouse/art/corsair-glaive-rgb.svg              |   30 +
+ qindamouse/art/corsair-harpoon-rgb-pro.svg         |   30 +
+ qindamouse/art/corsair-harpoon-rgb-wireless.svg    |   29 +
+ qindamouse/art/corsair-harpoon-rgb.svg             |   30 +
+ qindamouse/art/corsair-ironclaw-rgb-wireless.svg   |   32 +
+ qindamouse/art/corsair-ironclaw-rgb.svg            |   31 +
+ qindamouse/art/corsair-katar-elite-wireless.svg    |   30 +
+ qindamouse/art/corsair-katar-pro-wireless.svg      |   29 +
+ qindamouse/art/corsair-katar-pro-xt.svg            |   30 +
+ qindamouse/art/corsair-katar-pro.svg               |   30 +
+ qindamouse/art/corsair-katar.svg                   |   18 +
+ qindamouse/art/corsair-m55-rgb-pro.svg             |   42 +
+ qindamouse/art/corsair-m65-pro-rgb.svg             |   32 +
+ qindamouse/art/corsair-m65-rgb-elite-ig.svg        |   32 +
+ qindamouse/art/corsair-m65-rgb-elite.svg           |   32 +
+ .../art/corsair-m65-rgb-ultra-wireless-white.svg   |   32 +
+ qindamouse/art/corsair-m65-rgb-ultra-wireless.svg  |   32 +
+ qindamouse/art/corsair-m65-rgb-ultra.svg           |   32 +
+ qindamouse/art/corsair-m65-rgb.svg                 |   34 +
+ qindamouse/art/corsair-nightsword-rgb.svg          |   33 +
+ qindamouse/art/corsair-sabre-pro.svg               |   38 +
+ qindamouse/art/corsair-sabre-rgb-laser.svg         |   33 +
+ qindamouse/art/corsair-sabre-rgb-optical.svg       |   33 +
+ qindamouse/art/corsair-sabre-rgb-pro-wireless.svg  |   29 +
+ qindamouse/art/corsair-sabre-rgb-pro.svg           |   30 +
+ qindamouse/art/corsair-sabre-rgb.svg               |   33 +
+ qindamouse/art/corsair-sabre.svg                   |   33 +
+ qindamouse/art/corsair-scimitar-pro-rgb.svg        |   41 +
+ qindamouse/art/corsair-scimitar-rgb-elite.svg      |   41 +
+ qindamouse/art/corsair-scimitar.svg                |   41 +
+ qindamouse/art/delux-m800-m900-pro-3395.svg        |   53 +
+ qindamouse/art/delux-m800-m900-pro-3950.svg        |   53 +
+ qindamouse/art/fantech-aria-xd7.svg                |   38 +
+ qindamouse/art/glorious-model-o.svg                |   30 +
+ qindamouse/art/logitech-g-pro-wireless.svg         |   52 +
+ qindamouse/art/logitech-g203.svg                   |   30 +
+ qindamouse/art/logitech-g305.svg                   |   30 +
+ qindamouse/art/logitech-g403.svg                   |   31 +
+ qindamouse/art/logitech-g502-hero.svg              |   36 +
+ qindamouse/art/logitech-g502-lightspeed.svg        |   36 +
+ qindamouse/art/logitech-g502-x-plus.svg            |   36 +
+ qindamouse/art/logitech-g502-x.svg                 |   34 +
+ qindamouse/art/logitech-g600.svg                   |   43 +
+ qindamouse/art/logitech-g703.svg                   |   31 +
+ qindamouse/art/logitech-g903.svg                   |   42 +
+ qindamouse/art/logitech-pro-x-superlight-2.svg     |   28 +
+ qindamouse/art/logitech-pro-x-superlight.svg       |   28 +
+ qindamouse/art/madcatz-mmo-7-plus.svg              |   45 +
+ qindamouse/art/pulsar-x2-crazylight.svg            |   40 +
+ qindamouse/art/pulsar-xlite-crazylight.svg         |   37 +
+ qindamouse/art/razer-basilisk-v3-pro.svg           |   46 +
+ qindamouse/art/razer-deathadder-v3-pro.svg         |   30 +
+ qindamouse/art/razer-naga-pro.svg                  |   50 +
+ qindamouse/art/razer-naga-v2-hyperspeed.svg        |   40 +
+ qindamouse/art/razer-naga-v2-pro.svg               |   48 +
+ qindamouse/art/redragon-2710-g.svg                 |   33 +
+ qindamouse/art/redragon-2710-h.svg                 |   33 +
+ qindamouse/art/redragon-2732-3327.svg              |   32 +
+ qindamouse/art/redragon-2776-3327.svg              |   33 +
+ qindamouse/art/redragon-2819.svg                   |   34 +
+ qindamouse/art/redragon-2858.svg                   |   45 +
+ qindamouse/art/redragon-2866-3327.svg              |   33 +
+ qindamouse/art/redragon-2890.svg                   |   34 +
+ qindamouse/art/redragon-2903-1.svg                 |   30 +
+ qindamouse/art/redragon-2903-3389.svg              |   30 +
+ qindamouse/art/redragon-2903-3395.svg              |   30 +
+ qindamouse/art/redragon-2903-3399.svg              |   30 +
+ qindamouse/art/redragon-2915.svg                   |   33 +
+ qindamouse/art/redragon-2928.svg                   |   32 +
+ qindamouse/art/redragon-2931-a-v1.svg              |   32 +
+ qindamouse/art/redragon-2935-3395.svg              |   32 +
+ qindamouse/art/redragon-emperor.svg                |   32 +
+ qindamouse/art/redragon-lavawolf.svg               |   39 +
+ qindamouse/art/redragon-legend-2.svg               |   49 +
+ qindamouse/art/redragon-m711-cobra-fps-2.svg       |   33 +
+ qindamouse/art/redragon-m711-cobra-fps.svg         |   33 +
+ qindamouse/art/redragon-m711-cobra.svg             |   33 +
+ qindamouse/art/redragon-m715.svg                   |   31 +
+ qindamouse/art/redragon-m716.svg                   |   33 +
+ qindamouse/art/redragon-m719-invader.svg           |   33 +
+ qindamouse/art/redragon-m720-rgb.svg               |   31 +
+ qindamouse/art/redragon-m721-rgb.svg               |   34 +
+ qindamouse/art/redragon-m808-rgb.svg               |   34 +
+ qindamouse/art/redragon-m908-impact.svg            |   44 +
+ qindamouse/art/redragon-m910-ranger.svg            |   32 +
+ qindamouse/art/redragon-m913.svg                   |   40 +
+ qindamouse/art/redragon-m990-legend.svg            |   49 +
+ qindamouse/art/redragon-m998-rgb.svg               |   34 +
+ qindamouse/art/redragon-perdition-3.svg            |   44 +
+ qindamouse/art/redragon-perdition.svg              |   44 +
+ qindamouse/art/redragon-tiger.svg                  |   31 +
+ qindamouse/art/trust-gxt-970.svg                   |   38 +
+ qindamouse/art/utechsmart-venus-mmo.svg            |   44 +
+ qindamouse/art/utechsmart-venus-pro.svg            |   39 +
+ qindamouse/art/vxe-r1-3950.svg                     |   35 +
+ qindamouse/art/vxe-r1-pro.svg                      |   35 +
+ qindamouse/art/vxe-r1-se.svg                       |   35 +
+ qindamouse/art/vxe-r1-ultra.svg                    |   35 +
+ qindamouse/art/vxe-r1.svg                          |   35 +
+ qindamouse/devices/asus-rog-gladius-ii-core.json   |    2 +-
+ .../devices/asus-rog-gladius-ii-origin-cod.json    |    2 +-
+ .../devices/asus-rog-gladius-ii-origin-pnk.json    |    2 +-
+ qindamouse/devices/asus-rog-gladius-ii-origin.json |    2 +-
+ .../devices/asus-rog-gladius-ii-wireless.json      |    2 +-
+ qindamouse/devices/asus-rog-gladius-ii.json        |    2 +-
+ qindamouse/devices/asus-rog-pugio-ii.json          |    2 +-
+ qindamouse/devices/asus-rog-pugio.json             |    2 +-
+ qindamouse/devices/asus-rog-spatha-wireless.json   |    6 +-
+ qindamouse/devices/asus-rog-spatha.json            |    6 +-
+ qindamouse/devices/asus-rog-strix-carry.json       |    2 +-
+ qindamouse/devices/asus-rog-strix-impact-ii.json   |    2 +-
+ qindamouse/devices/asus-tuf-gaming-m3.json         |    2 +-
+ qindamouse/devices/asus-tuf-gaming-m5.json         |    2 +-
+ qindamouse/devices/atk-a9-pro-max.json             |    6 +-
+ qindamouse/devices/atk-a9-ultra.json               |    6 +-
+ qindamouse/devices/atk-a9.json                     |    4 +-
+ qindamouse/devices/atk-dragonfly-f1.json           |    4 +-
+ qindamouse/devices/atk-f1-pro.json                 |    6 +-
+ qindamouse/devices/atk-f1-ultra.json               |    4 +-
+ qindamouse/devices/atk-x1-pro.json                 |    6 +-
+ qindamouse/devices/atk-x1-ultimate.json            |    4 +-
+ qindamouse/devices/atk-x1-ultra.json               |    6 +-
+ qindamouse/devices/attackshark-r1.json             |    2 +-
+ qindamouse/devices/attackshark-x3.json             |    2 +-
+ .../devices/corsair-dark-core-rgb-pro-se.json      |    2 +-
+ qindamouse/devices/corsair-dark-core-rgb-pro.json  |    2 +-
+ qindamouse/devices/corsair-glaive-rgb-pro.json     |    2 +-
+ qindamouse/devices/corsair-glaive-rgb.json         |    2 +-
+ qindamouse/devices/corsair-harpoon-rgb-pro.json    |    2 +-
+ .../devices/corsair-harpoon-rgb-wireless.json      |    2 +-
+ qindamouse/devices/corsair-harpoon-rgb.json        |    2 +-
+ .../devices/corsair-ironclaw-rgb-wireless.json     |    2 +-
+ qindamouse/devices/corsair-ironclaw-rgb.json       |    2 +-
+ .../devices/corsair-katar-elite-wireless.json      |    2 +-
+ qindamouse/devices/corsair-katar-pro-wireless.json |    2 +-
+ qindamouse/devices/corsair-katar-pro-xt.json       |    2 +-
+ qindamouse/devices/corsair-katar-pro.json          |    2 +-
+ qindamouse/devices/corsair-katar.json              |    2 +-
+ qindamouse/devices/corsair-m55-rgb-pro.json        |    2 +-
+ qindamouse/devices/corsair-m65-pro-rgb.json        |    2 +-
+ qindamouse/devices/corsair-m65-rgb-elite-ig.json   |    2 +-
+ qindamouse/devices/corsair-m65-rgb-elite.json      |    2 +-
+ .../corsair-m65-rgb-ultra-wireless-white.json      |    2 +-
+ .../devices/corsair-m65-rgb-ultra-wireless.json    |    2 +-
+ qindamouse/devices/corsair-m65-rgb-ultra.json      |    2 +-
+ qindamouse/devices/corsair-m65-rgb.json            |    2 +-
+ qindamouse/devices/corsair-nightsword-rgb.json     |    2 +-
+ qindamouse/devices/corsair-sabre-pro.json          |    4 +-
+ qindamouse/devices/corsair-sabre-rgb-laser.json    |    2 +-
+ qindamouse/devices/corsair-sabre-rgb-optical.json  |    2 +-
+ .../devices/corsair-sabre-rgb-pro-wireless.json    |    2 +-
+ qindamouse/devices/corsair-sabre-rgb-pro.json      |    2 +-
+ qindamouse/devices/corsair-sabre-rgb.json          |    2 +-
+ qindamouse/devices/corsair-sabre.json              |    2 +-
+ qindamouse/devices/corsair-scimitar-pro-rgb.json   |    2 +-
+ qindamouse/devices/corsair-scimitar-rgb-elite.json |    2 +-
+ qindamouse/devices/corsair-scimitar.json           |    2 +-
+ qindamouse/devices/delux-m800-m900-pro-3395.json   |    2 +-
+ qindamouse/devices/delux-m800-m900-pro-3950.json   |    2 +-
+ qindamouse/devices/fantech-aria-xd7.json           |    4 +-
+ qindamouse/devices/glorious-model-o.json           |    2 +-
+ qindamouse/devices/logitech-g-pro-wireless.json    |    4 +-
+ qindamouse/devices/logitech-g203.json              |    2 +-
+ qindamouse/devices/logitech-g305.json              |    2 +-
+ qindamouse/devices/logitech-g403.json              |    2 +-
+ qindamouse/devices/logitech-g502-hero.json         |    2 +-
+ qindamouse/devices/logitech-g502-lightspeed.json   |    2 +-
+ qindamouse/devices/logitech-g502-x-plus.json       |    2 +-
+ qindamouse/devices/logitech-g502-x.json            |    2 +-
+ qindamouse/devices/logitech-g600.json              |    2 +-
+ qindamouse/devices/logitech-g703.json              |    2 +-
+ qindamouse/devices/logitech-g903.json              |    2 +-
+ .../devices/logitech-pro-x-superlight-2.json       |    2 +-
+ qindamouse/devices/logitech-pro-x-superlight.json  |    2 +-
+ qindamouse/devices/madcatz-mmo-7-plus.json         |    4 +-
+ qindamouse/devices/pulsar-x2-crazylight.json       |    4 +-
+ qindamouse/devices/pulsar-xlite-crazylight.json    |    4 +-
+ qindamouse/devices/razer-basilisk-v3-pro.json      |    4 +-
+ qindamouse/devices/razer-deathadder-v3-pro.json    |    2 +-
+ qindamouse/devices/razer-naga-pro.json             |    4 +-
+ qindamouse/devices/razer-naga-v2-hyperspeed.json   |    2 +-
+ qindamouse/devices/razer-naga-v2-pro.json          |    4 +-
+ qindamouse/devices/redragon-2710-g.json            |    2 +-
+ qindamouse/devices/redragon-2710-h.json            |    2 +-
+ qindamouse/devices/redragon-2732-3327.json         |    2 +-
+ qindamouse/devices/redragon-2776-3327.json         |    5 +-
+ qindamouse/devices/redragon-2819.json              |    5 +-
+ qindamouse/devices/redragon-2858.json              |    2 +-
+ qindamouse/devices/redragon-2866-3327.json         |    2 +-
+ qindamouse/devices/redragon-2890.json              |    5 +-
+ qindamouse/devices/redragon-2903-1.json            |    2 +-
+ qindamouse/devices/redragon-2903-3389.json         |    2 +-
+ qindamouse/devices/redragon-2903-3395.json         |    2 +-
+ qindamouse/devices/redragon-2903-3399.json         |    2 +-
+ qindamouse/devices/redragon-2915.json              |    2 +-
+ qindamouse/devices/redragon-2928.json              |    2 +-
+ qindamouse/devices/redragon-2931-a-v1.json         |    2 +-
+ qindamouse/devices/redragon-2935-3395.json         |    2 +-
+ qindamouse/devices/redragon-emperor.json           |    2 +-
+ qindamouse/devices/redragon-lavawolf.json          |    2 +-
+ qindamouse/devices/redragon-legend-2.json          |    2 +-
+ qindamouse/devices/redragon-m711-cobra-fps-2.json  |    2 +-
+ qindamouse/devices/redragon-m711-cobra-fps.json    |    2 +-
+ qindamouse/devices/redragon-m711-cobra.json        |    2 +-
+ qindamouse/devices/redragon-m715.json              |    5 +-
+ qindamouse/devices/redragon-m716.json              |    2 +-
+ qindamouse/devices/redragon-m719-invader.json      |    5 +-
+ qindamouse/devices/redragon-m720-rgb.json          |    2 +-
+ qindamouse/devices/redragon-m721-rgb.json          |    5 +-
+ qindamouse/devices/redragon-m808-rgb.json          |    2 +-
+ qindamouse/devices/redragon-m908-impact.json       |    2 +-
+ qindamouse/devices/redragon-m910-ranger.json       |    5 +-
+ qindamouse/devices/redragon-m913.json              |    2 +-
+ qindamouse/devices/redragon-m990-legend.json       |    2 +-
+ qindamouse/devices/redragon-m998-rgb.json          |    2 +-
+ qindamouse/devices/redragon-perdition-3.json       |    2 +-
+ qindamouse/devices/redragon-perdition.json         |    2 +-
+ qindamouse/devices/redragon-tiger.json             |    2 +-
+ qindamouse/devices/trust-gxt-970.json              |    2 +-
+ qindamouse/devices/utechsmart-venus-mmo.json       |    5 +-
+ qindamouse/devices/utechsmart-venus-pro.json       |    2 +-
+ qindamouse/devices/vxe-r1-3950.json                |    6 +-
+ qindamouse/devices/vxe-r1-pro.json                 |    4 +-
+ qindamouse/devices/vxe-r1-se.json                  |    4 +-
+ qindamouse/devices/vxe-r1-ultra.json               |    6 +-
+ qindamouse/devices/vxe-r1.json                     |    4 +-
+ qindamouse/ui/editors.py                           |   27 +-
+ qindamouse/ui/present.py                           |   14 +-
+ qindamouse/ui/qml/ArtShape.qml                     |    4 +-
+ qindamouse/ui/qml/MouseView.qml                    |    2 +-
+ tests/test_art.py                                  |   15 +-
+ tests/test_art_models.py                           |  123 +
+ tests/test_ui.py                                   |   11 +
+ tools/artgen/build.py                              |   11 +-
+ tools/artgen/gallery.py                            |  127 +
+ tools/artgen/geom.py                               |   12 +-
+ tools/artgen/import_models.py                      |  559 +++++
+ tools/artgen/model_art.py                          |  327 +++
+ tools/artgen/models/README.md                      |   35 +
+ tools/artgen/models/catalogue.json                 |    1 +
+ tools/artgen/reference.py                          |  286 +++
+ tools/artgen/reviewed.py                           |  388 +++
+ tools/artgen/svgw.py                               |    9 +-
+ tools/gen_device_table.py                          |   12 +-
+ 292 files changed, 10266 insertions(+), 345 deletions(-)
+>>> Source unpacked in /var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/work
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.unpacked' to force unpack.
+>>> Preparing source in /var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/work/qindamouse-0.1.0_p20261017 ...
+>>> Source prepared.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.prepared' to force prepare.
+>>> Configuring source in /var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/work/qindamouse-0.1.0_p20261017 ...
+>>> Source configured.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.prepared' to force prepare.
+>>> It appears that 'configure' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.configured' to force configure.
+>>> Compiling source in /var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/work/qindamouse-0.1.0_p20261017 ...
+>>> Source compiled.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.prepared' to force prepare.
+>>> It appears that 'configure' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.configured' to force configure.
+>>> It appears that 'compile' has already executed for 'qindamouse-0.1.0_p20261017-r2'; skipping.
+>>> Remove '/var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/.compiled' to force compile.
+ * Skipping make test/check due to ebuild restriction.
+>>> Test phase [disabled because of RESTRICT=test]: app-misc/qindamouse-0.1.0_p20261017-r2
+
+>>> Install app-misc/qindamouse-0.1.0_p20261017-r2 into /var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/image
+ * Optimizing Python modules in /usr/share/qindamouse
+>>> Completed installing app-misc/qindamouse-0.1.0_p20261017-r2 into /var/tmp/qindamouse-illustrations-20261017/portage/app-misc/qindamouse-0.1.0_p20261017-r2/image
+
+ * Final size of build directory: 80704 KiB (78.8 MiB)
+ * Final size of installed tree:  26620 KiB (25.9 MiB)

@@ -1,0 +1,8 @@
+test_a_closed_curve_with_one_corner_retains_its_area (tests.test_art_models.ReferenceGeometry.test_a_closed_curve_with_one_corner_retains_its_area) ... ok
+test_nested_rims_keep_their_hole (tests.test_art_models.ReferenceGeometry.test_nested_rims_keep_their_hole) ... ok
+test_opaque_background_is_removed_from_writable_and_shared_images (tests.test_art_models.ReferenceGeometry.test_opaque_background_is_removed_from_writable_and_shared_images) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.316s
+
+OK

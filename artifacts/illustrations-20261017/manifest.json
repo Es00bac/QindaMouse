@@ -1,0 +1,1197 @@
+{
+  "models": 127,
+  "catalogue_sha256": "3dbb6344dd36fa06e496b8ed91be359ba05c62192a7798de4c94d734a0692005",
+  "illustrations": [
+    {
+      "model": "asus-rog-gladius-ii",
+      "svg_sha256": "89b610dbb973e5dfbc4fa1160cfcc9542e1d994c4a47c9161a9ba389d5b490e0",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-gladius-ii-core",
+      "svg_sha256": "2e3094a6de0ac460dac597eff8a7ab90b56656d8396cd6cd8fed2f967ca6c856",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-gladius-ii-origin",
+      "svg_sha256": "4de0e59a5b459f6880b82bf9f5aed7c12480c1eb18d51c8423acd17c40186101",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-gladius-ii-origin-cod",
+      "svg_sha256": "884cb0b2c7eb44fdc65fe0b09ab9c46384766b3d9ed5614d7d1ef55f94a2c147",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-gladius-ii-origin-pnk",
+      "svg_sha256": "de308a9f64054685524f25d9d4e9eb16748d5efe9c9a375cfc17885ab8771473",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-gladius-ii-wireless",
+      "svg_sha256": "867666a94ef2a027c493139167981cb5dc8191af4cc82d5f04c5fff820cd50e0",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-pugio",
+      "svg_sha256": "ea330c14927d15f610038065c0d4395a02cf1cfd2ec0a798a943a6ba94939cd2",
+      "views": [
+        "top",
+        "left",
+        "right"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-pugio-ii",
+      "svg_sha256": "7f61f6e99e624e3d823bac2015ae0cea1ec4a90afc1796f1e368bbc14e7b938e",
+      "views": [
+        "top",
+        "left",
+        "right",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-spatha",
+      "svg_sha256": "0e1ffc39f6d31cd3ce7f0314422622d2a5bb34196cc8c1ba40612473e782f740",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-spatha-wireless",
+      "svg_sha256": "d9017bfa607fced543d0c6c22a228eeca4d1fcd0657db87f08111211a7783e23",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-strix-carry",
+      "svg_sha256": "171d05f1a374a9908084857130c07e2b92d9f40ef413d781a84d68eacdfe7ec1",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-rog-strix-impact-ii",
+      "svg_sha256": "9c6d5bd9edb94063924d802880e549073f2f5462a2236ddd81e2fa9d7cb8f4f4",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-tuf-gaming-m3",
+      "svg_sha256": "84875a5bc72083fbef27473155a596e55de5e2dc7d91bb3cbfaf5cee31792b27",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "asus-tuf-gaming-m5",
+      "svg_sha256": "fdae535de94b6f1424a1018de287b313aceaa3dd6993a06d92a971905326d4a0",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "atk-a9",
+      "svg_sha256": "5ddd3a8be59b1c04fa37bc69c1680292f5b2ba27edc8581a3730275426678754",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "atk-a9-pro-max",
+      "svg_sha256": "8184bb0586bf8e49f4f91fb39a6460b584ca3e6fd1b5877c6bd969bc2318400b",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "atk-a9-ultra",
+      "svg_sha256": "2f784481b5a5c06c52555fa30fa7ac9b196a19283ea3b1bf037bc8747e8e6f81",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "atk-dragonfly-f1",
+      "svg_sha256": "84deb74e0a9b055775602a6bfd8945b3073124e4be10802f64033d8b31fbfac0",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "atk-f1-pro",
+      "svg_sha256": "1692609458b7409a40ba08c75346d0bbfb2c979bdc0f54201140e6477f82cae1",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "atk-f1-ultra",
+      "svg_sha256": "4db8c7fe19fbdcac9474ab799605e06d138deaf9ea7e01ac7f5103c77a18c60d",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "atk-x1-pro",
+      "svg_sha256": "a90fa3bf5ca0299946b59b8bdb3937f4d2cb869b7d88ee549da78c02998cb3d6",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "atk-x1-ultimate",
+      "svg_sha256": "7c830042df7e72e44199deb7559f3048f2ace38a923602a7800ff0bfc763f961",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "atk-x1-ultra",
+      "svg_sha256": "e0937493e94f26701ab4ee3b738eb5f97230c2975341e79679432d73787cfbf4",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "attackshark-r1",
+      "svg_sha256": "f24607f82fb83714ff3a78509e767bb33a59598297a0bdc73691319cffb75ec5",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "attackshark-x3",
+      "svg_sha256": "73f146603555703099a093297aab6b468fc590faa8d8288dc43963cb40889dc6",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-dark-core-rgb-pro",
+      "svg_sha256": "f952729914ee417fba8704ea402897b862c43aab40518cc127685695960552db",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-dark-core-rgb-pro-se",
+      "svg_sha256": "0fd5c008cfcd21619faa4706046c7bdd192658877bf1ae90df1fa40417915fc7",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-glaive-rgb",
+      "svg_sha256": "422d0f30ebbd4da2eedd1c310c1212a4ee9ff1061645338180b954fe42bb3de4",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-glaive-rgb-pro",
+      "svg_sha256": "3f85218238b68e02498c9ca9b669238be646135f9e1f26c967193ddeb2d98a71",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-harpoon-rgb",
+      "svg_sha256": "1c0202536a9e59623d3b967735907bcf4d759036fb4c77c3deb231c94b5162a5",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-harpoon-rgb-pro",
+      "svg_sha256": "b2ad5f600ff30e00c098654fa8e7150ca07c6afb7b0299488102df90a74bcdc8",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-harpoon-rgb-wireless",
+      "svg_sha256": "8245030350b6cfe5dc159084f220491cb4b82efdd4eac8c3013a1ca4a53c3cf5",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-ironclaw-rgb",
+      "svg_sha256": "3fbbc8a43461b92a6cf6a25fb573d01be97dc5c395e49e24dfb0d0264b80abf6",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-ironclaw-rgb-wireless",
+      "svg_sha256": "0c9d2696860168345318c5dcd54509149d090bded1096e5cd2eba03dcbb0c79e",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-katar",
+      "svg_sha256": "eba583a8ce7653cc257b76e767e083c33a653bf3dff6bb147f61e86c7894b6b8",
+      "views": [
+        "top"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-katar-elite-wireless",
+      "svg_sha256": "a8390c9824a3811ad9e25606415f72d2ec5c0bfa805bc350331f691b1b0778e4",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-katar-pro",
+      "svg_sha256": "37ccdad7f0d805d53ad0c0c9ddb8817dc7d98cc54337fa277c829ed7c086535e",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-katar-pro-wireless",
+      "svg_sha256": "e8e7a534c9e6c07c9e7e1bd79e9f6d67f7ffb03777d8f74af24fddae06ef7e22",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-katar-pro-xt",
+      "svg_sha256": "4e717cabac2314c26fbc0a5a74d1aae0697572001d3305ad4ec35691988ad44e",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-m55-rgb-pro",
+      "svg_sha256": "e9317294a5d664e65954da5d5cdcb5a86444bde3a6783fb4d7b04c5e677a73c9",
+      "views": [
+        "top",
+        "left",
+        "right"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-m65-pro-rgb",
+      "svg_sha256": "ab3bfea38d9ad785781cdd1d3b0c33d34b1882dd6c1e63dbfa56209cf9fdd818",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-m65-rgb",
+      "svg_sha256": "d5f154c4e4fff00dd67dd535fc01ca6d77603ec8d3b970ac762fb7804061233f",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-m65-rgb-elite",
+      "svg_sha256": "6329388a21fa8b2d90c254c6cb8941b9bbe0e3c5b53fd36dc4c19ec90d368213",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-m65-rgb-elite-ig",
+      "svg_sha256": "59e375d6f0a134cf2ee89ced0ec20463e4d7551c3d302d098c34d93d4ccb5242",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-m65-rgb-ultra",
+      "svg_sha256": "0b79042145b3c76748dce0c4fb650315825755caf815a45207f9ba1b91f77cb8",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-m65-rgb-ultra-wireless",
+      "svg_sha256": "d2c90c2425735e0edb2764723a8826302a7e80a318e7c66b159158d3360efb5e",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-m65-rgb-ultra-wireless-white",
+      "svg_sha256": "1aa1dee2c318de957d72b193ef6d663618d64b0074eb2a342ad3b8c00f83bcd8",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-nightsword-rgb",
+      "svg_sha256": "7592c186c7be08a2c76d47b921dbfc025b958c8793186735f468f028aeb8318f",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-sabre",
+      "svg_sha256": "401603a549ea312f23e50cb6a2f7c40d1463e9153a0c3c5550831886c6a8eca1",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-sabre-pro",
+      "svg_sha256": "8e005250982d9326c234b93a99f96a5a141a97b89e153afdcaf218cbb64393df",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-sabre-rgb",
+      "svg_sha256": "bf94db104f1039b6c99d6d8f521a904907a4380cfef8fb74b0368a94b0514b21",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-sabre-rgb-laser",
+      "svg_sha256": "259707d31cfc3560ccca54fc0a00d00dd80b3db54c99da25a3139aeffd7cd3f7",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-sabre-rgb-optical",
+      "svg_sha256": "10649d420ec3d186c15e1bf8b63daf04fd3cd8c4bd10d92d273d7f4e50b02f4c",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-sabre-rgb-pro",
+      "svg_sha256": "caefb6b5d17d630edd126722caa82761ff15462b7fd47ef4b194b531cacacc16",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-sabre-rgb-pro-wireless",
+      "svg_sha256": "ac8bc1b9274ebff5c4ac6d553f85418af3b847098d514791725a2513e934e93d",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-scimitar",
+      "svg_sha256": "3691718d1cf038686b9aedb5d42398213b95b3e4d62e925b8ce866f51079879c",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-scimitar-pro-rgb",
+      "svg_sha256": "cae76a756ff612192587ad8fc22422befa5c469e128d2d7b4f054add936c90bd",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "corsair-scimitar-rgb-elite",
+      "svg_sha256": "34621f727af7b06a241fd92f24d4c34cdd926d2c0beb01cfd5f9208aafd616f1",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "delux-m800-m900-pro-3395",
+      "svg_sha256": "e8c71d704b1930d990c0734433489420201c282bed89619de9edc95d5be540d2",
+      "views": [
+        "top",
+        "left",
+        "m900",
+        "m900-thumb"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "delux-m800-m900-pro-3950",
+      "svg_sha256": "34c709b0204c242cc828a60e6aa490a99928c017787006ca36440544e0b13120",
+      "views": [
+        "top",
+        "left",
+        "m900",
+        "m900-thumb"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "fantech-aria-xd7",
+      "svg_sha256": "123df0ce2b968b902bac523ae4acad3d5c3942aabffd8c58da8759219403f6db",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "glorious-model-o",
+      "svg_sha256": "d35e6522e6db29dc36245f198fbde2516887c116a0e7eaa0d5b839946979ccd3",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g-pro-wireless",
+      "svg_sha256": "cd2d3767f17a9a3b3dc8ce672520adace9e36efc7193150d3f3051ddd5f48a8a",
+      "views": [
+        "top",
+        "left",
+        "right",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g203",
+      "svg_sha256": "63b9320b1ee669ea210d2ac2de69edb385f78263e8deadba0da2966ef2368170",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g305",
+      "svg_sha256": "349c84aabd726aa76d48970ebfa8a481c3b5dea4252a9196706f6ac48072d3cf",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g403",
+      "svg_sha256": "e7eb9054a17bb510a199fe0a866bbfa9b9146fa3cd1a8d0d0b689d9213c56352",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g502-hero",
+      "svg_sha256": "c42649aeb5d725564af060cb4cee2ef0ec93d5c46c347516d04608ce20085d8d",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g502-lightspeed",
+      "svg_sha256": "fd333e62c53b62d3c33480aea2dea6f1d7051224b5d5827eaed9a64b4c9152e0",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g502-x",
+      "svg_sha256": "0df175a4c6506c036ff976e6397800b55756fb45dc8289f441baa3fedbaad16b",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g502-x-plus",
+      "svg_sha256": "818cbbc22e86dc46cda12630a08110e3b93fd44825e0a3b34d9dcb42adeeb433",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g600",
+      "svg_sha256": "d9cb97e41d064c99f92bb0b5c559dc2e570b357d87effc88d37b9e6d84c0a52a",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g703",
+      "svg_sha256": "70246f0d6b3fde024969eb356fb567601a773e1e175b7f6baab212ca3c679611",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-g903",
+      "svg_sha256": "99086838322da1b6432fdbf0304e3aab5a4361b448726a094cc6da347dd26380",
+      "views": [
+        "top",
+        "left",
+        "right"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-pro-x-superlight",
+      "svg_sha256": "fe79b0ccf8e2ff1642b90ee960dba44dffa87d50729a2b39cc9bc991c4d9fb2a",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "logitech-pro-x-superlight-2",
+      "svg_sha256": "2e420e0310971b2be443a1b2c26eefff8e51b5cea8d80ae803be9108d1adbeee",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "madcatz-mmo-7-plus",
+      "svg_sha256": "604cc0390e71e1002c2ea69dc39c3290eb6499c192f0b0717329ccaeb09d517d",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "pulsar-x2-crazylight",
+      "svg_sha256": "3baf496062568db2c0c3294b72e4cb0c6fabe090bcd4897c351c939e575b3665",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "pulsar-xlite-crazylight",
+      "svg_sha256": "63c88e7d0c8e22bed19e9c680b54b52ca9363795af869983c511fe788b472323",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "razer-basilisk-v3-pro",
+      "svg_sha256": "6cf5f0eecd9ee276a3badebfa97836c38b278f3c89d2940158aa1745dab93149",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "razer-deathadder-v3-pro",
+      "svg_sha256": "d12bea93bf5a2c0120c785b7fb3795e128cc21ca61a0daecc40816df179ec424",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "razer-naga-pro",
+      "svg_sha256": "df19de2944b1ceed615b3333b1be6fe11c845819439790e287b9908b1d912975",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "razer-naga-v2-hyperspeed",
+      "svg_sha256": "e9dc22bc99c95da4e8207e0dc052df1d071bcd3d7f7e568ca3b43c8db7be60f7",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "razer-naga-v2-pro",
+      "svg_sha256": "58e928d7bceb1447f3cee0e712d43905da380dddd65bdfe42b3fb42c982670d2",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2710-g",
+      "svg_sha256": "f51d2dbd0aaf5005a0ecf3dc5f54ab4c9f656da0db4182a8e31b54bf04302604",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2710-h",
+      "svg_sha256": "32d5dae3e204082fa2cf0584acb1da7bfff4237b267e41ea0e404c2e2a84ef50",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2732-3327",
+      "svg_sha256": "ee8e8ae3b774630470ccb65e133178bf63c0293fe20d85a39a442f1b5b741e8d",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2776-3327",
+      "svg_sha256": "30d88e9007a4ee71812f26fead2bf91fedaa2655b7d7f93b0193d58bdc0e9850",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": [
+        "sniper"
+      ]
+    },
+    {
+      "model": "redragon-2819",
+      "svg_sha256": "d52503589bfc9a51dbfe921ba5bd846f90ffa88e500e5d242f5c34e5193c8270",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": [
+        "sniper"
+      ]
+    },
+    {
+      "model": "redragon-2858",
+      "svg_sha256": "aac343eaa3c9f7aa21101fe79c9adea6607c3c95e04b1352bc0e9ac179b95ae2",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2866-3327",
+      "svg_sha256": "7da725e32740358707a056a75a2919fb978076405d7aff9be7eae6e537a26cc3",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2890",
+      "svg_sha256": "58f93a2ed2760df03db7057e6bbd515c7eaf43fdb3451a8b7770ac437de52457",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": [
+        "sniper"
+      ]
+    },
+    {
+      "model": "redragon-2903-1",
+      "svg_sha256": "b723433073793665fc7dea65b759d82b97b292e5132c89794fd98d7a8be4b1ea",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2903-3389",
+      "svg_sha256": "ab54e75c8ff87e17c184ebc0bcec6ff6ecf22c42b69b511c68b5667a6429dfe2",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2903-3395",
+      "svg_sha256": "564db155647f71356a5db9abac85402cb57499aa30e50a442d294845a375797a",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2903-3399",
+      "svg_sha256": "32fefa20ea6522287ce73f94b38d119802fa4b62335e6b6e10257071b79238c5",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2915",
+      "svg_sha256": "fdc025004cb60446ccab92bdd90da499488ef4b8b0486a2abf3d22937a7838a6",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2928",
+      "svg_sha256": "ea6251f324b7ccf88ff2b0757ff726abe7b3e88d65dfbd9061e7c9cb6430db00",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2931-a-v1",
+      "svg_sha256": "aa47f44c4603609e834d59cc5ac8355621d4fdcff66c3730f3a5d9b1c249e0c7",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-2935-3395",
+      "svg_sha256": "19cd99a019fb950e215c33ee15b0370e9b8469db176d98e2166f85e19406c545",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-emperor",
+      "svg_sha256": "1047df2b4bbe577a245923d048899d8cb02b8cb457fc995f04d58fe9dd77dfd2",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-lavawolf",
+      "svg_sha256": "425ce0dd83bf81b918cd6d5e5790c9a66c9a47a1a0035eb254bb4a1d351c3b48",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-legend-2",
+      "svg_sha256": "79debfcff5ed5290368785c736bd9d71dcfd8752fcffc0ac22429869db9fb8e7",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-m711-cobra",
+      "svg_sha256": "5c22c1171097ada1cffd6729e624aaa9e7ba592d3b6b1eb5e48b8d062ac5af4d",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-m711-cobra-fps",
+      "svg_sha256": "da9b78677b88d995e58543bec57fb864c2903fae2cfd9afe438b77a143f27c54",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-m711-cobra-fps-2",
+      "svg_sha256": "a05478a905e8fbe227e997411bd9572de6f2091924804233f58fb4e6e34addf7",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-m715",
+      "svg_sha256": "18f265345682e2606ea1ea8532adfb1609cc3052bf2b1314f27c1091d539e419",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": [
+        "sniper"
+      ]
+    },
+    {
+      "model": "redragon-m716",
+      "svg_sha256": "81bb2f416131f879f8babc87df321736a6a0ae2f3000196eeacf7940cb95b074",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-m719-invader",
+      "svg_sha256": "775721815f2d0d0d779150c11acc93738270392c6a7d3240b9f7a66239e84ab7",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": [
+        "sniper"
+      ]
+    },
+    {
+      "model": "redragon-m720-rgb",
+      "svg_sha256": "9307e269cd66d885c8eafeb95cd49a4128cb6acdc69c54f2947a65c7d57f229f",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-m721-rgb",
+      "svg_sha256": "eecbde2403bbd31566f40a78e9939c8b1da92e21bea552d60e48a7167a35cf53",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": [
+        "sniper"
+      ]
+    },
+    {
+      "model": "redragon-m808-rgb",
+      "svg_sha256": "5c4e95726f4b44ad91fbbd33da7a0cc44328ef5778b806e9d1745f9d4dcbb5a2",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-m908-impact",
+      "svg_sha256": "a5e38f86ec379285da8990fd148fdce5fc2acd32a453d3ad6462c87cc31c7f6b",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-m910-ranger",
+      "svg_sha256": "943f25fcff8f524b1e4ce927fe93bd3dfaaddec0bb492b332f9fc9927873c4a0",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": [
+        "sniper"
+      ]
+    },
+    {
+      "model": "redragon-m913",
+      "svg_sha256": "fdaf111e0ef73fb31c11e49434b5bbcc554fcee71d623255234dae3a8855f7e4",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-m990-legend",
+      "svg_sha256": "b24b2b8fe0e0ce1ab663b4d4f4c8eb710a7806fd15758ad8920ea2840cd4dd82",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-m998-rgb",
+      "svg_sha256": "1bde19e14d42ef57bfae223ae7b3064fff573000fca422b4df07bb202cf1598a",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-perdition",
+      "svg_sha256": "862a1f052ffd1c9d945517cd915518f017818cc0dab249d6d1d473417e3308c6",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-perdition-3",
+      "svg_sha256": "73dd425b1384785440edc16c315f2c149b7ca835b602c42b7e66fe391cdf0190",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "redragon-tiger",
+      "svg_sha256": "bb052b5dceaea2c7527d479bde8abfdea83b1f123b3a5f32b5ee96787965cf2c",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "trust-gxt-970",
+      "svg_sha256": "9353b05cde47905d52a1920627fefe1c87304aa892fbcfc0fca9bd9ecafa0b1f",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "utechsmart-venus-mmo",
+      "svg_sha256": "dd575e2f69ae6031550262f97f121806b9d08b0e2712af8dcf1bd039f031cdae",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": [
+        "profile"
+      ]
+    },
+    {
+      "model": "utechsmart-venus-pro",
+      "svg_sha256": "f136d2e2da2e759363dca09d7486a007de123e6edb2413636bbb8caa73cfef09",
+      "views": [
+        "top",
+        "left"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "vxe-r1",
+      "svg_sha256": "e568754ef71048376e6aa22facb70eb5ae63a93e1cc59ff528e22cc0b1a04132",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "vxe-r1-3950",
+      "svg_sha256": "6eca014d24d9efe07c5c0a48b7047776866c1f449355663a56c4434a4bc2721c",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "vxe-r1-pro",
+      "svg_sha256": "a974005f5d00916117e1b41dd6d3a79e37dd721b02ad9654bc23fcde7ac67e79",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "vxe-r1-se",
+      "svg_sha256": "64b7e48f0fa5fa2f7325f66ae0fa4e9bf45c9318588bf4dd9b8c760957f140f1",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    },
+    {
+      "model": "vxe-r1-ultra",
+      "svg_sha256": "176a1aa78da34246dc987e7e35e42e4d7a4135992d76bc84a8488ff67ec32102",
+      "views": [
+        "top",
+        "left",
+        "bottom"
+      ],
+      "inspector_only": []
+    }
+  ]
+}

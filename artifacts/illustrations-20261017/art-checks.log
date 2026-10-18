@@ -1,0 +1,19 @@
+test_buttons_are_single_shapes_that_keep_apart (tests.test_art.ArtFileTests.test_buttons_are_single_shapes_that_keep_apart) ... ok
+test_documented_ids_match_the_art (tests.test_art.ArtFileTests.test_documented_ids_match_the_art) ... ok
+test_every_file_loads_inside_its_view_boxes (tests.test_art.ArtFileTests.test_every_file_loads_inside_its_view_boxes) ... ok
+test_all_established_physical_controls_remain_selectable (tests.test_art_models.ModelIllustrations.test_all_established_physical_controls_remain_selectable) ... ok
+test_base_controls_are_on_the_underside (tests.test_art_models.ModelIllustrations.test_base_controls_are_on_the_underside) ... ok
+test_delux_has_both_physical_shell_choices (tests.test_art_models.ModelIllustrations.test_delux_has_both_physical_shell_choices) ... ok
+test_every_device_selects_its_model_art (tests.test_art_models.ModelIllustrations.test_every_device_selects_its_model_art) ... ok
+test_geometry_has_inspectable_sources_and_no_raster_payload (tests.test_art_models.ModelIllustrations.test_geometry_has_inspectable_sources_and_no_raster_payload) ... ok
+test_mmo_numbering_matches_column_legends (tests.test_art_models.ModelIllustrations.test_mmo_numbering_matches_column_legends) ... ok
+test_repeated_controls_have_view_specific_callout_bounds (tests.test_art_models.ModelIllustrations.test_repeated_controls_have_view_specific_callout_bounds) ... ok
+test_spatha_has_two_upper_keys_and_six_irregular_thumb_keys (tests.test_art_models.ModelIllustrations.test_spatha_has_two_upper_keys_and_six_irregular_thumb_keys) ... ok
+test_a_closed_curve_with_one_corner_retains_its_area (tests.test_art_models.ReferenceGeometry.test_a_closed_curve_with_one_corner_retains_its_area) ... ok
+test_nested_rims_keep_their_hole (tests.test_art_models.ReferenceGeometry.test_nested_rims_keep_their_hole) ... ok
+test_opaque_background_is_removed_from_writable_and_shared_images (tests.test_art_models.ReferenceGeometry.test_opaque_background_is_removed_from_writable_and_shared_images) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 15.962s
+
+OK
